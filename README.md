@@ -1,8 +1,13 @@
-# 🌿 NAI 生态观察箱 · Nai-World Habitat
+<p align="center">
+  <img src="assets/images/nailong-laugh.webp" alt="NAI 生态观察箱标志性奶龙大笑" width="210" />
+</p>
 
-> **7 大实拍微缩生态 × 3D 奶系生物互动网页** — 零框架纯原生 HTML5 Canvas + Web Audio 合成引擎 + Cloudflare Pages Functions & KV。
->
-> **A photorealistic miniature habitat terrarium in your browser** — pet, feed, toggle Day/Moonlight, trigger 4-second Nailong laugh Easter eggs, and vote for the next species!
+<h1 align="center">🌿 NAI 生态观察箱 · Nai-World Habitat</h1>
+
+<p align="center">
+  <strong>7 大实拍微缩生态 × 3D 奶系生物互动网页</strong><br/>
+  零框架纯原生 HTML5 Canvas + Web Audio 合成引擎 + Cloudflare Pages Functions &amp; KV
+</p>
 
 <p align="center">
   <a href="https://nai-world.pages.dev"><strong>🌐 在线试玩 / Live Demo (nai-world.pages.dev)</strong></a>
@@ -40,6 +45,7 @@
 
 ## 🎯 核心特性 · Features
 
+- **✋ 7 大生境专属实拍手部与差异化入场动画**：海滩编织绳裸腕、森林帆布袖左下轻滑、草原复古皮表右侧拍背、花田奶油针织轻抚、沙漠探险薄手套右上试探、法式厨房条纹袖低位潜入、水草缸顶部沾水指尖破水入缸并自带实时水波涟漪。
 - **❤️ 单物种全网实时点赞与人气榜**：基于 Cloudflare Pages Functions + Workers KV，每个物种独立累计点赞，可实时查看全网最受欢迎的奶系生物。
 - **🗳️ 独立「下一只」互动投票广场**：票选下一只上线的奶系物种（奶猫 / 奶狗 / 奶龟 / 奶猪 / 奶章鱼 / 奶企鹅 / 奶熊猫 / 奶鸭），并支持玩家自由填写自定义提名与一键 +1 附议。
 - **🏆 7/7 破功图鉴 & 观察员纪念卡导出**：记录你在每个生态箱里触发的 4 秒破功大笑，一键导出专属高清 PNG 观察员纪念卡。

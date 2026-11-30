@@ -1,5 +1,6 @@
 import { SoundEngine } from "./audio.js";
 import { NailongEasterEgg } from "./easterEgg.js";
+import { HabitatHandController } from "./hands.js";
 import { CommunityStore, SPECIES_CATALOG, LIVE_URL, formatCount } from "./community.js";
 import { CrabScene } from "./scenes/crabScene.js";
 import { BirdScene } from "./scenes/birdScene.js";
@@ -99,21 +100,8 @@ const requestedSpecies = urlParams.get("species");
 let currentSpeciesId = scenes[requestedSpecies] ? requestedSpecies : "crab";
 let activeScene = scenes[currentSpeciesId];
 
-// 写实灰针织袖口人手贴图（全物种复用，参考 pet-the-cat.pages.dev）
-const petHandImg = new Image();
-let petHandLoaded = false;
-petHandImg.onload = () => {
-  petHandLoaded = true;
-};
-petHandImg.src = "assets/images/pet-hand.webp";
-
-const handVisual = {
-  alpha: 0,
-  press: 0,
-  tilt: 0,
-  x: 480,
-  y: 360,
-};
+// 7 大生境专属实拍手部与差异化入场控制器
+const handController = new HabitatHandController();
 
 let isNight = false;
 let audioUnlockedOnce = false;
@@ -174,6 +162,7 @@ function applySpeciesUI(speciesId, withFade = true) {
   activeScene = scenes[speciesId];
   document.documentElement.setAttribute("data-habitat", speciesId);
   audio.setHabitat(speciesId);
+  handController.setSpecies(speciesId);
   activeScene.setNightMode(isNight);
   easterEgg.reset();
 
@@ -269,10 +258,7 @@ canvas.addEventListener("pointerdown", (e) => {
   input.speed = 0;
 
   if (input.tool === "primary" && !input.isTouch) {
-    handVisual.x = p.x;
-    handVisual.y = p.y;
-    handVisual.alpha = 1;
-    handVisual.press = 0.72;
+    handController.onPointerDown(p.x, p.y);
   }
 
   activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg);
@@ -809,7 +795,7 @@ exportCertBtn.addEventListener("click", () => {
 community.subscribe(syncCommunityUI);
 community.init();
 
-/** 绘制公共写实人手或当前场景的专属副道具光标 */
+/** 绘制当前生境专属写实人手或场景副道具光标 */
 function drawCustomToolCursor(ctx) {
   if (input.tool === "secondary" && input.active && !input.isTouch) {
     activeScene.drawSecondaryCursor(ctx, input);
@@ -820,29 +806,7 @@ function drawCustomToolCursor(ctx) {
     return;
   }
 
-  if (handVisual.alpha > 0.01 && petHandLoaded) {
-    const scale = Math.min(1.18, Math.max(0.68, canvasW / 920));
-    const lift = 1 - handVisual.press;
-    const drawW = 355 * scale * (1 + lift * 0.055);
-    const drawH = drawW * (petHandImg.naturalHeight / petHandImg.naturalWidth);
-    const hotX = drawW * 0.21;
-    const hotY = drawH * 0.145;
-
-    ctx.save();
-    ctx.globalAlpha = handVisual.alpha;
-    ctx.translate(handVisual.x, handVisual.y - lift * 14 * scale);
-    ctx.rotate(handVisual.tilt);
-
-    ctx.save();
-    ctx.shadowColor = `rgba(34, 32, 16, ${0.34 * handVisual.alpha})`;
-    ctx.shadowBlur = (10 + lift * 14) * scale;
-    ctx.shadowOffsetX = (9 + lift * 10) * scale;
-    ctx.shadowOffsetY = (11 + lift * 14) * scale;
-    ctx.drawImage(petHandImg, -hotX, -hotY, drawW, drawH);
-    ctx.restore();
-
-    ctx.restore();
-  }
+  handController.draw(ctx, canvasW, isNight);
 }
 
 // 初始化初始物种 UI
@@ -854,19 +818,7 @@ function loop(now) {
   lastTime = now;
 
   const showHand = input.tool === "primary" && input.down && !input.isTouch;
-  if (showHand) {
-    handVisual.alpha = 1;
-  } else {
-    handVisual.alpha += (0 - handVisual.alpha) * Math.min(1, dt * 18);
-  }
-  handVisual.press += ((showHand ? 1 : 0) - handVisual.press) * Math.min(1, dt * 18);
-  if (input.active) {
-    const dx = input.x - handVisual.x;
-    handVisual.x += dx * Math.min(1, dt * 28);
-    handVisual.y += (input.y - handVisual.y) * Math.min(1, dt * 28);
-    const targetTilt = Math.max(-0.14, Math.min(0.14, dx * 0.0045));
-    handVisual.tilt += (targetTilt - handVisual.tilt) * Math.min(1, dt * 12);
-  }
+  handController.update(dt, input, showHand);
 
   activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg);
   audio.updateAmbience(dt, activeScene.getAmbienceMetric());

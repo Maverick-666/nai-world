@@ -1,0 +1,309 @@
+/**
+ * 7 大生境专属写实手部渲染与差异化入场物理引擎
+ * 每个物种拥有独立手部贴图、指尖热区锚点、不同伸入边缘方向、专属缓动节奏与水波特效
+ */
+
+const HAND_RIGS = {
+  crab: {
+    src: "assets/images/hand-crab.webp",
+    baseWidth: 385,
+    hotX: 0.14,
+    hotY: 0.24,
+    // 从右下角轻快斜入
+    entryDx: 150,
+    entryDy: 125,
+    entryRot: 0.17,
+    enterSpeed: 13.5,
+    exitSpeed: 15,
+    pressDropY: 13,
+    tiltScale: 0.0045,
+    tiltSign: 1,
+    arcLift: 12,
+    shadowOffX: 10,
+    shadowOffY: 13,
+  },
+  bird: {
+    src: "assets/images/hand-bird.webp",
+    baseWidth: 425,
+    hotX: 0.85,
+    hotY: 0.16,
+    // 从左下角轻缓滑入（怕惊飞小鸟的温柔靠近感）
+    entryDx: -165,
+    entryDy: 128,
+    entryRot: -0.16,
+    enterSpeed: 9.8,
+    exitSpeed: 12.5,
+    pressDropY: 11,
+    tiltScale: 0.0042,
+    tiltSign: -1,
+    arcLift: 16,
+    shadowOffX: -9,
+    shadowOffY: 13,
+  },
+  elephant: {
+    src: "assets/images/hand-elephant.webp",
+    baseWidth: 490,
+    hotX: 0.11,
+    hotY: 0.62,
+    // 从右侧沉稳平推切入再轻落拍背
+    entryDx: 215,
+    entryDy: -28,
+    entryRot: 0.08,
+    enterSpeed: 10.8,
+    exitSpeed: 13.5,
+    pressDropY: 16,
+    tiltScale: 0.0036,
+    tiltSign: 1,
+    arcLift: 8,
+    shadowOffX: 12,
+    shadowOffY: 15,
+  },
+  rabbit: {
+    src: "assets/images/hand-rabbit.webp",
+    baseWidth: 375,
+    hotX: 0.16,
+    hotY: 0.24,
+    // 从右下角带柔和羽毛弧线飘落轻抚长耳
+    entryDx: 122,
+    entryDy: 145,
+    entryRot: 0.21,
+    enterSpeed: 12.2,
+    exitSpeed: 14,
+    pressDropY: 12,
+    tiltScale: 0.005,
+    tiltSign: 1,
+    arcLift: 24,
+    shadowOffX: 9,
+    shadowOffY: 12,
+  },
+  scorpion: {
+    src: "assets/images/hand-scorpion.webp",
+    baseWidth: 430,
+    hotX: 0.10,
+    hotY: 0.90,
+    // 从右上角戴防刺手套小心翼翼斜下试探，松手瞬间迅速缩回
+    entryDx: 155,
+    entryDy: -148,
+    entryRot: -0.15,
+    enterSpeed: 8.8,
+    exitSpeed: 21,
+    pressDropY: 10,
+    tiltScale: 0.0038,
+    tiltSign: -1,
+    arcLift: 0,
+    cautiousHover: true,
+    shadowOffX: 11,
+    shadowOffY: 15,
+  },
+  mouse: {
+    src: "assets/images/hand-mouse.webp",
+    baseWidth: 475,
+    hotX: 0.10,
+    hotY: 0.48,
+    // 从右侧低位灵巧潜入轻挠
+    entryDx: 225,
+    entryDy: 20,
+    entryRot: -0.06,
+    enterSpeed: 15.8,
+    exitSpeed: 17.5,
+    pressDropY: 10,
+    tiltScale: 0.0052,
+    tiltSign: 1,
+    arcLift: 6,
+    shadowOffX: 10,
+    shadowOffY: 11,
+  },
+  shrimp: {
+    src: "assets/images/hand-shrimp.webp",
+    baseWidth: 242,
+    hotX: 0.43,
+    hotY: 0.91,
+    // 从水草缸正上方水面垂直探入水中 + 实时入水涟漪
+    entryDx: 0,
+    entryDy: -230,
+    entryRot: 0.02,
+    enterSpeed: 11.5,
+    exitSpeed: 14.5,
+    pressDropY: 14,
+    tiltScale: 0.0044,
+    tiltSign: -1,
+    arcLift: 0,
+    waterDip: true,
+    shadowOffX: 6,
+    shadowOffY: 9,
+  },
+};
+
+function easeOutCubic(t) {
+  const u = 1 - Math.max(0, Math.min(1, t));
+  return 1 - u * u * u;
+}
+
+export class HabitatHandController {
+  constructor() {
+    this.images = {};
+    this.loaded = {};
+    this.fallbackImg = new Image();
+    this.fallbackLoaded = false;
+    this.fallbackImg.onload = () => {
+      this.fallbackLoaded = true;
+    };
+    this.fallbackImg.src = "assets/images/pet-hand.webp";
+
+    for (const [id, rig] of Object.entries(HAND_RIGS)) {
+      const img = new Image();
+      img.onload = () => {
+        this.loaded[id] = true;
+      };
+      img.src = rig.src;
+      this.images[id] = img;
+    }
+
+    this.speciesId = "crab";
+    this.progress = 0; // 0 = 退场完成，1 = 完全伸入按压到位
+    this.x = 480;
+    this.y = 360;
+    this.tilt = 0;
+    this.time = 0;
+    this.waterRipples = [];
+    this.rippleCooldown = 0;
+    this.wasShowing = false;
+  }
+
+  setSpecies(speciesId) {
+    if (HAND_RIGS[speciesId]) {
+      this.speciesId = speciesId;
+    }
+    this.progress = 0;
+    this.tilt = 0;
+    this.waterRipples = [];
+    this.wasShowing = false;
+  }
+
+  onPointerDown(x, y) {
+    this.x = x;
+    this.y = y;
+    // 从边缘起点开始丝滑伸入，保留明显可见的入场轨迹
+    this.progress = Math.max(this.progress, 0.06);
+  }
+
+  update(dt, input, isShowing) {
+    this.time += dt;
+    const rig = HAND_RIGS[this.speciesId] || HAND_RIGS.crab;
+
+    if (isShowing) {
+      this.progress = Math.min(1, this.progress + (1 - this.progress) * Math.min(1, dt * rig.enterSpeed) + dt * 0.65);
+    } else {
+      this.progress = Math.max(0, this.progress - this.progress * Math.min(1, dt * rig.exitSpeed) - dt * 0.45);
+    }
+
+    if (input.active) {
+      const dx = input.x - this.x;
+      this.x += dx * Math.min(1, dt * 26);
+      this.y += (input.y - this.y) * Math.min(1, dt * 26);
+      const targetTilt = Math.max(-0.15, Math.min(0.15, dx * rig.tiltScale * rig.tiltSign));
+      this.tilt += (targetTilt - this.tilt) * Math.min(1, dt * 12);
+    }
+
+    // 奶虾水草缸：顶部探手破水瞬间与水中移动时生成真实水面折射涟漪
+    if (rig.waterDip) {
+      this.rippleCooldown = Math.max(0, this.rippleCooldown - dt);
+      if (isShowing && (!this.wasShowing || (input.speed > 45 && this.rippleCooldown <= 0))) {
+        this.waterRipples.push({
+          x: this.x,
+          y: Math.max(36, this.y - 95),
+          r: 10,
+          maxR: 62 + Math.random() * 24,
+          alpha: 0.72,
+        });
+        this.rippleCooldown = 0.22;
+      }
+    }
+    this.wasShowing = isShowing;
+
+    for (let i = this.waterRipples.length - 1; i >= 0; i--) {
+      const rp = this.waterRipples[i];
+      rp.r += dt * 78;
+      rp.alpha = Math.max(0, 0.72 * (1 - rp.r / rp.maxR));
+      if (rp.r >= rp.maxR) {
+        this.waterRipples.splice(i, 1);
+      }
+    }
+  }
+
+  draw(ctx, canvasW, isNight) {
+    if (this.progress <= 0.008) return;
+
+    const rig = HAND_RIGS[this.speciesId] || HAND_RIGS.crab;
+    const useCustom = this.loaded[this.speciesId];
+    const img = useCustom ? this.images[this.speciesId] : this.fallbackLoaded ? this.fallbackImg : null;
+    if (!img) return;
+
+    const scale = Math.min(1.16, Math.max(0.68, canvasW / 920));
+    const eased = easeOutCubic(this.progress);
+    const remain = 1 - eased; // 1 = 刚在画框边缘起步，0 = 精准落掌
+
+    const drawW = rig.baseWidth * scale * (1 + remain * 0.055);
+    const drawH = drawW * (img.naturalHeight / img.naturalWidth);
+    const hotX = drawW * (useCustom ? rig.hotX : 0.21);
+    const hotY = drawH * (useCustom ? rig.hotY : 0.145);
+
+    // 差异化入场路径：不同生境从不同方位滑入 + 柔和弧线起落
+    const arcY = -Math.sin(eased * Math.PI) * rig.arcLift * scale;
+    const hoverLift = -remain * rig.pressDropY * scale;
+    const microCautionX = rig.cautiousHover ? Math.sin(this.time * 7.5) * 1.4 * eased : 0;
+    const microCautionY = rig.cautiousHover ? Math.cos(this.time * 6.2) * 1.2 * eased : 0;
+
+    const posX = this.x + rig.entryDx * remain * scale + microCautionX;
+    const posY = this.y + rig.entryDy * remain * scale + arcY + hoverLift + microCautionY;
+    const rot = this.tilt + rig.entryRot * remain;
+    const alpha = Math.min(1, this.progress * 2.2);
+
+    ctx.save();
+
+    // 奶虾专属：顶部入水涟漪波纹（画在手掌周围模拟破水入缸）
+    if (rig.waterDip && this.waterRipples.length > 0) {
+      for (const rp of this.waterRipples) {
+        ctx.save();
+        ctx.strokeStyle = isNight
+          ? `rgba(140, 232, 255, ${rp.alpha * 0.72})`
+          : `rgba(235, 252, 255, ${rp.alpha * 0.85})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.34, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    ctx.globalAlpha = alpha;
+    ctx.translate(posX, posY);
+    ctx.rotate(rot);
+
+    // 根据日夜环境轻微调整投影深浅，让实拍手掌自然融进不同光线
+    ctx.save();
+    ctx.shadowColor = isNight
+      ? `rgba(4, 12, 24, ${0.46 * alpha})`
+      : `rgba(34, 28, 16, ${0.32 * alpha})`;
+    ctx.shadowBlur = (10 + remain * 14) * scale;
+    ctx.shadowOffsetX = (rig.shadowOffX + remain * 8) * scale;
+    ctx.shadowOffsetY = (rig.shadowOffY + remain * 12) * scale;
+    ctx.drawImage(img, -hotX, -hotY, drawW, drawH);
+    ctx.restore();
+
+    // 奶虾入水手掌额外叠加两圈贴近手腕处的细亮水面折射弧线
+    if (rig.waterDip && eased > 0.35) {
+      ctx.save();
+      ctx.strokeStyle = isNight
+        ? `rgba(148, 238, 255, ${0.42 * eased})`
+        : `rgba(240, 253, 255, ${0.58 * eased})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, -drawH * 0.42, drawW * 0.36, drawW * 0.11, 0, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+}
