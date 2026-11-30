@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://nai-world.pages.dev"><strong>🌐 在线试玩 / Live Demo (nai-world.pages.dev)</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://v.douyin.com/TGj7Pf3QKao/"><strong>🎵 抖音催更新物种 / Creator Douyin</strong></a>
+  <a href="https://v.douyin.com/TGj7Pf3QKao/"><strong>🎵 抖音 / Douyin</strong></a>
 </p>
 
 ---
@@ -41,7 +41,7 @@
 ## 🎯 核心特性 · Features
 
 - **❤️ 单物种全网实时点赞与人气榜**：基于 Cloudflare Pages Functions + Workers KV，每个物种独立累计点赞，可实时查看全网最受欢迎的奶系生物。
-- **🗳️ 独立「下一只」催更投票广场**：票选下一只上线的奶系物种（奶猫 / 奶狗 / 奶龟 / 奶猪 / 奶章鱼 / 奶企鹅 / 奶熊猫 / 奶鸭），支持直达作者抖音评论区提名。
+- **🗳️ 独立「下一只」互动投票广场**：票选下一只上线的奶系物种（奶猫 / 奶狗 / 奶龟 / 奶猪 / 奶章鱼 / 奶企鹅 / 奶熊猫 / 奶鸭），并支持玩家自由填写自定义提名与一键 +1 附议。
 - **🏆 7/7 破功图鉴 & 观察员纪念卡导出**：记录你在每个生态箱里触发的 4 秒破功大笑，一键导出专属高清 PNG 观察员纪念卡。
 - **📸 生态拍立得拍照**：内置快门闪光与咔嚓音效，自动为当前生态瞬间生成带编号与日期的拍立得 PNG。
 - **🎧 零依赖 Web Audio 合成引擎**：纯代码实时合成海浪、林风、草原夜虫、水底过滤气泡、啃胡萝卜/奶酪、猫铃铛等几十种自然拟声。
@@ -104,5 +104,5 @@ nai-world/
 ## 🙌 鸣谢 & 联系 · Credits
 
 - 交互设计灵感致敬极简治愈微景观互动网页（`pet-the-cat` 等）。
-- 催更下一只奶系生物 / 交流创意，欢迎来抖音主页留言：[点击前往作者抖音主页](https://v.douyin.com/TGj7Pf3QKao/)。
+- 欢迎来抖音交流玩法与创意：[抖音主页](https://v.douyin.com/TGj7Pf3QKao/)。
 - 如果这个项目让你会心一笑，欢迎点个 **⭐ Star** 支持开源！

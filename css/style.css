@@ -377,47 +377,57 @@ body {
 }
 
 .community-pill {
-  height: 36px;
-  padding: 0 11px 0 12px;
+  height: 38px;
+  padding: 0 11px 0 13px;
   border-radius: 999px;
-  border: 1px solid var(--frame-border);
-  background: var(--fab-bg);
-  color: var(--fab-ink);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 250, 232, 0.85);
+  background: linear-gradient(135deg, #f8cc4b 0%, #e79e1c 100%);
+  color: #36220b;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-  transition: transform 0.18s ease, background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 6px 18px rgba(204, 134, 16, 0.38), 0 0 0 0 rgba(248, 204, 75, 0.55);
+  animation: communityPulse 3s ease-in-out infinite;
+  transition: transform 0.18s ease, filter 0.2s ease, box-shadow 0.25s ease;
 }
 
 .community-pill:hover {
-  transform: translateY(-1px) scale(1.03);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  transform: translateY(-1.5px) scale(1.04);
+  filter: brightness(1.04);
+  box-shadow: 0 8px 22px rgba(204, 134, 16, 0.48);
 }
 
 .community-pill:active {
   transform: scale(0.96);
 }
 
+@keyframes communityPulse {
+  0%, 100% {
+    box-shadow: 0 6px 18px rgba(204, 134, 16, 0.36), 0 0 0 0 rgba(248, 204, 75, 0.5);
+  }
+  50% {
+    box-shadow: 0 6px 20px rgba(204, 134, 16, 0.44), 0 0 0 6px rgba(248, 204, 75, 0);
+  }
+}
+
 .dex-mini-badge {
   font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 6px;
+  font-weight: 800;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(234, 185, 56, 0.22);
-  color: var(--ink);
+  background: rgba(54, 34, 11, 0.16);
+  color: #36220b;
   letter-spacing: 0.02em;
 }
 
 .dex-mini-badge.is-complete {
-  background: #e6a818;
-  color: #fffdf5;
+  background: #36220b;
+  color: #ffe285;
 }
 
 /* 顶部月光切换按钮 */
@@ -854,8 +864,16 @@ html[data-habitat="shrimp"] .icon-tertiary-shrimp {
 }
 
 .footer-next-trigger {
-  color: var(--ink);
-  font-weight: 600;
+  color: #36220b;
+  background: linear-gradient(135deg, #f8cc4b 0%, #eab02c 100%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.footer-next-trigger:hover {
+  color: #241505;
+  filter: brightness(1.04);
 }
 
 .footer-douyin {
@@ -1136,47 +1154,125 @@ html[data-habitat="shrimp"] .icon-tertiary-shrimp {
   white-space: nowrap;
 }
 
-.douyin-cta-banner {
+.custom-nom-box {
   margin-top: 14px;
   padding: 13px 14px;
   border-radius: 15px;
-  border: 1px dashed var(--frame-border);
-  background: rgba(234, 185, 56, 0.1);
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.custom-nom-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  font-size: 13px;
 }
 
-.douyin-cta-copy {
+.custom-nom-form {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12px;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-nom-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.custom-nom-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(234, 185, 56, 0.18);
+}
+
+.custom-nom-submit {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: none;
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.custom-nom-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.custom-nom-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.custom-nom-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.custom-nom-empty {
+  font-size: 11.8px;
   color: var(--ink-muted);
 }
 
-.douyin-cta-copy strong {
-  font-size: 13px;
+.custom-nom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface-solid);
   color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
 }
 
-.douyin-cta-btn {
-  flex-shrink: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
+.custom-nom-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.custom-nom-chip.is-voted {
   background: var(--surface-active);
   color: var(--surface-active-ink);
-  font-size: 12.2px;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: transform 0.16s ease, opacity 0.2s ease;
+  border-color: transparent;
 }
 
-.douyin-cta-btn:hover {
-  transform: translateY(-1px);
-  opacity: 0.92;
+.custom-nom-chip:disabled:not(.is-voted) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.custom-nom-chip-count {
+  font-size: 11px;
+  opacity: 0.82;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Tab 2: 物种实时人气榜 */
@@ -1449,10 +1545,14 @@ html[data-habitat="shrimp"] .icon-tertiary-shrimp {
     grid-template-columns: 1fr;
   }
 
-  .douyin-cta-banner,
   .dex-banner {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .custom-nom-form {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .guide-anchor {

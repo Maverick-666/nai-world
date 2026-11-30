@@ -55,6 +55,11 @@ const panelRank = document.getElementById("panelRank");
 const panelDex = document.getElementById("panelDex");
 const votesLeftPill = document.getElementById("votesLeftPill");
 const nextPollGrid = document.getElementById("nextPollGrid");
+const nomsLeftPill = document.getElementById("nomsLeftPill");
+const customNomForm = document.getElementById("customNomForm");
+const customNomInput = document.getElementById("customNomInput");
+const customNomSubmit = document.getElementById("customNomSubmit");
+const customNomTags = document.getElementById("customNomTags");
 const totalLikesPill = document.getElementById("totalLikesPill");
 const speciesRankList = document.getElementById("speciesRankList");
 const tabDexBadge = document.getElementById("tabDexBadge");
@@ -464,7 +469,7 @@ photoBtn.addEventListener("click", () => {
   og.textAlign = "right";
   og.fillStyle = isNight ? "#93B7D4" : "#7A6A58";
   og.font = `600 ${Math.round(12 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-  og.fillText("nai-world.pages.dev · 抖音催更", out.width - pad, textY - 8 * dpr);
+  og.fillText("nai-world.pages.dev · NAI WORLD", out.width - pad, textY - 8 * dpr);
   og.fillStyle = isNight ? "#7A9AB8" : "#8F8272";
   og.font = `500 ${Math.round(12 * dpr)}px -apple-system, sans-serif`;
   og.fillText(`${isNight ? m.nightTag : m.dayTag} · ${stamp}`, out.width - pad, textY + 13 * dpr);
@@ -592,6 +597,40 @@ function renderCommunityModal() {
     })
     .join("");
 
+  // 1b. 玩家自定义填写的「下一只」提名墙
+  const nomsLeft = community.getRemainingNominations();
+  nomsLeftPill.textContent = nomsLeft > 0 ? `还可填 ${nomsLeft} 个` : "名额已用完 ✓";
+  customNomInput.disabled = nomsLeft <= 0;
+  customNomSubmit.disabled = nomsLeft <= 0;
+
+  customNomTags.innerHTML = "";
+  if (community.customNominations.length === 0) {
+    const emptyEl = document.createElement("span");
+    emptyEl.className = "custom-nom-empty";
+    emptyEl.textContent = "还没有玩家自定义提名，来写下第一个脑洞吧！";
+    customNomTags.appendChild(emptyEl);
+  } else {
+    for (const item of community.customNominations.slice(0, 24)) {
+      const voted = community.userNominations.has(item.name);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `custom-nom-chip${voted ? " is-voted" : ""}`;
+      chip.dataset.customNom = item.name;
+      chip.disabled = !voted && nomsLeft <= 0;
+      chip.title = voted ? "你已支持该提名" : "点击 +1 支持该提名";
+
+      const labelSpan = document.createElement("span");
+      labelSpan.textContent = item.name;
+      const countSpan = document.createElement("span");
+      countSpan.className = "custom-nom-chip-count";
+      countSpan.textContent = voted ? `${formatCount(item.votes)} ✓` : `${formatCount(item.votes)} +1`;
+
+      chip.appendChild(labelSpan);
+      chip.appendChild(countSpan);
+      customNomTags.appendChild(chip);
+    }
+  }
+
   // 2. 全网单物种实时点赞人气榜
   const rankedSpecies = community.getRankedSpecies();
   const maxLikes = Math.max(1, rankedSpecies[0]?.likes || 0);
@@ -714,8 +753,35 @@ nextPollGrid.addEventListener("click", async (e) => {
   } else if (res.reason === "already") {
     showToast("已经给这只投过票啦");
   } else if (res.reason === "limit") {
-    showToast(`每人最多投 ${res.max} 票，欢迎去抖音评论区继续提名`);
+    showToast(`每人最多投 ${res.max} 票，还可以在下方自己填写哦`);
   }
+});
+
+async function submitCustomNomination(name) {
+  autoUnlockAudioOnFirstGesture();
+  const res = await community.nominateCustom(name);
+  if (res.ok) {
+    audio.playLikePop(6);
+    customNomInput.value = "";
+    showToast(`已成功提名「${res.name}」并 +1 票！`);
+  } else if (res.reason === "empty") {
+    showToast("请先输入你想看的物种名称");
+  } else if (res.reason === "already") {
+    showToast(`已经支持过「${res.name}」啦`);
+  } else if (res.reason === "limit") {
+    showToast(`每人最多可填写或附议 ${res.max} 个自定义物种`);
+  }
+}
+
+customNomForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitCustomNomination(customNomInput.value);
+});
+
+customNomTags.addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-custom-nom]");
+  if (!chip) return;
+  submitCustomNomination(chip.dataset.customNom);
 });
 
 function handleModalJumpClick(e) {

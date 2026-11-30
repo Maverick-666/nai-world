@@ -88,11 +88,13 @@ export const NEXT_CANDIDATES = [
 const LS_LOCAL_STATS = "nai_world_local_stats_v1";
 const LS_USER_LIKES = "nai_world_user_likes_v1";
 const LS_USER_VOTES = "nai_world_user_votes_v1";
+const LS_USER_NOMS = "nai_world_user_noms_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 
 const MAX_LIKES_PER_SPECIES = 20;
 const MAX_VOTES_PER_USER = 2;
+const MAX_CUSTOM_NOMS_PER_USER = 3;
 
 const IS_LOCAL_STATIC =
   typeof window !== "undefined" &&
@@ -131,11 +133,14 @@ export class CommunityStore {
     this.visits = 0;
     this.likes = Object.fromEntries(SPECIES_CATALOG.map((s) => [s.id, 0]));
     this.votes = Object.fromEntries(NEXT_CANDIDATES.map((c) => [c.id, 0]));
+    this.customNominations = [];
     this.loaded = false;
 
     this.userLikes = safeReadJson(LS_USER_LIKES, {});
     const savedVotes = safeReadJson(LS_USER_VOTES, []);
     this.userVotes = new Set(Array.isArray(savedVotes) ? savedVotes : []);
+    const savedNoms = safeReadJson(LS_USER_NOMS, []);
+    this.userNominations = new Set(Array.isArray(savedNoms) ? savedNoms : []);
     const savedLaughs = safeReadJson(LS_LAUGH_DEX, []);
     this.laughDex = new Set(Array.isArray(savedLaughs) ? savedLaughs : []);
 
@@ -173,6 +178,9 @@ export class CommunityStore {
       for (const c of NEXT_CANDIDATES) {
         this.votes[c.id] = Number(cached.votes?.[c.id]) || 0;
       }
+      if (Array.isArray(cached.customNominations)) {
+        this.customNominations = cached.customNominations;
+      }
     }
   }
 
@@ -182,6 +190,7 @@ export class CommunityStore {
       visits: this.visits,
       likes: this.likes,
       votes: this.votes,
+      customNominations: this.customNominations,
     });
   }
 
@@ -240,6 +249,9 @@ export class CommunityStore {
             this.votes[c.id] = Math.max(this.votes[c.id], Number(stats.votes[c.id]) || 0);
           }
         }
+        if (Array.isArray(stats.customNominations)) {
+          this.customNominations = stats.customNominations;
+        }
       }
       if (visitRes && typeof visitRes.visits === "number") {
         this.visits = Math.max(this.visits, visitRes.visits);
@@ -275,6 +287,9 @@ export class CommunityStore {
         for (const c of NEXT_CANDIDATES) {
           this.votes[c.id] = Math.max(this.votes[c.id], Number(stats.votes[c.id]) || 0);
         }
+      }
+      if (Array.isArray(stats.customNominations)) {
+        this.customNominations = stats.customNominations;
       }
       this._emit();
     } catch {
@@ -389,6 +404,62 @@ export class CommunityStore {
 
   getRemainingVotes() {
     return Math.max(0, MAX_VOTES_PER_USER - this.userVotes.size);
+  }
+
+  getRemainingNominations() {
+    return Math.max(0, MAX_CUSTOM_NOMS_PER_USER - this.userNominations.size);
+  }
+
+  /** 玩家自由填写「下一只」脑洞物种（或附议已有提名） */
+  async nominateCustom(rawName) {
+    const clean = String(rawName || "")
+      .replace(/[<>&"'`\\]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 12);
+    if (!clean) return { ok: false, reason: "empty" };
+    if (this.userNominations.has(clean)) {
+      return { ok: false, reason: "already", name: clean };
+    }
+    if (this.userNominations.size >= MAX_CUSTOM_NOMS_PER_USER) {
+      return { ok: false, reason: "limit", max: MAX_CUSTOM_NOMS_PER_USER };
+    }
+
+    this.userNominations.add(clean);
+    safeWriteJson(LS_USER_NOMS, Array.from(this.userNominations));
+
+    const existing = this.customNominations.find((item) => item.name === clean);
+    if (existing) {
+      existing.votes += 1;
+    } else {
+      this.customNominations.push({ name: clean, votes: 1 });
+    }
+    this.customNominations.sort((a, b) => b.votes - a.votes);
+    this._emit();
+
+    if (IS_LOCAL_STATIC) {
+      this._persistLocalFallback();
+      return { ok: true, name: clean };
+    }
+
+    try {
+      const res = await fetch("/api/nominate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: clean }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.customNominations)) {
+          this.customNominations = data.customNominations;
+          this._emit();
+        }
+      }
+    } catch {
+      // 保持乐观更新
+    }
+
+    return { ok: true, name: clean };
   }
 
   /** 记录某物种破功大笑（返回是否首次解锁该物种） */
@@ -576,7 +647,7 @@ export class CommunityStore {
 
     g.fillStyle = "#8C745B";
     g.font = '500 16px "PingFang SC", sans-serif';
-    g.fillText("NAI 生态观察箱 · 抖音搜索催更新物种", W - 68, 566);
+    g.fillText("NAI 生态观察箱 · 写实微缩奶系生物", W - 68, 566);
 
     const link = document.createElement("a");
     link.download = `nai-world-dex-${prog.unlocked}of${prog.total}-${Date.now()}.png`;

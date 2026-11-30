@@ -44,31 +44,27 @@
             <div class="guide-section-title">生态互动玩法</div>
             <ul class="guide-tips" id="speciesTips"></ul>
             <p class="species-warn" id="speciesWarn"></p>
-            <a
-              class="guide-douyin-link"
-              href="https://v.douyin.com/TGj7Pf3QKao/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>想催更下一只？去作者抖音主页留言</span>
-              <span aria-hidden="true">→</span>
-            </a>
           </div>
         </div>
 
-        <!-- 右上角组合：「下一只 · 人气榜」独立入口 + 日夜切换 -->
+        <!-- 右上角组合：显眼的「榜单 · 下一只」高亮入口 + 日夜切换 -->
         <div class="stage-top-right">
           <button
             class="community-pill"
             id="communityBtn"
             type="button"
-            aria-label="打开下一只投票、物种人气榜与破功图鉴"
-            title="投票下一只 · 人气榜 · 破功图鉴"
+            aria-label="打开物种人气榜、下一只投票与破功图鉴"
+            title="物种人气榜 · 投票下一只 · 破功图鉴"
           >
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3l2.2 4.6 5.1.7-3.7 3.6.9 5.1L12 14.6 7.5 17l.9-5.1L4.7 8.3l5.1-.7L12 3z" />
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
-            <span>下一只 · 榜单</span>
+            <span>榜单 · 下一只</span>
             <span class="dex-mini-badge" id="dexMiniBadge">0/7</span>
           </button>
 
@@ -636,7 +632,7 @@
         <div class="footer-row footer-meta">
           <span class="visit-stat">全网已打开 <strong id="visitCount">—</strong> 次</span>
           <span class="footer-sep">·</span>
-          <button class="footer-link footer-next-trigger" id="footerNextBtn" type="button">投票下一只</button>
+          <button class="footer-link footer-next-trigger" id="footerNextBtn" type="button">🏆 榜单 · 下一只</button>
           <span class="footer-sep">·</span>
           <a
             class="footer-link footer-douyin"
@@ -644,7 +640,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            抖音催更
+            抖音
           </a>
           <span class="footer-sep">·</span>
           <a
@@ -696,19 +692,24 @@
             <span class="panel-pill" id="votesLeftPill">剩余 2 票</span>
           </div>
           <div class="poll-grid" id="nextPollGrid"></div>
-          <div class="douyin-cta-banner">
-            <div class="douyin-cta-copy">
-              <strong>没看到你想要的奶系生物？</strong>
-              <span>去作者抖音主页评论区提名，呼声最高直接优先安排！</span>
+          <div class="custom-nom-box">
+            <div class="custom-nom-head">
+              <strong>自己填一个想看的「下一只」</strong>
+              <span class="panel-pill" id="nomsLeftPill">还可填 3 个</span>
             </div>
-            <a
-              class="douyin-cta-btn"
-              href="https://v.douyin.com/TGj7Pf3QKao/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              去抖音提名 →
-            </a>
+            <form class="custom-nom-form" id="customNomForm">
+              <input
+                class="custom-nom-input"
+                id="customNomInput"
+                type="text"
+                maxlength="12"
+                placeholder="输入物种名，例如：奶水豚、奶狐狸、奶鲸..."
+                autocomplete="off"
+                aria-label="自定义下一只奶系生物名称"
+              />
+              <button class="custom-nom-submit" id="customNomSubmit" type="submit">提交并投它</button>
+            </form>
+            <div class="custom-nom-tags" id="customNomTags"></div>
           </div>
         </section>
 
