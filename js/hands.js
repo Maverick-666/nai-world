@@ -168,6 +168,8 @@ export class HabitatHandController {
     this.waterRipples = [];
     this.rippleCooldown = 0;
     this.wasShowing = false;
+    this.touchLinger = 0;
+    this.isTouchActive = false;
   }
 
   setSpecies(speciesId) {
@@ -178,11 +180,17 @@ export class HabitatHandController {
     this.tilt = 0;
     this.waterRipples = [];
     this.wasShowing = false;
+    this.touchLinger = 0;
   }
 
-  onPointerDown(x, y) {
+  onPointerDown(x, y, isTouch = false) {
     this.x = x;
     this.y = y;
+    this.isTouchActive = isTouch;
+    // 手机轻点也保留短暂完整入场拍抚时间，避免一闪而过
+    if (isTouch) {
+      this.touchLinger = 0.28;
+    }
     // 从边缘起点开始丝滑伸入，保留明显可见的入场轨迹
     this.progress = Math.max(this.progress, 0.06);
   }
@@ -191,7 +199,16 @@ export class HabitatHandController {
     this.time += dt;
     const rig = HAND_RIGS[this.speciesId] || HAND_RIGS.crab;
 
-    if (isShowing) {
+    if (isShowing && input.isTouch) {
+      this.isTouchActive = true;
+      this.touchLinger = Math.max(this.touchLinger, 0.12);
+    } else if (this.touchLinger > 0) {
+      this.touchLinger = Math.max(0, this.touchLinger - dt);
+    }
+
+    const effectiveShow = isShowing || this.touchLinger > 0;
+
+    if (effectiveShow) {
       this.progress = Math.min(1, this.progress + (1 - this.progress) * Math.min(1, dt * rig.enterSpeed) + dt * 0.65);
     } else {
       this.progress = Math.max(0, this.progress - this.progress * Math.min(1, dt * rig.exitSpeed) - dt * 0.45);
@@ -208,7 +225,7 @@ export class HabitatHandController {
     // 奶虾水草缸：顶部探手破水瞬间与水中移动时生成真实水面折射涟漪
     if (rig.waterDip) {
       this.rippleCooldown = Math.max(0, this.rippleCooldown - dt);
-      if (isShowing && (!this.wasShowing || (input.speed > 45 && this.rippleCooldown <= 0))) {
+      if (effectiveShow && (!this.wasShowing || (input.speed > 45 && this.rippleCooldown <= 0))) {
         this.waterRipples.push({
           x: this.x,
           y: Math.max(36, this.y - 95),
@@ -219,7 +236,7 @@ export class HabitatHandController {
         this.rippleCooldown = 0.22;
       }
     }
-    this.wasShowing = isShowing;
+    this.wasShowing = effectiveShow;
 
     for (let i = this.waterRipples.length - 1; i >= 0; i--) {
       const rp = this.waterRipples[i];
@@ -239,7 +256,7 @@ export class HabitatHandController {
     const img = useCustom ? this.images[this.speciesId] : this.fallbackLoaded ? this.fallbackImg : null;
     if (!img) return;
 
-    const scale = Math.min(1.16, Math.max(0.68, canvasW / 920));
+    const scale = Math.min(1.16, Math.max(0.46, canvasW / 920));
     const eased = easeOutCubic(this.progress);
     const remain = 1 - eased; // 1 = 刚在画框边缘起步，0 = 精准落掌
 

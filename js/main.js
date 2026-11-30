@@ -197,7 +197,8 @@ function applySpeciesUI(speciesId, withFade = true) {
   entityPlumpInput.value = String(sp.plump);
 
   fieldTagEl.textContent = m.tag;
-  guidePillText.textContent = `${m.name}档案 · 玩法`;
+  const shortName = m.name.replace(/（.*?）/g, "");
+  guidePillText.textContent = `${shortName}档案 · 玩法`;
   speciesTitleEl.innerHTML = `${m.name} <span class="latin">${m.latin}</span>`;
   speciesDescEl.textContent = m.desc;
   speciesTipsEl.innerHTML = (m.tips || [])
@@ -243,7 +244,11 @@ function updateCursorMode() {
 
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault();
-  canvas.setPointerCapture(e.pointerId);
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch {
+    // 兼容部分移动端浏览器指针捕获限制
+  }
   autoUnlockAudioOnFirstGesture();
   closePopovers();
 
@@ -257,8 +262,8 @@ canvas.addEventListener("pointerdown", (e) => {
   input.lastY = p.y;
   input.speed = 0;
 
-  if (input.tool === "primary" && !input.isTouch) {
-    handController.onPointerDown(p.x, p.y);
+  if (input.tool === "primary") {
+    handController.onPointerDown(p.x, p.y, input.isTouch);
   }
 
   activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg);
@@ -797,11 +802,12 @@ community.init();
 
 /** 绘制当前生境专属写实人手或场景副道具光标 */
 function drawCustomToolCursor(ctx) {
-  if (input.tool === "secondary" && input.active && !input.isTouch) {
+  const showPropCursor = input.active && (!input.isTouch || input.down);
+  if (input.tool === "secondary" && showPropCursor) {
     activeScene.drawSecondaryCursor(ctx, input);
     return;
   }
-  if (input.tool === "tertiary" && input.active && !input.isTouch && activeScene.drawTertiaryCursor) {
+  if (input.tool === "tertiary" && showPropCursor && activeScene.drawTertiaryCursor) {
     activeScene.drawTertiaryCursor(ctx, input);
     return;
   }
@@ -817,7 +823,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  const showHand = input.tool === "primary" && input.down && !input.isTouch;
+  const showHand = input.tool === "primary" && input.down;
   handController.update(dt, input, showHand);
 
   activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg);
