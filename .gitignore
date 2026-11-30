@@ -1,0 +1,14 @@
+# Raw uncropped source assets & local staging
+assets/inbox/
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Cloudflare Wrangler / Node
+.wrangler/
+node_modules/
+.dev.vars
+*.log

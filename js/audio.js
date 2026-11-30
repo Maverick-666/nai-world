@@ -1,0 +1,1296 @@
+/**
+ * 多生态 Web Audio 合成引擎 + 原版魔改奶龙大笑音频预加载
+ * - 海滩模式（crab）：动态海浪白噪音 + 吐泡泡 + 咔哒夹钳 + 刨沙声
+ * - 森林模式（bird）：柔和林风树叶沙沙 + 远方清脆鸟鸣 / 月夜虫鸣 + 奶鸟咕咕啾啾 + 笃笃啄米 + 扑棱短翅 + 胖肚皮啪叽落地声
+ */
+export class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.oceanGain = null;
+    this.oceanFilter = null;
+    this.forestGain = null;
+    this.forestFilter = null;
+    this.savannaGain = null;
+    this.savannaFilter = null;
+
+    this.enabled = false;
+    this.isNight = false;
+    this.habitat = "crab"; // "crab" | "bird" | "elephant"
+    this.duckFactor = 1;
+
+    // 自然环境点缀音定时器（林间鸟鸣 / 草原夜虫）
+    this.forestAmbienceTimer = 1.6;
+    this.savannaAmbienceTimer = 2.4;
+
+    this.customLaughBuffer = null;
+    this.customLaughUrl = null;
+    this.rawLaughBytes = null;
+    this.prefetchPromise = this._prefetchCustomLaughAudio();
+    this.activeLaughSource = null;
+    this.activeHtmlAudio = null;
+  }
+
+  async _prefetchCustomLaughAudio() {
+    const candidates = [
+      "assets/audio/nailong-laugh.mp3",
+      encodeURI("assets/audio/奶龙笑.mp3"),
+      "assets/audio/nailong-laugh.wav",
+      "assets/audio/nailong-laugh.ogg",
+      "assets/audio/nailong-laugh.m4a",
+    ];
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, { cache: "no-cache" });
+        if (!res.ok) continue;
+        const arr = await res.arrayBuffer();
+        if (arr.byteLength < 256) continue;
+        this.rawLaughBytes = arr;
+        this.customLaughUrl = url;
+        return;
+      } catch {
+        // 尝试下一个候选文件
+      }
+    }
+  }
+
+  async _decodeCustomLaughIfReady() {
+    if (this.customLaughBuffer || !this.ctx) return;
+    await this.prefetchPromise;
+    if (!this.rawLaughBytes || this.customLaughBuffer) return;
+    try {
+      this.customLaughBuffer = await this.ctx.decodeAudioData(this.rawLaughBytes.slice(0));
+    } catch {
+      // 使用 HTMLAudioElement 兜底
+    }
+  }
+
+  async ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+      this.ctx = new AudioCtx();
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.0001;
+      this.masterGain.connect(this.ctx.destination);
+
+      this._setupAmbientLoops();
+    }
+
+    if (this.ctx.state === "suspended") {
+      try {
+        await this.ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+
+    this._decodeCustomLaughIfReady();
+    return true;
+  }
+
+  _setupAmbientLoops() {
+    const sampleRate = this.ctx.sampleRate;
+    const len = sampleRate * 4;
+    const noiseBuf = this.ctx.createBuffer(2, len, sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = noiseBuf.getChannelData(ch);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.048;
+        b6 = white * 0.115926;
+      }
+    }
+
+    // 1. 海滩海浪通道
+    const oceanSrc = this.ctx.createBufferSource();
+    oceanSrc.buffer = noiseBuf;
+    oceanSrc.loop = true;
+
+    const oceanFilter = this.ctx.createBiquadFilter();
+    oceanFilter.type = "lowpass";
+    oceanFilter.frequency.value = 460;
+    oceanFilter.Q.value = 0.7;
+
+    const oceanGain = this.ctx.createGain();
+    oceanGain.gain.value = 0.0001;
+
+    oceanSrc.connect(oceanFilter);
+    oceanFilter.connect(oceanGain);
+    oceanGain.connect(this.masterGain);
+    oceanSrc.start();
+
+    this.oceanFilter = oceanFilter;
+    this.oceanGain = oceanGain;
+
+    // 2. 森林微风吹拂树叶通道
+    const forestSrc = this.ctx.createBufferSource();
+    forestSrc.buffer = noiseBuf;
+    forestSrc.loop = true;
+
+    const forestFilter = this.ctx.createBiquadFilter();
+    forestFilter.type = "bandpass";
+    forestFilter.frequency.value = 780;
+    forestFilter.Q.value = 0.65;
+
+    const forestGain = this.ctx.createGain();
+    forestGain.gain.value = 0.0001;
+
+    forestSrc.connect(forestFilter);
+    forestFilter.connect(forestGain);
+    forestGain.connect(this.masterGain);
+    forestSrc.start();
+
+    this.forestFilter = forestFilter;
+    this.forestGain = forestGain;
+
+    // 3. 稀树草原辽阔暖风通道
+    const savSrc = this.ctx.createBufferSource();
+    savSrc.buffer = noiseBuf;
+    savSrc.loop = true;
+
+    const savFilter = this.ctx.createBiquadFilter();
+    savFilter.type = "lowpass";
+    savFilter.frequency.value = 340;
+    savFilter.Q.value = 0.85;
+
+    const savGain = this.ctx.createGain();
+    savGain.gain.value = 0.0001;
+
+    savSrc.connect(savFilter);
+    savFilter.connect(savGain);
+    savGain.connect(this.masterGain);
+    savSrc.start();
+
+    this.savannaFilter = savFilter;
+    this.savannaGain = savGain;
+  }
+
+  async setEnabled(enabled) {
+    this.enabled = enabled;
+    if (enabled) {
+      const ok = await this.ensureContext();
+      if (!ok) {
+        this.enabled = false;
+        return false;
+      }
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(0.85, now, 0.12);
+    } else if (this.ctx && this.masterGain) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.1);
+    }
+    return this.enabled;
+  }
+
+  setHabitat(habitat) {
+    this.habitat = habitat;
+  }
+
+  setNightMode(isNight) {
+    this.isNight = isNight;
+  }
+
+  setDuck(factor) {
+    this.duckFactor = factor;
+  }
+
+  /** 每帧平滑更新当前生态白噪音（海浪 ↔ 森林风声鸟鸣 ↔ 稀树草原暖风自动交叉淡入淡出） */
+  updateAmbience(dt, phaseMetric = 0.5) {
+    if (!this.ctx || !this.enabled || !this.oceanGain || !this.forestGain || !this.savannaGain) return;
+    const now = this.ctx.currentTime;
+    const nightScale = this.isNight ? 0.68 : 1.0;
+
+    if (this.habitat === "crab" || this.habitat === "shrimp") {
+      const isTank = this.habitat === "shrimp";
+      const freq = (isTank ? 220 + phaseMetric * 180 : 240 + phaseMetric * 540) * (this.isNight ? 0.78 : 1.0);
+      const vol = (isTank ? 0.085 + phaseMetric * 0.045 : 0.14 + phaseMetric * 0.2) * nightScale * this.duckFactor;
+      this.oceanFilter.frequency.setTargetAtTime(freq, now, 0.15);
+      this.oceanGain.gain.setTargetAtTime(Math.max(0.0001, vol), now, 0.14);
+      this.forestGain.gain.setTargetAtTime(0.0001, now, 0.18);
+      this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
+    } else if (this.habitat === "bird" || this.habitat === "rabbit") {
+      const breezeFreq = (this.habitat === "rabbit" ? 640 : 560) + phaseMetric * 400;
+      const breezeVol = (0.072 + phaseMetric * 0.05) * nightScale * this.duckFactor;
+      this.forestFilter.frequency.setTargetAtTime(breezeFreq * (this.isNight ? 0.72 : 1.0), now, 0.22);
+      this.forestGain.gain.setTargetAtTime(Math.max(0.0001, breezeVol), now, 0.18);
+      this.oceanGain.gain.setTargetAtTime(0.0001, now, 0.18);
+      this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
+
+      if (this.duckFactor > 0.5) {
+        this.forestAmbienceTimer -= dt;
+        if (this.forestAmbienceTimer <= 0) {
+          if (this.isNight) {
+            this._playDistantCricket();
+            this.forestAmbienceTimer = 2.6 + Math.random() * 3.4;
+          } else {
+            this._playDistantForestBird();
+            this.forestAmbienceTimer = this.habitat === "rabbit" ? 4.4 + Math.random() * 5.0 : 3.2 + Math.random() * 4.5;
+          }
+        }
+      }
+    } else {
+      // 东非稀树草原暖风（低沉开阔，伴随夜空轻柔虫鸣）
+      const savFreq = (220 + phaseMetric * 280) * (this.isNight ? 0.75 : 1.0);
+      const savVol = (0.11 + phaseMetric * 0.07) * nightScale * this.duckFactor;
+      this.savannaFilter.frequency.setTargetAtTime(savFreq, now, 0.24);
+      this.savannaGain.gain.setTargetAtTime(Math.max(0.0001, savVol), now, 0.18);
+      this.oceanGain.gain.setTargetAtTime(0.0001, now, 0.18);
+      this.forestGain.gain.setTargetAtTime(0.0001, now, 0.18);
+
+      if (this.duckFactor > 0.5 && this.isNight) {
+        this.savannaAmbienceTimer -= dt;
+        if (this.savannaAmbienceTimer <= 0) {
+          this._playDistantCricket();
+          this.savannaAmbienceTimer = 3.4 + Math.random() * 4.2;
+        }
+      }
+    }
+  }
+
+  _playDistantForestBird() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const base = 2100 + Math.random() * 900;
+    const notes = Math.random() > 0.45 ? [0, 0.13] : [0, 0.11, 0.24];
+    notes.forEach((off, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      const f0 = base * (i % 2 === 0 ? 1 : 1.18);
+      osc.frequency.setValueAtTime(f0, now + off);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 1.28, now + off + 0.045);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 0.94, now + off + 0.095);
+
+      gain.gain.setValueAtTime(0.0001, now + off);
+      gain.gain.linearRampToValueAtTime(0.022 * this.duckFactor, now + off + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.11);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now + off);
+      osc.stop(now + off + 0.12);
+    });
+  }
+
+  _playDistantCricket() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      const t = now + i * 0.055;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 4150 + Math.random() * 140;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.012 * this.duckFactor, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.048);
+    }
+  }
+
+  // === 奶蟹音效 ===
+
+  playSquish(intensity = 0.6) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    const base = 180 + Math.random() * 45;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.48, now + 0.055);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.88, now + 0.14);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11 * intensity, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  playBubble() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    const startF = 380 + Math.random() * 240;
+    osc.frequency.setValueAtTime(startF, now);
+    osc.frequency.exponentialRampToValueAtTime(startF * 2.25, now + 0.065);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.085);
+  }
+
+  playClack() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(920, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.06);
+
+    const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.03), this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.22));
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1850;
+    bp.Q.value = 2.4;
+    const nGain = this.ctx.createGain();
+    nGain.gain.value = 0.22;
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(this.masterGain);
+    noise.start(now);
+  }
+
+  playSandShuffle(duration = 0.28) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * duration);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((i / len) * Math.PI);
+      d[i] = (Math.random() * 2 - 1) * env * 0.6;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1400, now);
+    bp.frequency.linearRampToValueAtTime(900, now + duration);
+    bp.Q.value = 1.1;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.14;
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+  }
+
+  /** 奶蟹横行爬动时的清脆“咔咔”小步声 */
+  playCrabStep() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.042].forEach((off, idx) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      const base = (idx === 0 ? 1150 : 1380) + Math.random() * 240;
+      osc.frequency.setValueAtTime(base, t);
+      osc.frequency.exponentialRampToValueAtTime(340, t + 0.022);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(idx === 0 ? 0.075 : 0.055, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.026);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.03);
+    });
+  }
+
+  // === 奶鸟专属音效 ===
+
+  /** 引导奶鸟蹦跳时的欢快“叽叽喳喳”清脆连鸣 */
+  playBirdChatter() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const count = 2 + (Math.random() > 0.45 ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      const t = now + i * (0.095 + Math.random() * 0.025);
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      const f = 1320 + i * 160 + Math.random() * 220;
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.38, t + 0.032);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.92, t + 0.072);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.088, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.078);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.085);
+    }
+  }
+
+  /** 奶鸟软萌咕咕/啾啾叫声 */
+  playBirdChirp(happy = true) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    if (happy) {
+      const f = 760 + Math.random() * 180;
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.42, now + 0.055);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.15, now + 0.12);
+    } else {
+      const f = 1150 + Math.random() * 200;
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.55, now + 0.04);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.85, now + 0.1);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(happy ? 0.095 : 0.12, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  }
+
+  /** 清脆“笃！”啄米声 */
+  playBirdPeck() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "triangle";
+    const startF = 1280 + Math.random() * 260;
+    osc.frequency.setValueAtTime(startF, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.032);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.042);
+  }
+
+  /** 小米撒落青苔的轻盈颗粒声 */
+  playSeedDrop() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const t = now + i * (0.025 + Math.random() * 0.02);
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1600 + Math.random() * 700, t);
+      osc.frequency.exponentialRampToValueAtTime(620, t + 0.024);
+      gain.gain.setValueAtTime(0.055, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.032);
+    }
+  }
+
+  /** 短翅膀疯狂扑棱空气声 */
+  playWingFlap() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.08);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = "bandpass";
+    lp.frequency.value = 520 + Math.random() * 160;
+    lp.Q.value = 1.2;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.22;
+    src.connect(lp);
+    lp.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+  }
+
+  /** 起飞失败重重“啪叽”掉回青苔的软糯闷响 */
+  playThud() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(155, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.14);
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  // === 奶象专属音效 ===
+
+  /** 奶象软糯沉稳的“咚”重步落地声 */
+  playElephantStep() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    const startF = 96 + Math.random() * 14;
+    osc.frequency.setValueAtTime(startF, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  /** 揉大耳朵时憨厚温柔的小象低沉“呜噜~”共鸣 */
+  playElephantRumble() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(118 + Math.random() * 16, now);
+    osc.frequency.linearRampToValueAtTime(98, now + 0.34);
+
+    lfo.frequency.value = 18;
+    lfoGain.gain.value = 10;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    filter.type = "lowpass";
+    filter.frequency.value = 280;
+    filter.Q.value = 1.6;
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.38);
+    lfo.stop(now + 0.38);
+  }
+
+  /** 戳胖屁股受惊时滑稽的“噗——叭！”小号象鸣 */
+  playElephantTrumpet() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = "sawtooth";
+    osc2.type = "square";
+
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(590, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.32);
+    osc.frequency.exponentialRampToValueAtTime(310, now + 0.44);
+
+    osc2.frequency.setValueAtTime(244, now);
+    osc2.frequency.exponentialRampToValueAtTime(598, now + 0.14);
+    osc2.frequency.exponentialRampToValueAtTime(315, now + 0.44);
+
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(980, now);
+    filter.frequency.linearRampToValueAtTime(1450, now + 0.18);
+    filter.Q.value = 2.6;
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.48);
+    osc2.stop(now + 0.48);
+  }
+
+  /** 吃香蕉“吧唧吧唧”咀嚼声 */
+  playMunch() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.13, 0.26].forEach((off) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(340 + Math.random() * 80, t);
+      osc.frequency.exponentialRampToValueAtTime(140, t + 0.065);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.11, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.08);
+    });
+  }
+
+  /** 长鼻伸进水洼“咕噜咕噜”吸水声 */
+  playWaterSlurp() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      const t = now + i * 0.095;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      const f = 220 + i * 48 + Math.random() * 40;
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 2.1, t + 0.07);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.1, t + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.085);
+    }
+  }
+
+  /** 对着屏幕“噗呲——！”喷水花并溅上玻璃水珠的声效 */
+  playWaterSpray() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.42;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.pow(Math.sin((i / len) * Math.PI), 0.7);
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(2400, now);
+    bp.frequency.exponentialRampToValueAtTime(1100, now + dur);
+    bp.Q.value = 0.9;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.28, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+
+    // 紧接着 2-3 滴清脆水珠打在玻璃上的轻响
+    [0.18, 0.26, 0.34].forEach((off) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(780 + Math.random() * 340, t);
+      osc.frequency.exponentialRampToValueAtTime(1480, t + 0.04);
+      g.gain.setValueAtTime(0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.052);
+    });
+  }
+
+  // === 奶兔专属音效 ===
+
+  /** 奶兔草地轻快蹦跳噗嗒声 */
+  playRabbitHop() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    const base = 195 + Math.random() * 40;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.75, now + 0.065);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.9, now + 0.11);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  /** 奶兔害羞捂脸 / 被轻抚时的软萌小兔哼唧声 */
+  playRabbitSqueak() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    const f = 680 + Math.random() * 140;
+    osc.frequency.setValueAtTime(f, now);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.32, now + 0.06);
+    osc.frequency.exponentialRampToValueAtTime(f * 1.05, now + 0.14);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  /** 清脆解压的“咔嚓咔嚓”啃胡萝卜声 */
+  playCarrotCrunch() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.075);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.exp(-i / (len * 0.32)) * (0.65 + 0.35 * Math.sin(i * 0.08));
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(2100 + Math.random() * 450, now);
+    bp.Q.value = 1.6;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.28;
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+
+    // 补一小下酥脆的啃断瞬态
+    const osc = this.ctx.createOscillator();
+    const og = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(620 + Math.random() * 140, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.032);
+    og.gain.setValueAtTime(0.11, now);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+    osc.connect(og);
+    og.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.042);
+  }
+
+  // === 奶蝎专属音效 ===
+
+  /** 奶蝎 8 条节肢在沙漠金沙上高频轻快跑动的“哒哒沙沙”声 */
+  playScorpionStep() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.036, 0.072].forEach((off, idx) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      const base = (idx % 2 === 0 ? 1520 : 1820) + Math.random() * 240;
+      osc.frequency.setValueAtTime(base, t);
+      osc.frequency.exponentialRampToValueAtTime(420, t + 0.018);
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.025);
+    });
+  }
+
+  /** 戳尾针受惊警告：短促沙漠“嘶——咔哒！”甩尾声 */
+  playScorpionSting() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    // 1. 短促高频“嘶”气警告音
+    const len = Math.floor(this.ctx.sampleRate * 0.16);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = "bandpass";
+    hp.frequency.setValueAtTime(3400, now);
+    hp.frequency.exponentialRampToValueAtTime(1900, now + 0.15);
+    hp.Q.value = 1.8;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.19;
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+
+    // 2. 紧接一声大钳“咔哒”夹击声
+    setTimeout(() => this.playClack(), 75);
+  }
+
+  /** UV 紫外线照亮生物荧光时的晶莹赛博清鸣 */
+  playUvZap() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [720, 1080, 1440].forEach((freq, i) => {
+      const t = now + i * 0.032;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, t + 0.14);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.052, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    });
+  }
+
+  /** 大钳夹着金黄烤面包虫“咔嚓咔嚓”酥脆咀嚼声 */
+  playMealwormCrunch() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.055);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 2650 + Math.random() * 520;
+    bp.Q.value = 1.9;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.24;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+  }
+
+  // === 奶鼠专属音效 ===
+
+  /** 奶鼠软萌“吱吱”叫声（happy=true 温柔撒娇；false 听到猫铃铛受惊尖吱！） */
+  playMouseSqueak(happy = true) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const count = happy ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const t = now + i * 0.085;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      if (happy) {
+        const f = 1480 + Math.random() * 260;
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.38, t + 0.042);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.08, t + 0.072);
+      } else {
+        const f = 1850 + Math.random() * 240;
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.65, t + 0.055);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.92, t + 0.14);
+      }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(happy ? 0.068 : 0.11, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (happy ? 0.078 : 0.15));
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + (happy ? 0.085 : 0.16));
+    }
+  }
+
+  /** 奶鼠小短腿在木地板上轻快“嗒嗒嗒”奔跑脚步声 */
+  playMousePatter() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.048].forEach((off, idx) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      const base = (idx === 0 ? 480 : 560) + Math.random() * 90;
+      osc.frequency.setValueAtTime(base, t);
+      osc.frequency.exponentialRampToValueAtTime(160, t + 0.022);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.062, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.032);
+    });
+  }
+
+  /** 双手捧瑞士大奶酪“咔哧咔哧”高频啃咬声 */
+  playCheeseNibble() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.075].forEach((off) => {
+      const t = now + off;
+      const len = Math.floor(this.ctx.sampleRate * 0.045);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.3));
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1850 + Math.random() * 480;
+      bp.Q.value = 1.5;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.22;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      src.start(t);
+    });
+  }
+
+  /** 清脆金属猫咪小铃铛“叮铃铃——！”声（经典猫来了预警！） */
+  playCatBell() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const rings = [0, 0.075, 0.15];
+    const partials = [2680, 4120, 5860];
+    rings.forEach((off, rIdx) => {
+      const t = now + off;
+      partials.forEach((freq, pIdx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq + Math.random() * 60, t);
+        const amp = (rIdx === 1 ? 0.072 : 0.052) / (pIdx + 1);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(amp, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.26);
+      });
+    });
+  }
+
+  // === 奶虾水下专属音效 ===
+
+  /** 奶虾经典「弹尾倒飞」水下喷射“咻咕噜——！”声 */
+  playShrimpDash(pitchMult = 1.0) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    // 1. 水下高速水流喷射噪声
+    const dur = 0.22;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1100 * pitchMult, now);
+    bp.frequency.exponentialRampToValueAtTime(340 * pitchMult, now + dur);
+    bp.Q.value = 1.2;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.24;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+
+    // 2. 连串上浮气泡声
+    [0.02, 0.075, 0.13].forEach((off, i) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      osc.type = "sine";
+      const f = (420 + i * 150) * pitchMult;
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 2.05, t + 0.055);
+      bg.gain.setValueAtTime(0.0001, t);
+      bg.gain.linearRampToValueAtTime(0.075, t + 0.01);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      osc.connect(bg);
+      bg.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.068);
+    });
+  }
+
+  /** 奶虾紧抱绿藻片水下轻脆“咔滋”啃食声 */
+  playAlgaeNibble(pitchMult = 1.0) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime((920 + Math.random() * 220) * pitchMult, now);
+    osc.frequency.exponentialRampToValueAtTime(320 * pitchMult, now + 0.032);
+    g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.042);
+  }
+
+  /** 迷你小捞网在水中划过的水流“哗——”声 */
+  playWaterSwish() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.18;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = "bandpass";
+    lp.frequency.setValueAtTime(680, now);
+    lp.frequency.linearRampToValueAtTime(420, now + dur);
+    lp.Q.value = 0.9;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.18;
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+  }
+
+  /** 相机快门咔嚓声 */
+  playShutter() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.055].forEach((offset, idx) => {
+      const len = Math.floor(this.ctx.sampleRate * 0.025);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = idx === 0 ? 1800 : 1200;
+      const g = this.ctx.createGain();
+      g.gain.value = idx === 0 ? 0.26 : 0.18;
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.masterGain);
+      src.start(now + offset);
+    });
+  }
+
+  /** 播放原版魔改奶龙大笑（优先播放 nailong-laugh.mp3，否则程序化兜底） */
+  playNailongLaugh() {
+    if (!this.enabled) {
+      return this.customLaughBuffer
+        ? Math.min(4.8, Math.max(2.6, this.customLaughBuffer.duration + 0.15))
+        : 4.0;
+    }
+
+    if (this.activeLaughSource) {
+      try {
+        this.activeLaughSource.stop();
+      } catch {
+        // ignore
+      }
+      this.activeLaughSource = null;
+    }
+    if (this.activeHtmlAudio) {
+      try {
+        this.activeHtmlAudio.pause();
+        this.activeHtmlAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this.activeHtmlAudio = null;
+    }
+
+    if (this.ctx && this.customLaughBuffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.customLaughBuffer;
+      const gain = this.ctx.createGain();
+      gain.gain.value = 1.0;
+      src.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(this.ctx.currentTime + 0.12);
+      this.activeLaughSource = src;
+      return Math.min(5.0, Math.max(2.4, this.customLaughBuffer.duration + 0.18));
+    }
+
+    if (this.customLaughUrl) {
+      const el = new Audio(this.customLaughUrl);
+      el.volume = 0.92;
+      this.activeHtmlAudio = el;
+      setTimeout(() => {
+        el.play().catch(() => {});
+      }, 120);
+      return 4.15;
+    }
+
+    if (!this.ctx) return 2.6;
+
+    const now = this.ctx.currentTime + 0.14;
+    const bursts = [
+      { t: 0.0, dur: 0.14, f: 340, peak: 420 },
+      { t: 0.17, dur: 0.14, f: 365, peak: 450 },
+      { t: 0.34, dur: 0.16, f: 390, peak: 495 },
+      { t: 0.56, dur: 0.13, f: 330, peak: 410 },
+      { t: 0.72, dur: 0.13, f: 355, peak: 445 },
+      { t: 0.88, dur: 0.15, f: 385, peak: 485 },
+      { t: 1.07, dur: 0.13, f: 350, peak: 430 },
+      { t: 1.24, dur: 0.14, f: 375, peak: 465 },
+      { t: 1.42, dur: 0.16, f: 410, peak: 525 },
+      { t: 1.64, dur: 0.24, f: 360, peak: 450 },
+    ];
+
+    for (const b of bursts) {
+      const start = now + b.t;
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc2.type = "triangle";
+
+      osc.frequency.setValueAtTime(b.f, start);
+      osc.frequency.exponentialRampToValueAtTime(b.peak, start + b.dur * 0.35);
+      osc.frequency.exponentialRampToValueAtTime(b.f * 0.86, start + b.dur);
+
+      osc2.frequency.setValueAtTime(b.f * 2.02, start);
+      osc2.frequency.exponentialRampToValueAtTime(b.peak * 1.98, start + b.dur * 0.35);
+
+      const formant1 = this.ctx.createBiquadFilter();
+      formant1.type = "bandpass";
+      formant1.frequency.setValueAtTime(860, start);
+      formant1.Q.value = 3.2;
+
+      const formant2 = this.ctx.createBiquadFilter();
+      formant2.type = "bandpass";
+      formant2.frequency.setValueAtTime(1450, start);
+      formant2.Q.value = 3.8;
+
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(0.32, start + 0.025);
+      env.gain.exponentialRampToValueAtTime(0.001, start + b.dur);
+
+      osc.connect(formant1);
+      osc2.connect(formant2);
+      formant1.connect(env);
+      formant2.connect(env);
+      env.connect(this.masterGain);
+
+      osc.start(start);
+      osc2.start(start);
+      osc.stop(start + b.dur + 0.02);
+      osc2.stop(start + b.dur + 0.02);
+    }
+
+    return 2.45;
+  }
+
+  /** 点赞 / 投票时的清脆欢快爱心气泡声 */
+  playLikePop(combo = 0) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    const base = 520 + Math.min(10, combo) * 42;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.62, now + 0.095);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  }
+}

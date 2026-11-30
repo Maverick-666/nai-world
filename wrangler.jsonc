@@ -1,0 +1,11 @@
+{
+  "name": "nai-world",
+  "compatibility_date": "2026-11-30",
+  "pages_build_output_dir": ".",
+  "kv_namespaces": [
+    {
+      "binding": "STATS_KV",
+      "id": "13e91d13f08647aca0e04df395092266"
+    }
+  ]
+}

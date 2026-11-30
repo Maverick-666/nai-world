@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="day" data-habitat="crab">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>NAI 生态观察箱 · Nai-World Habitat</title>
+  <meta name="description" content="NAI 生态观察箱 — 7大实拍微缩生态 × 3D奶系生物互动网页（奶蟹/奶鸟/奶象/奶兔/奶蝎/奶鼠/双奶虾），轻抚、投喂、听白噪音，偶发 4 秒魔性破功大笑。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 7大实拍微缩生态 × 3D奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食，集齐 7 只奶系生物的 4 秒破功大笑，还能投票决定下一只！" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nai-world.pages.dev" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="app">
+    <section class="stage-shell" id="stageShell">
+      <div class="stage-frame" id="stageFrame" tabindex="0" role="application" aria-label="NAI 生态微景观画布">
+        <canvas id="scene"></canvas>
+
+        <!-- 左上角显眼极简「物种档案 & 玩法指南」胶囊入口 -->
+        <div class="guide-anchor">
+          <button
+            class="guide-pill is-hinting"
+            id="infoBtn"
+            type="button"
+            aria-label="打开物种观察档案与玩法指南"
+            aria-expanded="false"
+            aria-controls="infoPopover"
+            title="物种档案与玩法指南"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              <line x1="9" y1="8" x2="16" y2="8" />
+              <line x1="9" y1="12" x2="14" y2="12" />
+            </svg>
+            <span id="guidePillText">奶蟹档案 · 玩法</span>
+          </button>
+
+          <div class="popover info-popover guide-popover" id="infoPopover" role="dialog" aria-label="物种生态档案与玩法指南" hidden>
+            <div class="field-tag" id="fieldTag">NAI FIELD GUIDE · NO. 01</div>
+            <div class="species-name" id="speciesTitle">奶蟹 <span class="latin">Cancer nailongus</span></div>
+            <p class="species-desc" id="speciesDesc"></p>
+            <div class="guide-section-title">生态互动玩法</div>
+            <ul class="guide-tips" id="speciesTips"></ul>
+            <p class="species-warn" id="speciesWarn"></p>
+            <a
+              class="guide-douyin-link"
+              href="https://v.douyin.com/TGj7Pf3QKao/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>想催更下一只？去作者抖音主页留言</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 右上角组合：「下一只 · 人气榜」独立入口 + 日夜切换 -->
+        <div class="stage-top-right">
+          <button
+            class="community-pill"
+            id="communityBtn"
+            type="button"
+            aria-label="打开下一只投票、物种人气榜与破功图鉴"
+            title="投票下一只 · 人气榜 · 破功图鉴"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l2.2 4.6 5.1.7-3.7 3.6.9 5.1L12 14.6 7.5 17l.9-5.1L4.7 8.3l5.1-.7L12 3z" />
+            </svg>
+            <span>下一只 · 榜单</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/7</span>
+          </button>
+
+          <button
+            class="icon-fab theme-toggle"
+            id="themeToggle"
+            type="button"
+            aria-label="切换白昼与月光夜色"
+            aria-pressed="false"
+            title="白昼 / 月光夜色"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 拍照快门闪光层 -->
+        <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
+      </div>
+
+      <!-- 底部极简控制栏：物种圆球切换 + 场景双工具 + 实用图标 -->
+      <nav class="toolbar" aria-label="物种与互动控制栏">
+        <!-- 物种圆球切换组（致敬 pet-the-cat.pages.dev） -->
+        <div class="tool-group species-group" role="radiogroup" aria-label="选择奶系物种">
+          <button
+            class="species-btn is-active"
+            id="speciesCrab"
+            data-species="crab"
+            type="button"
+            role="radio"
+            aria-checked="true"
+            aria-label="奶蟹 · 潮间带沙滩"
+            title="奶蟹 · 潮间带沙滩"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spCrabBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ebd7b2" />
+                  <stop offset="100%" stop-color="#c9ae7e" />
+                </linearGradient>
+                <radialGradient id="spCrabShell" cx="38%" cy="32%" r="68%">
+                  <stop offset="0%" stop-color="#fff4aa" />
+                  <stop offset="55%" stop-color="#f4cb4e" />
+                  <stop offset="100%" stop-color="#d29a28" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spCrabBg)" />
+              <path d="M8 22 C6 25 7 29 10 29 C11.5 29 12 27.5 11.2 26.2 C10.4 25 10.6 23.4 11.8 22.8" fill="#eab83c" />
+              <path d="M32 22 C34 25 33 29 30 29 C28.5 29 28 27.5 28.8 26.2 C29.6 25 29.4 23.4 28.2 22.8" fill="#eab83c" />
+              <ellipse cx="20" cy="19.5" rx="11.5" ry="7.2" fill="url(#spCrabShell)" />
+              <circle cx="16.2" cy="17.8" r="2.6" fill="#a8cb88" />
+              <circle cx="23.8" cy="17.8" r="2.6" fill="#a8cb88" />
+              <circle cx="16.2" cy="17.8" r="1.4" fill="#0d100b" />
+              <circle cx="23.8" cy="17.8" r="1.4" fill="#0d100b" />
+              <path d="M17.4 21.8 Q20 22.8 22.6 21.8" stroke="#2c1b0e" stroke-width="1.2" stroke-linecap="round" fill="none" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
+
+          <button
+            class="species-btn"
+            id="speciesBird"
+            data-species="bird"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶鸟 · 森林青苔倒木"
+            title="奶鸟 · 森林青苔倒木"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spBirdBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3d6140" />
+                  <stop offset="68%" stop-color="#587b46" />
+                  <stop offset="100%" stop-color="#486336" />
+                </linearGradient>
+                <radialGradient id="spBirdBody" cx="55%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#ffe055" />
+                  <stop offset="62%" stop-color="#f2ba2c" />
+                  <stop offset="100%" stop-color="#d89d28" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spBirdBg)" />
+              <!-- 细腿小鸭蹼 -->
+              <path d="M18 27 L18 33 M22.5 27 L22.5 33" stroke="#ca962c" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M15.5 33.5 L19.8 33.5 M20.5 33.5 L25.2 33.5" stroke="#b98524" stroke-width="1.6" stroke-linecap="round" />
+              <!-- 圆滚滚奶鸟身体 -->
+              <ellipse cx="20" cy="19.5" rx="10.8" ry="8.4" fill="url(#spBirdBody)" />
+              <path d="M10.5 22 Q20 27.8 29.5 22 Q26 27.6 20 27.6 Q14 27.6 10.5 22 Z" fill="#f7dea0" opacity="0.88" />
+              <!-- 绿黑标志眼与微尖小嘴 -->
+              <circle cx="24.8" cy="17.8" r="2.7" fill="#a8cb88" />
+              <circle cx="25.2" cy="17.8" r="1.45" fill="#0d100b" />
+              <path d="M27.8 20.6 L31 20.8" stroke="#2c1b0e" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
+
+          <button
+            class="species-btn"
+            id="speciesElephant"
+            data-species="elephant"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶象 · 东非草原水洼"
+            title="奶象 · 东非草原水洼"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spEleBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#e9be7a" />
+                  <stop offset="56%" stop-color="#d49e62" />
+                  <stop offset="100%" stop-color="#b47e48" />
+                </linearGradient>
+                <radialGradient id="spEleBody" cx="44%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#fff4aa" />
+                  <stop offset="60%" stop-color="#f5cd54" />
+                  <stop offset="100%" stop-color="#d29a28" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spEleBg)" />
+              <!-- 奶象圆润身体与小粗柱腿 -->
+              <rect x="13" y="23" width="4.5" height="9" rx="2.2" fill="#eab93c" />
+              <rect x="23" y="23" width="4.5" height="9" rx="2.2" fill="#eab93c" />
+              <ellipse cx="21" cy="20" rx="10.5" ry="7.8" fill="url(#spEleBody)" />
+              <!-- 卷翘小长鼻 -->
+              <path d="M12.5 19.5 Q8.5 23 9.5 27.5 Q10.6 29.2 12.2 27.5" stroke="#f5cd54" stroke-width="3.2" stroke-linecap="round" fill="none" />
+              <!-- 标志大圆耳 -->
+              <ellipse cx="21" cy="18.2" rx="4.5" ry="5.5" fill="#f9d868" stroke="#d59c2a" stroke-width="0.7" />
+              <!-- 纯绿黑小眼 -->
+              <circle cx="14.5" cy="17.8" r="2.5" fill="#a8cb88" />
+              <circle cx="14.2" cy="17.8" r="1.35" fill="#0d100b" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
+
+          <button
+            class="species-btn"
+            id="speciesRabbit"
+            data-species="rabbit"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶兔 · 暖阳三叶草花田"
+            title="奶兔 · 暖阳三叶草花田"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spRabBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#96c45a" />
+                  <stop offset="100%" stop-color="#4e822e" />
+                </linearGradient>
+                <radialGradient id="spRabBody" cx="46%" cy="38%" r="65%">
+                  <stop offset="0%" stop-color="#ffe768" />
+                  <stop offset="60%" stop-color="#f7c438" />
+                  <stop offset="100%" stop-color="#d89b22" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spRabBg)" />
+              <!-- 两只粉内耳兔子长耳 -->
+              <ellipse cx="16.5" cy="10.5" rx="3" ry="7.2" transform="rotate(-10 16.5 10.5)" fill="#f7c438" />
+              <ellipse cx="23.8" cy="10.2" rx="3.2" ry="7.5" transform="rotate(14 23.8 10.2)" fill="#f7c438" />
+              <ellipse cx="23.8" cy="10.6" rx="1.7" ry="5.2" transform="rotate(14 23.8 10.6)" fill="#f3b2a6" />
+              <!-- 圆滚滚奶兔身体与奶油肚皮 -->
+              <ellipse cx="20" cy="25.5" rx="9.6" ry="10.8" fill="url(#spRabBody)" />
+              <ellipse cx="19" cy="29.5" rx="6.2" ry="5.5" fill="#fae2aa" />
+              <!-- 内嵌绿黑眼与微笑小嘴 -->
+              <circle cx="15.2" cy="20" r="2.5" fill="#a4ca84" />
+              <circle cx="14.9" cy="20" r="1.4" fill="#0c0f0a" />
+              <circle cx="22.4" cy="20" r="2.6" fill="#a4ca84" />
+              <circle cx="22.2" cy="20" r="1.45" fill="#0c0f0a" />
+              <path d="M16.5 23.6 L20.5 23.6" stroke="#2c1b0e" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
+
+          <button
+            class="species-btn"
+            id="speciesScorpion"
+            data-species="scorpion"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶蝎 · 撒哈拉暖金大漠"
+            title="奶蝎 · 撒哈拉暖金大漠"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spScorpBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f0be74" />
+                  <stop offset="58%" stop-color="#da9b4e" />
+                  <stop offset="100%" stop-color="#b87634" />
+                </linearGradient>
+                <radialGradient id="spScorpBody" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#fff29a" />
+                  <stop offset="60%" stop-color="#f6c844" />
+                  <stop offset="100%" stop-color="#d49522" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spScorpBg)" />
+              <!-- 弯曲高翘的奶黄蝎尾与毒针 -->
+              <path d="M15 24 Q8 19 10 11 Q12 6.5 17 8.5 Q18.5 9.5 17.5 11.8" stroke="#f2be38" stroke-width="3.4" stroke-linecap="round" fill="none" />
+              <circle cx="17.2" cy="8.8" r="2.5" fill="#f6c844" />
+              <!-- 奶黄圆润蝎身与双大钳 -->
+              <path d="M16 28 Q12 31.5 15.5 33 Q18.5 33.5 19.5 30.8" fill="#eab532" />
+              <path d="M27.5 27 Q32 29.5 29.5 32.5 Q27 33.5 26 30.5" fill="#eab532" />
+              <ellipse cx="22" cy="21" rx="7.6" ry="6.8" fill="url(#spScorpBody)" />
+              <!-- 标志性内嵌绿黑大眼与慈祥微笑 -->
+              <circle cx="20.2" cy="19.6" r="2.2" fill="#a8cb88" />
+              <circle cx="20.5" cy="19.6" r="1.25" fill="#0c0f0a" />
+              <circle cx="26.2" cy="19.6" r="2.0" fill="#a8cb88" />
+              <circle cx="26.4" cy="19.6" r="1.15" fill="#0c0f0a" />
+              <path d="M21.2 23.2 Q23.8 24.2 26.2 23.2" stroke="#2c1b0e" stroke-width="1.15" stroke-linecap="round" fill="none" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
+
+          <button
+            class="species-btn"
+            id="speciesMouse"
+            data-species="mouse"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶鼠 · 法式暖阳厨房"
+            title="奶鼠 · 法式暖阳厨房"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spMouseBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ebd4a6" />
+                  <stop offset="60%" stop-color="#cfa062" />
+                  <stop offset="100%" stop-color="#9e6d36" />
+                </linearGradient>
+                <radialGradient id="spMouseBody" cx="48%" cy="36%" r="65%">
+                  <stop offset="0%" stop-color="#ffea70" />
+                  <stop offset="62%" stop-color="#f7c438" />
+                  <stop offset="100%" stop-color="#d89820" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spMouseBg)" />
+              <!-- 两只标志性桃粉大圆耳 -->
+              <circle cx="11.5" cy="14" r="6.4" fill="#f7c438" />
+              <circle cx="11.5" cy="14.2" r="4.5" fill="#f5a27a" />
+              <circle cx="28.5" cy="14" r="6.4" fill="#f7c438" />
+              <circle cx="28.5" cy="14.2" r="4.5" fill="#f5a27a" />
+              <!-- 梨形圆肚皮身体 -->
+              <ellipse cx="20" cy="26.2" rx="10.2" ry="10.5" fill="url(#spMouseBody)" />
+              <ellipse cx="20" cy="29.5" rx="6.6" ry="5.6" fill="#fbe5b2" />
+              <!-- 内嵌绿黑大眼与微笑小嘴 -->
+              <circle cx="16.2" cy="19.8" r="2.5" fill="#a4ca84" />
+              <circle cx="16.2" cy="19.8" r="1.4" fill="#0c0f0a" />
+              <circle cx="23.8" cy="19.8" r="2.5" fill="#a4ca84" />
+              <circle cx="23.8" cy="19.8" r="1.4" fill="#0c0f0a" />
+              <path d="M17.8 23.0 Q20 24.0 22.2 23.0" stroke="#2c1b0e" stroke-width="1.15" stroke-linecap="round" fill="none" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
+
+          <button
+            class="species-btn"
+            id="speciesShrimp"
+            data-species="shrimp"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶虾 · 阳光水草双虾缸"
+            title="奶虾 · 阳光水草双虾缸"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spShrimpBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#6fd2d6" />
+                  <stop offset="65%" stop-color="#3ba2a8" />
+                  <stop offset="100%" stop-color="#2c7a76" />
+                </linearGradient>
+                <radialGradient id="spShrimpBody" cx="38%" cy="34%" r="68%">
+                  <stop offset="0%" stop-color="#fff092" />
+                  <stop offset="60%" stop-color="#f7c438" />
+                  <stop offset="100%" stop-color="#d4931e" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spShrimpBg)" />
+              <!-- 两根优雅细长虾须 -->
+              <path d="M12.5 16 Q16 7 31 11" stroke="#f8cd46" stroke-width="1.5" stroke-linecap="round" fill="none" />
+              <path d="M13.5 16.5 Q18 10 30 14.5" stroke="#eab934" stroke-width="1.3" stroke-linecap="round" fill="none" />
+              <!-- C 形胖嘟嘟黄金奶虾体 + 扇形大虾尾 -->
+              <path d="M12 18.5 C12 13 24 12.5 27.5 19.5 C30.5 25.5 26 32.5 18.5 32.5 C14.5 32.5 13 29.5 15 27.5 C17.5 25.5 21 27.5 22 25.5 C23 23 19.5 22 15.5 22 C13 22 12 20.5 12 18.5 Z" fill="url(#spShrimpBody)" />
+              <!-- 标志性内嵌绿黑大眼 -->
+              <circle cx="15.2" cy="17.8" r="2.6" fill="#a4ca84" />
+              <circle cx="14.9" cy="17.8" r="1.45" fill="#0c0f0a" />
+              <!-- 水中小气泡点缀 -->
+              <circle cx="9.2" cy="11.5" r="1.6" fill="rgba(255,255,255,0.72)" />
+              <circle cx="7.4" cy="15.2" r="1.1" fill="rgba(255,255,255,0.58)" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <!-- 当前场景双工具切换：手掌 / 专属道具（树枝或小米） -->
+        <div class="tool-group" role="radiogroup" aria-label="互动工具">
+          <button
+            class="tool-btn is-active"
+            id="toolPrimary"
+            type="button"
+            role="radio"
+            aria-checked="true"
+            aria-label="手掌抚摸模式"
+            title="手掌抚摸"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v0" />
+              <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v6" />
+              <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+            </svg>
+          </button>
+
+          <button
+            class="tool-btn"
+            id="toolSecondary"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="海边小树枝逗蟹模式"
+            title="小树枝逗钳"
+          >
+            <!-- 奶蟹：树枝图标 -->
+            <svg class="icon-tool-crab" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20 19 5" />
+              <path d="M12 12 9 7" />
+              <path d="M15 9l4 1" />
+              <path d="M8 16l5 1" />
+            </svg>
+            <!-- 奶鸟：撒小米图标 -->
+            <svg class="icon-tool-bird" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="9" cy="8.5" rx="2.4" ry="1.6" transform="rotate(-24 9 8.5)" fill="currentColor" />
+              <ellipse cx="15.5" cy="7.5" rx="2.3" ry="1.5" transform="rotate(18 15.5 7.5)" fill="currentColor" />
+              <ellipse cx="12.5" cy="13.5" rx="2.5" ry="1.6" transform="rotate(-12 12.5 13.5)" fill="currentColor" />
+              <ellipse cx="7.5" cy="15.5" rx="2.1" ry="1.4" transform="rotate(26 7.5 15.5)" fill="currentColor" />
+              <ellipse cx="16.5" cy="16.5" rx="2.2" ry="1.4" transform="rotate(-22 16.5 16.5)" fill="currentColor" />
+            </svg>
+            <!-- 奶象：金黄小香蕉图标 -->
+            <svg class="icon-tool-elephant" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 13c3.5-2 8-2 10 2a5.5 5.5 0 0 1 8 5" />
+              <path d="M5.15 17.89c5.52-1.52 8.65-6.89 7-12C11.55 4 11.5 2 13 2c3.22 0 5 5.5 5 8 0 6.5-4.2 12-10.49 12C5.11 22 2 22 2 20c0-1.5 1.14-1.55 3.15-2.11Z" />
+            </svg>
+            <!-- 奶兔：大胡萝卜图标 -->
+            <svg class="icon-tool-rabbit" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.27 21.7s9.87-3.5 12.73-6.36a4.5 4.5 0 0 0-6.36-6.37C5.77 11.84 2.27 21.7 2.27 21.7Z" />
+              <path d="M8.64 14 11 16.36" />
+              <path d="M15 9c1.5-2 2-5 2-7" />
+              <path d="M15 9c2-1.5 5-2 7-2" />
+              <path d="M15 9c2-2 4.5-3.5 6-5" />
+            </svg>
+            <!-- 奶蝎副工具 1：UV 紫外线手电筒图标 -->
+            <svg class="icon-tool-scorpion" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12Z" />
+              <line x1="6" y1="6" x2="18" y2="6" />
+              <circle cx="12" cy="13" r="1.2" fill="currentColor" />
+            </svg>
+            <!-- 奶鼠副工具 1：经典带孔瑞士大奶酪图标 -->
+            <svg class="icon-tool-mouse" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12 14.5 5 21 10.5v7.5L3 18Z" />
+              <path d="M3 12 21 10.5" />
+              <circle cx="9.5" cy="14.6" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="15.5" cy="14.2" r="1.4" fill="currentColor" stroke="none" />
+              <circle cx="13" cy="9.2" r="1.0" fill="currentColor" stroke="none" />
+            </svg>
+            <!-- 奶虾副工具 1：沉底绿藻片图标 -->
+            <svg class="icon-tool-shrimp" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="11" rx="8" ry="5" />
+              <path d="M4 11v3c0 2.76 3.58 5 8 5s8-2.24 8-5v-3" />
+              <circle cx="9.5" cy="10.2" r="1.0" fill="currentColor" stroke="none" />
+              <circle cx="14.5" cy="11.6" r="1.0" fill="currentColor" stroke="none" />
+              <circle cx="12.2" cy="9.4" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+
+          <!-- 可选第三工具槽（双道具物种专属：奶蝎镊子 / 奶鼠猫铃铛 / 奶虾迷你小捞网） -->
+          <button
+            class="tool-btn"
+            id="toolTertiary"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="专属第三互动工具"
+            title="专属工具"
+            hidden
+          >
+            <!-- 奶蝎第三工具：爬宠长镊子夹烤面包虫 -->
+            <svg class="icon-tertiary-scorpion" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 4 9.5 14.5" />
+              <path d="M20 4 13.5 18.5" />
+              <path d="M5.5 16.5c1.2-1.2 3.2-1.2 4.4 0s1.2 3.2 0 4.4c-1.2 1.2-3.2 1.2-4.4 0-1.2-1.2-1.2-3.2 0-4.4Z" />
+              <path d="M7.2 18.2h1.2" />
+            </svg>
+            <!-- 奶鼠第三工具：猫咪小铃铛 -->
+            <svg class="icon-tertiary-mouse" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13.5" r="7" />
+              <path d="M9.5 6.8a2.5 2.5 0 0 1 5 0" />
+              <path d="M5.5 14.5h13" />
+              <circle cx="12" cy="17.2" r="1.1" fill="currentColor" stroke="none" />
+              <path d="M3.5 9.5c-.8 1.2-.8 2.8 0 4M20.5 9.5c.8 1.2.8 2.8 0 4" />
+            </svg>
+            <!-- 奶虾第三工具：迷你水族小捞网 -->
+            <svg class="icon-tertiary-shrimp" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="12" height="10" rx="2.5" />
+              <path d="M7 4v10M11 4v10M3 9h12" stroke-width="1.2" opacity="0.7" />
+              <path d="M14.5 13.5 21 20" stroke-width="2.1" />
+            </svg>
+          </button>
+        </div>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <!-- 实用图标组 -->
+        <div class="tool-group">
+          <!-- 体型滑块 -->
+          <div class="popover-anchor">
+            <button
+              class="tool-btn"
+              id="sizeBtn"
+              type="button"
+              aria-label="调整生物体型"
+              aria-expanded="false"
+              aria-controls="sizePopover"
+              title="调整体型与胖瘦"
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="21" x2="4" y2="14" />
+                <line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" />
+                <line x1="20" y1="12" x2="20" y2="3" />
+                <circle cx="4" cy="12" r="2" />
+                <circle cx="12" cy="10" r="2" />
+                <circle cx="20" cy="14" r="2" />
+              </svg>
+            </button>
+
+            <div class="popover" id="sizePopover" role="dialog" aria-label="生物体型调节" hidden>
+              <div class="popover-title" id="sizePopoverTitle">奶蟹体格</div>
+              <label class="slider-row">
+                <span id="scaleLabel">体长</span>
+                <input id="entityScale" type="range" min="0" max="10" step="1" value="5" />
+              </label>
+              <label class="slider-row">
+                <span id="plumpLabel">肥美</span>
+                <input id="entityPlump" type="range" min="0" max="10" step="1" value="5" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 声音开关 -->
+          <button
+            class="tool-btn"
+            id="soundBtn"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-label="开关自然白噪音与互动音效"
+            title="自然白噪音与音效"
+          >
+            <svg class="icon-sound-off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </svg>
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+          </button>
+
+          <!-- 当前物种实时点赞按钮 -->
+          <button
+            class="tool-btn like-pill"
+            id="likeBtn"
+            type="button"
+            aria-label="给当前物种点个赞"
+            title="给当前物种点赞（全网实时累计）"
+          >
+            <svg class="like-heart-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            <span class="like-count" id="likeCount">0</span>
+          </button>
+
+          <!-- 一键复制分享文案与直达链接 -->
+          <button
+            class="tool-btn"
+            id="shareBtn"
+            type="button"
+            aria-label="复制当前物种分享链接"
+            title="一键分享给朋友"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+          </button>
+
+          <!-- 生态拍立得拍照 -->
+          <button
+            class="tool-btn"
+            id="photoBtn"
+            type="button"
+            aria-label="拍摄观察照片"
+            title="咔嚓留念（保存 PNG）"
+          >
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+
+          <!-- 全屏切换 -->
+          <button
+            class="tool-btn"
+            id="fullscreenBtn"
+            type="button"
+            aria-label="切换全屏"
+            title="全屏观察"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+              <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      <footer class="footer">
+        <div class="footer-row footer-species">
+          <button class="footer-link is-active" data-species="crab" type="button">Nai-Crab</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="bird" type="button">Nai-Bird</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="elephant" type="button">Nai-Elephant</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="rabbit" type="button">Nai-Rabbit</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="scorpion" type="button">Nai-Scorpion</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="mouse" type="button">Nai-Mouse</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="shrimp" type="button">Nai-Shrimp</button>
+        </div>
+
+        <div class="footer-row footer-meta">
+          <span class="visit-stat">全网已打开 <strong id="visitCount">—</strong> 次</span>
+          <span class="footer-sep">·</span>
+          <button class="footer-link footer-next-trigger" id="footerNextBtn" type="button">投票下一只</button>
+          <span class="footer-sep">·</span>
+          <a
+            class="footer-link footer-douyin"
+            href="https://v.douyin.com/TGj7Pf3QKao/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            抖音催更
+          </a>
+          <span class="footer-sep">·</span>
+          <a
+            class="footer-link footer-github"
+            href="https://github.com/Maverick-666/nai-world"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- 独立「下一只 · 人气榜 · 破功图鉴」互动广场界面 -->
+  <div class="modal-backdrop" id="communityModal" role="dialog" aria-modal="true" aria-labelledby="communityModalTitle" hidden>
+    <div class="community-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker">NAI WORLD COMMUNITY</div>
+          <h2 class="modal-title" id="communityModalTitle">下一只 · 人气榜 · 图鉴</h2>
+        </div>
+        <button class="modal-close" id="communityCloseBtn" type="button" aria-label="关闭弹窗">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-tabs" role="tablist" aria-label="观察员广场标签页">
+        <button class="modal-tab is-active" id="tabNext" data-tab="next" type="button" role="tab" aria-selected="true">
+          🗳️ 下一只
+        </button>
+        <button class="modal-tab" id="tabRank" data-tab="rank" type="button" role="tab" aria-selected="false">
+          ❤️ 物种人气榜
+        </button>
+        <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
+          🏆 破功图鉴 <span class="tab-badge" id="tabDexBadge">0/7</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Tab 1: 「下一只」实时投票 -->
+        <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
+          <div class="panel-intro">
+            <span>下一只上线什么奶系生物，由你决定！</span>
+            <span class="panel-pill" id="votesLeftPill">剩余 2 票</span>
+          </div>
+          <div class="poll-grid" id="nextPollGrid"></div>
+          <div class="douyin-cta-banner">
+            <div class="douyin-cta-copy">
+              <strong>没看到你想要的奶系生物？</strong>
+              <span>去作者抖音主页评论区提名，呼声最高直接优先安排！</span>
+            </div>
+            <a
+              class="douyin-cta-btn"
+              href="https://v.douyin.com/TGj7Pf3QKao/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              去抖音提名 →
+            </a>
+          </div>
+        </section>
+
+        <!-- Tab 2: 全网单物种实时点赞人气榜 -->
+        <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
+          <div class="panel-intro">
+            <span>7 大生态物种全网实时点赞排行</span>
+            <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
+          </div>
+          <div class="rank-list" id="speciesRankList"></div>
+        </section>
+
+        <!-- Tab 3: 7/7 破功大笑收集图鉴 + 纪念卡导出 -->
+        <section class="tab-panel" id="panelDex" role="tabpanel" aria-labelledby="tabDex" hidden>
+          <div class="dex-banner">
+            <div>
+              <strong id="dexStatusTitle">已捕获 0 / 7 只奶系生物破功大笑</strong>
+              <p id="dexStatusDesc">在每个生态箱里调皮互动，触发 4 秒魔性破功大笑即可点亮对应图鉴。</p>
+            </div>
+            <button class="cert-btn" id="exportCertBtn" type="button">
+              保存纪念卡 PNG
+            </button>
+          </div>
+          <div class="dex-grid" id="laughDexGrid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
