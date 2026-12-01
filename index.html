@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
-  <meta name="description" content="NAI 生态观察箱 — 7大实拍微缩生态 × 3D奶系生物互动网页（奶蟹/奶鸟/奶象/奶兔/奶蝎/奶鼠/双奶虾），轻抚、投喂、听白噪音，偶发 4 秒魔性破功大笑。" />
-  <meta property="og:title" content="NAI 生态观察箱 · 7大实拍微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食，集齐 7 只奶系生物的 4 秒破功大笑，还能投票决定下一只！" />
+  <meta name="description" content="NAI 生态观察箱 — 8大实拍微缩生态 × 3D奶系生物互动网页（奶蟹/奶鸟/奶象/奶兔/奶蝎/奶鼠/双奶虾/票选冠军奶猫），轻抚、投喂、听白噪音，偶发 4 秒魔性破功大笑。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 8大实拍微缩生态 × 3D奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫飘窗激光笔，集齐 8 只奶系生物的 4 秒破功大笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
   <link rel="stylesheet" href="css/style.css" />
@@ -367,6 +367,50 @@
             </svg>
             <span class="species-check" aria-hidden="true"></span>
           </button>
+
+          <button
+            class="species-btn"
+            id="speciesCat"
+            data-species="cat"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶猫 · 午后阳光飘窗"
+            title="奶猫 · 午后阳光飘窗（票选冠军）"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spCatBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#9ad4f2" />
+                  <stop offset="56%" stop-color="#f2dfb8" />
+                  <stop offset="100%" stop-color="#c99658" />
+                </linearGradient>
+                <radialGradient id="spCatBody" cx="46%" cy="34%" r="68%">
+                  <stop offset="0%" stop-color="#ffec78" />
+                  <stop offset="60%" stop-color="#f8c536" />
+                  <stop offset="100%" stop-color="#d8961e" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spCatBg)" />
+              <!-- 竖起翘尾巴 -->
+              <path d="M29 24 Q34 19 32.5 11.5 Q31.8 9.2 34.2 9.4" stroke="#f8c536" stroke-width="3.2" stroke-linecap="round" fill="none" />
+              <!-- 尖尖粉内耳猫耳 -->
+              <polygon points="10.5,18 12.2,8.5 18,14.2" fill="#f8c536" />
+              <polygon points="11.8,16.6 12.8,10.8 16.4,14.5" fill="#f3a688" />
+              <polygon points="29.5,18 27.8,8.5 22,14.2" fill="#f8c536" />
+              <polygon points="28.2,16.6 27.2,10.8 23.6,14.5" fill="#f3a688" />
+              <!-- 圆滚滚黄金猫面包身体 -->
+              <ellipse cx="20" cy="23.5" rx="11.2" ry="9.4" fill="url(#spCatBody)" />
+              <ellipse cx="20" cy="27.2" rx="6.8" ry="4.8" fill="#fbe5b6" />
+              <!-- 内嵌绿黑大眼与呆萌微笑 -->
+              <circle cx="15.8" cy="19.6" r="2.6" fill="#a4ca84" />
+              <circle cx="15.8" cy="19.6" r="1.45" fill="#0c0f0a" />
+              <circle cx="24.2" cy="19.6" r="2.6" fill="#a4ca84" />
+              <circle cx="24.2" cy="19.6" r="1.45" fill="#0c0f0a" />
+              <path d="M17.4 23.0 Q20 24.0 22.6 23.0" stroke="#2c1b0e" stroke-width="1.2" stroke-linecap="round" fill="none" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -449,6 +493,13 @@
               <circle cx="14.5" cy="11.6" r="1.0" fill="currentColor" stroke="none" />
               <circle cx="12.2" cy="9.4" r="0.8" fill="currentColor" stroke="none" />
             </svg>
+            <!-- 奶猫副工具 1：羽毛逗猫棒图标 -->
+            <svg class="icon-tool-cat" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 20 8 9" />
+              <path d="M8 9c-2 1.5-3.5 4.2-3.5 6.8" stroke-dasharray="2 2" />
+              <path d="M4.5 16c-1.8 1.4-2 3.8-.6 4.8 1.4 1 3.4-.3 4.2-2.2.8-1.9-.6-3.7-3.6-2.6Z" />
+              <circle cx="8" cy="9" r="1.3" fill="currentColor" stroke="none" />
+            </svg>
           </button>
 
           <!-- 可选第三工具槽（双道具物种专属：奶蝎镊子 / 奶鼠猫铃铛 / 奶虾迷你小捞网） -->
@@ -482,6 +533,15 @@
               <rect x="3" y="4" width="12" height="10" rx="2.5" />
               <path d="M7 4v10M11 4v10M3 9h12" stroke-width="1.2" opacity="0.7" />
               <path d="M14.5 13.5 21 20" stroke-width="2.1" />
+            </svg>
+            <!-- 奶猫第三工具：红点激光笔 -->
+            <svg class="icon-tertiary-cat" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="7.5" stroke-dasharray="3 2.5" />
+              <circle cx="12" cy="12" r="3.4" fill="#ff2d4f" stroke="#ff2d4f" />
+              <line x1="12" y1="2" x2="12" y2="5" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="5" y2="12" />
+              <line x1="19" y1="12" x2="22" y2="12" />
             </svg>
           </button>
         </div>
@@ -627,6 +687,8 @@
           <button class="footer-link" data-species="mouse" type="button">Nai-Mouse</button>
           <span class="footer-sep">|</span>
           <button class="footer-link" data-species="shrimp" type="button">Nai-Shrimp</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="cat" type="button">Nai-Cat</button>
         </div>
 
         <div class="footer-row footer-meta">
@@ -687,6 +749,10 @@
       <div class="modal-body">
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
+          <div class="graduated-banner">
+            <span>🎉 上期票选冠军 <strong>🐱 奶猫</strong> 已正式上线！</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="cat">马上去撸猫 →</button>
+          </div>
           <div class="panel-intro">
             <span>下一只上线什么奶系生物，由你决定！</span>
             <span class="panel-pill" id="votesLeftPill">剩余 2 票</span>
@@ -716,7 +782,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>7 大生态物种全网实时点赞排行</span>
+            <span>8 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>

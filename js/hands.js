@@ -132,6 +132,24 @@ const HAND_RIGS = {
     shadowOffX: 6,
     shadowOffY: 9,
   },
+  cat: {
+    src: "assets/images/hand-cat.webp",
+    baseWidth: 420,
+    hotX: 0.85,
+    hotY: 0.22,
+    // 从左下角居家燕麦色软毛衣袖口温柔轻缓伸入撸猫头背
+    entryDx: -170,
+    entryDy: 138,
+    entryRot: -0.17,
+    enterSpeed: 10.6,
+    exitSpeed: 13.5,
+    pressDropY: 12,
+    tiltScale: 0.0045,
+    tiltSign: -1,
+    arcLift: 18,
+    shadowOffX: -9,
+    shadowOffY: 12,
+  },
 };
 
 function easeOutCubic(t) {

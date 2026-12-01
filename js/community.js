@@ -72,10 +72,19 @@ export const SPECIES_CATALOG = [
     hint: "用小捞网追着双虾连捞",
     shareHook: "阳光水草缸里住着一大一小两只 3D 奶虾，放绿藻片直接组队抢饭 🦐",
   },
+  {
+    id: "cat",
+    name: "奶猫",
+    en: "Nai-Cat",
+    emoji: "🐱",
+    habitat: "午后阳光飘窗",
+    hint: "用红点激光笔绕圈转晕它，或双击小猫草",
+    shareHook: "全网票选冠军 3D 奶猫上线啦！摸头打呼噜、钻纸箱露头、还能拿激光笔遛猫 🐱",
+  },
 ];
 
 export const NEXT_CANDIDATES = [
-  { id: "cat", name: "奶猫", emoji: "🐱", vibe: "窗台晒太阳 · 逗猫棒 + 猫薄荷" },
+  { id: "capybara", name: "奶水豚", emoji: "🦫", vibe: "温泉顶橘子 · 佛系淡定泡汤" },
   { id: "dog", name: "奶狗", emoji: "🐶", vibe: "草坪叼飞盘 · 摇尾接骨头" },
   { id: "turtle", name: "奶龟", emoji: "🐢", vibe: "溪石晒背 · 缩壳弹弹弹" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
@@ -557,7 +566,7 @@ export class CommunityStore {
     g.font = '500 20px "PingFang SC", "Microsoft YaHei", sans-serif';
     g.fillText(
       isComplete
-        ? "已集齐全部 7 种写实微缩奶系生物的 4 秒破功大笑名场面！"
+        ? `已集齐全部 ${prog.total} 种写实微缩奶系生物的 4 秒破功大笑名场面！`
         : `当前已捕获 ${prog.unlocked} / ${prog.total} 种奶系生物的破功大笑瞬间，继续探索生态箱吧！`,
       68,
       188
@@ -582,11 +591,12 @@ export class CommunityStore {
     g.fillText(isComplete ? "全图鉴通关" : "破功进度", 0, 30);
     g.restore();
 
-    // 7 枚图鉴印章卡片网格
-    const cardW = 128;
+    // 8 枚图鉴印章卡片网格（自适应 SPECIES_CATALOG 数量）
+    const count = SPECIES_CATALOG.length;
+    const gap = 12;
+    const cardW = Math.floor((W - 108 - gap * (count - 1)) / count);
     const cardH = 190;
-    const gap = 14;
-    const startX = (W - (cardW * 7 + gap * 6)) / 2;
+    const startX = (W - (cardW * count + gap * (count - 1))) / 2;
     const startY = 238;
 
     SPECIES_CATALOG.forEach((sp, i) => {

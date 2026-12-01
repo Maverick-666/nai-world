@@ -9,6 +9,7 @@ import { RabbitScene } from "./scenes/rabbitScene.js";
 import { ScorpionScene } from "./scenes/scorpionScene.js";
 import { MouseScene } from "./scenes/mouseScene.js";
 import { ShrimpScene } from "./scenes/shrimpScene.js";
+import { CatScene } from "./scenes/catScene.js";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -77,7 +78,7 @@ const easterEgg = new NailongEasterEgg(audio, () => {
     const prog = community.getLaughProgress();
     const sp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId);
     if (prog.complete) {
-      showToast("🏆 7/7 全物种破功通关！去右上角领纪念卡");
+      showToast(`🏆 ${prog.total}/${prog.total} 全物种破功通关！去右上角领纪念卡`);
     } else {
       showToast(`🎉 解锁 ${sp ? sp.name : ""} 破功图鉴 (${prog.unlocked}/${prog.total})`);
     }
@@ -92,6 +93,7 @@ const scenes = {
   scorpion: new ScorpionScene(audio),
   mouse: new MouseScene(audio),
   shrimp: new ShrimpScene(audio),
+  cat: new CatScene(audio),
 };
 
 // 支持 URL 参数直达指定物种（?species=crab / bird / elephant）
@@ -154,6 +156,7 @@ scenes.rabbit.init(canvasW, canvasH);
 scenes.scorpion.init(canvasW, canvasH);
 scenes.mouse.init(canvasW, canvasH);
 scenes.shrimp.init(canvasW, canvasH);
+scenes.cat.init(canvasW, canvasH);
 window.addEventListener("resize", resizeCanvas);
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
@@ -656,11 +659,11 @@ function renderCommunityModal() {
     })
     .join("");
 
-  // 3. 7/7 破功大笑图鉴
+  // 3. 8/8 破功大笑图鉴
   const prog = community.getLaughProgress();
   tabDexBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexStatusTitle.textContent = prog.complete
-    ? "🏆 已集齐 7 / 7 全部奶系生物破功大笑！"
+    ? `🏆 已集齐 ${prog.total} / ${prog.total} 全部奶系生物破功大笑！`
     : `已捕获 ${prog.unlocked} / ${prog.total} 只奶系生物破功大笑`;
   dexStatusDesc.textContent = prog.complete
     ? "恭喜成为「NAI 首席生态观察员」！点击右侧即可保存专属纪念卡 PNG。"
@@ -787,6 +790,7 @@ function handleModalJumpClick(e) {
   }
 }
 
+panelNext.addEventListener("click", handleModalJumpClick);
 speciesRankList.addEventListener("click", handleModalJumpClick);
 laughDexGrid.addEventListener("click", handleModalJumpClick);
 

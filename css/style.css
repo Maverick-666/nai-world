@@ -131,6 +131,25 @@ html[data-theme="day"][data-habitat="shrimp"] {
   --stage-fallback: #48a6ac;
 }
 
+/* 奶猫午后阳光飘窗白昼主题：清透晴空微蓝 × 温润燕麦羊羔绒木质感 */
+html[data-theme="day"][data-habitat="cat"] {
+  --bg: #faf5ec;
+  --ink: #473321;
+  --ink-muted: #8a7158;
+  --frame-border: rgba(154, 108, 62, 0.28);
+  --frame-shadow: 0 20px 52px rgba(108, 72, 34, 0.15), 0 4px 14px rgba(108, 72, 34, 0.08);
+  --surface: rgba(255, 252, 246, 0.92);
+  --surface-solid: #fffdf8;
+  --surface-hover: rgba(242, 230, 210, 0.88);
+  --surface-active: #4c331c;
+  --surface-active-ink: #fffaf0;
+  --accent: #f0a828;
+  --divider: rgba(154, 108, 62, 0.18);
+  --fab-bg: rgba(255, 252, 246, 0.85);
+  --fab-ink: #473321;
+  --stage-fallback: #cfa472;
+}
+
 html[data-theme="night"] {
   --bg: #0c1522;
   --ink: #d7e5f5;
@@ -207,6 +226,21 @@ html[data-theme="night"][data-habitat="shrimp"] {
   --accent: #6ae4fa;
   --fab-bg: rgba(10, 28, 44, 0.82);
   --fab-ink: #d4f4fb;
+}
+
+html[data-theme="night"][data-habitat="cat"] {
+  --bg: #0d1426;
+  --ink: #f2e8d6;
+  --ink-muted: #9aa4bf;
+  --frame-border: rgba(244, 192, 108, 0.28);
+  --surface: rgba(20, 28, 50, 0.88);
+  --surface-solid: #151e38;
+  --surface-hover: rgba(34, 46, 78, 0.92);
+  --surface-active: #f8c660;
+  --surface-active-ink: #1d1408;
+  --accent: #f8c660;
+  --fab-bg: rgba(18, 26, 46, 0.82);
+  --fab-ink: #f5ebd8;
 }
 
 *,
@@ -582,9 +616,11 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-scorpion,
 .icon-tool-mouse,
 .icon-tool-shrimp,
+.icon-tool-cat,
 .icon-tertiary-scorpion,
 .icon-tertiary-mouse,
-.icon-tertiary-shrimp {
+.icon-tertiary-shrimp,
+.icon-tertiary-cat {
   display: none;
 }
 
@@ -595,9 +631,11 @@ html[data-habitat="rabbit"] .icon-tool-rabbit,
 html[data-habitat="scorpion"] .icon-tool-scorpion,
 html[data-habitat="mouse"] .icon-tool-mouse,
 html[data-habitat="shrimp"] .icon-tool-shrimp,
+html[data-habitat="cat"] .icon-tool-cat,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
-html[data-habitat="shrimp"] .icon-tertiary-shrimp {
+html[data-habitat="shrimp"] .icon-tertiary-shrimp,
+html[data-habitat="cat"] .icon-tertiary-cat {
   display: block;
 }
 
@@ -1014,6 +1052,39 @@ html[data-habitat="shrimp"] .icon-tertiary-shrimp {
 
 .tab-panel[hidden] {
   display: none;
+}
+
+.graduated-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 11px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(248, 204, 75, 0.22), rgba(234, 165, 36, 0.12));
+  border: 1px solid rgba(234, 175, 42, 0.42);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.graduated-jump-btn {
+  flex-shrink: 0;
+  border: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+  font-family: inherit;
+  font-size: 11.8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.2s ease;
+}
+
+.graduated-jump-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
 }
 
 .panel-intro {

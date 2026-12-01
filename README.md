@@ -5,7 +5,7 @@
 <h1 align="center">🌿 NAI 生态观察箱 · Nai-World Habitat</h1>
 
 <p align="center">
-  <strong>7 大实拍微缩生态 × 3D 奶系生物互动网页</strong><br/>
+  <strong>8 大实拍微缩生态 × 3D 奶系生物互动网页</strong><br/>
   零框架纯原生 HTML5 Canvas + Web Audio 合成引擎 + Cloudflare Pages Functions &amp; KV
 </p>
 
@@ -19,15 +19,15 @@
 
 ## ✨ 预览截图 · Showcase
 
-| 🦐 奶虾 · 阳光水草双虾缸 | 🦂 奶蝎 · 月光 UV 荧光 |
+| 🐱 奶猫 · 午后阳光飘窗（首届票选冠军） | 🦐 奶虾 · 阳光水草双虾缸 |
 | :---: | :---: |
-| ![奶虾双虾缸](docs/screenshots/shrimp-tank.webp) | ![奶蝎UV荧光](docs/screenshots/scorpion-uv.webp) |
-| **🐭 奶鼠 · 法式暖阳厨房** | **🗳️ 下一只投票 · 人气榜 · 破功图鉴** |
-| ![奶鼠法式厨房](docs/screenshots/mouse-kitchen.webp) | ![观察员广场](docs/screenshots/community-poll.webp) |
+| ![奶猫钻纸箱](docs/screenshots/cat-window.webp) | ![奶虾双虾缸](docs/screenshots/shrimp-tank.webp) |
+| **🦂 奶蝎 · 月光 UV 荧光** | **🗳️ 下一只投票 · 人气榜 · 破功图鉴** |
+| ![奶蝎UV荧光](docs/screenshots/scorpion-uv.webp) | ![观察员广场](docs/screenshots/community-poll.webp) |
 
 ---
 
-## 🐾 已收录 7 大奶系物种 · 7 Interactive Species
+## 🐾 已收录 8 大奶系物种 · 8 Interactive Species
 
 每个物种均拥有独立实拍级微缩生境、专属互动道具、白昼/月光夜色、Web Audio 实时环境白噪音，以及「90% 治愈 → 10% 破功大笑」隐藏彩蛋：
 
@@ -40,6 +40,7 @@
 | 05 | **🦂 奶蝎** (`Nai-Scorpion`) | 撒哈拉暖金大漠 | **双道具**：UV 紫外手电（月夜激发生物青蓝荧光）+ 镊子喂烤面包虫 | [去撸奶蝎](https://nai-world.pages.dev/?species=scorpion) |
 | 06 | **🐭 奶鼠** (`Nai-Mouse`) | 法式暖阳厨房 | **双道具**：放瑞士大奶酪引它出洞抱啃 + 摇猫铃铛吓到弹飞钻洞 | [去撸奶鼠](https://nai-world.pages.dev/?species=mouse) |
 | 07 | **🦐 奶虾** (`Nai-Shrimp`) | 阳光水草双虾缸 | **首次双虾同缸**：沉底绿藻片引发大小双虾抢饭 + 小捞网追捕弹射 | [去撸奶虾](https://nai-world.pages.dev/?species=shrimp) |
+| 08 | **🐱 奶猫** (`Nai-Cat`) | 午后阳光飘窗 | **首届票选冠军**：摸头咕噜呼噜、钻右侧纸箱露头 + 羽毛逗猫棒 + 红点激光笔 | [去撸奶猫](https://nai-world.pages.dev/?species=cat) |
 
 ---
 
