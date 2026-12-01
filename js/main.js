@@ -1,5 +1,5 @@
 import { SoundEngine } from "./audio.js";
-import { NailongEasterEgg } from "./easterEgg.js";
+import { NailongEasterEgg } from "./easterEgg.js?v=1.6.1";
 import { HabitatHandController } from "./hands.js";
 import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js";
 import { CrabScene } from "./scenes/crabScene.js";
