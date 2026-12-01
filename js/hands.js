@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "./imgLoader.js";
+
 /**
  * 7 大生境专属写实手部渲染与差异化入场物理引擎
  * 每个物种拥有独立手部贴图、指尖热区锚点、不同伸入边缘方向、专属缓动节奏与水波特效
@@ -161,21 +163,9 @@ export class HabitatHandController {
   constructor() {
     this.images = {};
     this.loaded = {};
-    this.fallbackImg = new Image();
+    this.requested = {};
+    this.fallbackImg = null;
     this.fallbackLoaded = false;
-    this.fallbackImg.onload = () => {
-      this.fallbackLoaded = true;
-    };
-    this.fallbackImg.src = "assets/images/pet-hand.webp";
-
-    for (const [id, rig] of Object.entries(HAND_RIGS)) {
-      const img = new Image();
-      img.onload = () => {
-        this.loaded[id] = true;
-      };
-      img.src = rig.src;
-      this.images[id] = img;
-    }
 
     this.speciesId = "crab";
     this.progress = 0; // 0 = 退场完成，1 = 完全伸入按压到位
@@ -190,9 +180,25 @@ export class HabitatHandController {
     this.isTouchActive = false;
   }
 
+  /** 按需懒加载当前生境的专属手部贴图，避免首屏同时请求 8 只手部抢占背景带宽 */
+  ensureLoaded(speciesId) {
+    const rig = HAND_RIGS[speciesId];
+    if (!rig || this.requested[speciesId]) return;
+    this.requested[speciesId] = true;
+    const img = new Image();
+    this.images[speciesId] = img;
+    loadImageWithRetry(img, rig.src, {
+      priority: "low",
+      onLoad: () => {
+        this.loaded[speciesId] = true;
+      },
+    });
+  }
+
   setSpecies(speciesId) {
     if (HAND_RIGS[speciesId]) {
       this.speciesId = speciesId;
+      this.ensureLoaded(speciesId);
     }
     this.progress = 0;
     this.tilt = 0;
@@ -202,6 +208,7 @@ export class HabitatHandController {
   }
 
   onPointerDown(x, y, isTouch = false) {
+    this.ensureLoaded(this.speciesId);
     this.x = x;
     this.y = y;
     this.isTouchActive = isTouch;

@@ -94,16 +94,81 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
+export const APP_VERSION = "v1.5";
+
+export const CHANGELOG = [
+  {
+    version: "v1.5",
+    date: "2026.12.01",
+    badge: "最新",
+    title: "首屏极速加载优化 · 玩家留言箱 · 更新日志",
+    items: [
+      "全面改为按需懒加载：首屏图片请求数从 61 个锐减至约 7 个，背景图瘦身约 45% 并设为最高加载优先级",
+      "新增弱网自动 3 次重试与柔和加载提示 + 静态资源永久强缓存，大幅改善安卓/移动网络背景加载体验",
+      "广场新增「💬 留言」意见箱：零门槛提交想法、夸夸或反馈，支持给神评点 👍",
+      "新增版本「📋 更新日志」，方便随时回看每一次进化",
+    ],
+  },
+  {
+    version: "v1.4",
+    date: "2026.12.01",
+    badge: "新物种",
+    title: "首届全网票选冠军 · 🐱 奶猫（午后阳光飘窗）上线",
+    items: [
+      "全新午后木质飘窗 + 星夜小夜灯微缩生态，含右侧敞开快递纸箱钻洞露头彩蛋",
+      "上线双猫奴神器：物理软绳羽毛逗猫棒（猛虎扑跃）+ 红点激光笔（追跑/绕晕破功）",
+      "专属燕麦针织撸猫手 + Web Audio 合成 26Hz 低频猫咪咕噜呼噜声，图鉴与榜单同步扩容至 8 物种",
+    ],
+  },
+  {
+    version: "v1.3",
+    date: "2026.11.30",
+    title: "专属实拍手部 × 差异化入场动画 + 手机触屏深度适配",
+    items: [
+      "每个生境定制专属手部造型与不同伸入方位（海滩裸腕、森林帆布袖、沙漠手套、水草缸顶部破水涟漪等）",
+      "全面修复手机端触屏手部与道具显示，新增轻点完整拍抚驻留与竖屏比例适配",
+    ],
+  },
+  {
+    version: "v1.2",
+    date: "2026.11.30",
+    title: "全网实时榜单广场、自定义提名与 GitHub 开源",
+    items: [
+      "上线单物种全网实时点赞、全网打开次数统计与「下一只」实时投票（支持玩家自由填写新脑洞）",
+      "上线破功图鉴收集与专属观察员纪念卡 PNG 导出，同步开源至 GitHub",
+    ],
+  },
+  {
+    version: "v1.1",
+    date: "2026.11.30",
+    title: "双奶虾、奶鼠、UV 荧光奶蝎、奶兔 4 大生境连发",
+    items: [
+      "首次实现「大小双奶虾」同缸抢绿藻片与小捞网弹射；新增奶鼠钻鼠洞、奶蝎夜光 UV 荧光与奶兔啃胡萝卜",
+    ],
+  },
+  {
+    version: "v1.0",
+    date: "2026.11.29",
+    title: "NAI 生态观察箱初版诞生",
+    items: [
+      "首批实拍微缩生态上线：奶蟹潮间带沙滩、奶鸟森林青苔、奶象东非水洼，内置 Web Audio 自然白噪音与 4 秒魔性破功大笑",
+    ],
+  },
+];
+
 const LS_LOCAL_STATS = "nai_world_local_stats_v1";
+const LS_LOCAL_COMMENTS = "nai_world_local_comments_v1";
 const LS_USER_LIKES = "nai_world_user_likes_v1";
 const LS_USER_VOTES = "nai_world_user_votes_v1";
 const LS_USER_NOMS = "nai_world_user_noms_v1";
+const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 
 const MAX_LIKES_PER_SPECIES = 20;
 const MAX_VOTES_PER_USER = 2;
 const MAX_CUSTOM_NOMS_PER_USER = 3;
+const COMMENT_COOLDOWN_MS = 30000;
 
 const IS_LOCAL_STATIC =
   typeof window !== "undefined" &&
@@ -143,6 +208,9 @@ export class CommunityStore {
     this.likes = Object.fromEntries(SPECIES_CATALOG.map((s) => [s.id, 0]));
     this.votes = Object.fromEntries(NEXT_CANDIDATES.map((c) => [c.id, 0]));
     this.customNominations = [];
+    this.comments = [];
+    this.commentsLoaded = false;
+    this.lastCommentAt = 0;
     this.loaded = false;
 
     this.userLikes = safeReadJson(LS_USER_LIKES, {});
@@ -150,6 +218,8 @@ export class CommunityStore {
     this.userVotes = new Set(Array.isArray(savedVotes) ? savedVotes : []);
     const savedNoms = safeReadJson(LS_USER_NOMS, []);
     this.userNominations = new Set(Array.isArray(savedNoms) ? savedNoms : []);
+    const savedLikedComments = safeReadJson(LS_LIKED_COMMENTS, []);
+    this.likedComments = new Set(Array.isArray(savedLikedComments) ? savedLikedComments : []);
     const savedLaughs = safeReadJson(LS_LAUGH_DEX, []);
     this.laughDex = new Set(Array.isArray(savedLaughs) ? savedLaughs : []);
 
@@ -469,6 +539,131 @@ export class CommunityStore {
     }
 
     return { ok: true, name: clean };
+  }
+
+  /** 拉取全网实时玩家留言列表 */
+  async fetchComments() {
+    if (IS_LOCAL_STATIC) {
+      const local = safeReadJson(LS_LOCAL_COMMENTS, []);
+      this.comments = Array.isArray(local) ? local : [];
+      this.commentsLoaded = true;
+      this._emit();
+      return this.comments;
+    }
+    try {
+      const res = await fetch("/api/comments", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.comments)) {
+          this.comments = data.comments;
+        }
+      }
+    } catch {
+      // 静默保持已有列表
+    }
+    this.commentsLoaded = true;
+    this._emit();
+    return this.comments;
+  }
+
+  /** 发布玩家留言（支持可选昵称与当前物种标签，内置 30 秒冷却防刷） */
+  async postComment({ author, text, species }) {
+    const cleanText = String(text || "")
+      .replace(/[<>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+    if (cleanText.length < 2) return { ok: false, reason: "short" };
+    if (/(https?:\/\/|www\.|\.com\/|\.cn\/)/i.test(cleanText)) {
+      return { ok: false, reason: "spam" };
+    }
+    const now = Date.now();
+    const waitMs = COMMENT_COOLDOWN_MS - (now - this.lastCommentAt);
+    if (waitMs > 0) {
+      return { ok: false, reason: "cooldown", waitSec: Math.ceil(waitMs / 1000) };
+    }
+
+    const cleanAuthor =
+      String(author || "")
+        .replace(/[<>]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 16) || "匿名观察员";
+    const validSpecies = SPECIES_CATALOG.some((s) => s.id === species) ? species : "all";
+
+    const optimistic = {
+      id: `local-${now.toString(36)}`,
+      author: cleanAuthor,
+      text: cleanText,
+      species: validSpecies,
+      likes: 0,
+      createdAt: now,
+    };
+
+    this.lastCommentAt = now;
+    this.comments = [optimistic, ...this.comments].slice(0, 100);
+    this.commentsLoaded = true;
+    this._emit();
+
+    if (IS_LOCAL_STATIC) {
+      safeWriteJson(LS_LOCAL_COMMENTS, this.comments);
+      return { ok: true, comment: optimistic };
+    }
+
+    try {
+      const res = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "post", author: cleanAuthor, text: cleanText, species: validSpecies }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return { ok: false, reason: err.error || "failed" };
+      }
+      const data = await res.json();
+      if (Array.isArray(data.comments)) {
+        this.comments = data.comments;
+        this._emit();
+      }
+      return { ok: true, comment: data.comment || optimistic };
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  }
+
+  /** 给某条留言点赞 👍 */
+  async likeComment(id) {
+    if (!id || this.likedComments.has(id)) return { ok: false, reason: "already" };
+    const item = this.comments.find((c) => c.id === id);
+    if (!item) return { ok: false, reason: "not_found" };
+
+    this.likedComments.add(id);
+    safeWriteJson(LS_LIKED_COMMENTS, Array.from(this.likedComments));
+    item.likes = (Number(item.likes) || 0) + 1;
+    this._emit();
+
+    if (IS_LOCAL_STATIC) {
+      safeWriteJson(LS_LOCAL_COMMENTS, this.comments);
+      return { ok: true, likes: item.likes };
+    }
+
+    try {
+      const res = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "like", id }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (typeof data.likes === "number") {
+          item.likes = Math.max(item.likes, data.likes);
+          this._emit();
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { ok: true, likes: item.likes };
   }
 
   /** 记录某物种破功大笑（返回是否首次解锁该物种） */

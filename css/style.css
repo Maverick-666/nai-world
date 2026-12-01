@@ -521,6 +521,46 @@ html[data-theme="night"] .theme-toggle .icon-sun {
   100% { opacity: 0; }
 }
 
+/* 弱网背景加载微提示 */
+.stage-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: var(--fab-bg);
+  color: var(--fab-ink);
+  border: 1px solid var(--frame-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.stage-loading[hidden] {
+  display: none;
+}
+
+.stage-loading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: loadingPulse 1s ease-in-out infinite;
+}
+
+@keyframes loadingPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
 /* 底部极简控制栏 */
 .toolbar {
   display: flex;
@@ -983,6 +1023,31 @@ html[data-habitat="cat"] .icon-tertiary-cat {
   letter-spacing: -0.01em;
 }
 
+.modal-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-version-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+.modal-version-btn:hover {
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
 .modal-close {
   width: 34px;
   height: 34px;
@@ -1004,8 +1069,8 @@ html[data-habitat="cat"] .icon-tertiary-cat {
 
 .modal-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
   margin: 0 20px 12px;
   padding: 4px;
   border-radius: 14px;
@@ -1017,15 +1082,16 @@ html[data-habitat="cat"] .icon-tertiary-cat {
   background: transparent;
   color: var(--ink-muted);
   border-radius: 10px;
-  padding: 8px 6px;
+  padding: 8px 4px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.6px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -1546,6 +1612,244 @@ html[data-habitat="cat"] .icon-tertiary-cat {
   font-size: 11.2px;
   color: var(--ink-muted);
   line-height: 1.38;
+}
+
+/* Tab 4: 玩家留言 / 意见箱 */
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  margin-bottom: 12px;
+}
+
+.comment-form-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.comment-nick-input,
+.comment-text-input {
+  height: 35px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.8px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.comment-nick-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-nick-input:focus,
+.comment-text-input:focus {
+  border-color: var(--accent);
+}
+
+.comment-species-tag {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--ink);
+  font-size: 11.6px;
+  font-weight: 600;
+}
+
+.comment-form-bottom {
+  display: flex;
+  gap: 8px;
+}
+
+.comment-text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-submit-btn {
+  flex-shrink: 0;
+  height: 35px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+  font-family: inherit;
+  font-size: 12.8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.comment-submit-btn:hover {
+  opacity: 0.92;
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment-empty {
+  text-align: center;
+  padding: 26px 12px;
+  font-size: 12.6px;
+  color: var(--ink-muted);
+}
+
+.comment-card {
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.comment-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.6px;
+  color: var(--ink-muted);
+}
+
+.comment-author-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.comment-author {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.comment-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  font-size: 10.6px;
+  color: var(--ink);
+}
+
+.comment-body {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.comment-like-btn {
+  border: 1px solid var(--frame-border);
+  background: var(--surface-solid);
+  color: var(--ink-muted);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-family: inherit;
+  font-size: 11.4px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.comment-like-btn:hover:not(:disabled),
+.comment-like-btn.is-liked {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+/* 更新日志弹窗 */
+.changelog-modal {
+  width: min(560px, 100%);
+}
+
+.changelog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.changelog-entry {
+  padding: 13px 15px;
+  border-radius: 15px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+}
+
+.changelog-entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.changelog-ver-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.changelog-ver {
+  font-size: 13px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+}
+
+.changelog-badge {
+  font-size: 10.8px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(248, 204, 75, 0.28);
+  color: var(--ink);
+}
+
+.changelog-date {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.changelog-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.changelog-items {
+  margin: 0;
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.3px;
+  line-height: 1.5;
+  color: var(--ink-muted);
 }
 
 /* 轻提示 */

@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 奶蝎金色大漠生态场景（Scorpio nailongus · NO. 05）：
  * - 高清写实撒哈拉落日大漠实拍背景 (desert-day.webp) + 暖金风沙微尘 ↔ 蓝调沙漠星空与流星
@@ -21,10 +23,12 @@ class DesertHabitat {
   constructor() {
     this.bgImage = new Image();
     this.bgLoaded = false;
-    this.bgImage.onload = () => {
-      this.bgLoaded = true;
-    };
-    this.bgImage.src = "assets/images/desert-day.webp";
+    loadImageWithRetry(this.bgImage, "assets/images/desert-day.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.bgLoaded = true;
+      },
+    });
 
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
     this.time = 0;

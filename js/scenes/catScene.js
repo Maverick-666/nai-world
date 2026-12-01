@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 奶猫午后阳光飘窗生态场景（Felis nailongus · NO. 08 · 首届全网票选冠军）：
  * - 实拍微缩飘窗：温暖原木窗台 + 米白羊羔绒软垫 + 右侧敞开牛皮纸箱（可钻箱探头！）+ 左后角迷你剑麻猫抓柱与小猫草（双击彩蛋）
@@ -21,10 +23,12 @@ class WindowHabitat {
   constructor() {
     this.bgImage = new Image();
     this.bgLoaded = false;
-    this.bgImage.onload = () => {
-      this.bgLoaded = true;
-    };
-    this.bgImage.src = "assets/images/window-day.webp";
+    loadImageWithRetry(this.bgImage, "assets/images/window-day.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.bgLoaded = true;
+      },
+    });
 
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
     this.time = 0;

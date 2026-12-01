@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 奶鸟森林青苔生态场景（Avia nailongus）：
  * - 高质感微距自然纪录片风青苔倒木 + 柔焦深绿林间虚化背景（支持可选外部 forest-moss.webp 覆盖）
@@ -20,10 +22,12 @@ class ForestMossHabitat {
     this.offscreen = this._buildMacroForestBackdrop(1280, 800);
     this.photoLoaded = false;
     this.photoBg = new Image();
-    this.photoBg.onload = () => {
-      this.photoLoaded = true;
-    };
-    this.photoBg.src = "assets/images/forest-moss.webp";
+    loadImageWithRetry(this.photoBg, "assets/images/forest-moss.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.photoLoaded = true;
+      },
+    });
 
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
     this.time = 0;

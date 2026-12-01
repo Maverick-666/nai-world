@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 奶象稀树草原水洼生态场景（Elephas nailongus · NO. 03）：
  * - 东非落日稀树草原红土地 + 右侧清澈浅水洼（实时涟漪倒影）+ 远景金合欢剪影树 + 随风金黄茅草
@@ -20,10 +22,12 @@ class SavannaHabitat {
     this.offscreen = this._buildSavannaBackdrop(1280, 800);
     this.photoLoaded = false;
     this.photoBg = new Image();
-    this.photoBg.onload = () => {
-      this.photoLoaded = true;
-    };
-    this.photoBg.src = "assets/images/savanna-day.webp";
+    loadImageWithRetry(this.photoBg, "assets/images/savanna-day.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.photoLoaded = true;
+      },
+    });
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
 
     this.time = 0;

@@ -88,6 +88,12 @@
 
         <!-- 拍照快门闪光层 -->
         <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
+
+        <!-- 弱网背景加载柔和提示（背景就绪瞬间自动隐藏） -->
+        <div class="stage-loading" id="stageLoading" role="status" aria-live="polite">
+          <span class="stage-loading-dot" aria-hidden="true"></span>
+          <span>正在加载生态微景观…</span>
+        </div>
       </div>
 
       <!-- 底部极简控制栏：物种圆球切换 + 场景双工具 + 实用图标 -->
@@ -696,6 +702,8 @@
           <span class="footer-sep">·</span>
           <button class="footer-link footer-next-trigger" id="footerNextBtn" type="button">🏆 榜单 · 下一只</button>
           <span class="footer-sep">·</span>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v1.5</button>
+          <span class="footer-sep">·</span>
           <a
             class="footer-link footer-douyin"
             href="https://v.douyin.com/TGj7Pf3QKao/"
@@ -724,14 +732,19 @@
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD COMMUNITY</div>
-          <h2 class="modal-title" id="communityModalTitle">下一只 · 人气榜 · 图鉴</h2>
+          <h2 class="modal-title" id="communityModalTitle">下一只 · 人气榜 · 留言</h2>
         </div>
-        <button class="modal-close" id="communityCloseBtn" type="button" aria-label="关闭弹窗">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <div class="modal-header-actions">
+          <button class="modal-version-btn" id="modalChangelogBtn" type="button" title="查看版本更新日志">
+            📋 v1.5 日志
+          </button>
+          <button class="modal-close" id="communityCloseBtn" type="button" aria-label="关闭弹窗">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       <div class="modal-tabs" role="tablist" aria-label="观察员广场标签页">
@@ -739,10 +752,13 @@
           🗳️ 下一只
         </button>
         <button class="modal-tab" id="tabRank" data-tab="rank" type="button" role="tab" aria-selected="false">
-          ❤️ 物种人气榜
+          ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          🏆 破功图鉴 <span class="tab-badge" id="tabDexBadge">0/7</span>
+          🏆 图鉴 <span class="tab-badge" id="tabDexBadge">0/8</span>
+        </button>
+        <button class="modal-tab" id="tabComments" data-tab="comments" type="button" role="tab" aria-selected="false">
+          💬 留言
         </button>
       </div>
 
@@ -801,6 +817,61 @@
           </div>
           <div class="dex-grid" id="laughDexGrid"></div>
         </section>
+
+        <!-- Tab 4: 零门槛全网玩家留言与建议箱 -->
+        <section class="tab-panel" id="panelComments" role="tabpanel" aria-labelledby="tabComments" hidden>
+          <div class="panel-intro">
+            <span>听听大家的想法：新玩法建议、Bug 反馈或夸夸都能写！</span>
+            <span class="panel-pill" id="commentsCountPill">0 条留言</span>
+          </div>
+          <form class="comment-form" id="commentForm">
+            <div class="comment-form-top">
+              <input
+                class="comment-nick-input"
+                id="commentAuthorInput"
+                type="text"
+                maxlength="16"
+                placeholder="昵称（可选，默认匿名观察员）"
+                autocomplete="off"
+              />
+              <span class="comment-species-tag" id="commentSpeciesTag">🐱 奶猫</span>
+            </div>
+            <div class="comment-form-bottom">
+              <input
+                class="comment-text-input"
+                id="commentTextInput"
+                type="text"
+                maxlength="120"
+                placeholder="写下你的想法、新物种点子或体验反馈（2~120字）..."
+                autocomplete="off"
+                aria-label="留言内容"
+              />
+              <button class="comment-submit-btn" id="commentSubmitBtn" type="submit">发布</button>
+            </div>
+          </form>
+          <div class="comment-list" id="commentList"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 版本更新日志独立弹窗 -->
+  <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle" hidden>
+    <div class="community-modal changelog-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker">RELEASE NOTES</div>
+          <h2 class="modal-title" id="changelogModalTitle">📋 NAI 生态观察箱 · 更新日志</h2>
+        </div>
+        <button class="modal-close" id="changelogCloseBtn" type="button" aria-label="关闭更新日志">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="changelog-list" id="changelogList"></div>
       </div>
     </div>
   </div>

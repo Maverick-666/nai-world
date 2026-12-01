@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 奶兔三叶草花田生态场景（Oryctolagus nailongus · NO. 04）：
  * - 100% 真实 3D 奶兔手办级多姿态贴图驱动（站立 / 凌空蹦跳 / 长耳垂地趴平 / 双手捂脸害羞 / 坐地抱啃胡萝卜）
@@ -10,10 +12,12 @@ class MeadowHabitat {
   constructor() {
     this.bgImage = new Image();
     this.bgLoaded = false;
-    this.bgImage.onload = () => {
-      this.bgLoaded = true;
-    };
-    this.bgImage.src = "assets/images/meadow-day.webp";
+    loadImageWithRetry(this.bgImage, "assets/images/meadow-day.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.bgLoaded = true;
+      },
+    });
 
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
     this.time = 0;

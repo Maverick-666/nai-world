@@ -26,9 +26,16 @@ export class SoundEngine {
     this.customLaughBuffer = null;
     this.customLaughUrl = null;
     this.rawLaughBytes = null;
-    this.prefetchPromise = this._prefetchCustomLaughAudio();
+    this.prefetchPromise = null;
     this.activeLaughSource = null;
     this.activeHtmlAudio = null;
+  }
+
+  _ensurePrefetchLaughAudio() {
+    if (!this.prefetchPromise) {
+      this.prefetchPromise = this._prefetchCustomLaughAudio();
+    }
+    return this.prefetchPromise;
   }
 
   async _prefetchCustomLaughAudio() {
@@ -56,7 +63,7 @@ export class SoundEngine {
 
   async _decodeCustomLaughIfReady() {
     if (this.customLaughBuffer || !this.ctx) return;
-    await this.prefetchPromise;
+    await this._ensurePrefetchLaughAudio();
     if (!this.rawLaughBytes || this.customLaughBuffer) return;
     try {
       this.customLaughBuffer = await this.ctx.decodeAudioData(this.rawLaughBytes.slice(0));

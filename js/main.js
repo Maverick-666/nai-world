@@ -1,7 +1,7 @@
 import { SoundEngine } from "./audio.js";
 import { NailongEasterEgg } from "./easterEgg.js";
 import { HabitatHandController } from "./hands.js";
-import { CommunityStore, SPECIES_CATALOG, LIVE_URL, formatCount } from "./community.js";
+import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js";
 import { CrabScene } from "./scenes/crabScene.js";
 import { BirdScene } from "./scenes/birdScene.js";
 import { ElephantScene } from "./scenes/elephantScene.js";
@@ -40,6 +40,7 @@ const speciesWarnEl = document.getElementById("speciesWarn");
 const photoBtn = document.getElementById("photoBtn");
 const fullscreenBtn = document.getElementById("fullscreenBtn");
 const shutterFlash = document.getElementById("shutterFlash");
+const stageLoading = document.getElementById("stageLoading");
 const toastEl = document.getElementById("toast");
 
 const likeBtn = document.getElementById("likeBtn");
@@ -48,6 +49,11 @@ const shareBtn = document.getElementById("shareBtn");
 const visitCountEl = document.getElementById("visitCount");
 const communityBtn = document.getElementById("communityBtn");
 const footerNextBtn = document.getElementById("footerNextBtn");
+const changelogBtn = document.getElementById("changelogBtn");
+const modalChangelogBtn = document.getElementById("modalChangelogBtn");
+const changelogModal = document.getElementById("changelogModal");
+const changelogCloseBtn = document.getElementById("changelogCloseBtn");
+const changelogList = document.getElementById("changelogList");
 const dexMiniBadge = document.getElementById("dexMiniBadge");
 const communityModal = document.getElementById("communityModal");
 const communityCloseBtn = document.getElementById("communityCloseBtn");
@@ -55,6 +61,13 @@ const modalTabs = Array.from(document.querySelectorAll(".modal-tab"));
 const panelNext = document.getElementById("panelNext");
 const panelRank = document.getElementById("panelRank");
 const panelDex = document.getElementById("panelDex");
+const panelComments = document.getElementById("panelComments");
+const commentsCountPill = document.getElementById("commentsCountPill");
+const commentForm = document.getElementById("commentForm");
+const commentAuthorInput = document.getElementById("commentAuthorInput");
+const commentSpeciesTag = document.getElementById("commentSpeciesTag");
+const commentTextInput = document.getElementById("commentTextInput");
+const commentList = document.getElementById("commentList");
 const votesLeftPill = document.getElementById("votesLeftPill");
 const nextPollGrid = document.getElementById("nextPollGrid");
 const nomsLeftPill = document.getElementById("nomsLeftPill");
@@ -85,22 +98,24 @@ const easterEgg = new NailongEasterEgg(audio, () => {
   }
 });
 
-const scenes = {
-  crab: new CrabScene(audio),
-  bird: new BirdScene(audio),
-  elephant: new ElephantScene(audio),
-  rabbit: new RabbitScene(audio),
-  scorpion: new ScorpionScene(audio),
-  mouse: new MouseScene(audio),
-  shrimp: new ShrimpScene(audio),
-  cat: new CatScene(audio),
+// 按需懒加载场景工厂：首屏仅实例化当前 1 个物种，避免同时并发 60+ 图片请求挤爆安卓/弱网带宽
+const SCENE_FACTORIES = {
+  crab: () => new CrabScene(audio),
+  bird: () => new BirdScene(audio),
+  elephant: () => new ElephantScene(audio),
+  rabbit: () => new RabbitScene(audio),
+  scorpion: () => new ScorpionScene(audio),
+  mouse: () => new MouseScene(audio),
+  shrimp: () => new ShrimpScene(audio),
+  cat: () => new CatScene(audio),
 };
+const scenes = {};
 
-// 支持 URL 参数直达指定物种（?species=crab / bird / elephant）
+// 支持 URL 参数直达指定物种（?species=crab / bird / elephant / cat ...）
 const urlParams = new URLSearchParams(window.location.search);
 const requestedSpecies = urlParams.get("species");
-let currentSpeciesId = scenes[requestedSpecies] ? requestedSpecies : "crab";
-let activeScene = scenes[currentSpeciesId];
+let currentSpeciesId = SCENE_FACTORIES[requestedSpecies] ? requestedSpecies : "crab";
+let activeScene = null;
 
 // 7 大生境专属实拍手部与差异化入场控制器
 const handController = new HabitatHandController();
@@ -148,21 +163,24 @@ function resizeCanvas() {
   }
 }
 
+function getOrCreateScene(speciesId) {
+  if (!scenes[speciesId] && SCENE_FACTORIES[speciesId]) {
+    const sc = SCENE_FACTORIES[speciesId]();
+    sc.init(canvasW, canvasH);
+    sc.setNightMode(isNight);
+    scenes[speciesId] = sc;
+  }
+  return scenes[speciesId];
+}
+
 resizeCanvas();
-scenes.crab.init(canvasW, canvasH);
-scenes.bird.init(canvasW, canvasH);
-scenes.elephant.init(canvasW, canvasH);
-scenes.rabbit.init(canvasW, canvasH);
-scenes.scorpion.init(canvasW, canvasH);
-scenes.mouse.init(canvasW, canvasH);
-scenes.shrimp.init(canvasW, canvasH);
-scenes.cat.init(canvasW, canvasH);
+activeScene = getOrCreateScene(currentSpeciesId);
 window.addEventListener("resize", resizeCanvas);
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
 function applySpeciesUI(speciesId, withFade = true) {
   currentSpeciesId = speciesId;
-  activeScene = scenes[speciesId];
+  activeScene = getOrCreateScene(speciesId);
   document.documentElement.setAttribute("data-habitat", speciesId);
   audio.setHabitat(speciesId);
   handController.setSpecies(speciesId);
@@ -322,7 +340,7 @@ for (const btn of speciesBtns) {
   btn.addEventListener("click", () => {
     autoUnlockAudioOnFirstGesture();
     const target = btn.dataset.species;
-    if (target && target !== currentSpeciesId && scenes[target]) {
+    if (target && target !== currentSpeciesId && SCENE_FACTORIES[target]) {
       applySpeciesUI(target, true);
     }
   });
@@ -552,6 +570,139 @@ function setModalTab(tabId) {
   panelNext.hidden = tabId !== "next";
   panelRank.hidden = tabId !== "rank";
   panelDex.hidden = tabId !== "dex";
+  panelComments.hidden = tabId !== "comments";
+  if (tabId === "comments") {
+    community.fetchComments();
+  }
+}
+
+function formatRelativeTime(ts) {
+  const diffSec = Math.max(0, Math.floor((Date.now() - Number(ts || 0)) / 1000));
+  if (diffSec < 60) return "刚刚";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分钟前`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小时前`;
+  const d = new Date(Number(ts));
+  return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function renderCommentsPanel() {
+  const curSp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId);
+  commentSpeciesTag.textContent = curSp ? `${curSp.emoji} ${curSp.name}` : "🌿 观察箱";
+  commentsCountPill.textContent = `${community.comments.length} 条留言`;
+
+  commentList.innerHTML = "";
+  if (!community.commentsLoaded) {
+    const loadingEl = document.createElement("div");
+    loadingEl.className = "comment-empty";
+    loadingEl.textContent = "正在加载全网玩家留言…";
+    commentList.appendChild(loadingEl);
+    return;
+  }
+
+  if (community.comments.length === 0) {
+    const emptyEl = document.createElement("div");
+    emptyEl.className = "comment-empty";
+    emptyEl.textContent = "还没有留言，来做第一位分享想法的观察员吧！";
+    commentList.appendChild(emptyEl);
+    return;
+  }
+
+  for (const c of community.comments) {
+    const card = document.createElement("article");
+    card.className = "comment-card";
+
+    const meta = document.createElement("div");
+    meta.className = "comment-card-meta";
+
+    const authorWrap = document.createElement("div");
+    authorWrap.className = "comment-author-wrap";
+
+    const authorEl = document.createElement("span");
+    authorEl.className = "comment-author";
+    authorEl.textContent = c.author || "匿名观察员";
+    authorWrap.appendChild(authorEl);
+
+    const sp = SPECIES_CATALOG.find((s) => s.id === c.species);
+    if (sp) {
+      const badgeEl = document.createElement("span");
+      badgeEl.className = "comment-badge";
+      badgeEl.textContent = `${sp.emoji} ${sp.name}`;
+      authorWrap.appendChild(badgeEl);
+    }
+
+    const timeEl = document.createElement("span");
+    timeEl.textContent = formatRelativeTime(c.createdAt);
+    authorWrap.appendChild(timeEl);
+
+    const liked = community.likedComments.has(c.id);
+    const likeBtnEl = document.createElement("button");
+    likeBtnEl.type = "button";
+    likeBtnEl.className = `comment-like-btn${liked ? " is-liked" : ""}`;
+    likeBtnEl.dataset.likeComment = c.id;
+    likeBtnEl.disabled = liked;
+    likeBtnEl.textContent = `👍 ${formatCount(c.likes || 0)}`;
+
+    meta.appendChild(authorWrap);
+    meta.appendChild(likeBtnEl);
+
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "comment-body";
+    bodyEl.textContent = c.text;
+
+    card.appendChild(meta);
+    card.appendChild(bodyEl);
+    commentList.appendChild(card);
+  }
+}
+
+function renderChangelogModal() {
+  changelogList.innerHTML = "";
+  for (const entry of CHANGELOG) {
+    const box = document.createElement("article");
+    box.className = "changelog-entry";
+
+    const head = document.createElement("div");
+    head.className = "changelog-entry-head";
+
+    const verWrap = document.createElement("div");
+    verWrap.className = "changelog-ver-wrap";
+
+    const ver = document.createElement("span");
+    ver.className = "changelog-ver";
+    ver.textContent = entry.version;
+    verWrap.appendChild(ver);
+
+    if (entry.badge) {
+      const badge = document.createElement("span");
+      badge.className = "changelog-badge";
+      badge.textContent = entry.badge;
+      verWrap.appendChild(badge);
+    }
+
+    const date = document.createElement("span");
+    date.className = "changelog-date";
+    date.textContent = entry.date;
+
+    head.appendChild(verWrap);
+    head.appendChild(date);
+
+    const title = document.createElement("div");
+    title.className = "changelog-title";
+    title.textContent = entry.title;
+
+    const ul = document.createElement("ul");
+    ul.className = "changelog-items";
+    for (const line of entry.items) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    }
+
+    box.appendChild(head);
+    box.appendChild(title);
+    box.appendChild(ul);
+    changelogList.appendChild(box);
+  }
 }
 
 function renderCommunityModal() {
@@ -682,6 +833,9 @@ function renderCommunityModal() {
       </button>
     `;
   }).join("");
+
+  // 4. 玩家留言 / 意见箱
+  renderCommentsPanel();
 }
 
 function syncCommunityUI() {
@@ -723,8 +877,60 @@ communityModal.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !communityModal.hidden) {
-    closeCommunityModal();
+  if (e.key === "Escape") {
+    if (!changelogModal.hidden) changelogModal.hidden = true;
+    else if (!communityModal.hidden) closeCommunityModal();
+  }
+});
+
+function openChangelogModal() {
+  closePopovers();
+  renderChangelogModal();
+  changelogModal.hidden = false;
+}
+
+changelogBtn.addEventListener("click", openChangelogModal);
+modalChangelogBtn.addEventListener("click", () => {
+  closeCommunityModal();
+  openChangelogModal();
+});
+changelogCloseBtn.addEventListener("click", () => {
+  changelogModal.hidden = true;
+});
+changelogModal.addEventListener("click", (e) => {
+  if (e.target === changelogModal) changelogModal.hidden = true;
+});
+
+commentForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  autoUnlockAudioOnFirstGesture();
+  const res = await community.postComment({
+    author: commentAuthorInput.value,
+    text: commentTextInput.value,
+    species: currentSpeciesId,
+  });
+  if (res.ok) {
+    audio.playLikePop(5);
+    commentTextInput.value = "";
+    showToast("留言发布成功！");
+  } else if (res.reason === "short" || res.reason === "too_short") {
+    showToast("请至少输入 2 个字哦");
+  } else if (res.reason === "spam" || res.reason === "spam_blocked") {
+    showToast("留言暂不支持发送网址链接或广告内容");
+  } else if (res.reason === "cooldown") {
+    showToast(`发言太快啦，请 ${res.waitSec} 秒后再试`);
+  } else {
+    showToast("发送失败，请稍后重试");
+  }
+});
+
+commentList.addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-like-comment]");
+  if (!btn) return;
+  autoUnlockAudioOnFirstGesture();
+  const res = await community.likeComment(btn.dataset.likeComment);
+  if (res.ok) {
+    audio.playLikePop(3);
   }
 });
 
@@ -782,7 +988,7 @@ function handleModalJumpClick(e) {
   const btn = e.target.closest("[data-jump-species]");
   if (!btn) return;
   const target = btn.dataset.jumpSpecies;
-  if (target && scenes[target]) {
+  if (target && SCENE_FACTORIES[target]) {
     if (target !== currentSpeciesId) {
       applySpeciesUI(target, true);
     }
@@ -833,6 +1039,11 @@ function loop(now) {
   activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg);
   audio.updateAmbience(dt, activeScene.getAmbienceMetric());
   easterEgg.update(dt);
+
+  const bgReady = Boolean(activeScene.habitat?.bgLoaded || activeScene.habitat?.photoLoaded);
+  if (stageLoading.hidden !== bgReady) {
+    stageLoading.hidden = bgReady;
+  }
 
   if (sceneTransitionAlpha > 0) {
     sceneTransitionAlpha = Math.max(0, sceneTransitionAlpha - dt * 2.2);

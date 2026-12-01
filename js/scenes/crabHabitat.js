@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 潮间带微景观栖息地：
  * - 高清写实沙滩底图 (beach-day.webp)
@@ -10,10 +12,12 @@ export class BeachHabitat {
   constructor() {
     this.bgImage = new Image();
     this.bgLoaded = false;
-    this.bgImage.onload = () => {
-      this.bgLoaded = true;
-    };
-    this.bgImage.src = "assets/images/beach-day.webp";
+    loadImageWithRetry(this.bgImage, "assets/images/beach-day.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.bgLoaded = true;
+      },
+    });
 
     // 当前画面与原图的映射矩形（用于对齐岩石、贝壳和海岸线）
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };

@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "./imgLoader.js";
+
 /**
  * 通用 90% 治愈 → 10% 破功彩蛋演出引擎（全物种共用）
  */
@@ -8,10 +10,9 @@ export class NailongEasterEgg {
 
     this.sprite = new Image();
     this.spriteLoaded = false;
-    this.sprite.onload = () => {
-      this.spriteLoaded = true;
-    };
-    this.sprite.src = "assets/images/nailong-laugh.webp";
+    this.spriteRequested = false;
+    // 延迟至首屏背景出图后再空闲预加载，不抢占首屏带宽
+    setTimeout(() => this.ensureSpriteLoaded(), 1400);
 
     this.provocation = 0;
     this.active = false;
@@ -47,7 +48,19 @@ export class NailongEasterEgg {
     return Math.min(1, (this.provocation - 62) / 36);
   }
 
+  ensureSpriteLoaded() {
+    if (this.spriteRequested) return;
+    this.spriteRequested = true;
+    loadImageWithRetry(this.sprite, "assets/images/nailong-laugh.webp", {
+      priority: "low",
+      onLoad: () => {
+        this.spriteLoaded = true;
+      },
+    });
+  }
+
   trigger(x, y, onBurst = null) {
+    this.ensureSpriteLoaded();
     if (this.active) return;
     this.active = true;
     this.elapsed = 0;

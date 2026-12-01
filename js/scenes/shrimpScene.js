@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 奶虾阳光水草造景缸生态场景（Caridea nailongus · NO. 07）：
  * - 观察箱首张全水域 360° 悬浮游动场景 + 史上首次「一大一小双奶虾同缸」互动！
@@ -22,10 +24,12 @@ class AquariumHabitat {
   constructor() {
     this.bgImage = new Image();
     this.bgLoaded = false;
-    this.bgImage.onload = () => {
-      this.bgLoaded = true;
-    };
-    this.bgImage.src = "assets/images/tank-day.webp";
+    loadImageWithRetry(this.bgImage, "assets/images/tank-day.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.bgLoaded = true;
+      },
+    });
 
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
     this.time = 0;

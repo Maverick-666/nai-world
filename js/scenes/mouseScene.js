@@ -1,3 +1,5 @@
+import { loadImageWithRetry } from "../imgLoader.js";
+
 /**
  * 奶鼠法式暖阳厨房墙角生态场景（Mus nailongus · NO. 06）：
  * - 观察箱首张室内微缩实拍场景：蜂蜜色复古实木地板 + 右后方踢脚线《猫和老鼠》经典圆拱形小老鼠洞 + 左下角鲜红樱桃番茄（双击彩蛋热区）
@@ -20,10 +22,12 @@ class KitchenHabitat {
   constructor() {
     this.bgImage = new Image();
     this.bgLoaded = false;
-    this.bgImage.onload = () => {
-      this.bgLoaded = true;
-    };
-    this.bgImage.src = "assets/images/kitchen-day.webp";
+    loadImageWithRetry(this.bgImage, "assets/images/kitchen-day.webp", {
+      priority: "high",
+      onLoad: () => {
+        this.bgLoaded = true;
+      },
+    });
 
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
     this.time = 0;
