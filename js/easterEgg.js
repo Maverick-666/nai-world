@@ -11,7 +11,7 @@ const SPECIES_LAUGH_CONFIG = {
   bird: { src: "assets/images/bird-laugh.webp", heightRatio: 0.42, maxH: 235, yShift: 26 },
   elephant: { src: "assets/images/elephant-laugh.webp", heightRatio: 0.45, maxH: 250, yShift: 26 },
   rabbit: { src: "assets/images/rabbit-laugh.webp", heightRatio: 0.48, maxH: 268, yShift: 26 },
-  scorpion: { src: null, heightRatio: 0.56, maxH: 300, yShift: 26 },
+  scorpion: { src: "assets/images/scorpion-laugh.webp", heightRatio: 0.45, maxH: 255, yShift: 26 },
   mouse: { src: "assets/images/mouse-laugh.webp", heightRatio: 0.45, maxH: 248, yShift: 26 },
   shrimp: {
     src: "assets/images/shrimp-laugh.webp",
