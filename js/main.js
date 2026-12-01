@@ -184,6 +184,7 @@ function applySpeciesUI(speciesId, withFade = true) {
   document.documentElement.setAttribute("data-habitat", speciesId);
   audio.setHabitat(speciesId);
   handController.setSpecies(speciesId);
+  easterEgg.setSpecies(speciesId);
   activeScene.setNightMode(isNight);
   easterEgg.reset();
 

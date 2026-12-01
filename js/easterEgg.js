@@ -1,18 +1,42 @@
 import { loadImageWithRetry } from "./imgLoader.js";
 
 /**
- * 通用 90% 治愈 → 10% 破功彩蛋演出引擎（全物种共用）
+ * 物种专属「原地果冻变脸破功大笑」演出引擎（v1.6）：
+ * - 告别突兀白光闪切变身恐龙，保留每个物种原本的身体形态，原地弹性变脸长出经典奶龙狂笑大白牙！
+ * - 按物种按需懒加载 `${speciesId}-laugh.webp`，未提供专属图时平滑兜底回原版 `nailong-laugh.webp`（零 404）
+ * - 奶虾水草缸支持「一大一小双虾同步原地狂笑 + 满缸冒泡」！
  */
+const SPECIES_LAUGH_CONFIG = {
+  crab: { src: "assets/images/crab-laugh.webp", heightRatio: 0.34, maxH: 205, yShift: 18 },
+  bird: { src: "assets/images/bird-laugh.webp", heightRatio: 0.42, maxH: 235, yShift: 26 },
+  elephant: { src: "assets/images/elephant-laugh.webp", heightRatio: 0.45, maxH: 250, yShift: 26 },
+  rabbit: { src: "assets/images/rabbit-laugh.webp", heightRatio: 0.48, maxH: 268, yShift: 26 },
+  scorpion: { src: null, heightRatio: 0.56, maxH: 300, yShift: 26 },
+  mouse: { src: "assets/images/mouse-laugh.webp", heightRatio: 0.45, maxH: 248, yShift: 26 },
+  shrimp: {
+    src: "assets/images/shrimp-laugh.webp",
+    heightRatio: 0.37,
+    maxH: 215,
+    yShift: 44,
+    floating: true,
+    twin: true,
+  },
+  cat: { src: "assets/images/cat-laugh.webp", heightRatio: 0.41, maxH: 235, yShift: 24 },
+};
+
 export class NailongEasterEgg {
   constructor(audio, onTrigger = null) {
     this.audio = audio;
     this.onTrigger = onTrigger;
 
-    this.sprite = new Image();
-    this.spriteLoaded = false;
-    this.spriteRequested = false;
-    // 延迟至首屏背景出图后再空闲预加载，不抢占首屏带宽
-    setTimeout(() => this.ensureSpriteLoaded(), 1400);
+    this.speciesId = "crab";
+    this.sprites = {};
+    this.loaded = {};
+    this.requested = {};
+
+    this.fallbackSprite = new Image();
+    this.fallbackLoaded = false;
+    this.fallbackRequested = false;
 
     this.provocation = 0;
     this.active = false;
@@ -21,8 +45,44 @@ export class NailongEasterEgg {
     this.originX = 480;
     this.originY = 360;
     this.laughWords = [];
+    this.bubbles = [];
     this.cooldown = 0;
     this.onBurst = null;
+  }
+
+  setSpecies(speciesId) {
+    this.speciesId = speciesId || "crab";
+    // 空闲延迟预热当前物种的专属破功图，不抢占首屏背景带宽
+    setTimeout(() => this.ensureSpeciesLoaded(this.speciesId), 1200);
+  }
+
+  ensureFallbackLoaded() {
+    if (this.fallbackRequested) return;
+    this.fallbackRequested = true;
+    loadImageWithRetry(this.fallbackSprite, "assets/images/nailong-laugh.webp", {
+      priority: "low",
+      onLoad: () => {
+        this.fallbackLoaded = true;
+      },
+    });
+  }
+
+  ensureSpeciesLoaded(speciesId) {
+    const cfg = SPECIES_LAUGH_CONFIG[speciesId];
+    if (!cfg || !cfg.src) {
+      this.ensureFallbackLoaded();
+      return;
+    }
+    if (this.requested[speciesId]) return;
+    this.requested[speciesId] = true;
+    const img = new Image();
+    this.sprites[speciesId] = img;
+    loadImageWithRetry(img, cfg.src, {
+      priority: "low",
+      onLoad: () => {
+        this.loaded[speciesId] = true;
+      },
+    });
   }
 
   reset() {
@@ -30,6 +90,7 @@ export class NailongEasterEgg {
     this.active = false;
     this.elapsed = 0;
     this.cooldown = 0;
+    this.bubbles = [];
     this.audio.setDuck(1.0);
   }
 
@@ -48,19 +109,8 @@ export class NailongEasterEgg {
     return Math.min(1, (this.provocation - 62) / 36);
   }
 
-  ensureSpriteLoaded() {
-    if (this.spriteRequested) return;
-    this.spriteRequested = true;
-    loadImageWithRetry(this.sprite, "assets/images/nailong-laugh.webp", {
-      priority: "low",
-      onLoad: () => {
-        this.spriteLoaded = true;
-      },
-    });
-  }
-
   trigger(x, y, onBurst = null) {
-    this.ensureSpriteLoaded();
+    this.ensureSpeciesLoaded(this.speciesId);
     if (this.active) return;
     this.active = true;
     this.elapsed = 0;
@@ -69,11 +119,11 @@ export class NailongEasterEgg {
     this.originY = y;
     this.onBurst = onBurst;
     this.laughWords = [];
+    this.bubbles = [];
 
-    // 骤停自然白噪音 0.2s 制造喜剧反差
+    // 骤停自然白噪音制造喜剧反差
     this.audio.setDuck(0.05);
     if (this.onBurst) this.onBurst(x, y, true);
-    if (this.onTrigger) this.onTrigger();
 
     const soundDur = this.audio.playNailongLaugh();
     this.duration = Math.max(2.65, soundDur + 0.2);
@@ -84,23 +134,39 @@ export class NailongEasterEgg {
       const side = i % 2 === 0 ? -1 : 1;
       this.laughWords.push({
         text: tokens[i % tokens.length],
-        delay: 0.2 + i * ((this.duration - 0.85) / wordCount),
-        xOff: side * (58 + Math.random() * 76),
-        yOff: -54 - Math.random() * 82,
+        delay: 0.14 + i * ((this.duration - 0.72) / wordCount),
+        xOff: side * (56 + Math.random() * 78),
+        yOff: -48 - Math.random() * 80,
         vx: side * (16 + Math.random() * 24),
         vy: -(28 + Math.random() * 26),
         rot: side * (0.08 + Math.random() * 0.22),
         size: 18 + Math.random() * 14,
       });
     }
+
+    // 奶虾水下专属笑到冒泡气泡雨
+    if (SPECIES_LAUGH_CONFIG[this.speciesId]?.floating) {
+      for (let i = 0; i < 18; i++) {
+        this.bubbles.push({
+          delay: Math.random() * (this.duration - 0.5),
+          xOff: (Math.random() - 0.5) * 160,
+          yOff: -20 - Math.random() * 45,
+          vy: -(52 + Math.random() * 48),
+          r: 3 + Math.random() * 5,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    if (this.onTrigger) this.onTrigger();
   }
 
   getCameraShake() {
-    if (!this.active || this.elapsed < 0.16 || this.elapsed > this.duration - 0.32) {
+    if (!this.active || this.elapsed < 0.08 || this.elapsed > this.duration - 0.24) {
       return { x: 0, y: 0 };
     }
-    const beat = Math.abs(Math.sin((this.elapsed - 0.16) * 18));
-    const amp = 3.2 * beat;
+    const beat = Math.abs(Math.sin((this.elapsed - 0.08) * 18));
+    const amp = 2.6 * beat;
     return {
       x: Math.sin(this.elapsed * 58) * amp,
       y: Math.cos(this.elapsed * 49) * amp,
@@ -126,75 +192,128 @@ export class NailongEasterEgg {
     }
   }
 
-  draw(ctx, canvasW, canvasH) {
-    if (!this.active) return;
-
-    const t = this.elapsed;
-    const cx = Math.max(130, Math.min(canvasW - 130, this.originX));
-    const cy = Math.max(150, Math.min(canvasH - 70, this.originY + 26));
-
+  _drawLaughCreature(ctx, sprite, cx, cy, targetH, t, phaseOffset = 0, flipX = 1, floating = false) {
+    // 丝滑原地果冻弹性变脸（告别白屏硬切和缩成针尖消失！）
     let popScale = 1;
-    let alpha = 1;
-    if (t < 0.14) {
-      const p = t / 0.14;
-      ctx.save();
-      ctx.fillStyle = `rgba(255, 250, 232, ${(1 - p) * 0.72})`;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 34, 48 + p * 65, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      return;
-    } else if (t < 0.34) {
-      const u = (t - 0.14) / 0.2;
-      popScale = 0.25 + 0.92 * Math.sin(u * Math.PI * 0.65) + 0.12 * u;
-    } else if (t > this.duration - 0.26) {
-      const u = (this.duration - t) / 0.26;
-      popScale = Math.max(0.05, u);
-      alpha = Math.max(0, u);
+    let extraSx = 1;
+    let extraSy = 1;
+    if (t < 0.16) {
+      const u = t / 0.16;
+      // 弹性膨胀波：0.88 -> 1.13 -> 1.0
+      popScale = 0.88 + 0.25 * Math.sin(u * Math.PI * 0.85) + 0.06 * u;
+      extraSx = 1 + Math.sin(u * Math.PI) * 0.12;
+      extraSy = 1 - Math.sin(u * Math.PI) * 0.08;
+    } else if (t > this.duration - 0.22) {
+      const u = (this.duration - t) / 0.22; // 1 -> 0
+      popScale = 0.94 + 0.06 * u;
+      extraSx = 1 + (1 - u) * 0.05;
+      extraSy = 1 - (1 - u) * 0.04;
     }
 
-    const laughTime = Math.max(0, t - 0.2);
-    const bounce = Math.abs(Math.sin(laughTime * 11.5));
-    const sx = popScale * (1 + bounce * 0.085);
-    const sy = popScale * (1 - bounce * 0.075);
-    const tilt = Math.sin(laughTime * 11.5) * 0.075;
-    const jumpY = -bounce * 12;
+    const laughTime = Math.max(0, t - 0.08) + phaseOffset;
+    const bounce = Math.abs(Math.sin(laughTime * 12));
+    const sx = popScale * extraSx * (1 + bounce * 0.085) * flipX;
+    const sy = popScale * extraSy * (1 - bounce * 0.075);
+    const tilt = Math.sin(laughTime * 12) * 0.075 * flipX;
+    const jumpY = floating ? Math.sin(laughTime * 7.5) * 11 - bounce * 6 : -bounce * 11;
 
-    const targetH = Math.min(canvasH * 0.62, 330);
-    const aspect = this.spriteLoaded ? this.sprite.naturalWidth / this.sprite.naturalHeight : 0.71;
+    const aspect = sprite.naturalWidth / sprite.naturalHeight;
     const drawW = targetH * aspect;
     const drawH = targetH;
 
     ctx.save();
-    ctx.globalAlpha = alpha;
     ctx.translate(cx, cy);
 
-    const sg = ctx.createRadialGradient(14, 6, 12, 16, 8, drawW * 0.56);
-    sg.addColorStop(0, "rgba(44, 34, 18, 0.44)");
-    sg.addColorStop(0.65, "rgba(44, 34, 18, 0.18)");
-    sg.addColorStop(1, "rgba(44, 34, 18, 0)");
-    ctx.fillStyle = sg;
-    ctx.beginPath();
-    ctx.ellipse(14, 8, drawW * 0.56 * popScale, drawW * 0.22 * popScale, 0.06, 0, Math.PI * 2);
-    ctx.fill();
+    // 陆地物种保留自然柔和接地阴影，水下奶虾不画硬陆地影
+    if (!floating) {
+      const sg = ctx.createRadialGradient(8, 5, 10, 8, 6, drawW * 0.48);
+      sg.addColorStop(0, "rgba(44, 34, 18, 0.36)");
+      sg.addColorStop(0.68, "rgba(44, 34, 18, 0.14)");
+      sg.addColorStop(1, "rgba(44, 34, 18, 0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(8, 6, drawW * 0.48 * popScale, drawW * 0.16 * popScale, 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     ctx.save();
     ctx.translate(0, jumpY);
     ctx.rotate(tilt);
     ctx.scale(sx, sy);
-    if (this.spriteLoaded) {
-      ctx.drawImage(this.sprite, -drawW * 0.5, -drawH * 0.92, drawW, drawH);
-    }
+    ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.92, drawW, drawH);
     ctx.restore();
 
+    ctx.restore();
+  }
+
+  draw(ctx, canvasW, canvasH) {
+    if (!this.active) return;
+
+    const cfg = SPECIES_LAUGH_CONFIG[this.speciesId] || {
+      src: null,
+      heightRatio: 0.52,
+      maxH: 290,
+      yShift: 26,
+    };
+
+    const useSpecies = Boolean(cfg.src && this.loaded[this.speciesId]);
+    const sprite = useSpecies
+      ? this.sprites[this.speciesId]
+      : this.fallbackLoaded
+      ? this.fallbackSprite
+      : null;
+    if (!sprite) {
+      this.ensureFallbackLoaded();
+      return;
+    }
+
+    const t = this.elapsed;
+    const cx = Math.max(120, Math.min(canvasW - 120, this.originX));
+    const cy = Math.max(145, Math.min(canvasH - 52, this.originY + cfg.yShift));
+    const targetH = Math.min(canvasH * cfg.heightRatio, cfg.maxH);
+
+    // 1. 奶虾专属彩蛋：大虾和小虾原地一起同步破功狂笑！
+    if (useSpecies && cfg.twin) {
+      const babyX = cx + (cx > canvasW * 0.52 ? -targetH * 0.78 : targetH * 0.78);
+      const babyY = Math.max(135, Math.min(canvasH - 65, cy - 16));
+      this._drawLaughCreature(ctx, sprite, babyX, babyY, targetH * 0.64, t, 0.42, -1, true);
+    }
+
+    // 2. 主角物种原地弹性变脸狂笑
+    this._drawLaughCreature(ctx, sprite, cx, cy, targetH, t, 0, 1, Boolean(cfg.floating));
+
+    // 3. 奶虾专属水中笑出泡泡雨
+    if (cfg.floating && this.bubbles.length > 0) {
+      ctx.save();
+      for (const b of this.bubbles) {
+        const age = t - b.delay;
+        if (age < 0 || age > 1.5) continue;
+        const p = age / 1.5;
+        const bx = cx + b.xOff + Math.sin(age * 6 + b.phase) * 9;
+        const by = cy - targetH * 0.55 + b.yOff + b.vy * age;
+        ctx.globalAlpha = Math.max(0, (1 - p) * 0.78);
+        ctx.strokeStyle = "rgba(232, 252, 255, 0.9)";
+        ctx.fillStyle = "rgba(215, 248, 255, 0.25)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 4. 魔性漂浮「哈哈哈」弹幕字
+    ctx.save();
+    ctx.translate(cx, cy);
     for (const w of this.laughWords) {
       const age = t - w.delay;
       if (age < 0 || age > 1.05) continue;
       const p = age / 1.05;
       const wa = p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82;
       ctx.save();
-      ctx.globalAlpha = Math.max(0, wa * alpha);
-      ctx.translate(w.xOff + w.vx * age, w.yOff - drawH * 0.42 + w.vy * age);
+      ctx.globalAlpha = Math.max(0, wa);
+      ctx.translate(w.xOff + w.vx * age, w.yOff - targetH * 0.45 + w.vy * age);
       ctx.rotate(w.rot);
       ctx.font = `900 ${Math.round(w.size)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
       ctx.textAlign = "center";
@@ -205,7 +324,6 @@ export class NailongEasterEgg {
       ctx.fillText(w.text, 0, 0);
       ctx.restore();
     }
-
     ctx.restore();
   }
 }
