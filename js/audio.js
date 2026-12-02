@@ -1655,4 +1655,52 @@ export class SoundEngine {
       osc.stop(t + 0.5);
     });
   }
+
+  /** 按需懒加载并播放真实定制 MP3 音效片段（自动受主音量滑块控制） */
+  async playAudioClip(url, gainLevel = 0.72) {
+    if (!this.enabled || this.masterVolume <= 0.005) return;
+    if (!this._clipBuffers) this._clipBuffers = new Map();
+    try {
+      if (this.ctx) {
+        if (this.ctx.state === "suspended") {
+          await this.ctx.resume().catch(() => {});
+        }
+        let buf = this._clipBuffers.get(url);
+        if (!buf) {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const arr = await res.arrayBuffer();
+          buf = await this.ctx.decodeAudioData(arr);
+          this._clipBuffers.set(url, buf);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const g = this.ctx.createGain();
+        g.gain.value = gainLevel;
+        src.connect(g);
+        g.connect(this.masterGain);
+        src.start(0);
+        return;
+      }
+    } catch {
+      // 降级到 HTMLAudioElement
+    }
+    try {
+      const el = new Audio(url);
+      el.volume = Math.max(0, Math.min(1, this.masterVolume * gainLevel));
+      el.play().catch(() => {});
+    } catch {
+      // ignore
+    }
+  }
+
+  /** 奶蟹被海啸卷飞专属惨叫音效 */
+  playCrabScream() {
+    this.playAudioClip("assets/audio/crab-scream.mp3", 0.74);
+  }
+
+  /** 奶虾被大抄网捞走专属惊叫音效 */
+  playShrimpScream() {
+    this.playAudioClip("assets/audio/shrimp-scream.mp3", 0.74);
+  }
 }

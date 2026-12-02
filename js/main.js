@@ -1,17 +1,26 @@
-import { SoundEngine } from "./audio.js?v=2.1.3";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.1.3";
-import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.3";
-import { HabitatHandController } from "./hands.js?v=2.1.3";
-import { CommunityStore, SPECIES_CATALOG, CHANGELOG, APP_VERSION, LIVE_URL, formatCount } from "./community.js?v=2.1.3";
-import { CrabScene } from "./scenes/crabScene.js?v=2.1.4";
-import { BirdScene } from "./scenes/birdScene.js?v=2.1.3";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.3";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.3";
-import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.3";
-import { MouseScene } from "./scenes/mouseScene.js?v=2.1.3";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.3";
-import { CatScene } from "./scenes/catScene.js?v=2.1.3";
-import { DogScene } from "./scenes/dogScene.js?v=2.1.3";
+import { SoundEngine } from "./audio.js?v=2.2.0";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.2.0";
+import { HabitatPropShow } from "./propEasterEgg.js?v=2.2.0";
+import { HabitatHandController } from "./hands.js?v=2.2.0";
+import {
+  CommunityStore,
+  SPECIES_CATALOG,
+  UPCOMING_SERIES_CARDS,
+  CHANGELOG,
+  APP_VERSION,
+  LIVE_URL,
+  formatCount,
+  isSpeciesNew,
+} from "./community.js?v=2.2.0";
+import { CrabScene } from "./scenes/crabScene.js?v=2.2.0";
+import { BirdScene } from "./scenes/birdScene.js?v=2.2.0";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.2.0";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.2.0";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.2.0";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.2.0";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.0";
+import { CatScene } from "./scenes/catScene.js?v=2.2.0";
+import { DogScene } from "./scenes/dogScene.js?v=2.2.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -19,7 +28,11 @@ const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
 
 const themeToggle = document.getElementById("themeToggle");
-const speciesBtns = Array.from(document.querySelectorAll("[data-species]"));
+const speciesDockTrack = document.getElementById("speciesDockTrack");
+const dockPrevBtn = document.getElementById("dockPrevBtn");
+const dockNextBtn = document.getElementById("dockNextBtn");
+const galleryBtn = document.getElementById("galleryBtn");
+const speciesBtns = Array.from(document.querySelectorAll("#speciesDockTrack [data-species]"));
 const toolPrimaryBtn = document.getElementById("toolPrimary");
 const toolSecondaryBtn = document.getElementById("toolSecondary");
 const toolTertiaryBtn = document.getElementById("toolTertiary");
@@ -59,16 +72,29 @@ const likeCountEl = document.getElementById("likeCount");
 const shareBtn = document.getElementById("shareBtn");
 const visitCountEl = document.getElementById("visitCount");
 const communityBtn = document.getElementById("communityBtn");
-const footerNextBtn = document.getElementById("footerNextBtn");
 const changelogBtn = document.getElementById("changelogBtn");
 const modalChangelogBtn = document.getElementById("modalChangelogBtn");
 const changelogModal = document.getElementById("changelogModal");
 const changelogCloseBtn = document.getElementById("changelogCloseBtn");
 const changelogList = document.getElementById("changelogList");
-const surveyBtn = document.getElementById("surveyBtn");
-const surveyDot = document.getElementById("surveyDot");
-const surveyModal = document.getElementById("surveyModal");
-const surveyCloseBtn = document.getElementById("surveyCloseBtn");
+
+const galleryModal = document.getElementById("galleryModal");
+const galleryCloseBtn = document.getElementById("galleryCloseBtn");
+const gallerySeriesTabs = Array.from(document.querySelectorAll(".gallery-series-tab"));
+const galleryOrderNote = document.getElementById("galleryOrderNote");
+const galleryCountPill = document.getElementById("galleryCountPill");
+const galleryGrid = document.getElementById("galleryGrid");
+
+const aboutBtn = document.getElementById("aboutBtn");
+const aboutDot = document.getElementById("aboutDot");
+const aboutModal = document.getElementById("aboutModal");
+const aboutCloseBtn = document.getElementById("aboutCloseBtn");
+const aboutTabs = Array.from(document.querySelectorAll(".about-tab"));
+const aboutSurveyDot = document.getElementById("aboutSurveyDot");
+const aboutPanelProfile = document.getElementById("aboutPanelProfile");
+const aboutPanelSurvey = document.getElementById("aboutPanelSurvey");
+const aboutPanelComments = document.getElementById("aboutPanelComments");
+
 const surveyForm = document.getElementById("surveyForm");
 const surveyNoteInput = document.getElementById("surveyNoteInput");
 const surveySubmitBtn = document.getElementById("surveySubmitBtn");
@@ -82,7 +108,6 @@ const modalTabs = Array.from(document.querySelectorAll(".modal-tab"));
 const panelNext = document.getElementById("panelNext");
 const panelRank = document.getElementById("panelRank");
 const panelDex = document.getElementById("panelDex");
-const panelComments = document.getElementById("panelComments");
 const commentsCountPill = document.getElementById("commentsCountPill");
 const commentForm = document.getElementById("commentForm");
 const commentAuthorInput = document.getElementById("commentAuthorInput");
@@ -148,8 +173,92 @@ const scenes = {};
 // 支持 URL 参数直达指定物种（?species=crab / bird / elephant / cat ...）
 const urlParams = new URLSearchParams(window.location.search);
 const requestedSpecies = urlParams.get("species");
-let currentSpeciesId = SCENE_FACTORIES[requestedSpecies] ? requestedSpecies : "crab";
+const initialDockOrder = community.getDisplayOrder();
+let currentSpeciesId = SCENE_FACTORIES[requestedSpecies]
+  ? requestedSpecies
+  : SCENE_FACTORIES[initialDockOrder[0]]
+    ? initialDockOrder[0]
+    : "crab";
 let activeScene = null;
+let hasUserInteracted = false;
+let hasAppliedServerDockOrder = false;
+
+/** 为每个物种圆球注入 24 小时 NEW 角标，并按当前排位重排 Dock */
+const speciesBtnById = new Map();
+for (const btn of speciesBtns) {
+  const spId = btn.dataset.species;
+  if (spId) speciesBtnById.set(spId, btn);
+  if (!btn.querySelector(".species-new-badge")) {
+    const badge = document.createElement("span");
+    badge.className = "species-new-badge";
+    badge.textContent = "NEW";
+    badge.hidden = true;
+    btn.appendChild(badge);
+  }
+}
+
+function syncNewBadges() {
+  for (const sp of SPECIES_CATALOG) {
+    const btn = speciesBtnById.get(sp.id);
+    if (!btn) continue;
+    const badge = btn.querySelector(".species-new-badge");
+    if (badge) badge.hidden = !isSpeciesNew(sp);
+  }
+}
+
+function updateDockArrows() {
+  if (!speciesDockTrack || !dockPrevBtn || !dockNextBtn) return;
+  const maxScroll = speciesDockTrack.scrollWidth - speciesDockTrack.clientWidth;
+  const hasOverflow = maxScroll > 4;
+  dockPrevBtn.hidden = !hasOverflow || speciesDockTrack.scrollLeft <= 2;
+  dockNextBtn.hidden = !hasOverflow || speciesDockTrack.scrollLeft >= maxScroll - 2;
+}
+
+function applyDockOrder(order) {
+  if (!speciesDockTrack || !Array.isArray(order)) return;
+  const seen = new Set();
+  for (const id of order) {
+    const btn = speciesBtnById.get(id);
+    if (btn && !seen.has(id)) {
+      speciesDockTrack.appendChild(btn);
+      seen.add(id);
+    }
+  }
+  for (const [id, btn] of speciesBtnById.entries()) {
+    if (!seen.has(id)) speciesDockTrack.appendChild(btn);
+  }
+  syncNewBadges();
+  requestAnimationFrame(updateDockArrows);
+}
+
+applyDockOrder(initialDockOrder);
+
+if (speciesDockTrack) {
+  speciesDockTrack.addEventListener(
+    "wheel",
+    (e) => {
+      if (speciesDockTrack.scrollWidth <= speciesDockTrack.clientWidth + 2) return;
+      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        e.preventDefault();
+        speciesDockTrack.scrollLeft += e.deltaY * 0.9;
+      }
+    },
+    { passive: false }
+  );
+  speciesDockTrack.addEventListener("scroll", updateDockArrows, { passive: true });
+}
+
+if (dockPrevBtn && speciesDockTrack) {
+  dockPrevBtn.addEventListener("click", () => {
+    speciesDockTrack.scrollBy({ left: -170, behavior: "smooth" });
+  });
+}
+
+if (dockNextBtn && speciesDockTrack) {
+  dockNextBtn.addEventListener("click", () => {
+    speciesDockTrack.scrollBy({ left: 170, behavior: "smooth" });
+  });
+}
 
 // 7 大生境专属实拍手部与差异化入场控制器
 const handController = new HabitatHandController();
@@ -195,6 +304,7 @@ function resizeCanvas() {
   for (const sc of Object.values(scenes)) {
     sc.onResize(prevW, prevH, canvasW, canvasH);
   }
+  updateDockArrows();
 }
 
 function getOrCreateScene(speciesId) {
@@ -232,6 +342,9 @@ function applySpeciesUI(speciesId, withFade = true) {
     btn.classList.toggle("is-active", matched);
     if (btn.getAttribute("role") === "radio") {
       btn.setAttribute("aria-checked", matched ? "true" : "false");
+    }
+    if (matched && withFade && typeof btn.scrollIntoView === "function") {
+      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }
   }
 
@@ -275,6 +388,12 @@ function applySpeciesUI(speciesId, withFade = true) {
   syncLikeButtonUI();
   if (!communityModal.hidden) {
     renderCommunityModal();
+  }
+  if (!galleryModal.hidden) {
+    renderGalleryModal();
+  }
+  if (!aboutModal.hidden) {
+    renderCommentsPanel();
   }
 }
 
@@ -320,6 +439,7 @@ function updateCursorMode() {
 
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault();
+  hasUserInteracted = true;
   try {
     canvas.setPointerCapture(e.pointerId);
   } catch {
@@ -393,6 +513,7 @@ stageFrame.addEventListener("keydown", (e) => {
 /** 物种切换绑定 */
 for (const btn of speciesBtns) {
   btn.addEventListener("click", () => {
+    hasUserInteracted = true;
     autoUnlockAudioOnFirstGesture();
     const target = btn.dataset.species;
     if (target && target !== currentSpeciesId && SCENE_FACTORIES[target]) {
@@ -664,10 +785,6 @@ function setModalTab(tabId) {
   panelNext.hidden = tabId !== "next";
   panelRank.hidden = tabId !== "rank";
   panelDex.hidden = tabId !== "dex";
-  panelComments.hidden = tabId !== "comments";
-  if (tabId === "comments") {
-    community.fetchComments();
-  }
 }
 
 function formatRelativeTime(ts) {
@@ -979,9 +1096,209 @@ function renderCommunityModal() {
       </button>
     `;
   }).join("");
+}
 
-  // 4. 玩家留言 / 意见箱
-  renderCommentsPanel();
+// === 🧭 全馆物种图册（图鉴画册风 · 支持多系列扩展与每小时增量热度排序） ===
+let activeGallerySeries = "all";
+
+function setGallerySeries(seriesId) {
+  activeGallerySeries = seriesId;
+  for (const btn of gallerySeriesTabs) {
+    const active = btn.dataset.series === seriesId;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  }
+  renderGalleryModal();
+}
+
+function renderGalleryModal() {
+  if (!galleryGrid) return;
+  const order = community.getDisplayOrder();
+  const orderedLive = order
+    .map((id) => SPECIES_CATALOG.find((s) => s.id === id))
+    .filter(Boolean);
+
+  const liveFiltered =
+    activeGallerySeries === "all"
+      ? orderedLive
+      : orderedLive.filter((s) => (s.series || "nature") === activeGallerySeries);
+
+  const upcomingFiltered =
+    activeGallerySeries === "all"
+      ? UPCOMING_SERIES_CARDS
+      : UPCOMING_SERIES_CARDS.filter((u) => u.series === activeGallerySeries);
+
+  if (galleryCountPill) {
+    if (liveFiltered.length > 0 && upcomingFiltered.length > 0) {
+      galleryCountPill.textContent = `已上线 ${liveFiltered.length} 种 · 筹备 ${upcomingFiltered.length} 种`;
+    } else if (liveFiltered.length > 0) {
+      galleryCountPill.textContent = `已上线 ${liveFiltered.length} 种`;
+    } else {
+      galleryCountPill.textContent = `筹备中 ${upcomingFiltered.length} 种`;
+    }
+  }
+
+  if (galleryOrderNote) {
+    if (activeGallerySeries === "food" || activeGallerySeries === "prehistoric") {
+      galleryOrderNote.textContent = "未来全宇宙新系列筹备中 · 敬请期待上线";
+    } else if (community.hourlyUpdatedAt > 0) {
+      galleryOrderNote.textContent = "按前 1 小时爱心增量实时排位 · 24h 新物种享 NEW 标记";
+    } else {
+      galleryOrderNote.textContent = "按全站人气与每小时增量排位 · 点卡片直达观察箱";
+    }
+  }
+
+  const liveHtml = liveFiltered
+    .map((s, idx) => {
+      const spProg = community.getSpeciesStateProgress(s.id);
+      const pct = Math.round((spProg.unlocked / spProg.total) * 100);
+      const likes = community.getSpeciesLikeCount(s.id);
+      const delta = Number(community.hourlyDeltas?.[s.id]) || 0;
+      const isCur = s.id === currentSpeciesId;
+      const isFresh = isSpeciesNew(s);
+
+      const badges = [];
+      if (isFresh) badges.push(`<span class="gallery-badge is-new">NEW</span>`);
+      else if (idx < 3 && activeGallerySeries !== "food" && activeGallerySeries !== "prehistoric") {
+        badges.push(`<span class="gallery-badge is-hot">#${idx + 1}</span>`);
+      }
+      if (delta > 0) badges.push(`<span class="gallery-badge is-hot">+${formatCount(delta)}/h</span>`);
+      if (spProg.mastered) badges.push(`<span class="gallery-badge is-mastered">🏆 已点亮</span>`);
+
+      return `
+        <button class="gallery-card ${isCur ? "is-current" : ""} ${spProg.mastered ? "is-mastered" : ""}" type="button" data-jump-species="${s.id}">
+          <div class="gallery-card-top">
+            <span class="gallery-card-avatar" aria-hidden="true">${s.emoji}</span>
+            <div class="gallery-card-badges">${badges.join("")}</div>
+          </div>
+          <div class="gallery-card-title">${s.name} <small>${s.en}</small></div>
+          <div class="gallery-card-habitat">${s.habitat}</div>
+          <div class="dex-card-progress"><div class="dex-card-progress-fill" style="width:${pct}%"></div></div>
+          <div class="gallery-card-foot">
+            <span class="gallery-card-likes">♥ ${formatCount(likes)}</span>
+            <span>图鉴 ${spProg.unlocked}/${spProg.total}${isCur ? " · 观察中" : ""}</span>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+
+  const upcomingHtml = upcomingFiltered
+    .map(
+      (u) => `
+        <div class="gallery-card is-upcoming" aria-label="${u.name} 筹备中">
+          <div class="gallery-card-top">
+            <span class="gallery-card-avatar" aria-hidden="true">${u.emoji}</span>
+            <div class="gallery-card-badges"><span class="gallery-badge">即将登场</span></div>
+          </div>
+          <div class="gallery-card-title">${u.name} <small>${u.en}</small></div>
+          <div class="gallery-card-habitat">${u.habitat}</div>
+          <div class="dex-card-hint">${u.desc}</div>
+        </div>
+      `
+    )
+    .join("");
+
+  galleryGrid.innerHTML = liveHtml + upcomingHtml;
+}
+
+function openGalleryModal() {
+  hasUserInteracted = true;
+  closePopovers();
+  galleryModal.hidden = false;
+  renderGalleryModal();
+  community.refreshStats();
+}
+
+function closeGalleryModal() {
+  galleryModal.hidden = true;
+}
+
+if (galleryBtn) {
+  galleryBtn.addEventListener("click", () => {
+    autoUnlockAudioOnFirstGesture();
+    openGalleryModal();
+  });
+}
+if (galleryCloseBtn) {
+  galleryCloseBtn.addEventListener("click", closeGalleryModal);
+}
+if (galleryModal) {
+  galleryModal.addEventListener("click", (e) => {
+    if (e.target === galleryModal) closeGalleryModal();
+  });
+}
+for (const tabBtn of gallerySeriesTabs) {
+  tabBtn.addEventListener("click", () => {
+    setGallerySeries(tabBtn.dataset.series);
+  });
+}
+if (galleryGrid) {
+  galleryGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-jump-species]");
+    if (!btn) return;
+    const target = btn.dataset.jumpSpecies;
+    if (target && SCENE_FACTORIES[target]) {
+      hasUserInteracted = true;
+      if (target !== currentSpeciesId) {
+        applySpeciesUI(target, true);
+      }
+      closeGalleryModal();
+    }
+  });
+}
+
+// === 👋 关于作者 · 体验问卷 · 留言箱 统一中心 ===
+let activeAboutTab = "profile";
+
+function setAboutTab(tabId) {
+  activeAboutTab = tabId;
+  for (const btn of aboutTabs) {
+    const active = btn.dataset.aboutTab === tabId;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  }
+  if (aboutPanelProfile) aboutPanelProfile.hidden = tabId !== "profile";
+  if (aboutPanelSurvey) aboutPanelSurvey.hidden = tabId !== "survey";
+  if (aboutPanelComments) aboutPanelComments.hidden = tabId !== "comments";
+  if (tabId === "survey") {
+    renderSurveyModal();
+    community.fetchSurvey();
+  } else if (tabId === "comments") {
+    renderCommentsPanel();
+    community.fetchComments();
+  }
+}
+
+function openAboutModal(initialTab = "profile") {
+  hasUserInteracted = true;
+  closePopovers();
+  setAboutTab(initialTab);
+  aboutModal.hidden = false;
+}
+
+function closeAboutModal() {
+  aboutModal.hidden = true;
+}
+
+if (aboutBtn) {
+  aboutBtn.addEventListener("click", () => {
+    autoUnlockAudioOnFirstGesture();
+    openAboutModal("profile");
+  });
+}
+if (aboutCloseBtn) {
+  aboutCloseBtn.addEventListener("click", closeAboutModal);
+}
+if (aboutModal) {
+  aboutModal.addEventListener("click", (e) => {
+    if (e.target === aboutModal) closeAboutModal();
+  });
+}
+for (const tabBtn of aboutTabs) {
+  tabBtn.addEventListener("click", () => {
+    setAboutTab(tabBtn.dataset.aboutTab);
+  });
 }
 
 function syncCommunityUI() {
@@ -990,18 +1307,35 @@ function syncCommunityUI() {
   dexMiniBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexMiniBadge.classList.toggle("is-complete", prog.complete);
   const answered = Boolean(community.userSurveyChoice);
-  surveyBtn.classList.toggle("is-answered", answered);
-  surveyDot.hidden = answered;
+  if (aboutDot) aboutDot.hidden = answered;
+  if (aboutSurveyDot) aboutSurveyDot.hidden = answered;
+  syncNewBadges();
+
+  // 会话首次拿到服务端 1 小时增量排名后重排一次 Dock（会话中途绝不跳动）
+  if (community.loaded && !hasAppliedServerDockOrder) {
+    hasAppliedServerDockOrder = true;
+    const order = community.getDisplayOrder();
+    applyDockOrder(order);
+    if (!requestedSpecies && !hasUserInteracted && order[0] && SCENE_FACTORIES[order[0]] && order[0] !== currentSpeciesId) {
+      applySpeciesUI(order[0], false);
+    }
+  }
+
   syncLikeButtonUI();
   if (!communityModal.hidden) {
     renderCommunityModal();
   }
-  if (!surveyModal.hidden) {
+  if (!galleryModal.hidden) {
+    renderGalleryModal();
+  }
+  if (!aboutModal.hidden) {
     renderSurveyModal();
+    renderCommentsPanel();
   }
 }
 
 function openCommunityModal(initialTab = "next") {
+  hasUserInteracted = true;
   closePopovers();
   setModalTab(initialTab);
   communityModal.hidden = false;
@@ -1018,11 +1352,6 @@ communityBtn.addEventListener("click", () => {
   openCommunityModal("next");
 });
 
-footerNextBtn.addEventListener("click", () => {
-  autoUnlockAudioOnFirstGesture();
-  openCommunityModal("next");
-});
-
 communityCloseBtn.addEventListener("click", closeCommunityModal);
 communityModal.addEventListener("click", (e) => {
   if (e.target === communityModal) closeCommunityModal();
@@ -1031,13 +1360,14 @@ communityModal.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!announceModal.hidden) dismissAnnounceModal();
-    else if (!surveyModal.hidden) surveyModal.hidden = true;
+    else if (!aboutModal.hidden) closeAboutModal();
+    else if (!galleryModal.hidden) closeGalleryModal();
     else if (!changelogModal.hidden) changelogModal.hidden = true;
     else if (!communityModal.hidden) closeCommunityModal();
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_1_seen";
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_2_seen";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
@@ -1108,24 +1438,6 @@ function renderSurveyModal() {
     surveyNotesWrap.hidden = true;
   }
 }
-
-function openSurveyModal() {
-  closePopovers();
-  surveyModal.hidden = false;
-  renderSurveyModal();
-  community.fetchSurvey();
-}
-
-surveyBtn.addEventListener("click", () => {
-  autoUnlockAudioOnFirstGesture();
-  openSurveyModal();
-});
-surveyCloseBtn.addEventListener("click", () => {
-  surveyModal.hidden = true;
-});
-surveyModal.addEventListener("click", (e) => {
-  if (e.target === surveyModal) surveyModal.hidden = true;
-});
 
 surveyForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1359,11 +1671,11 @@ syncVolumeUI();
 if (changelogBtn) changelogBtn.textContent = `更新日志 ${APP_VERSION}`;
 if (modalChangelogBtn) modalChangelogBtn.textContent = `📋 ${APP_VERSION} 日志`;
 
-// v2.0 重大版本公告：每个浏览器仅主动弹出一次，随时可在底部更新日志重看
+// 重大版本公告：每个浏览器仅在大版本主动弹出一次，随时可在底部更新日志重看
 try {
   if (!localStorage.getItem(LS_ANNOUNCE_V2)) {
     setTimeout(() => {
-      if (communityModal.hidden && changelogModal.hidden && surveyModal.hidden) {
+      if (communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
         announceModal.hidden = false;
       }
     }, 520);

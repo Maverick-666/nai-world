@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.1.2" />
+  <link rel="stylesheet" href="css/style.css?v=2.2.0" />
 </head>
 <body>
   <main class="app">
@@ -47,19 +47,8 @@
           </div>
         </div>
 
-        <!-- 右上角组合：「！」作者小问卷 + 显眼的「榜单 · 下一只」高亮入口 + 日夜切换 -->
+        <!-- 右上角极简组合：显眼的「榜单 · 下一只」高亮入口 + 日夜切换（体验问卷已收拢进底部「关于作者 · 反馈」） -->
         <div class="stage-top-right">
-          <button
-            class="survey-fab"
-            id="surveyBtn"
-            type="button"
-            aria-label="作者有 1 个体验小问题想问你"
-            title="作者小问卷：爆笑声音是不是太大了？"
-          >
-            <span class="survey-bang" aria-hidden="true">!</span>
-            <span class="survey-dot" id="surveyDot" aria-hidden="true"></span>
-          </button>
-
           <button
             class="community-pill"
             id="communityBtn"
@@ -107,10 +96,32 @@
         </div>
       </div>
 
-      <!-- 底部极简控制栏：物种圆球切换 + 场景双工具 + 实用图标 -->
+      <!-- 底部极简控制栏：全馆图册入口 + 可横向滑动/滚轮物种 Dock + 场景工具 + 实用图标 -->
       <nav class="toolbar" aria-label="物种与互动控制栏">
-        <!-- 物种圆球切换组（致敬 pet-the-cat.pages.dev） -->
-        <div class="tool-group species-group" role="radiogroup" aria-label="选择奶系物种">
+        <div class="species-dock" id="speciesDock">
+          <button
+            class="gallery-fab"
+            id="galleryBtn"
+            type="button"
+            aria-label="打开全馆物种图册"
+            title="全馆图册（按系列与热度浏览全部物种）"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.6" />
+              <rect x="14" y="3" width="7" height="7" rx="1.6" />
+              <rect x="3" y="14" width="7" height="7" rx="1.6" />
+              <rect x="14" y="14" width="7" height="7" rx="1.6" />
+            </svg>
+          </button>
+
+          <button class="dock-arrow" id="dockPrevBtn" type="button" aria-label="向左滚动查看物种" hidden>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <!-- 可滚轮 / 可触屏左右滑动的物种圆球轨道（按每小时增量热度动态排序） -->
+          <div class="tool-group species-group" id="speciesDockTrack" role="radiogroup" aria-label="选择奶系物种">
           <button
             class="species-btn is-active"
             id="speciesCrab"
@@ -468,6 +479,13 @@
             </svg>
             <span class="species-check" aria-hidden="true"></span>
           </button>
+          </div>
+
+          <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" hidden>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -775,66 +793,31 @@
       </nav>
 
       <footer class="footer">
-        <div class="footer-row footer-species">
-          <button class="footer-link is-active" data-species="crab" type="button">Nai-Crab</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="bird" type="button">Nai-Bird</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="elephant" type="button">Nai-Elephant</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="rabbit" type="button">Nai-Rabbit</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="scorpion" type="button">Nai-Scorpion</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="mouse" type="button">Nai-Mouse</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="shrimp" type="button">Nai-Shrimp</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="cat" type="button">Nai-Cat</button>
-          <span class="footer-sep">|</span>
-          <button class="footer-link" data-species="dog" type="button">Nai-Dog</button>
-        </div>
-
         <div class="footer-row footer-meta">
           <span class="visit-stat">全网已打开 <strong id="visitCount">—</strong> 次</span>
           <span class="footer-sep">·</span>
-          <button class="footer-link footer-next-trigger" id="footerNextBtn" type="button">🏆 榜单 · 下一只</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.2</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.1.1</button>
-          <span class="footer-sep">·</span>
-          <a
-            class="footer-link footer-douyin"
-            href="https://v.douyin.com/TGj7Pf3QKao/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            抖音
-          </a>
-          <span class="footer-sep">·</span>
-          <a
-            class="footer-link footer-github"
-            href="https://github.com/Maverick-666/nai-world"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
+          <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
+            <span>关于作者 · 反馈</span>
+            <span class="about-dot" id="aboutDot" aria-hidden="true"></span>
+          </button>
         </div>
       </footer>
     </section>
   </main>
 
-  <!-- 独立「下一只 · 人气榜 · 破功图鉴」互动广场界面 -->
+  <!-- 独立「下一只 · 人气榜 · 全态图鉴」互动广场界面 -->
   <div class="modal-backdrop" id="communityModal" role="dialog" aria-modal="true" aria-labelledby="communityModalTitle" hidden>
     <div class="community-modal">
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD COMMUNITY</div>
-          <h2 class="modal-title" id="communityModalTitle">下一只 · 人气榜 · 留言</h2>
+          <h2 class="modal-title" id="communityModalTitle">下一只 · 人气榜 · 图鉴</h2>
         </div>
         <div class="modal-header-actions">
           <button class="modal-version-btn" id="modalChangelogBtn" type="button" title="查看版本更新日志">
-            📋 v2.1.1 日志
+            📋 v2.2 日志
           </button>
           <button class="modal-close" id="communityCloseBtn" type="button" aria-label="关闭弹窗">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -854,9 +837,6 @@
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
           🏆 图鉴 <span class="tab-badge" id="tabDexBadge">0/9</span>
-        </button>
-        <button class="modal-tab" id="tabComments" data-tab="comments" type="button" role="tab" aria-selected="false">
-          💬 留言
         </button>
       </div>
 
@@ -915,9 +895,185 @@
           </div>
           <div class="dex-grid" id="laughDexGrid"></div>
         </section>
+      </div>
+    </div>
+  </div>
 
-        <!-- Tab 4: 零门槛全网玩家留言与建议箱 -->
-        <section class="tab-panel" id="panelComments" role="tabpanel" aria-labelledby="tabComments" hidden>
+  <!-- 🧭 全馆物种图册弹窗（图鉴画册风，支持未来全宇宙多系列分类扩展） -->
+  <div class="modal-backdrop" id="galleryModal" role="dialog" aria-modal="true" aria-labelledby="galleryModalTitle" hidden>
+    <div class="community-modal gallery-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker">NAI COMPENDIUM · ATLAS</div>
+          <h2 class="modal-title" id="galleryModalTitle">🧭 全馆物种图册</h2>
+        </div>
+        <button class="modal-close" id="galleryCloseBtn" type="button" aria-label="关闭全馆图册">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="gallery-series-tabs" id="gallerySeriesTabs" role="tablist" aria-label="按物种系列筛选">
+        <button class="gallery-series-tab is-active" data-series="all" type="button" role="tab" aria-selected="true">🌿 全部</button>
+        <button class="gallery-series-tab" data-series="nature" type="button" role="tab" aria-selected="false">🐾 自然生物</button>
+        <button class="gallery-series-tab" data-series="food" type="button" role="tab" aria-selected="false">🧋 美食脑洞</button>
+        <button class="gallery-series-tab" data-series="prehistoric" type="button" role="tab" aria-selected="false">🦕 远古奶龙</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="panel-intro gallery-intro">
+          <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 9 种</span>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 👋 关于作者 · 问卷 · 留言 统一收纳中心 -->
+  <div class="modal-backdrop" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle" hidden>
+    <div class="community-modal about-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker">CREATOR & FEEDBACK</div>
+          <h2 class="modal-title" id="aboutModalTitle">关于作者 · 反馈共创</h2>
+        </div>
+        <button class="modal-close" id="aboutCloseBtn" type="button" aria-label="关闭关于作者弹窗">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-tabs about-tabs" role="tablist" aria-label="关于作者与反馈标签页">
+        <button class="about-tab is-active" id="aboutTabProfile" data-about-tab="profile" type="button" role="tab" aria-selected="true">
+          👋 关于作者
+        </button>
+        <button class="about-tab" id="aboutTabSurvey" data-about-tab="survey" type="button" role="tab" aria-selected="false">
+          ❗ 体验问卷 <span class="about-tab-dot" id="aboutSurveyDot" aria-hidden="true"></span>
+        </button>
+        <button class="about-tab" id="aboutTabComments" data-about-tab="comments" type="button" role="tab" aria-selected="false">
+          💬 留言箱
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- About Tab 1: 作者主页二维码（抖音 + 小红书）与 GitHub 开源 -->
+        <section class="about-panel" id="aboutPanelProfile" role="tabpanel" aria-labelledby="aboutTabProfile">
+          <div class="creator-hero">
+            <strong>@奶界话事人 · 欢迎来到奶之世界</strong>
+            <p>专注把「NAI 生态观察箱」做成纯粹好玩、长期打磨的现象级互动作品！欢迎各位奶家人扫码关注、私信投稿新物种脑洞或一起共创。</p>
+          </div>
+
+          <div class="creator-qr-grid">
+            <a
+              class="qr-card"
+              href="https://v.douyin.com/FKZpMd31kTQ/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="qr-img-wrap">
+                <img src="assets/images/qr-douyin.webp" alt="抖音 @奶界话事人 二维码" loading="lazy" />
+              </div>
+              <div class="qr-meta">
+                <strong>🎵 抖音 · @奶界话事人</strong>
+                <span>抖音号：88685986650</span>
+                <span class="qr-link-hint">点此直达主页 / 扫码关注 →</span>
+              </div>
+            </a>
+
+            <a
+              class="qr-card"
+              href="https://xhslink.cn/o/4RsLpNlzUfh"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <div class="qr-img-wrap">
+                <img src="assets/images/qr-xhs.webp" alt="小红书 奶界话事人 二维码" loading="lazy" />
+              </div>
+              <div class="qr-meta">
+                <strong>📕 小红书 · 奶界话事人</strong>
+                <span>小红书号：42306499066</span>
+                <span class="qr-link-hint">点此直达主页 / 扫码关注 →</span>
+              </div>
+            </a>
+          </div>
+
+          <a
+            class="creator-github-bar"
+            href="https://github.com/Maverick-666/nai-world"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <div>
+              <strong>🐙 GitHub 开源仓库 · Maverick-666/nai-world</strong>
+              <span>欢迎 Star、提 Issue 或参与开源共建</span>
+            </div>
+            <span aria-hidden="true">→</span>
+          </a>
+        </section>
+
+        <!-- About Tab 2: 作者体验小问卷 -->
+        <section class="about-panel" id="aboutPanelSurvey" role="tabpanel" aria-labelledby="aboutTabSurvey" hidden>
+          <p class="survey-question">
+            你觉得触发破功爆笑时的<strong>声音是不是太大了</strong>？整体体验还好吗，如果不好有什么建议吗？
+          </p>
+
+          <form id="surveyForm" class="survey-form">
+            <div class="survey-options" id="surveyOptions">
+              <label class="survey-option">
+                <input type="radio" name="surveyChoice" value="too_loud" />
+                <div class="survey-option-body">
+                  <span class="survey-option-label">🔊 有点太大了，容易吓一跳</span>
+                  <span class="survey-option-stat" data-stat="too_loud"></span>
+                </div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="too_loud"></div></div>
+              </label>
+
+              <label class="survey-option">
+                <input type="radio" name="surveyChoice" value="just_right" />
+                <div class="survey-option-body">
+                  <span class="survey-option-label">👌 刚刚好，就是要这个反差感！</span>
+                  <span class="survey-option-stat" data-stat="just_right"></span>
+                </div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="just_right"></div></div>
+              </label>
+
+              <label class="survey-option">
+                <input type="radio" name="surveyChoice" value="muted" />
+                <div class="survey-option-body">
+                  <span class="survey-option-label">🔇 我一般静音玩 / 没太注意</span>
+                  <span class="survey-option-stat" data-stat="muted"></span>
+                </div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="muted"></div></div>
+              </label>
+            </div>
+
+            <textarea
+              class="survey-note-input"
+              id="surveyNoteInput"
+              rows="2"
+              maxlength="150"
+              placeholder="体验有哪里不爽、或希望怎么改？欢迎直接告诉我（选填，最多 150 字）"
+            ></textarea>
+
+            <div class="survey-actions">
+              <span class="survey-total-hint" id="surveyTotalHint">已有 0 位玩家参与反馈</span>
+              <button class="survey-submit-btn" id="surveySubmitBtn" type="submit">提交给作者</button>
+            </div>
+          </form>
+
+          <div class="survey-notes-wrap" id="surveyNotesWrap" hidden>
+            <div class="survey-notes-title">近期玩家真实反馈</div>
+            <div class="survey-notes-list" id="surveyNotesList"></div>
+          </div>
+        </section>
+
+        <!-- About Tab 3: 零门槛全网玩家留言与建议箱 -->
+        <section class="about-panel" id="aboutPanelComments" role="tabpanel" aria-labelledby="aboutTabComments" hidden>
           <div class="panel-intro">
             <span>听听大家的想法：新玩法建议、Bug 反馈或夸夸都能写！</span>
             <span class="panel-pill" id="commentsCountPill">0 条留言</span>
@@ -974,85 +1130,13 @@
     </div>
   </div>
 
-  <!-- ❗ 作者体验小问卷独立弹窗 -->
-  <div class="modal-backdrop" id="surveyModal" role="dialog" aria-modal="true" aria-labelledby="surveyModalTitle" hidden>
-    <div class="community-modal survey-modal">
-      <header class="modal-header">
-        <div>
-          <div class="modal-kicker">CREATOR QUICK QUESTION</div>
-          <h2 class="modal-title" id="surveyModalTitle">❗ 作者有 1 个小问题想问你</h2>
-        </div>
-        <button class="modal-close" id="surveyCloseBtn" type="button" aria-label="关闭小问卷">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </header>
-      <div class="modal-body">
-        <p class="survey-question">
-          你觉得触发破功爆笑时的<strong>声音是不是太大了</strong>？整体体验还好吗，如果不好有什么建议吗？
-        </p>
-
-        <form id="surveyForm" class="survey-form">
-          <div class="survey-options" id="surveyOptions">
-            <label class="survey-option">
-              <input type="radio" name="surveyChoice" value="too_loud" />
-              <div class="survey-option-body">
-                <span class="survey-option-label">🔊 有点太大了，容易吓一跳</span>
-                <span class="survey-option-stat" data-stat="too_loud"></span>
-              </div>
-              <div class="survey-option-bar"><div class="survey-option-fill" data-bar="too_loud"></div></div>
-            </label>
-
-            <label class="survey-option">
-              <input type="radio" name="surveyChoice" value="just_right" />
-              <div class="survey-option-body">
-                <span class="survey-option-label">👌 刚刚好，就是要这个反差感！</span>
-                <span class="survey-option-stat" data-stat="just_right"></span>
-              </div>
-              <div class="survey-option-bar"><div class="survey-option-fill" data-bar="just_right"></div></div>
-            </label>
-
-            <label class="survey-option">
-              <input type="radio" name="surveyChoice" value="muted" />
-              <div class="survey-option-body">
-                <span class="survey-option-label">🔇 我一般静音玩 / 没太注意</span>
-                <span class="survey-option-stat" data-stat="muted"></span>
-              </div>
-              <div class="survey-option-bar"><div class="survey-option-fill" data-bar="muted"></div></div>
-            </label>
-          </div>
-
-          <textarea
-            class="survey-note-input"
-            id="surveyNoteInput"
-            rows="2"
-            maxlength="150"
-            placeholder="体验有哪里不爽、或希望怎么改？欢迎直接告诉我（选填，最多 150 字）"
-          ></textarea>
-
-          <div class="survey-actions">
-            <span class="survey-total-hint" id="surveyTotalHint">已有 0 位玩家参与反馈</span>
-            <button class="survey-submit-btn" id="surveySubmitBtn" type="submit">提交给作者</button>
-          </div>
-        </form>
-
-        <div class="survey-notes-wrap" id="surveyNotesWrap" hidden>
-          <div class="survey-notes-title">近期玩家真实反馈</div>
-          <div class="survey-notes-list" id="surveyNotesList"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- v2.1 重大版本更新公告弹窗（每版本仅主动展示一次） -->
+  <!-- v2.2 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD · MAJOR UPDATE</div>
-          <h2 class="modal-title" id="announceModalTitle">✨ v2.1 互动奇遇彩蛋全面重做</h2>
+          <h2 class="modal-title" id="announceModalTitle">✨ v2.2 全馆图册 · 滚轮扩容 · 界面减法</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1063,28 +1147,28 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">v2.1 奇遇重做</span>
-          <p class="announce-lead">彻底告别“点背景角落小物”！9 大物种全部升级为「真实互动条件触发奇遇」，边玩边解锁隐藏名场面！</p>
+          <span class="announce-badge">v2.2 体验重塑</span>
+          <p class="announce-lead">面向未来全宇宙物种正式升级规模化底座！界面大做减法，手机与电脑都更丝滑干净！</p>
         </div>
 
         <ul class="announce-list">
           <li>
-            <strong>🦂 奶蝎大石穴 & 🦐 双奶虾极限抄网</strong>
-            <span>奶蝎大漠新增遮蔽大石块与专属空镊子——石边惊走会藏进石底，唯有洞口放 3 只以上面包虫才能诱出！双奶虾抄网升级加大顶部伸入，开阔水域近 100% 闪避，逼进角落触发慢放捞走、10 秒后扑通放回！</span>
+            <strong>🧭 滚轮物种 Dock × 全馆物种图册</strong>
+            <span>底部物种切换全面支持电脑滚轮横向滚动与手机顺滑滑动；左侧新增「全馆图册」画册视图，按系列分类浏览所有物种与图鉴收集进度，为奶茶包、远古奶龙等新宇宙做好准备！</span>
           </li>
           <li>
-            <strong>🌈 奶象真实彩虹浴 · 🦀 奶蟹真实拔河 · 全员奇遇</strong>
-            <span>奶蟹小树枝拔河坚持 2.8 秒召来涌浪、奶象吃香蕉去水洼喷出七色光学彩虹水雾与漫天折射水珠、奶狗连玩 3 次飞盘、奶猫激光引纸箱埋伏、月夜喂奶兔/奶鼠、喂饱轻抚奶鸟均有专属奇遇！</span>
+            <strong>🔥 每小时增量热度排位 × 24h NEW 护航</strong>
+            <span>物种栏每小时按前 1 小时新增爱心动态排位（零变化则稳态不变）；每个新上线物种永久享有 24 小时专属 NEW 标记。</span>
           </li>
           <li>
-            <strong>🏆 全态图鉴线索升级 & 细节精修</strong>
-            <span>全态图鉴已同步全部 9 条奇遇线索，并精修了奶兔站立抠图与音频音量滑块体验，祝你集齐 9/9！</span>
+            <strong>👋 界面大做减法 · 关于作者/反馈中心</strong>
+            <span>移除重复按钮与手机端无效全屏键，将抖音/小红书扫码关注、GitHub 开源、体验问卷与玩家留言箱全部收拢至底部「关于作者 · 反馈」；顺手为奶蟹大海啸与双奶虾极限抄网配上了专属灵魂尖叫音效！</span>
           </li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看完整更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">开始探索 v2.1 ✨</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">进入全新的 v2.2 ✨</button>
         </div>
       </div>
     </div>
@@ -1092,6 +1176,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.1.4"></script>
+  <script type="module" src="js/main.js?v=2.2.0"></script>
 </body>
 </html>

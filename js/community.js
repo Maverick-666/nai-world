@@ -4,13 +4,65 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-export const DOUYIN_URL = "https://v.douyin.com/TGj7Pf3QKao/";
+export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
+export const XHS_URL = "https://xhslink.cn/o/4RsLpNlzUfh";
 export const GITHUB_URL = "https://github.com/Maverick-666/nai-world";
 export const LIVE_URL = "https://nai-world.pages.dev";
+
+export const NEW_BADGE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function isSpeciesNew(species) {
+  if (!species || !species.releasedAt) return false;
+  const ts = Date.parse(species.releasedAt);
+  if (!Number.isFinite(ts)) return false;
+  const diff = Date.now() - ts;
+  return diff >= 0 && diff < NEW_BADGE_WINDOW_MS;
+}
+
+export const UPCOMING_SERIES_CARDS = [
+  {
+    id: "upcoming-milktea",
+    series: "food",
+    name: "奶茶包",
+    en: "Nai-TeaBag",
+    emoji: "🧋",
+    habitat: "热玻璃茶杯 · 筹备中",
+    desc: "半透明滤纸茶包造型，肚子里装着真干茶叶，拉茶绳泡茶晕染茶汤",
+  },
+  {
+    id: "upcoming-trex",
+    series: "prehistoric",
+    name: "奶娃霸王龙",
+    en: "Tyrannfrog rex",
+    emoji: "🦖",
+    habitat: "白垩纪丛林 · 筹备中",
+    desc: "短手大肚呆萌威慑，大奶娃远古物种图鉴 NO.01",
+  },
+  {
+    id: "upcoming-triceratops",
+    series: "prehistoric",
+    name: "奶娃三角龙",
+    en: "Tricerafrog cornus",
+    emoji: "🦕",
+    habitat: "白垩纪蕨原 · 筹备中",
+    desc: "三角颈盾与三只圆角，大奶娃远古物种图鉴 NO.03",
+  },
+  {
+    id: "upcoming-mosasaurus",
+    series: "prehistoric",
+    name: "奶娃沧龙",
+    en: "Mosafrog marinus",
+    emoji: "🐋",
+    habitat: "远古深海 · 筹备中",
+    desc: "海洋霸主强力游泳，大奶娃远古物种图鉴 NO.08",
+  },
+];
 
 export const SPECIES_CATALOG = [
   {
     id: "crab",
+    series: "nature",
+    releasedAt: "2026-11-29T12:00:00+08:00",
     name: "奶蟹",
     en: "Nai-Crab",
     emoji: "🦀",
@@ -27,6 +79,8 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "bird",
+    series: "nature",
+    releasedAt: "2026-11-29T18:00:00+08:00",
     name: "奶鸟",
     en: "Nai-Bird",
     emoji: "🐤",
@@ -43,6 +97,8 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "elephant",
+    series: "nature",
+    releasedAt: "2026-11-29T22:00:00+08:00",
     name: "奶象",
     en: "Nai-Elephant",
     emoji: "🐘",
@@ -59,6 +115,8 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "rabbit",
+    series: "nature",
+    releasedAt: "2026-11-30T10:00:00+08:00",
     name: "奶兔",
     en: "Nai-Rabbit",
     emoji: "🐰",
@@ -75,6 +133,8 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "scorpion",
+    series: "nature",
+    releasedAt: "2026-11-30T14:00:00+08:00",
     name: "奶蝎",
     en: "Nai-Scorpion",
     emoji: "🦂",
@@ -91,6 +151,8 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "mouse",
+    series: "nature",
+    releasedAt: "2026-11-30T17:00:00+08:00",
     name: "奶鼠",
     en: "Nai-Mouse",
     emoji: "🐭",
@@ -107,12 +169,14 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "shrimp",
+    series: "nature",
+    releasedAt: "2026-11-30T21:00:00+08:00",
     name: "奶虾",
     en: "Nai-Shrimp",
     emoji: "🦐",
     habitat: "阳光水草双虾缸",
     hint: "轻触蜷尾、投藻片抢饭、捞网弹射、角落慢放捕捞与双虾爆笑",
-    shareHook: "阳光水草缸里的双奶虾闪避拉满，把它们逼进角落居然能慢放捞走 10 秒后再丢回来 🦐",
+    shareHook: "阳光水草缸里的双奶虾闪避拉满，把它们逼进角落居然能慢放捞走 5 秒后再丢回来 🦐",
     states: [
       { key: "curl", label: "轻抚蜷尾", clue: "按住轻触虾背害羞蜷起小尾巴" },
       { key: "eat", label: "双虾抢饭", clue: "切绿藻片沉底看一大一小抢吃" },
@@ -123,6 +187,8 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "cat",
+    series: "nature",
+    releasedAt: "2026-12-01T12:00:00+08:00",
     name: "奶猫",
     en: "Nai-Cat",
     emoji: "🐱",
@@ -139,6 +205,8 @@ export const SPECIES_CATALOG = [
   },
   {
     id: "dog",
+    series: "nature",
+    releasedAt: "2026-12-02T02:00:00+08:00",
     name: "奶狗",
     en: "Nai-Dog",
     emoji: "🐶",
@@ -167,9 +235,21 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.1.1";
+export const APP_VERSION = "v2.2";
 
 export const CHANGELOG = [
+  {
+    version: "v2.2",
+    date: "2026.12.02",
+    badge: "重磅升级",
+    title: "🧭 全馆物种图册 · 滚轮扩容 Dock · 每小时增量热度排位 · 界面大做减法",
+    items: [
+      "物种切换器全面升级为「滚轮/滑动 Dock + 全馆图册（图鉴画册风）」：电脑端鼠标悬停滚轮丝滑横移、手机端手指直滑，左侧点击「🧭 全馆」可按系列（自然生物 / 筹备中的美食脑洞与远古奶龙）浏览全部物种及图鉴收集进度",
+      "上线「每小时爱心增量热度排位」：以全站总排名为初始状态，每满 1 小时按前 1 小时新增爱心动态更新物种顺序（若该小时无变化则稳态不变）；同步建立永久「新物种 24h NEW 标记」机制（与爱心数独立，满 24 小时自动消失）",
+      "界面彻底做减法：删除底部冗余英文物种链与重复榜单按钮，手机端自动隐藏无效全屏键；新增统一的「关于作者 · 反馈」中心，收纳 @奶界话事人 抖音/小红书扫码关注卡片、GitHub 开源、体验问卷与玩家留言箱",
+      "🦀 奶蟹被海啸卷飞 & 🦐 奶虾被大抄网捞走上线作者定制灵魂尖叫音效！双奶虾被抓后放回时间同步优化缩短至 5 秒，节奏更爽快",
+    ],
+  },
   {
     version: "v2.1.1",
     date: "2026.12.02",
@@ -296,6 +376,7 @@ const LS_USER_NOMS = "nai_world_user_noms_v1";
 const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const LS_STATE_DEX = "nai_world_state_dex_v2";
+const LS_HOURLY_ORDER = "nai_world_hourly_order_v1";
 const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 
 const MAX_LIKES_PER_SPECIES = 20;
@@ -340,6 +421,15 @@ export class CommunityStore {
     this.visits = 0;
     this.likes = Object.fromEntries(SPECIES_CATALOG.map((s) => [s.id, 0]));
     this.votes = Object.fromEntries(NEXT_CANDIDATES.map((c) => [c.id, 0]));
+    const cachedOrder = safeReadJson(LS_HOURLY_ORDER, null);
+    this.hourlyOrder = Array.isArray(cachedOrder) && cachedOrder.length > 0
+      ? cachedOrder.filter((id) => SPECIES_CATALOG.some((s) => s.id === id))
+      : SPECIES_CATALOG.map((s) => s.id);
+    for (const s of SPECIES_CATALOG) {
+      if (!this.hourlyOrder.includes(s.id)) this.hourlyOrder.push(s.id);
+    }
+    this.hourlyDeltas = Object.fromEntries(SPECIES_CATALOG.map((s) => [s.id, 0]));
+    this.hourlyUpdatedAt = 0;
     this.customNominations = [];
     this.comments = [];
     this.commentsLoaded = false;
@@ -482,6 +572,20 @@ export class CommunityStore {
         if (Array.isArray(stats.customNominations)) {
           this.customNominations = stats.customNominations;
         }
+        if (Array.isArray(stats.hourlyOrder) && stats.hourlyOrder.length > 0) {
+          const clean = stats.hourlyOrder.filter((id) => SPECIES_CATALOG.some((s) => s.id === id));
+          for (const s of SPECIES_CATALOG) {
+            if (!clean.includes(s.id)) clean.push(s.id);
+          }
+          this.hourlyOrder = clean;
+          safeWriteJson(LS_HOURLY_ORDER, clean);
+        }
+        if (stats.hourlyDeltas && typeof stats.hourlyDeltas === "object") {
+          this.hourlyDeltas = { ...this.hourlyDeltas, ...stats.hourlyDeltas };
+        }
+        if (stats.hourlyUpdatedAt) {
+          this.hourlyUpdatedAt = Number(stats.hourlyUpdatedAt) || 0;
+        }
       }
       if (visitRes && typeof visitRes.visits === "number") {
         this.visits = Math.max(this.visits, visitRes.visits);
@@ -492,6 +596,25 @@ export class CommunityStore {
       this.loaded = true;
       this._emit();
     }
+  }
+
+  /**
+   * 获取底部 Dock 与全馆图册的物种展示顺序：
+   * - 按每小时前 1 小时爱心增量排位（无变化时维持原有顺序，本地预览按当前总赞数排）
+   * - 永久保留 24 小时 NEW 标记机制（由 isSpeciesNew 独立控制，与爱心数无关）
+   */
+  getDisplayOrder() {
+    let base = [...this.hourlyOrder];
+    if (IS_LOCAL_STATIC) {
+      const hasAnyLike = SPECIES_CATALOG.some((s) => (this.likes[s.id] || 0) > 0);
+      if (hasAnyLike) {
+        base.sort((a, b) => (this.likes[b] || 0) - (this.likes[a] || 0));
+      }
+    }
+    // 处于 24h NEW 窗口的新物种自动置于最前护航，满 24 小时后自动融入常规增量排序
+    const fresh = base.filter((id) => isSpeciesNew(SPECIES_CATALOG.find((s) => s.id === id)));
+    const rest = base.filter((id) => !fresh.includes(id));
+    return [...fresh, ...rest];
   }
 
   async refreshStats() {
@@ -520,6 +643,20 @@ export class CommunityStore {
       }
       if (Array.isArray(stats.customNominations)) {
         this.customNominations = stats.customNominations;
+      }
+      if (Array.isArray(stats.hourlyOrder) && stats.hourlyOrder.length > 0) {
+        const clean = stats.hourlyOrder.filter((id) => SPECIES_CATALOG.some((s) => s.id === id));
+        for (const s of SPECIES_CATALOG) {
+          if (!clean.includes(s.id)) clean.push(s.id);
+        }
+        this.hourlyOrder = clean;
+        safeWriteJson(LS_HOURLY_ORDER, clean);
+      }
+      if (stats.hourlyDeltas && typeof stats.hourlyDeltas === "object") {
+        this.hourlyDeltas = { ...this.hourlyDeltas, ...stats.hourlyDeltas };
+      }
+      if (stats.hourlyUpdatedAt) {
+        this.hourlyUpdatedAt = Number(stats.hourlyUpdatedAt) || 0;
       }
       this._emit();
     } catch {

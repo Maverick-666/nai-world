@@ -454,6 +454,7 @@ class NaiShrimp {
     this.habitat.spawnBubbleBurst(netX, netY, 18, 44, true);
     this.habitat.spawnRipple(netX, netY, 82);
     if (this.audio.playWaterSwish) this.audio.playWaterSwish();
+    if (this.audio.playShrimpScream) this.audio.playShrimpScream();
   }
 
   triggerTailDash(awayFromX, awayFromY, canvasW, canvasH, netDodge = false) {
@@ -582,10 +583,10 @@ class NaiShrimp {
       return 0;
     }
 
-    // === 状态：已被捞出鱼缸，10 秒后从正上方扑通放回水里！===
+    // === 状态：已被捞出鱼缸，5 秒后从正上方扑通放回水里！===
     if (this.state === "away") {
       this.awayTimer += realDt;
-      if (this.awayTimer >= 10.0) {
+      if (this.awayTimer >= 5.0) {
         this.state = "droppingIn";
         this.stateTimer = 0;
         this.x = canvasW * (0.34 + Math.random() * 0.32);
@@ -971,7 +972,7 @@ export class ShrimpScene {
       tips: [
         { label: "360° 游动 / 揉虾球：", text: "点击水里任意高度，大小奶虾会结伴吐着气泡游过去；按住揉背会舒服得蜷成脸红「黄金虾仁球」；快戳两下触发弹尾倒飞！" },
         { label: "沉底绿藻片：", text: "切到绿藻片工具撒进水里，看大小奶虾竞速俯冲抢藻片抱食狂啃！按住悬在水中晃动可同时逗两只虾转圈。" },
-        { label: "加大顶部捞网（极限捕捞）：", text: "切到加大版顶部水族捞网！开阔水域双虾闪避拉满几乎捞不到，但把任意一只逼进鱼缸角落就能触发慢放特写抄走消失，10 秒后再从水面上方扑通放回缸里！" },
+        { label: "加大顶部捞网：", text: "切到加大版顶部水族捞网追赶双虾，开阔水域闪避拉满极难捞住，试试换个角度把它们逼进角落！" },
         { label: "深海蓝眼泪夜灯：", text: "点右上角月亮切夜晚，开启梦幻深海蓝紫水族夜灯，水中漂浮星星点点蓝眼泪微光。" },
       ],
       warn: "",

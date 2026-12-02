@@ -288,6 +288,7 @@ export class CrabScene {
           const hitX = this.crab.x;
           const hitY = this.crab.y;
           this.crab.launchByTsunami(canvasW, canvasH);
+          if (this.audio.playCrabScream) this.audio.playCrabScream();
           propShow?.trigger("crab", hitX, hitY, canvasW, canvasH, { force: true });
           for (let i = 0; i < 32; i++) {
             const ang = Math.random() * Math.PI * 2;
