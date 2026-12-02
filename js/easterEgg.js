@@ -22,6 +22,7 @@ const SPECIES_LAUGH_CONFIG = {
     twin: true,
   },
   cat: { src: "assets/images/cat-laugh.webp", heightRatio: 0.41, maxH: 235, yShift: 24 },
+  dog: { src: "assets/images/dog-laugh.webp", heightRatio: 0.43, maxH: 245, yShift: 24 },
 };
 
 export class NailongEasterEgg {

@@ -226,9 +226,9 @@ export class SoundEngine {
       this.oceanGain.gain.setTargetAtTime(Math.max(0.0001, vol), now, 0.14);
       this.forestGain.gain.setTargetAtTime(0.0001, now, 0.18);
       this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
-    } else if (this.habitat === "bird" || this.habitat === "rabbit" || this.habitat === "cat") {
-      const breezeFreq = (this.habitat === "cat" ? 460 : this.habitat === "rabbit" ? 640 : 560) + phaseMetric * 340;
-      const breezeVol = (this.habitat === "cat" ? 0.048 : 0.072 + phaseMetric * 0.05) * nightScale * this.duckFactor;
+    } else if (this.habitat === "bird" || this.habitat === "rabbit" || this.habitat === "cat" || this.habitat === "dog") {
+      const breezeFreq = (this.habitat === "cat" ? 460 : this.habitat === "dog" ? 600 : this.habitat === "rabbit" ? 640 : 560) + phaseMetric * 340;
+      const breezeVol = (this.habitat === "cat" ? 0.048 : 0.068 + phaseMetric * 0.045) * nightScale * this.duckFactor;
       this.forestFilter.frequency.setTargetAtTime(breezeFreq * (this.isNight ? 0.72 : 1.0), now, 0.22);
       this.forestGain.gain.setTargetAtTime(Math.max(0.0001, breezeVol), now, 0.18);
       this.oceanGain.gain.setTargetAtTime(0.0001, now, 0.18);
@@ -1432,6 +1432,110 @@ export class SoundEngine {
     bp.Q.value = 1.2;
     const g = this.ctx.createGain();
     g.gain.value = 0.18;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+  }
+
+  // === 奶狗专属音效 ===
+
+  /** 奶狗元气短促「汪汪！」小狗叫声 */
+  playDogBark(happy = true) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const count = happy ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const t = now + i * 0.145;
+      const osc = this.ctx.createOscillator();
+      const bp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = "sawtooth";
+      const f0 = (happy ? 390 : 320) + Math.random() * 65;
+      osc.frequency.setValueAtTime(f0 * 0.85, t);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 1.48, t + 0.032);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 0.65, t + 0.105);
+
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(980, t);
+      bp.Q.value = 1.9;
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.115);
+
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.125);
+    }
+  }
+
+  /** 奶狗吐舌开心「哈哧哈哧」轻喘声 */
+  playDogPant() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.13].forEach((off) => {
+      const t = now + off;
+      const len = Math.floor(this.ctx.sampleRate * 0.075);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1550;
+      bp.Q.value = 1.6;
+      const g = this.ctx.createGain();
+      g.gain.value = 0.065;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      src.start(t);
+    });
+  }
+
+  /** 甩出炫彩飞盘的空气「咻——」呼啸声 */
+  playFrisbeeThrow() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(860, now + 0.11);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.08, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  /** 奶狗抱大骨头「咔嚓咔嚓」清脆啃骨声 */
+  playBoneCrunch() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.06);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 1850 + Math.random() * 380;
+    bp.Q.value = 1.6;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.24;
     src.connect(bp);
     bp.connect(g);
     g.connect(this.masterGain);

@@ -150,6 +150,25 @@ html[data-theme="day"][data-habitat="cat"] {
   --stage-fallback: #cfa472;
 }
 
+/* 奶狗阳光庭院白昼主题：晴朗青草绿 × 温暖木栅栏阳光感 */
+html[data-theme="day"][data-habitat="dog"] {
+  --bg: #f1f7ec;
+  --ink: #2c4022;
+  --ink-muted: #667e58;
+  --frame-border: rgba(74, 128, 46, 0.28);
+  --frame-shadow: 0 20px 52px rgba(48, 92, 26, 0.14), 0 4px 14px rgba(48, 92, 26, 0.08);
+  --surface: rgba(251, 255, 247, 0.92);
+  --surface-solid: #fbfff7;
+  --surface-hover: rgba(226, 240, 214, 0.88);
+  --surface-active: #325422;
+  --surface-active-ink: #f8fdf4;
+  --accent: #ef6d46;
+  --divider: rgba(74, 128, 46, 0.18);
+  --fab-bg: rgba(251, 255, 247, 0.85);
+  --fab-ink: #2c4022;
+  --stage-fallback: #68a444;
+}
+
 html[data-theme="night"] {
   --bg: #0c1522;
   --ink: #d7e5f5;
@@ -241,6 +260,21 @@ html[data-theme="night"][data-habitat="cat"] {
   --accent: #f8c660;
   --fab-bg: rgba(18, 26, 46, 0.82);
   --fab-ink: #f5ebd8;
+}
+
+html[data-theme="night"][data-habitat="dog"] {
+  --bg: #0b1620;
+  --ink: #e4f2e2;
+  --ink-muted: #84a48a;
+  --frame-border: rgba(255, 212, 114, 0.28);
+  --surface: rgba(16, 30, 40, 0.88);
+  --surface-solid: #10212c;
+  --surface-hover: rgba(28, 48, 62, 0.92);
+  --surface-active: #ffd56b;
+  --surface-active-ink: #1a1506;
+  --accent: #ffd56b;
+  --fab-bg: rgba(14, 26, 36, 0.82);
+  --fab-ink: #e8f5e6;
 }
 
 *,
@@ -408,6 +442,63 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+/* 右上角「！」作者体验小问卷圆形按钮 */
+.survey-fab {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 245, 242, 0.88);
+  background: linear-gradient(135deg, #ff6b57 0%, #e5433b 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(229, 67, 59, 0.36);
+  transition: transform 0.18s ease, filter 0.2s ease;
+}
+
+.survey-fab:hover {
+  transform: translateY(-1.5px) scale(1.06);
+  filter: brightness(1.06);
+}
+
+.survey-fab:active {
+  transform: scale(0.95);
+}
+
+.survey-fab.is-answered {
+  background: var(--fab-bg);
+  color: var(--fab-ink);
+  border-color: var(--frame-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.survey-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #ffe055;
+  border: 2px solid #e5433b;
+  animation: surveyDotPulse 1.8s ease-in-out infinite;
+}
+
+.survey-dot[hidden] {
+  display: none;
+}
+
+@keyframes surveyDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.28); opacity: 0.78; }
 }
 
 .community-pill {
@@ -657,10 +748,12 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-mouse,
 .icon-tool-shrimp,
 .icon-tool-cat,
+.icon-tool-dog,
 .icon-tertiary-scorpion,
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
-.icon-tertiary-cat {
+.icon-tertiary-cat,
+.icon-tertiary-dog {
   display: none;
 }
 
@@ -672,10 +765,12 @@ html[data-habitat="scorpion"] .icon-tool-scorpion,
 html[data-habitat="mouse"] .icon-tool-mouse,
 html[data-habitat="shrimp"] .icon-tool-shrimp,
 html[data-habitat="cat"] .icon-tool-cat,
+html[data-habitat="dog"] .icon-tool-dog,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
-html[data-habitat="cat"] .icon-tertiary-cat {
+html[data-habitat="cat"] .icon-tertiary-cat,
+html[data-habitat="dog"] .icon-tertiary-dog {
   display: block;
 }
 
@@ -1852,6 +1947,173 @@ html[data-habitat="cat"] .icon-tertiary-cat {
   color: var(--ink-muted);
 }
 
+/* ❗ 作者体验小问卷弹窗 */
+.survey-modal {
+  width: min(500px, 100%);
+}
+
+.survey-question {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.survey-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.survey-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.survey-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1.5px solid var(--frame-border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.survey-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.survey-option input[type="radio"] {
+  display: none;
+}
+
+.survey-option-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.survey-option-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.survey-option-stat {
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.survey-option-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--divider);
+  overflow: hidden;
+}
+
+.survey-option-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.35s ease;
+}
+
+.survey-note-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: none;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.survey-note-input:focus {
+  border-color: var(--accent);
+}
+
+.survey-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.survey-total-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.survey-submit-btn {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.survey-submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.survey-notes-wrap {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--divider);
+}
+
+.survey-notes-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.survey-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.survey-note-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--frame-border);
+  font-size: 12.2px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.survey-note-tag {
+  font-size: 10.6px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-right: 6px;
+}
+
 /* 轻提示 */
 .toast {
   position: fixed;
@@ -1939,10 +2201,16 @@ html[data-habitat="cat"] .icon-tertiary-cat {
     height: 32px;
     padding: 0 10px 0 8px;
     font-size: 11.2px;
-    max-width: calc(100vw - 224px);
+    max-width: calc(100vw - 262px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .survey-fab {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
   }
 
   .community-pill {

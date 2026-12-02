@@ -1,8 +1,8 @@
-export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat"];
+export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog"];
 
 export const CANDIDATE_IDS = [
   "capybara",
-  "dog",
+  "fox",
   "turtle",
   "pig",
   "octopus",

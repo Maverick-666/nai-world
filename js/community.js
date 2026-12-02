@@ -81,11 +81,20 @@ export const SPECIES_CATALOG = [
     hint: "用红点激光笔绕圈转晕它，或双击小猫草",
     shareHook: "全网票选冠军 3D 奶猫上线啦！摸头打呼噜、钻纸箱露头、还能拿激光笔遛猫 🐱",
   },
+  {
+    id: "dog",
+    name: "奶狗",
+    en: "Nai-Dog",
+    emoji: "🐶",
+    habitat: "阳光庭院草坪",
+    hint: "用飞盘按住空中假扔骗狗，或双击左下角网球",
+    shareHook: "新物种 3D 垂耳奶狗上线！能甩飞盘凌空接住、假扔骗狗破防爆笑、还能钻红顶小狗屋 🐶",
+  },
 ];
 
 export const NEXT_CANDIDATES = [
   { id: "capybara", name: "奶水豚", emoji: "🦫", vibe: "温泉顶橘子 · 佛系淡定泡汤" },
-  { id: "dog", name: "奶狗", emoji: "🐶", vibe: "草坪叼飞盘 · 摇尾接骨头" },
+  { id: "fox", name: "奶狐狸", emoji: "🦊", vibe: "秋林大蓬尾 · 追落叶藏树洞" },
   { id: "turtle", name: "奶龟", emoji: "🐢", vibe: "溪石晒背 · 缩壳弹弹弹" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
   { id: "octopus", name: "奶章鱼", emoji: "🐙", vibe: "珊瑚礁喷墨 · 八爪吸玻璃" },
@@ -94,13 +103,24 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v1.6";
+export const APP_VERSION = "v1.7";
 
 export const CHANGELOG = [
   {
+    version: "v1.7",
+    date: "2026.12.02",
+    badge: "新物种",
+    title: "🐶 奶狗（阳光庭院草坪）上线 · 作者「！」体验小问卷",
+    items: [
+      "票选高人气新物种「奶狗」登场：阳光青草后院 + 右侧小红顶狗屋钻洞探头 + 夏夜木栅栏复古串灯与萤火虫",
+      "上线双狗奴神器：炫彩飞盘（甩出凌空叼接 + 按住「假扔骗狗」破防爆笑！）+ 大号奶香肉骨头",
+      "专属浅蓝牛仔卷袖撸狗手 + 1:1 无缝奶狗原地爆笑，全站人气榜与破功图鉴扩容至 9 物种",
+      "右上角新增「！」作者体验小问卷，欢迎反馈爆笑音量大小和改进建议",
+    ],
+  },
+  {
     version: "v1.6",
     date: "2026.12.01",
-    badge: "最新",
     title: "破功大笑重磅重构：物种本体 × 原地奶龙变脸狂笑",
     items: [
       "听取玩家真实反馈，告别突兀变身恐龙！现保留各物种原本身体形态，原地弹性变脸长出奶龙眯眼大白牙狂笑",
@@ -168,6 +188,8 @@ export const CHANGELOG = [
 
 const LS_LOCAL_STATS = "nai_world_local_stats_v1";
 const LS_LOCAL_COMMENTS = "nai_world_local_comments_v1";
+const LS_LOCAL_SURVEY = "nai_world_local_survey_v1";
+const LS_USER_SURVEY = "nai_world_user_survey_v1";
 const LS_USER_LIKES = "nai_world_user_likes_v1";
 const LS_USER_VOTES = "nai_world_user_votes_v1";
 const LS_USER_NOMS = "nai_world_user_noms_v1";
@@ -221,6 +243,15 @@ export class CommunityStore {
     this.comments = [];
     this.commentsLoaded = false;
     this.lastCommentAt = 0;
+    this.survey = { counts: { too_loud: 0, just_right: 0, muted: 0 }, total: 0, notes: [] };
+    this.surveyLoaded = false;
+    this.userSurveyChoice = (() => {
+      try {
+        return localStorage.getItem(LS_USER_SURVEY) || "";
+      } catch {
+        return "";
+      }
+    })();
     this.loaded = false;
 
     this.userLikes = safeReadJson(LS_USER_LIKES, {});
@@ -674,6 +705,114 @@ export class CommunityStore {
       // ignore
     }
     return { ok: true, likes: item.likes };
+  }
+
+  /** 拉取「！」爆笑音量与体验问卷实时统计及文字反馈 */
+  async fetchSurvey() {
+    if (IS_LOCAL_STATIC) {
+      const local = safeReadJson(LS_LOCAL_SURVEY, {
+        counts: { too_loud: 0, just_right: 0, muted: 0 },
+        notes: [],
+      });
+      const counts = {
+        too_loud: Number(local?.counts?.too_loud) || 0,
+        just_right: Number(local?.counts?.just_right) || 0,
+        muted: Number(local?.counts?.muted) || 0,
+      };
+      this.survey = {
+        counts,
+        total: counts.too_loud + counts.just_right + counts.muted,
+        notes: Array.isArray(local?.notes) ? local.notes : [],
+      };
+      this.surveyLoaded = true;
+      this._emit();
+      return this.survey;
+    }
+    try {
+      const res = await fetch("/api/survey", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.counts) {
+          this.survey = {
+            counts: data.counts,
+            total: Number(data.total) || 0,
+            notes: Array.isArray(data.notes) ? data.notes : [],
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    this.surveyLoaded = true;
+    this._emit();
+    return this.survey;
+  }
+
+  /** 提交「！」爆笑音量体验问卷反馈 */
+  async submitSurvey(choice, rawNote = "") {
+    if (!["too_loud", "just_right", "muted"].includes(choice)) {
+      return { ok: false, reason: "invalid" };
+    }
+    if (this.userSurveyChoice) {
+      return { ok: false, reason: "already" };
+    }
+    const cleanNote = String(rawNote || "")
+      .replace(/[<>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 150);
+
+    this.userSurveyChoice = choice;
+    try {
+      localStorage.setItem(LS_USER_SURVEY, choice);
+    } catch {
+      // ignore
+    }
+
+    this.survey.counts[choice] = (Number(this.survey.counts[choice]) || 0) + 1;
+    this.survey.total =
+      (this.survey.counts.too_loud || 0) +
+      (this.survey.counts.just_right || 0) +
+      (this.survey.counts.muted || 0);
+    if (cleanNote) {
+      this.survey.notes = [
+        { id: `local-${Date.now().toString(36)}`, choice, note: cleanNote, createdAt: Date.now() },
+        ...(this.survey.notes || []),
+      ].slice(0, 120);
+    }
+    this.surveyLoaded = true;
+    this._emit();
+
+    if (IS_LOCAL_STATIC) {
+      safeWriteJson(LS_LOCAL_SURVEY, {
+        counts: this.survey.counts,
+        notes: this.survey.notes,
+      });
+      return { ok: true };
+    }
+
+    try {
+      const res = await fetch("/api/survey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice, note: cleanNote }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.counts) {
+          this.survey = {
+            counts: data.counts,
+            total: Number(data.total) || this.survey.total,
+            notes: Array.isArray(data.notes) ? data.notes : this.survey.notes,
+          };
+          this._emit();
+        }
+      }
+    } catch {
+      // keep optimistic state
+    }
+
+    return { ok: true };
   }
 
   /** 记录某物种破功大笑（返回是否首次解锁该物种） */

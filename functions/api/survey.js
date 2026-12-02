@@ -1,0 +1,91 @@
+import { jsonResponse } from "./_shared.js";
+
+const SURVEY_KEY = "survey_laugh_volume_v1";
+const VALID_CHOICES = ["too_loud", "just_right", "muted"];
+const MAX_NOTES = 120;
+
+function sanitizeNote(raw) {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/[<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 150);
+}
+
+async function readSurvey(kv) {
+  const empty = {
+    counts: { too_loud: 0, just_right: 0, muted: 0 },
+    notes: [],
+  };
+  if (!kv) return empty;
+  try {
+    const raw = await kv.get(SURVEY_KEY);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw);
+    return {
+      counts: {
+        too_loud: Number(parsed?.counts?.too_loud) || 0,
+        just_right: Number(parsed?.counts?.just_right) || 0,
+        muted: Number(parsed?.counts?.muted) || 0,
+      },
+      notes: Array.isArray(parsed?.notes) ? parsed.notes : [],
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function summarize(data) {
+  const total = data.counts.too_loud + data.counts.just_right + data.counts.muted;
+  return {
+    counts: data.counts,
+    total,
+    notes: data.notes,
+  };
+}
+
+export async function onRequestOptions() {
+  return jsonResponse({ ok: true });
+}
+
+export async function onRequestGet({ env }) {
+  const data = await readSurvey(env?.STATS_KV);
+  return jsonResponse(summarize(data));
+}
+
+export async function onRequestPost(context) {
+  const kv = context.env?.STATS_KV;
+  let body = {};
+  try {
+    body = await context.request.json();
+  } catch {
+    return jsonResponse({ error: "invalid_json" }, 400);
+  }
+
+  const choice = String(body.choice || "");
+  if (!VALID_CHOICES.includes(choice)) {
+    return jsonResponse({ error: "invalid_choice" }, 400);
+  }
+
+  const note = sanitizeNote(body.note);
+  const data = await readSurvey(kv);
+  data.counts[choice] = (Number(data.counts[choice]) || 0) + 1;
+
+  if (note.length > 0) {
+    data.notes.unshift({
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      choice,
+      note,
+      createdAt: Date.now(),
+    });
+    data.notes = data.notes.slice(0, MAX_NOTES);
+  }
+
+  if (kv) {
+    await kv.put(SURVEY_KEY, JSON.stringify(data));
+  }
+
+  return jsonResponse(summarize(data));
+}

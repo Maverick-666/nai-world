@@ -1,7 +1,7 @@
-import { SoundEngine } from "./audio.js";
-import { NailongEasterEgg } from "./easterEgg.js?v=1.6.1";
-import { HabitatHandController } from "./hands.js";
-import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js";
+import { SoundEngine } from "./audio.js?v=1.7.0";
+import { NailongEasterEgg } from "./easterEgg.js?v=1.7.0";
+import { HabitatHandController } from "./hands.js?v=1.7.0";
+import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=1.7.0";
 import { CrabScene } from "./scenes/crabScene.js";
 import { BirdScene } from "./scenes/birdScene.js";
 import { ElephantScene } from "./scenes/elephantScene.js";
@@ -10,6 +10,7 @@ import { ScorpionScene } from "./scenes/scorpionScene.js";
 import { MouseScene } from "./scenes/mouseScene.js";
 import { ShrimpScene } from "./scenes/shrimpScene.js";
 import { CatScene } from "./scenes/catScene.js";
+import { DogScene } from "./scenes/dogScene.js?v=1.7.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -54,6 +55,16 @@ const modalChangelogBtn = document.getElementById("modalChangelogBtn");
 const changelogModal = document.getElementById("changelogModal");
 const changelogCloseBtn = document.getElementById("changelogCloseBtn");
 const changelogList = document.getElementById("changelogList");
+const surveyBtn = document.getElementById("surveyBtn");
+const surveyDot = document.getElementById("surveyDot");
+const surveyModal = document.getElementById("surveyModal");
+const surveyCloseBtn = document.getElementById("surveyCloseBtn");
+const surveyForm = document.getElementById("surveyForm");
+const surveyNoteInput = document.getElementById("surveyNoteInput");
+const surveySubmitBtn = document.getElementById("surveySubmitBtn");
+const surveyTotalHint = document.getElementById("surveyTotalHint");
+const surveyNotesWrap = document.getElementById("surveyNotesWrap");
+const surveyNotesList = document.getElementById("surveyNotesList");
 const dexMiniBadge = document.getElementById("dexMiniBadge");
 const communityModal = document.getElementById("communityModal");
 const communityCloseBtn = document.getElementById("communityCloseBtn");
@@ -108,6 +119,7 @@ const SCENE_FACTORIES = {
   mouse: () => new MouseScene(audio),
   shrimp: () => new ShrimpScene(audio),
   cat: () => new CatScene(audio),
+  dog: () => new DogScene(audio),
 };
 const scenes = {};
 
@@ -844,9 +856,15 @@ function syncCommunityUI() {
   const prog = community.getLaughProgress();
   dexMiniBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexMiniBadge.classList.toggle("is-complete", prog.complete);
+  const answered = Boolean(community.userSurveyChoice);
+  surveyBtn.classList.toggle("is-answered", answered);
+  surveyDot.hidden = answered;
   syncLikeButtonUI();
   if (!communityModal.hidden) {
     renderCommunityModal();
+  }
+  if (!surveyModal.hidden) {
+    renderSurveyModal();
   }
 }
 
@@ -879,8 +897,94 @@ communityModal.addEventListener("click", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    if (!changelogModal.hidden) changelogModal.hidden = true;
+    if (!surveyModal.hidden) surveyModal.hidden = true;
+    else if (!changelogModal.hidden) changelogModal.hidden = true;
     else if (!communityModal.hidden) closeCommunityModal();
+  }
+});
+
+const SURVEY_LABELS = {
+  too_loud: "声音偏大",
+  just_right: "刚刚好",
+  muted: "静音/没注意",
+};
+
+function renderSurveyModal() {
+  const { counts, total, notes } = community.survey;
+  const answered = Boolean(community.userSurveyChoice);
+
+  for (const key of ["too_loud", "just_right", "muted"]) {
+    const c = Number(counts?.[key]) || 0;
+    const pct = total > 0 ? Math.round((c / total) * 100) : 0;
+    const statEl = surveyForm.querySelector(`[data-stat="${key}"]`);
+    const barEl = surveyForm.querySelector(`[data-bar="${key}"]`);
+    const radioEl = surveyForm.querySelector(`input[value="${key}"]`);
+    if (statEl) statEl.textContent = total > 0 ? `${c} 票 · ${pct}%` : "";
+    if (barEl) barEl.style.width = `${total > 0 ? Math.max(pct, c > 0 ? 6 : 0) : 0}%`;
+    if (radioEl) {
+      if (answered) radioEl.checked = community.userSurveyChoice === key;
+      radioEl.disabled = answered;
+    }
+  }
+
+  surveyNoteInput.disabled = answered;
+  surveySubmitBtn.disabled = answered;
+  surveySubmitBtn.textContent = answered ? "已提交，感谢反馈 ✓" : "提交给作者";
+  surveyTotalHint.textContent = `已有 ${formatCount(total)} 位玩家参与反馈`;
+
+  if (Array.isArray(notes) && notes.length > 0) {
+    surveyNotesWrap.hidden = false;
+    surveyNotesList.innerHTML = "";
+    for (const item of notes.slice(0, 15)) {
+      const row = document.createElement("div");
+      row.className = "survey-note-item";
+      const tag = document.createElement("span");
+      tag.className = "survey-note-tag";
+      tag.textContent = `[${SURVEY_LABELS[item.choice] || "反馈"}]`;
+      const txt = document.createElement("span");
+      txt.textContent = item.note;
+      row.appendChild(tag);
+      row.appendChild(txt);
+      surveyNotesList.appendChild(row);
+    }
+  } else {
+    surveyNotesWrap.hidden = true;
+  }
+}
+
+function openSurveyModal() {
+  closePopovers();
+  surveyModal.hidden = false;
+  renderSurveyModal();
+  community.fetchSurvey();
+}
+
+surveyBtn.addEventListener("click", () => {
+  autoUnlockAudioOnFirstGesture();
+  openSurveyModal();
+});
+surveyCloseBtn.addEventListener("click", () => {
+  surveyModal.hidden = true;
+});
+surveyModal.addEventListener("click", (e) => {
+  if (e.target === surveyModal) surveyModal.hidden = true;
+});
+
+surveyForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  autoUnlockAudioOnFirstGesture();
+  const checked = surveyForm.querySelector('input[name="surveyChoice"]:checked');
+  if (!checked) {
+    showToast("请先点选一个最符合你感受的选项哦");
+    return;
+  }
+  const res = await community.submitSurvey(checked.value, surveyNoteInput.value);
+  if (res.ok) {
+    audio.playLikePop(6);
+    surveyNoteInput.value = "";
+    showToast("收到啦！非常感谢你的真实反馈 ❤️");
+  } else if (res.reason === "already") {
+    showToast("你已经提交过反馈啦，感谢支持！");
   }
 });
 

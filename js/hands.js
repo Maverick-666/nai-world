@@ -152,6 +152,24 @@ const HAND_RIGS = {
     shadowOffX: -9,
     shadowOffY: 12,
   },
+  dog: {
+    src: "assets/images/hand-dog.webp",
+    baseWidth: 425,
+    hotX: 0.14,
+    hotY: 0.21,
+    // 从右下角浅蓝牛仔卷袖豪爽欢快伸入揉垂耳
+    entryDx: 165,
+    entryDy: 135,
+    entryRot: 0.17,
+    enterSpeed: 13.8,
+    exitSpeed: 15.5,
+    pressDropY: 14,
+    tiltScale: 0.0048,
+    tiltSign: 1,
+    arcLift: 15,
+    shadowOffX: 10,
+    shadowOffY: 13,
+  },
 };
 
 function easeOutCubic(t) {

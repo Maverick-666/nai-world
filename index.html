@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
-  <meta name="description" content="NAI 生态观察箱 — 8大实拍微缩生态 × 3D奶系生物互动网页（奶蟹/奶鸟/奶象/奶兔/奶蝎/奶鼠/双奶虾/票选冠军奶猫），轻抚、投喂、听白噪音，偶发 4 秒魔性破功大笑。" />
-  <meta property="og:title" content="NAI 生态观察箱 · 8大实拍微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫飘窗激光笔，集齐 8 只奶系生物的 4 秒破功大笑，还能投票决定下一只！" />
+  <meta name="description" content="NAI 生态观察箱 — 9大实拍微缩生态 × 3D奶系生物互动网页（奶蟹/奶鸟/奶象/奶兔/奶蝎/奶鼠/双奶虾/奶猫/奶狗），轻抚、投喂、听白噪音，全员原地变脸爆笑。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 9大实拍微缩生态 × 3D奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=1.6.1" />
+  <link rel="stylesheet" href="css/style.css?v=1.7.0" />
 </head>
 <body>
   <main class="app">
@@ -47,8 +47,19 @@
           </div>
         </div>
 
-        <!-- 右上角组合：显眼的「榜单 · 下一只」高亮入口 + 日夜切换 -->
+        <!-- 右上角组合：「！」作者小问卷 + 显眼的「榜单 · 下一只」高亮入口 + 日夜切换 -->
         <div class="stage-top-right">
+          <button
+            class="survey-fab"
+            id="surveyBtn"
+            type="button"
+            aria-label="作者有 1 个体验小问题想问你"
+            title="作者小问卷：爆笑声音是不是太大了？"
+          >
+            <span class="survey-bang" aria-hidden="true">!</span>
+            <span class="survey-dot" id="surveyDot" aria-hidden="true"></span>
+          </button>
+
           <button
             class="community-pill"
             id="communityBtn"
@@ -65,7 +76,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span>榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/7</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/9</span>
           </button>
 
           <button
@@ -417,6 +428,46 @@
             </svg>
             <span class="species-check" aria-hidden="true"></span>
           </button>
+
+          <button
+            class="species-btn"
+            id="speciesDog"
+            data-species="dog"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="奶狗 · 阳光庭院草坪"
+            title="奶狗 · 阳光庭院草坪（最新上线）"
+          >
+            <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="spDogBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#88c9f0" />
+                  <stop offset="52%" stop-color="#7bbf52" />
+                  <stop offset="100%" stop-color="#4e8c2c" />
+                </linearGradient>
+                <radialGradient id="spDogBody" cx="46%" cy="34%" r="68%">
+                  <stop offset="0%" stop-color="#ffeb7a" />
+                  <stop offset="60%" stop-color="#f4c23e" />
+                  <stop offset="100%" stop-color="#d29522" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spDogBg)" />
+              <!-- 两只标志性橄榄褐大垂耳 -->
+              <ellipse cx="9.8" cy="17.5" rx="4.2" ry="6.8" transform="rotate(18 9.8 17.5)" fill="#7d6938" />
+              <ellipse cx="30.2" cy="17.5" rx="4.2" ry="6.8" transform="rotate(-18 30.2 17.5)" fill="#7d6938" />
+              <!-- 憨萌奶狗头身 -->
+              <ellipse cx="20" cy="24" rx="10.8" ry="10.2" fill="url(#spDogBody)" />
+              <ellipse cx="20" cy="28" rx="6.6" ry="4.8" fill="#fae5b8" />
+              <!-- 内嵌绿黑大眼与礼貌微笑 -->
+              <circle cx="15.8" cy="19.6" r="2.6" fill="#a2c982" />
+              <circle cx="15.8" cy="19.6" r="1.45" fill="#0c0f0a" />
+              <circle cx="24.2" cy="19.6" r="2.6" fill="#a2c982" />
+              <circle cx="24.2" cy="19.6" r="1.45" fill="#0c0f0a" />
+              <path d="M17.2 23.4 Q20 24.4 22.8 23.4" stroke="#2c1b0e" stroke-width="1.2" stroke-linecap="round" fill="none" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -506,6 +557,12 @@
               <path d="M4.5 16c-1.8 1.4-2 3.8-.6 4.8 1.4 1 3.4-.3 4.2-2.2.8-1.9-.6-3.7-3.6-2.6Z" />
               <circle cx="8" cy="9" r="1.3" fill="currentColor" stroke="none" />
             </svg>
+            <!-- 奶狗副工具 1：炫彩飞盘图标 -->
+            <svg class="icon-tool-dog" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="12" rx="9" ry="4.8" />
+              <ellipse cx="12" cy="11.4" rx="5.2" ry="2.2" />
+              <path d="M4 17.5c2.2 1.2 5 1.8 8 1.8" opacity="0.6" />
+            </svg>
           </button>
 
           <!-- 可选第三工具槽（双道具物种专属：奶蝎镊子 / 奶鼠猫铃铛 / 奶虾迷你小捞网） -->
@@ -548,6 +605,10 @@
               <line x1="12" y1="19" x2="12" y2="22" />
               <line x1="2" y1="12" x2="5" y2="12" />
               <line x1="19" y1="12" x2="22" y2="12" />
+            </svg>
+            <!-- 奶狗第三工具：大号奶香肉骨头 -->
+            <svg class="icon-tertiary-dog" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z" />
             </svg>
           </button>
         </div>
@@ -695,6 +756,8 @@
           <button class="footer-link" data-species="shrimp" type="button">Nai-Shrimp</button>
           <span class="footer-sep">|</span>
           <button class="footer-link" data-species="cat" type="button">Nai-Cat</button>
+          <span class="footer-sep">|</span>
+          <button class="footer-link" data-species="dog" type="button">Nai-Dog</button>
         </div>
 
         <div class="footer-row footer-meta">
@@ -702,7 +765,7 @@
           <span class="footer-sep">·</span>
           <button class="footer-link footer-next-trigger" id="footerNextBtn" type="button">🏆 榜单 · 下一只</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v1.6</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v1.7</button>
           <span class="footer-sep">·</span>
           <a
             class="footer-link footer-douyin"
@@ -736,7 +799,7 @@
         </div>
         <div class="modal-header-actions">
           <button class="modal-version-btn" id="modalChangelogBtn" type="button" title="查看版本更新日志">
-            📋 v1.6 日志
+            📋 v1.7 日志
           </button>
           <button class="modal-close" id="communityCloseBtn" type="button" aria-label="关闭弹窗">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -755,7 +818,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          🏆 图鉴 <span class="tab-badge" id="tabDexBadge">0/8</span>
+          🏆 图鉴 <span class="tab-badge" id="tabDexBadge">0/9</span>
         </button>
         <button class="modal-tab" id="tabComments" data-tab="comments" type="button" role="tab" aria-selected="false">
           💬 留言
@@ -766,8 +829,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 上期票选冠军 <strong>🐱 奶猫</strong> 已正式上线！</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="cat">马上去撸猫 →</button>
+            <span>🎉 新成员 <strong>🐶 奶狗</strong> 刚上线啦！飞盘骗狗超好玩</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="dog">马上去撸狗 →</button>
           </div>
           <div class="panel-intro">
             <span>下一只上线什么奶系生物，由你决定！</span>
@@ -798,7 +861,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>8 大生态物种全网实时点赞排行</span>
+            <span>9 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -876,8 +939,80 @@
     </div>
   </div>
 
+  <!-- ❗ 作者体验小问卷独立弹窗 -->
+  <div class="modal-backdrop" id="surveyModal" role="dialog" aria-modal="true" aria-labelledby="surveyModalTitle" hidden>
+    <div class="community-modal survey-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker">CREATOR QUICK QUESTION</div>
+          <h2 class="modal-title" id="surveyModalTitle">❗ 作者有 1 个小问题想问你</h2>
+        </div>
+        <button class="modal-close" id="surveyCloseBtn" type="button" aria-label="关闭小问卷">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <p class="survey-question">
+          你觉得触发破功爆笑时的<strong>声音是不是太大了</strong>？整体体验还好吗，如果不好有什么建议吗？
+        </p>
+
+        <form id="surveyForm" class="survey-form">
+          <div class="survey-options" id="surveyOptions">
+            <label class="survey-option">
+              <input type="radio" name="surveyChoice" value="too_loud" />
+              <div class="survey-option-body">
+                <span class="survey-option-label">🔊 有点太大了，容易吓一跳</span>
+                <span class="survey-option-stat" data-stat="too_loud"></span>
+              </div>
+              <div class="survey-option-bar"><div class="survey-option-fill" data-bar="too_loud"></div></div>
+            </label>
+
+            <label class="survey-option">
+              <input type="radio" name="surveyChoice" value="just_right" />
+              <div class="survey-option-body">
+                <span class="survey-option-label">👌 刚刚好，就是要这个反差感！</span>
+                <span class="survey-option-stat" data-stat="just_right"></span>
+              </div>
+              <div class="survey-option-bar"><div class="survey-option-fill" data-bar="just_right"></div></div>
+            </label>
+
+            <label class="survey-option">
+              <input type="radio" name="surveyChoice" value="muted" />
+              <div class="survey-option-body">
+                <span class="survey-option-label">🔇 我一般静音玩 / 没太注意</span>
+                <span class="survey-option-stat" data-stat="muted"></span>
+              </div>
+              <div class="survey-option-bar"><div class="survey-option-fill" data-bar="muted"></div></div>
+            </label>
+          </div>
+
+          <textarea
+            class="survey-note-input"
+            id="surveyNoteInput"
+            rows="2"
+            maxlength="150"
+            placeholder="体验有哪里不爽、或希望怎么改？欢迎直接告诉我（选填，最多 150 字）"
+          ></textarea>
+
+          <div class="survey-actions">
+            <span class="survey-total-hint" id="surveyTotalHint">已有 0 位玩家参与反馈</span>
+            <button class="survey-submit-btn" id="surveySubmitBtn" type="submit">提交给作者</button>
+          </div>
+        </form>
+
+        <div class="survey-notes-wrap" id="surveyNotesWrap" hidden>
+          <div class="survey-notes-title">近期玩家真实反馈</div>
+          <div class="survey-notes-list" id="surveyNotesList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=1.6.1"></script>
+  <script type="module" src="js/main.js?v=1.7.0"></script>
 </body>
 </html>
