@@ -5,13 +5,12 @@ import { HabitatHandController } from "./hands.js?v=2.2.0";
 import {
   CommunityStore,
   SPECIES_CATALOG,
-  UPCOMING_SERIES_CARDS,
   CHANGELOG,
   APP_VERSION,
   LIVE_URL,
   formatCount,
   isSpeciesNew,
-} from "./community.js?v=2.2.0";
+} from "./community.js?v=2.2.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.2.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.2.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.2.0";
@@ -28,9 +27,12 @@ const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
 
 const themeToggle = document.getElementById("themeToggle");
+const speciesDock = document.getElementById("speciesDock");
 const speciesDockTrack = document.getElementById("speciesDockTrack");
 const dockPrevBtn = document.getElementById("dockPrevBtn");
 const dockNextBtn = document.getElementById("dockNextBtn");
+const dockScrollTrack = document.getElementById("dockScrollTrack");
+const dockScrollThumb = document.getElementById("dockScrollThumb");
 const galleryBtn = document.getElementById("galleryBtn");
 const speciesBtns = Array.from(document.querySelectorAll("#speciesDockTrack [data-species]"));
 const toolPrimaryBtn = document.getElementById("toolPrimary");
@@ -80,7 +82,6 @@ const changelogList = document.getElementById("changelogList");
 
 const galleryModal = document.getElementById("galleryModal");
 const galleryCloseBtn = document.getElementById("galleryCloseBtn");
-const gallerySeriesTabs = Array.from(document.querySelectorAll(".gallery-series-tab"));
 const galleryOrderNote = document.getElementById("galleryOrderNote");
 const galleryCountPill = document.getElementById("galleryCountPill");
 const galleryGrid = document.getElementById("galleryGrid");
@@ -207,11 +208,32 @@ function syncNewBadges() {
 }
 
 function updateDockArrows() {
-  if (!speciesDockTrack || !dockPrevBtn || !dockNextBtn) return;
-  const maxScroll = speciesDockTrack.scrollWidth - speciesDockTrack.clientWidth;
+  if (!speciesDockTrack) return;
+  const clientW = speciesDockTrack.clientWidth;
+  const scrollW = speciesDockTrack.scrollWidth;
+  const maxScroll = Math.max(0, scrollW - clientW);
   const hasOverflow = maxScroll > 4;
-  dockPrevBtn.hidden = !hasOverflow || speciesDockTrack.scrollLeft <= 2;
-  dockNextBtn.hidden = !hasOverflow || speciesDockTrack.scrollLeft >= maxScroll - 2;
+  const left = speciesDockTrack.scrollLeft;
+  const canLeft = hasOverflow && left > 2;
+  const canRight = hasOverflow && left < maxScroll - 2;
+
+  if (dockPrevBtn) dockPrevBtn.disabled = !canLeft;
+  if (dockNextBtn) dockNextBtn.disabled = !canRight;
+  if (speciesDock) {
+    speciesDock.classList.toggle("has-scroll-left", canLeft);
+    speciesDock.classList.toggle("has-scroll-right", canRight);
+  }
+  if (dockScrollTrack && dockScrollThumb) {
+    dockScrollTrack.hidden = !hasOverflow;
+    if (hasOverflow) {
+      const ratio = Math.min(0.85, Math.max(0.22, clientW / scrollW));
+      const thumbPct = ratio * 100;
+      const progress = maxScroll > 0 ? left / maxScroll : 0;
+      const travelPct = (1 - ratio) * 100;
+      dockScrollThumb.style.width = `${thumbPct.toFixed(1)}%`;
+      dockScrollThumb.style.transform = `translateX(${((progress * travelPct) / ratio).toFixed(1)}%)`;
+    }
+  }
 }
 
 function applyDockOrder(order) {
@@ -233,14 +255,16 @@ function applyDockOrder(order) {
 
 applyDockOrder(initialDockOrder);
 
-if (speciesDockTrack) {
-  speciesDockTrack.addEventListener(
+if (speciesDock && speciesDockTrack) {
+  speciesDock.addEventListener(
     "wheel",
     (e) => {
       if (speciesDockTrack.scrollWidth <= speciesDockTrack.clientWidth + 2) return;
-      if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (delta !== 0) {
         e.preventDefault();
-        speciesDockTrack.scrollLeft += e.deltaY * 0.9;
+        speciesDockTrack.scrollLeft += delta * 0.95;
+        updateDockArrows();
       }
     },
     { passive: false }
@@ -250,13 +274,13 @@ if (speciesDockTrack) {
 
 if (dockPrevBtn && speciesDockTrack) {
   dockPrevBtn.addEventListener("click", () => {
-    speciesDockTrack.scrollBy({ left: -170, behavior: "smooth" });
+    speciesDockTrack.scrollBy({ left: -156, behavior: "smooth" });
   });
 }
 
 if (dockNextBtn && speciesDockTrack) {
   dockNextBtn.addEventListener("click", () => {
-    speciesDockTrack.scrollBy({ left: 170, behavior: "smooth" });
+    speciesDockTrack.scrollBy({ left: 156, behavior: "smooth" });
   });
 }
 
@@ -1098,19 +1122,7 @@ function renderCommunityModal() {
   }).join("");
 }
 
-// === 🧭 全馆物种图册（图鉴画册风 · 支持多系列扩展与每小时增量热度排序） ===
-let activeGallerySeries = "all";
-
-function setGallerySeries(seriesId) {
-  activeGallerySeries = seriesId;
-  for (const btn of gallerySeriesTabs) {
-    const active = btn.dataset.series === seriesId;
-    btn.classList.toggle("is-active", active);
-    btn.setAttribute("aria-selected", active ? "true" : "false");
-  }
-  renderGalleryModal();
-}
-
+// === 🧭 全馆物种图册（图鉴画册风 · 按每小时增量热度排序） ===
 function renderGalleryModal() {
   if (!galleryGrid) return;
   const order = community.getDisplayOrder();
@@ -1118,37 +1130,18 @@ function renderGalleryModal() {
     .map((id) => SPECIES_CATALOG.find((s) => s.id === id))
     .filter(Boolean);
 
-  const liveFiltered =
-    activeGallerySeries === "all"
-      ? orderedLive
-      : orderedLive.filter((s) => (s.series || "nature") === activeGallerySeries);
-
-  const upcomingFiltered =
-    activeGallerySeries === "all"
-      ? UPCOMING_SERIES_CARDS
-      : UPCOMING_SERIES_CARDS.filter((u) => u.series === activeGallerySeries);
-
   if (galleryCountPill) {
-    if (liveFiltered.length > 0 && upcomingFiltered.length > 0) {
-      galleryCountPill.textContent = `已上线 ${liveFiltered.length} 种 · 筹备 ${upcomingFiltered.length} 种`;
-    } else if (liveFiltered.length > 0) {
-      galleryCountPill.textContent = `已上线 ${liveFiltered.length} 种`;
-    } else {
-      galleryCountPill.textContent = `筹备中 ${upcomingFiltered.length} 种`;
-    }
+    galleryCountPill.textContent = `已收录 ${orderedLive.length} 种`;
   }
 
   if (galleryOrderNote) {
-    if (activeGallerySeries === "food" || activeGallerySeries === "prehistoric") {
-      galleryOrderNote.textContent = "未来全宇宙新系列筹备中 · 敬请期待上线";
-    } else if (community.hourlyUpdatedAt > 0) {
-      galleryOrderNote.textContent = "按前 1 小时爱心增量实时排位 · 24h 新物种享 NEW 标记";
-    } else {
-      galleryOrderNote.textContent = "按全站人气与每小时增量排位 · 点卡片直达观察箱";
-    }
+    galleryOrderNote.textContent =
+      community.hourlyUpdatedAt > 0
+        ? "按前 1 小时爱心增量实时排位 · 24h 新物种享 NEW 标记"
+        : "按全站人气与每小时增量排位 · 点卡片直达观察箱";
   }
 
-  const liveHtml = liveFiltered
+  galleryGrid.innerHTML = orderedLive
     .map((s, idx) => {
       const spProg = community.getSpeciesStateProgress(s.id);
       const pct = Math.round((spProg.unlocked / spProg.total) * 100);
@@ -1159,9 +1152,7 @@ function renderGalleryModal() {
 
       const badges = [];
       if (isFresh) badges.push(`<span class="gallery-badge is-new">NEW</span>`);
-      else if (idx < 3 && activeGallerySeries !== "food" && activeGallerySeries !== "prehistoric") {
-        badges.push(`<span class="gallery-badge is-hot">#${idx + 1}</span>`);
-      }
+      else if (idx < 3) badges.push(`<span class="gallery-badge is-hot">#${idx + 1}</span>`);
       if (delta > 0) badges.push(`<span class="gallery-badge is-hot">+${formatCount(delta)}/h</span>`);
       if (spProg.mastered) badges.push(`<span class="gallery-badge is-mastered">🏆 已点亮</span>`);
 
@@ -1182,24 +1173,6 @@ function renderGalleryModal() {
       `;
     })
     .join("");
-
-  const upcomingHtml = upcomingFiltered
-    .map(
-      (u) => `
-        <div class="gallery-card is-upcoming" aria-label="${u.name} 筹备中">
-          <div class="gallery-card-top">
-            <span class="gallery-card-avatar" aria-hidden="true">${u.emoji}</span>
-            <div class="gallery-card-badges"><span class="gallery-badge">即将登场</span></div>
-          </div>
-          <div class="gallery-card-title">${u.name} <small>${u.en}</small></div>
-          <div class="gallery-card-habitat">${u.habitat}</div>
-          <div class="dex-card-hint">${u.desc}</div>
-        </div>
-      `
-    )
-    .join("");
-
-  galleryGrid.innerHTML = liveHtml + upcomingHtml;
 }
 
 function openGalleryModal() {
@@ -1226,11 +1199,6 @@ if (galleryCloseBtn) {
 if (galleryModal) {
   galleryModal.addEventListener("click", (e) => {
     if (e.target === galleryModal) closeGalleryModal();
-  });
-}
-for (const tabBtn of gallerySeriesTabs) {
-  tabBtn.addEventListener("click", () => {
-    setGallerySeries(tabBtn.dataset.series);
   });
 }
 if (galleryGrid) {

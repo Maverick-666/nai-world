@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.2.0" />
+  <link rel="stylesheet" href="css/style.css?v=2.2.1" />
 </head>
 <body>
   <main class="app">
@@ -98,30 +98,31 @@
 
       <!-- 底部极简控制栏：全馆图册入口 + 可横向滑动/滚轮物种 Dock + 场景工具 + 实用图标 -->
       <nav class="toolbar" aria-label="物种与互动控制栏">
-        <div class="species-dock" id="speciesDock">
-          <button
-            class="gallery-fab"
-            id="galleryBtn"
-            type="button"
-            aria-label="打开全馆物种图册"
-            title="全馆图册（按系列与热度浏览全部物种）"
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1.6" />
-              <rect x="14" y="3" width="7" height="7" rx="1.6" />
-              <rect x="3" y="14" width="7" height="7" rx="1.6" />
-              <rect x="14" y="14" width="7" height="7" rx="1.6" />
-            </svg>
-          </button>
+        <div class="species-dock-wrap">
+          <div class="species-dock" id="speciesDock">
+            <button
+              class="gallery-fab"
+              id="galleryBtn"
+              type="button"
+              aria-label="打开全馆物种图册"
+              title="全馆物种图册（画册视图浏览全部物种）"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1.6" />
+                <rect x="14" y="3" width="7" height="7" rx="1.6" />
+                <rect x="3" y="14" width="7" height="7" rx="1.6" />
+                <rect x="14" y="14" width="7" height="7" rx="1.6" />
+              </svg>
+            </button>
 
-          <button class="dock-arrow" id="dockPrevBtn" type="button" aria-label="向左滚动查看物种" hidden>
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
+            <button class="dock-arrow" id="dockPrevBtn" type="button" aria-label="向左滚动查看物种" title="向左滚动">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
 
-          <!-- 可滚轮 / 可触屏左右滑动的物种圆球轨道（按每小时增量热度动态排序） -->
-          <div class="tool-group species-group" id="speciesDockTrack" role="radiogroup" aria-label="选择奶系物种">
+            <!-- 可滚轮 / 可触屏左右滑动的物种圆球轨道（按每小时增量热度动态排序） -->
+            <div class="tool-group species-group" id="speciesDockTrack" role="radiogroup" aria-label="选择奶系物种">
           <button
             class="species-btn is-active"
             id="speciesCrab"
@@ -481,11 +482,15 @@
           </button>
           </div>
 
-          <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" hidden>
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
+            <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+          <div class="dock-scroll-track" id="dockScrollTrack" aria-hidden="true">
+            <div class="dock-scroll-thumb" id="dockScrollThumb"></div>
+          </div>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -899,7 +904,7 @@
     </div>
   </div>
 
-  <!-- 🧭 全馆物种图册弹窗（图鉴画册风，支持未来全宇宙多系列分类扩展） -->
+  <!-- 🧭 全馆物种图册弹窗（图鉴画册风） -->
   <div class="modal-backdrop" id="galleryModal" role="dialog" aria-modal="true" aria-labelledby="galleryModalTitle" hidden>
     <div class="community-modal gallery-modal">
       <header class="modal-header">
@@ -914,13 +919,6 @@
           </svg>
         </button>
       </header>
-
-      <div class="gallery-series-tabs" id="gallerySeriesTabs" role="tablist" aria-label="按物种系列筛选">
-        <button class="gallery-series-tab is-active" data-series="all" type="button" role="tab" aria-selected="true">🌿 全部</button>
-        <button class="gallery-series-tab" data-series="nature" type="button" role="tab" aria-selected="false">🐾 自然生物</button>
-        <button class="gallery-series-tab" data-series="food" type="button" role="tab" aria-selected="false">🧋 美食脑洞</button>
-        <button class="gallery-series-tab" data-series="prehistoric" type="button" role="tab" aria-selected="false">🦕 远古奶龙</button>
-      </div>
 
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
@@ -1154,7 +1152,7 @@
         <ul class="announce-list">
           <li>
             <strong>🧭 滚轮物种 Dock × 全馆物种图册</strong>
-            <span>底部物种切换全面支持电脑滚轮横向滚动与手机顺滑滑动；左侧新增「全馆图册」画册视图，按系列分类浏览所有物种与图鉴收集进度，为奶茶包、远古奶龙等新宇宙做好准备！</span>
+            <span>底部物种切换全面支持电脑滚轮横向滚动与手机顺滑滑动；左侧新增「全馆图册」画册视图，一览所有物种实时热度与图鉴收集进度，轻松迎接未来更多惊喜新物种！</span>
           </li>
           <li>
             <strong>🔥 每小时增量热度排位 × 24h NEW 护航</strong>
@@ -1176,6 +1174,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.2.0"></script>
+  <script type="module" src="js/main.js?v=2.2.1"></script>
 </body>
 </html>

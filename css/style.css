@@ -654,12 +654,14 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 
 /* 底部极简控制栏 */
 .toolbar {
+  width: 100%;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 4px 8px;
+  padding: 4px 0;
 }
 
 .tool-group {
@@ -2479,21 +2481,35 @@ html[data-theme="night"] .dex-state-chip.is-egg {
  * 滚轮/横向滑动物种 Dock、全馆物种图册、24h NEW 角标、关于作者二维码/反馈中心
  * ===================================================================== */
 
-.species-dock {
+.species-dock-wrap {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  max-width: min(560px, 100%);
+  gap: 4px;
+  max-width: 100%;
   min-width: 0;
 }
 
+.species-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
 .gallery-fab {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--frame-border);
-  background: var(--surface);
+  background: var(--surface-solid, var(--bg));
   color: var(--ink);
   display: inline-flex;
   align-items: center;
@@ -2505,31 +2521,32 @@ html[data-theme="night"] .dex-state-chip.is-egg {
 .gallery-fab:hover {
   transform: translateY(-1px);
   border-color: var(--ink-muted);
-  background: var(--surface-strong, var(--surface));
 }
 
 .dock-arrow {
   width: 24px;
-  height: 32px;
+  height: 30px;
   flex-shrink: 0;
   border-radius: 999px;
   border: 1px solid var(--frame-border);
-  background: var(--surface);
-  color: var(--ink-muted);
+  background: var(--surface-solid, var(--bg));
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
 }
 
-.dock-arrow[hidden] {
-  display: none;
+.dock-arrow:disabled {
+  opacity: 0.28;
+  cursor: default;
 }
 
-.dock-arrow:hover {
-  color: var(--ink);
+.dock-arrow:not(:disabled):hover {
+  border-color: var(--ink-muted);
+  background: var(--surface-hover);
 }
 
 #speciesDockTrack.species-group {
@@ -2537,14 +2554,30 @@ html[data-theme="night"] .dex-state-chip.is-egg {
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   overflow-x: auto;
-  overflow-y: visible;
-  scroll-behavior: smooth;
+  overflow-y: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
-  padding: 6px 4px 4px;
-  max-width: min(460px, calc(100vw - 96px));
+  touch-action: pan-x;
+  padding: 7px 6px 5px;
+  max-width: 296px;
+}
+
+.species-dock.has-scroll-right #speciesDockTrack.species-group {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%);
+}
+
+.species-dock.has-scroll-left #speciesDockTrack.species-group {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+}
+
+.species-dock.has-scroll-left.has-scroll-right #speciesDockTrack.species-group {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 22px), transparent 100%);
 }
 
 #speciesDockTrack.species-group::-webkit-scrollbar {
@@ -2556,10 +2589,34 @@ html[data-theme="night"] .dex-state-chip.is-egg {
   position: relative;
 }
 
+.dock-scroll-track {
+  width: 112px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.dock-scroll-track[hidden] {
+  display: none;
+}
+
+.dock-scroll-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e5a928, #f2c84b);
+  transition: transform 0.08s linear, width 0.15s ease;
+}
+
 .species-new-badge {
   position: absolute;
-  top: -6px;
-  right: -5px;
+  top: -3px;
+  right: -3px;
   padding: 1px 4.5px;
   border-radius: 999px;
   background: linear-gradient(135deg, #ff5f43, #ff8a3d);
@@ -2933,19 +2990,53 @@ html[data-theme="night"] .qr-link-hint {
     display: none !important;
   }
 
+  .toolbar {
+    gap: 8px 6px;
+  }
+
+  .toolbar .tool-group:not(.species-group) {
+    gap: 6px;
+  }
+
+  .toolbar .toolbar-divider {
+    display: none;
+  }
+
+  .species-dock-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+
   .species-dock {
     width: 100%;
     max-width: 100%;
     justify-content: flex-start;
   }
 
+  .species-dock-wrap + .toolbar-divider {
+    display: none;
+  }
+
   #speciesDockTrack.species-group {
-    flex: 1;
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
     max-width: none;
+    gap: 9px;
+  }
+
+  #speciesDockTrack .species-btn {
+    width: 44px;
+    height: 44px;
   }
 
   .dock-arrow {
-    display: none !important;
+    width: 22px;
+    height: 28px;
+  }
+
+  .dock-scroll-track {
+    width: 96px;
   }
 
   .creator-qr-grid {

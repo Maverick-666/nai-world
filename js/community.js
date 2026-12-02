@@ -19,45 +19,6 @@ export function isSpeciesNew(species) {
   return diff >= 0 && diff < NEW_BADGE_WINDOW_MS;
 }
 
-export const UPCOMING_SERIES_CARDS = [
-  {
-    id: "upcoming-milktea",
-    series: "food",
-    name: "奶茶包",
-    en: "Nai-TeaBag",
-    emoji: "🧋",
-    habitat: "热玻璃茶杯 · 筹备中",
-    desc: "半透明滤纸茶包造型，肚子里装着真干茶叶，拉茶绳泡茶晕染茶汤",
-  },
-  {
-    id: "upcoming-trex",
-    series: "prehistoric",
-    name: "奶娃霸王龙",
-    en: "Tyrannfrog rex",
-    emoji: "🦖",
-    habitat: "白垩纪丛林 · 筹备中",
-    desc: "短手大肚呆萌威慑，大奶娃远古物种图鉴 NO.01",
-  },
-  {
-    id: "upcoming-triceratops",
-    series: "prehistoric",
-    name: "奶娃三角龙",
-    en: "Tricerafrog cornus",
-    emoji: "🦕",
-    habitat: "白垩纪蕨原 · 筹备中",
-    desc: "三角颈盾与三只圆角，大奶娃远古物种图鉴 NO.03",
-  },
-  {
-    id: "upcoming-mosasaurus",
-    series: "prehistoric",
-    name: "奶娃沧龙",
-    en: "Mosafrog marinus",
-    emoji: "🐋",
-    habitat: "远古深海 · 筹备中",
-    desc: "海洋霸主强力游泳，大奶娃远古物种图鉴 NO.08",
-  },
-];
-
 export const SPECIES_CATALOG = [
   {
     id: "crab",
@@ -235,16 +196,25 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.2";
+export const APP_VERSION = "v2.2.1";
 
 export const CHANGELOG = [
+  {
+    version: "v2.2.1",
+    date: "2026.12.02",
+    title: "🎡 物种滚轮/滑动 Dock 手感与可视化修复 · 图册去预告保持惊喜",
+    items: [
+      "修复电脑端与手机端物种栏未触发滚动的问题：新增独立胶囊轨道、左右渐隐边缘提示、底部实时滑块进度条与清晰 < / > 切换箭，电脑端悬停滚轮直接丝滑横移，手机端支持手指顺滑左右滑动",
+      "精简「全馆物种图册」移除未上线类目剧透，新物种继续遵循「下一只」票选节奏，留足惊喜感",
+    ],
+  },
   {
     version: "v2.2",
     date: "2026.12.02",
     badge: "重磅升级",
     title: "🧭 全馆物种图册 · 滚轮扩容 Dock · 每小时增量热度排位 · 界面大做减法",
     items: [
-      "物种切换器全面升级为「滚轮/滑动 Dock + 全馆图册（图鉴画册风）」：电脑端鼠标悬停滚轮丝滑横移、手机端手指直滑，左侧点击「🧭 全馆」可按系列（自然生物 / 筹备中的美食脑洞与远古奶龙）浏览全部物种及图鉴收集进度",
+      "物种切换器全面升级为「滚轮/滑动 Dock + 全馆图册（图鉴画册风）」：电脑端鼠标悬停滚轮丝滑横移、手机端手指直滑，左侧点击「🧭 全馆」即可一览全部物种实时热度与图鉴收集进度",
       "上线「每小时爱心增量热度排位」：以全站总排名为初始状态，每满 1 小时按前 1 小时新增爱心动态更新物种顺序（若该小时无变化则稳态不变）；同步建立永久「新物种 24h NEW 标记」机制（与爱心数独立，满 24 小时自动消失）",
       "界面彻底做减法：删除底部冗余英文物种链与重复榜单按钮，手机端自动隐藏无效全屏键；新增统一的「关于作者 · 反馈」中心，收纳 @奶界话事人 抖音/小红书扫码关注卡片、GitHub 开源、体验问卷与玩家留言箱",
       "🦀 奶蟹被海啸卷飞 & 🦐 奶虾被大抄网捞走上线作者定制灵魂尖叫音效！双奶虾被抓后放回时间同步优化缩短至 5 秒，节奏更爽快",
