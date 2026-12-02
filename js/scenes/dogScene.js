@@ -97,11 +97,8 @@ class YardHabitat {
 
   clampToLawn(x, y, canvasW, canvasH, margin = 74) {
     const uv = this.canvasToUV(x, y);
-    let u = Math.max(0.14, Math.min(0.72, uv.u));
-    let v = Math.max(0.61, Math.min(0.9, uv.v));
-    if (Math.hypot(u - 0.153, v - 0.795) < 0.085) {
-      u = Math.max(0.24, u);
-    }
+    const u = Math.max(0.14, Math.min(0.72, uv.u));
+    const v = Math.max(0.61, Math.min(0.9, uv.v));
     const p = this.uvToCanvas(u, v);
     return {
       x: Math.max(margin, Math.min(canvasW - margin, p.x)),

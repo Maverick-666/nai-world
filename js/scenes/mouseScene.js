@@ -91,14 +91,11 @@ class KitchenHabitat {
     };
   }
 
-  /** 限制奶鼠在复古蜂蜜色实木地板平面上奔跑（绕开樱桃番茄） */
+  /** 限制奶鼠在复古蜂蜜色实木地板平面上自由奔跑（无空气墙阻挡） */
   clampToFloor(x, y, canvasW, canvasH, margin = 76) {
     const uv = this.canvasToUV(x, y);
-    let u = Math.max(0.14, Math.min(0.88, uv.u));
-    let v = Math.max(0.68, Math.min(0.92, uv.v));
-    if (Math.hypot(u - 0.252, v - 0.742) < 0.088) {
-      u = u >= 0.252 ? 0.34 : 0.16;
-    }
+    const u = Math.max(0.14, Math.min(0.88, uv.u));
+    const v = Math.max(0.68, Math.min(0.92, uv.v));
     const p = this.uvToCanvas(u, v);
     return {
       x: Math.max(margin, Math.min(canvasW - margin, p.x)),
@@ -962,7 +959,7 @@ export class MouseScene {
       if (this.mouse.state !== "hiding" && this.mouse.hitTestBody(p.x, p.y, canvasW)) {
         this.mouse.startEatCheese();
       } else if (p.y >= this.mouse.y - 78 * s || this.mouse.state === "hiding") {
-        const drop = this.habitat.clampToFloor(p.x, p.y, canvasW, canvasH, 64);
+        const drop = this.habitat.clampToFloor(p.x, p.y, canvasW, canvasH, 76);
         this.cheeses.push({ x: drop.x, y: drop.y, rot: (Math.random() - 0.5) * 0.45 });
         if (this.cheeses.length > 4) this.cheeses.shift();
         this.audio.playSeedDrop();

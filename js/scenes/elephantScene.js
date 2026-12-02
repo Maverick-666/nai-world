@@ -360,11 +360,8 @@ class SavannaHabitat {
   /** 限制奶象在开阔红土草原岸边活动（不踏进深水中心也不踩仙人掌） */
   clampToSavanna(x, y, canvasW, canvasH, margin = 86) {
     const uv = this.canvasToUV(x, y);
-    let u = this.photoLoaded ? Math.max(0.22, Math.min(0.55, uv.u)) : Math.max(0.24, Math.min(0.68, uv.u));
-    let v = Math.max(0.56, Math.min(0.86, uv.v));
-    if (this.photoLoaded && Math.hypot(u - 0.205, v - 0.77) < 0.095) {
-      u = 0.30;
-    }
+    const u = this.photoLoaded ? Math.max(0.22, Math.min(0.55, uv.u)) : Math.max(0.24, Math.min(0.68, uv.u));
+    const v = Math.max(0.56, Math.min(0.86, uv.v));
     const p = this.uvToCanvas(u, v);
     return {
       x: Math.max(margin, Math.min(canvasW - margin, p.x)),
@@ -1436,7 +1433,7 @@ export class ElephantScene {
       } else {
         const uv = this.habitat.canvasToUV(p.x, p.y);
         if (uv.v >= 0.57) {
-          const drop = this.habitat.clampToSavanna(p.x, p.y, canvasW, canvasH, 68);
+          const drop = this.habitat.clampToSavanna(p.x, p.y, canvasW, canvasH, 86);
           this.bananas.push({ x: drop.x, y: drop.y, rot: (Math.random() - 0.5) * 0.6 });
           if (this.bananas.length > 4) this.bananas.shift();
           this.audio.playSeedDrop();

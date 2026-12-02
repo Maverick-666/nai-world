@@ -362,13 +362,9 @@ class ForestMossHabitat {
   /** 将坐标限制在可活动的青苔倒木表面 */
   clampToMossLog(x, y, canvasW, canvasH, margin = 76) {
     const uv = this.canvasToUV(x, y);
-    let u = Math.max(0.24, Math.min(0.85, uv.u));
+    const u = Math.max(0.24, Math.min(0.85, uv.u));
     // 实拍青苔倒木表面位于 v = 0.56 .. 0.84 之间
-    let v = Math.max(0.56, Math.min(0.84, uv.v));
-    // 绕开左下角红蘑菇正上方
-    if (this.photoLoaded && Math.hypot(u - 0.198, v - 0.785) < 0.085) {
-      u = 0.285;
-    }
+    const v = Math.max(0.56, Math.min(0.84, uv.v));
     const p = this.uvToCanvas(u, v);
     return {
       x: Math.max(margin, Math.min(canvasW - margin, p.x)),

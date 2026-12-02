@@ -69,12 +69,8 @@ class MeadowHabitat {
   /** 限制奶兔在开阔的三叶草坪中下舞台蹦跳 */
   clampToMeadow(x, y, canvasW, canvasH, margin = 80) {
     const uv = this.canvasToUV(x, y);
-    let u = Math.max(0.18, Math.min(0.84, uv.u));
-    let v = Math.max(0.56, Math.min(0.87, uv.v));
-    // 尽量绕开红草莓正上方
-    if (Math.hypot(u - 0.236, v - 0.695) < 0.075) {
-      u = u >= 0.236 ? 0.31 : 0.16;
-    }
+    const u = Math.max(0.18, Math.min(0.84, uv.u));
+    const v = Math.max(0.56, Math.min(0.87, uv.v));
     const p = this.uvToCanvas(u, v);
     return {
       x: Math.max(margin, Math.min(canvasW - margin, p.x)),
@@ -786,7 +782,7 @@ export class RabbitScene {
       if (this.rabbit.hitTestBody(p.x, p.y, canvasW)) {
         this.rabbit.startEatCarrot();
       } else if (p.y >= this.rabbit.y - 75 * s) {
-        const drop = this.habitat.clampToMeadow(p.x, p.y, canvasW, canvasH, 64);
+        const drop = this.habitat.clampToMeadow(p.x, p.y, canvasW, canvasH, 80);
         this.carrots.push({ x: drop.x, y: drop.y, rot: (Math.random() - 0.5) * 0.7 });
         if (this.carrots.length > 4) this.carrots.shift();
         this.audio.playSeedDrop();

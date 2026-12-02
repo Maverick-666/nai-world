@@ -11,16 +11,16 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.2.3";
+} from "./community.js?v=2.2.4";
 import { CrabScene } from "./scenes/crabScene.js?v=2.2.2";
-import { BirdScene } from "./scenes/birdScene.js?v=2.2.0";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.2.0";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.2.2";
-import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.2.0";
-import { MouseScene } from "./scenes/mouseScene.js?v=2.2.0";
+import { BirdScene } from "./scenes/birdScene.js?v=2.2.4";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.2.4";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.2.4";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.2.4";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.2.4";
 import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.2";
 import { CatScene } from "./scenes/catScene.js?v=2.2.0";
-import { DogScene } from "./scenes/dogScene.js?v=2.2.0";
+import { DogScene } from "./scenes/dogScene.js?v=2.2.4";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -1900,6 +1900,9 @@ function loop(now) {
   activeScene.drawBackground(ctx, canvasW, canvasH);
 
   if (easterEgg.active) {
+    if (activeScene.drawPropsDuringEasterEgg) {
+      activeScene.drawPropsDuringEasterEgg(ctx, canvasW, canvasH);
+    }
     easterEgg.draw(ctx, canvasW, canvasH);
   } else {
     activeScene.drawEntity(ctx, canvasW, canvasH);

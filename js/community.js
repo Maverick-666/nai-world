@@ -196,9 +196,18 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.2.3";
+export const APP_VERSION = "v2.2.4";
 
 export const CHANGELOG = [
+  {
+    version: "v2.2.4",
+    date: "2026.12.03",
+    title: "🛠️ 清理全场景旧角落小物空气墙 · 修复奶蝎大笑时石块消失",
+    items: [
+      "彻底移除全站 6 大场景中旧装饰小物残留的空气墙阻挡（沙漠晶体、厨房番茄、花田草莓、青苔蘑菇、草原仙人掌、草坪网球），并统一食物落点与可走区域边界，奶蝎/奶鼠等物种再也不会卡在原地吃不到食物",
+      "修复奶蝎触发破防大笑彩蛋时右侧撒哈拉大石块短暂消失的问题，大笑期间石块全程保持自然存在",
+    ],
+  },
   {
     version: "v2.2.3",
     date: "2026.12.03",

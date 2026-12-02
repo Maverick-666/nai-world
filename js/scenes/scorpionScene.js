@@ -123,11 +123,8 @@ class DesertHabitat {
   /** 将奶蝎活动限制在开阔金色沙漠平地与砂岩台面（绕开左下角红水晶，允许贴近大石穴洞口） */
   clampToDesert(x, y, canvasW, canvasH, margin = 82) {
     const uv = this.canvasToUV(x, y);
-    let u = Math.max(0.16, Math.min(0.84, uv.u));
-    let v = Math.max(0.50, Math.min(0.86, uv.v));
-    if (Math.hypot(u - 0.236, v - 0.77) < 0.095) {
-      u = u >= 0.236 ? 0.33 : 0.16;
-    }
+    const u = Math.max(0.14, Math.min(0.84, uv.u));
+    const v = Math.max(0.50, Math.min(0.86, uv.v));
     const p = this.uvToCanvas(u, v);
     return {
       x: Math.max(margin, Math.min(canvasW - margin, p.x)),
@@ -1179,7 +1176,7 @@ export class ScorpionScene {
       if (this.scorpion.state !== "hiddenUnderRock" && this.scorpion.hitTestPart(p.x, p.y, canvasW)) {
         this.scorpion.startEatMealworm();
       } else {
-        const drop = this.habitat.clampToDesert(p.x, Math.max(canvasH * 0.5, p.y), canvasW, canvasH, 54);
+        const drop = this.habitat.clampToDesert(p.x, Math.max(canvasH * 0.5, p.y), canvasW, canvasH, 82);
         this.mealworms.push({ x: drop.x, y: drop.y, rot: (Math.random() - 0.5) * 0.8, phase: Math.random() * 6 });
         if (this.mealworms.length > 6) this.mealworms.shift();
         this.audio.playSeedDrop();
@@ -1262,6 +1259,11 @@ export class ScorpionScene {
       const wiggle = Math.sin(this.habitat.time * 7 + mw.phase) * 0.14;
       this._drawMealwormGraphic(ctx, mw.x, mw.y, 0.85, mw.rot + wiggle, true);
     }
+  }
+
+  /** 触发破防大笑彩蛋时保持大石块前景/背景不被隐藏 */
+  drawPropsDuringEasterEgg(ctx) {
+    this.habitat.drawBoulder(ctx);
   }
 
   drawEntity(ctx, w) {
