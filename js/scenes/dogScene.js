@@ -560,6 +560,14 @@ class DogEntity {
         }
         this.habitat.spawnParticles(this.x, this.y - 68, 5, "frisbee");
         this.audio.playDogBark(true);
+        this.cleanReturnStreak = (this.cleanReturnStreak || 0) + 1;
+        if (this.cleanReturnStreak >= 3) {
+          this.cleanReturnStreak = 0;
+          this.frisbeeChampReady = true;
+          this.jumpVz = 390;
+          this.state = "happy";
+          this.stateTimer = 1.6;
+        }
       } else {
         const spd = 340;
         this.facing = dx >= 0 ? 1 : -1;
@@ -741,7 +749,7 @@ export class DogScene {
         { label: "🥏 飞盘抛接/骗狗：", text: "轻点草坪甩出飞盘，奶狗会冲刺叼住再一路叼回交还到你手里！按住空中晃动「假扔骗狗」连骗 3 次直接破防爆笑！" },
         { label: "🦴 奶香大骨头：", text: "投喂草坪立刻趴地抱大骨头咔嚓狂啃，吃完意犹未尽吐舌哈哧；按住举高逗它也能解锁爆笑！" },
       ],
-      warn: "景观奇遇：点击左下角亮黄网球会咚咚弹跳飞进草坪让奶狗追扑；用飞盘「假扔骗狗」或猛挠肚子可触发破防爆笑。",
+      warn: "互动奇遇：认真陪奶狗连续完成 3 次飞盘接回交还（期间不假扔），解锁「金牌飞盘王」冠军礼花！",
       secondaryToolLabel: "炫彩飞盘抛接模式",
       secondaryToolTitle: "炫彩飞盘（轻点甩出 / 按住假扔骗狗）",
       tertiaryToolLabel: "大号奶香肉骨头模式",
@@ -793,7 +801,7 @@ export class DogScene {
   }
 
   isHoveringEasterHotspot() {
-    return this.habitat.ballHover || this.habitat.houseHover;
+    return this.habitat.houseHover;
   }
 
   getAmbienceMetric() {
@@ -825,31 +833,8 @@ export class DogScene {
     this.audio.playFrisbeeThrow();
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
-    // 1. 点击左下角亮黄网球：网球咚咚弹跳飞进草坪，奶狗全速冲刺满院子扑球！
-    const bh = this.habitat.getTennisBallHitCircle();
-    if (Math.hypot(p.x - bh.x, p.y - bh.y) <= bh.r * 1.2) {
-      if (easterEgg.active) return;
-      if (this.dog.state === "house") this.dog.exitHouse(canvasW, canvasH);
-      const res = propShow?.trigger("dog", bh.x, bh.y, canvasW, canvasH, {
-        x: this.dog.x,
-        y: this.dog.y,
-      });
-      this.habitat.spawnParticles(bh.x, bh.y - 6, 8, "grass");
-      this.audio.playDogBark(true);
-      if (res) {
-        const dst = this.habitat.clampToLawn(res.focusX, res.focusY, canvasW, canvasH);
-        this.dog.targetX = dst.x;
-        this.dog.targetY = dst.y;
-        this.dog.wantHouseAfterRun = false;
-        this.dog.state = "run";
-        this.dog.jumpVz = 310;
-        this.dog.idleSeconds = 0;
-      }
-      return;
-    }
-
-    // 2. 点击右侧小红顶狗屋：钻进去探头或冲出来！
+  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
+    // 1. 点击右侧小红顶狗屋：钻进去探头或冲出来！
     const dm = this.habitat.getDoghouseMetrics();
     if (input.tool === "primary" && Math.hypot(p.x - dm.hitX, p.y - dm.hitY) <= dm.hitR) {
       if (this.dog.state === "house") {
@@ -947,6 +932,7 @@ export class DogScene {
       if (this.fakeThrowEnergy > 2.4) {
         this.fakeThrowEnergy = 0;
         this.fakeThrowCount += 1;
+        this.dog.cleanReturnStreak = 0;
         this.dog.jumpVz = 260;
         this.habitat.spawnParticles(this.dog.x, this.dog.y - 105, 3, "confused");
         this.audio.playDogBark(false);
@@ -970,7 +956,7 @@ export class DogScene {
     easterEgg.addProvocation(20, this.dog.x, this.dog.y - 24);
   }
 
-  update(dt, input, canvasW, canvasH, isNight, easterEgg) {
+  update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
     this._lastCanvasH = canvasH;
     this.habitat.update(dt, canvasW, canvasH);
 
@@ -1010,6 +996,10 @@ export class DogScene {
     }
 
     this.dog.update(dt, input, canvasW, canvasH, easterEgg, this.frisbee, this.bone, this.handBack);
+    if (this.dog.frisbeeChampReady) {
+      this.dog.frisbeeChampReady = false;
+      propShow?.trigger("dog", this.dog.x, this.dog.y, canvasW, canvasH, { force: true });
+    }
   }
 
   drawBackground(ctx, canvasW, canvasH) {

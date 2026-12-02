@@ -1,17 +1,17 @@
-import { SoundEngine } from "./audio.js?v=2.0.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.0.0";
-import { HabitatPropShow } from "./propEasterEgg.js?v=2.0.0";
-import { HabitatHandController } from "./hands.js?v=2.0.0";
-import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.0.0";
-import { CrabScene } from "./scenes/crabScene.js?v=2.0.0";
-import { BirdScene } from "./scenes/birdScene.js?v=2.0.0";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.0.0";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.0.0";
-import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.0.0";
-import { MouseScene } from "./scenes/mouseScene.js?v=2.0.0";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.0.0";
-import { CatScene } from "./scenes/catScene.js?v=2.0.0";
-import { DogScene } from "./scenes/dogScene.js?v=2.0.0";
+import { SoundEngine } from "./audio.js?v=2.1.0";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.1.0";
+import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.0";
+import { HabitatHandController } from "./hands.js?v=2.1.0";
+import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.1.0";
+import { CrabScene } from "./scenes/crabScene.js?v=2.1.0";
+import { BirdScene } from "./scenes/birdScene.js?v=2.1.0";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.0";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.0";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.0";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.1.0";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.0";
+import { CatScene } from "./scenes/catScene.js?v=2.1.0";
+import { DogScene } from "./scenes/dogScene.js?v=2.1.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -23,6 +23,7 @@ const speciesBtns = Array.from(document.querySelectorAll("[data-species]"));
 const toolPrimaryBtn = document.getElementById("toolPrimary");
 const toolSecondaryBtn = document.getElementById("toolSecondary");
 const toolTertiaryBtn = document.getElementById("toolTertiary");
+const toolQuaternaryBtn = document.getElementById("toolQuaternary");
 const sizeBtn = document.getElementById("sizeBtn");
 const sizePopover = document.getElementById("sizePopover");
 const sizePopoverTitle = document.getElementById("sizePopoverTitle");
@@ -244,6 +245,13 @@ function applySpeciesUI(speciesId, withFade = true) {
   } else {
     toolTertiaryBtn.hidden = true;
   }
+  if (m.quaternaryToolTitle && toolQuaternaryBtn) {
+    toolQuaternaryBtn.hidden = false;
+    toolQuaternaryBtn.setAttribute("aria-label", m.quaternaryToolLabel || m.quaternaryToolTitle);
+    toolQuaternaryBtn.setAttribute("title", m.quaternaryToolTitle);
+  } else if (toolQuaternaryBtn) {
+    toolQuaternaryBtn.hidden = true;
+  }
   sizePopoverTitle.textContent = m.sizeTitle;
   scaleLabel.textContent = m.scaleLabel;
   plumpLabel.textContent = m.plumpLabel;
@@ -300,7 +308,7 @@ function updateCursorMode() {
     stageFrame.removeAttribute("data-cursor");
     return;
   }
-  if (input.tool === "secondary" || input.tool === "tertiary" || input.down) {
+  if (input.tool === "secondary" || input.tool === "tertiary" || input.tool === "quaternary" || input.down) {
     stageFrame.setAttribute("data-cursor", "hidden");
   } else if (activeScene.isHoveringEasterHotspot()) {
     stageFrame.setAttribute("data-cursor", "pointer");
@@ -400,6 +408,10 @@ function setTool(tool) {
   toolSecondaryBtn.setAttribute("aria-checked", tool === "secondary" ? "true" : "false");
   toolTertiaryBtn.classList.toggle("is-active", tool === "tertiary");
   toolTertiaryBtn.setAttribute("aria-checked", tool === "tertiary" ? "true" : "false");
+  if (toolQuaternaryBtn) {
+    toolQuaternaryBtn.classList.toggle("is-active", tool === "quaternary");
+    toolQuaternaryBtn.setAttribute("aria-checked", tool === "quaternary" ? "true" : "false");
+  }
   activeScene.onToolChange(tool);
   updateCursorMode();
 }
@@ -418,6 +430,13 @@ toolTertiaryBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   setTool("tertiary");
 });
+
+if (toolQuaternaryBtn) {
+  toolQuaternaryBtn.addEventListener("click", () => {
+    autoUnlockAudioOnFirstGesture();
+    setTool("quaternary");
+  });
+}
 
 themeToggle.addEventListener("click", () => {
   isNight = !isNight;
@@ -983,7 +1002,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_0_seen";
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_1_seen";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
@@ -1327,6 +1346,10 @@ function drawCustomToolCursor(ctx) {
     activeScene.drawTertiaryCursor(ctx, input);
     return;
   }
+  if (input.tool === "quaternary" && showPropCursor && activeScene.drawQuaternaryCursor) {
+    activeScene.drawQuaternaryCursor(ctx, input);
+    return;
+  }
 
   handController.draw(ctx, canvasW, isNight);
 }
@@ -1342,7 +1365,7 @@ function loop(now) {
   const showHand = input.tool === "primary" && input.down;
   handController.update(dt, input, showHand);
 
-  activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg);
+  activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
   propShow.update(dt, canvasW, canvasH, getActiveEntityPos(currentSpeciesId, activeScene));
   pollSpeciesStates(currentSpeciesId, activeScene);
   audio.updateAmbience(dt, activeScene.getAmbienceMetric());

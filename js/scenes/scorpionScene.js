@@ -30,6 +30,16 @@ class DesertHabitat {
       },
     });
 
+    this.rockImage = new Image();
+    this.rockLoaded = false;
+    loadImageWithRetry(this.rockImage, "assets/images/desert-rock-hide.webp", {
+      priority: "auto",
+      onLoad: () => {
+        this.rockLoaded = true;
+      },
+    });
+    this.rockShake = 0;
+
     this.drawRect = { x: 0, y: 0, w: 1, h: 1 };
     this.time = 0;
     this.breezePhase = 0.5;
@@ -90,10 +100,29 @@ class DesertHabitat {
     return { x: p.x, y: p.y, r: Math.min(this.drawRect.w, this.drawRect.h) * 0.062 };
   }
 
-  /** 将奶蝎活动限制在开阔金色沙漠平地与砂岩台面（绕开左下角红水晶） */
+  /** 大漠凹槽处的天然藏身大石块与石穴开口指标（精准坐落于 desert-day.webp 中央沙凹槽） */
+  getBoulderMetrics() {
+    const center = this.uvToCanvas(0.56, 0.53);
+    const w = this.drawRect.w * 0.255;
+    const h = w * (542 / 933);
+    const mouth = this.uvToCanvas(0.585, 0.568);
+    return {
+      cx: center.x,
+      cy: center.y,
+      w,
+      h,
+      baseY: center.y + h * 0.27,
+      mouthX: mouth.x,
+      mouthY: mouth.y,
+      hideTriggerRadius: Math.max(195, w * 1.15),
+      lureRadius: Math.max(125, w * 0.68),
+    };
+  }
+
+  /** 将奶蝎活动限制在开阔金色沙漠平地与砂岩台面（绕开左下角红水晶，允许贴近大石穴洞口） */
   clampToDesert(x, y, canvasW, canvasH, margin = 82) {
     const uv = this.canvasToUV(x, y);
-    let u = Math.max(0.18, Math.min(0.84, uv.u));
+    let u = Math.max(0.16, Math.min(0.84, uv.u));
     let v = Math.max(0.50, Math.min(0.86, uv.v));
     if (Math.hypot(u - 0.236, v - 0.77) < 0.095) {
       u = u >= 0.236 ? 0.33 : 0.16;
@@ -143,6 +172,7 @@ class DesertHabitat {
     this.time += dt;
     this.breezePhase = 0.5 + 0.5 * Math.sin(this.time * 0.58);
     this.nightMix += (this.targetNight - this.nightMix) * Math.min(1, dt * 4.5);
+    if (this.rockShake > 0) this.rockShake = Math.max(0, this.rockShake - dt * 4.2);
 
     const cry = this.getCrystalHitCircle();
     this.crystalHover = Math.hypot(pointerX - cry.x, pointerY - cry.y) <= cry.r;
@@ -275,6 +305,43 @@ class DesertHabitat {
       ctx.fill();
       ctx.restore();
     }
+  }
+
+  /** 绘制大漠沙凹槽里的写实遮蔽大石块（带自然接触影、洞口暗影与沙面微融） */
+  drawBoulder(ctx) {
+    if (!this.rockLoaded || !this.rockImage.naturalWidth) return;
+    const bm = this.getBoulderMetrics();
+    const shakeX = this.rockShake > 0 ? Math.sin(this.time * 52) * 3.5 * this.rockShake : 0;
+
+    ctx.save();
+    ctx.translate(bm.cx + shakeX, bm.cy);
+
+    // 1. 贴合沙漠斜阳方向的真实落地接触阴影
+    ctx.save();
+    ctx.translate(10, bm.h * 0.26);
+    const sg = ctx.createRadialGradient(0, 0, bm.w * 0.14, 0, 0, bm.w * 0.56);
+    sg.addColorStop(0, "rgba(74, 42, 16, 0.52)");
+    sg.addColorStop(0.65, "rgba(74, 42, 16, 0.2)");
+    sg.addColorStop(1, "rgba(74, 42, 16, 0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, bm.w * 0.56, bm.h * 0.22, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. 写实撒哈拉砂岩大石块本体
+    ctx.drawImage(this.rockImage, -bm.w * 0.5, -bm.h * 0.68, bm.w, bm.h);
+
+    // 3. 底部轻微风沙过渡柔光，让石脚自然埋进沙凹槽里
+    const sandBlend = ctx.createLinearGradient(0, bm.h * 0.14, 0, bm.h * 0.34);
+    sandBlend.addColorStop(0, "rgba(214, 166, 98, 0)");
+    sandBlend.addColorStop(1, "rgba(196, 146, 82, 0.26)");
+    ctx.fillStyle = sandBlend;
+    ctx.beginPath();
+    ctx.ellipse(0, bm.h * 0.27, bm.w * 0.44, bm.h * 0.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   drawForegroundLighting(ctx, w, h, uvBeam) {
@@ -519,6 +586,32 @@ class NaiScorpion {
     this.habitat.spawnSandBurst(this.x, this.y, 10, "sand");
   }
 
+  /** 爬虫空镊子触碰奶蝎：离大石头很近时咻地钻进石头底下消失；在空旷处则立刻举钳反抗！ */
+  pokeWithTweezers(px, py, canvasW) {
+    if (this.state === "hiddenUnderRock" || this.state === "enteringRock" || this.state === "emergingRock") {
+      return 0;
+    }
+    const bm = this.habitat.getBoulderMetrics();
+    const distToRock = Math.hypot(this.x - bm.mouthX, this.y - bm.mouthY);
+    if (distToRock <= bm.hideTriggerRadius) {
+      this.state = "enteringRock";
+      this.stateTimer = 0;
+      this.hideProgress = 0;
+      this.hideStartX = this.x;
+      this.hideStartY = this.y;
+      this.facing = bm.mouthX >= this.x ? 1 : -1;
+      this.targetX = null;
+      this.targetY = null;
+      this.habitat.spawnSandBurst(this.x, this.y, 12, "sand");
+      if (this.audio.playScorpionStep) this.audio.playScorpionStep();
+      return 6;
+    }
+    // 空旷区域被镊子碰：怒眉高举双钳甩尾反抗！
+    this.facing = px >= this.x ? 1 : -1;
+    this.startStingDefense();
+    return 14;
+  }
+
   startEatMealworm() {
     this.state = "eating";
     this.stateTimer = 0;
@@ -535,7 +628,15 @@ class NaiScorpion {
   }
 
   scuttleTo(px, py, canvasW, canvasH, isUserGuided = false) {
-    if (this.state === "eating" || this.state === "stinging") return;
+    if (
+      this.state === "eating" ||
+      this.state === "stinging" ||
+      this.state === "enteringRock" ||
+      this.state === "hiddenUnderRock" ||
+      this.state === "emergingRock"
+    ) {
+      return;
+    }
     const cl = this.habitat.clampToDesert(px, py, canvasW, canvasH);
     if (Math.hypot(cl.x - this.x, cl.y - this.y) > 26) {
       this.targetX = cl.x;
@@ -571,6 +672,67 @@ class NaiScorpion {
     this.squishY += this.squishVy * dt;
 
     const bodyC = this.getBodyCenter(s);
+
+    // === 状态：惊慌钻进大石块底下的洞口！===
+    if (this.state === "enteringRock") {
+      const bm = this.habitat.getBoulderMetrics();
+      this.hideProgress = Math.min(1, (this.hideProgress || 0) + dt * 2.5);
+      const t = this.hideProgress;
+      const ease = t * t * (3 - 2 * t);
+      this.x = this.hideStartX + (bm.mouthX - this.hideStartX) * ease;
+      this.y = this.hideStartY + (bm.mouthY - this.hideStartY) * ease;
+      this.walkPhase += dt * 36;
+      if (Math.random() < dt * 16) {
+        this.habitat.spawnSandBurst(this.x, this.y, 2, "sand");
+      }
+      if (this.hideProgress >= 1) {
+        this.state = "hiddenUnderRock";
+        this.stateTimer = 0;
+        this.habitat.rockShake = 0.65;
+        this.habitat.spawnSandBurst(bm.mouthX, bm.mouthY + 6, 10, "sand");
+      }
+      return provGain;
+    }
+
+    // === 状态：完全藏匿在大石块底下（彻底消失！只有洞口放超过 2 只面包虫才会跑出来吃！）===
+    if (this.state === "hiddenUnderRock") {
+      const bm = this.habitat.getBoulderMetrics();
+      const baitAtMouth = mealworms.filter(
+        (mw) => Math.hypot(mw.x - bm.mouthX, mw.y - bm.mouthY) <= bm.lureRadius
+      );
+      if (baitAtMouth.length >= 3) {
+        this.state = "emergingRock";
+        this.stateTimer = 0;
+        this.hideProgress = 1;
+        this.emergeTargetX = baitAtMouth[0].x;
+        this.emergeTargetY = baitAtMouth[0].y;
+        this.facing = this.emergeTargetX >= bm.mouthX ? 1 : -1;
+        this.lureOutReady = true;
+        this.habitat.rockShake = 0.7;
+        this.habitat.spawnSandBurst(bm.mouthX, bm.mouthY + 8, 12, "sand");
+        if (this.audio.playScorpionStep) this.audio.playScorpionStep();
+      }
+      return provGain;
+    }
+
+    // === 状态：被 3+ 只面包虫诱惑，从大石洞口钻出来狂炫！===
+    if (this.state === "emergingRock") {
+      const bm = this.habitat.getBoulderMetrics();
+      this.hideProgress = Math.max(0, (this.hideProgress || 1) - dt * 2.2);
+      const t = 1 - this.hideProgress;
+      const destX = this.emergeTargetX ?? bm.mouthX;
+      const destY = this.emergeTargetY ?? bm.mouthY + 64;
+      this.x = bm.mouthX + (destX - bm.mouthX) * t;
+      this.y = bm.mouthY + (destY - bm.mouthY) * t;
+      this.walkPhase += dt * 30;
+      if (this.hideProgress <= 0) {
+        this.state = "walking";
+        this.stateTimer = 0;
+        this.targetX = destX;
+        this.targetY = destY;
+      }
+      return provGain;
+    }
 
     // === 道具 2：UV 紫外线手电筒实时生物荧光检测！===
     const uvActive = input.tool === "secondary" && input.active;
@@ -774,15 +936,28 @@ class NaiScorpion {
 
   /** 绘制真实 3D 6 态奶蝎 + 赛博青绿生物荧光叠融层 */
   draw(ctx, canvasW) {
-    const s = this.getScale(canvasW);
+    if (this.state === "hiddenUnderRock") return;
+    const caveScale =
+      this.state === "enteringRock" || this.state === "emergingRock"
+        ? Math.max(0.35, 1 - (this.hideProgress || 0) * 0.65)
+        : 1;
+    const caveAlpha =
+      this.state === "enteringRock" || this.state === "emergingRock"
+        ? Math.max(0, 1 - Math.max(0, ((this.hideProgress || 0) - 0.55) / 0.45))
+        : 1;
+    const s = this.getScale(canvasW) * caveScale;
     const plump = this.getPlumpFactor();
     const poseKey = this.getCurrentPoseKey();
     const img = this.sprites[poseKey];
     const glowImg = this.sprites.glow;
     const breath = Math.sin(this.time * 2.5) * 0.016;
-    const walkBob = this.state === "walking" ? Math.abs(Math.sin(this.walkPhase)) * -4.2 * s : 0;
+    const walkBob =
+      this.state === "walking" || this.state === "enteringRock" || this.state === "emergingRock"
+        ? Math.abs(Math.sin(this.walkPhase)) * -4.2 * s
+        : 0;
 
     ctx.save();
+    ctx.globalAlpha = caveAlpha;
     ctx.translate(this.x, this.y);
 
     // 1. 金沙落地柔和接触影（UV 荧光强亮时带一点青绿反光！）
@@ -901,18 +1076,20 @@ export class ScorpionScene {
       desc: "栖息于撒哈拉暖金日落大漠。慈眉善目的圆滚奶黄脑袋搭配高翘大毒尾，紫外线照射下全身会发出赛博青绿生物荧光。",
       tips: [
         { label: "摸头 / 戳尾针：", text: "按住轻抚脑袋会乖乖眯眼晒太阳；缺德戳头顶高翘大尾针会立刻怒眉举钳“虚晃一蛰”！" },
-        { label: "UV 荧光手电：", text: "切到紫光手电工具扫过奶蝎，全身瞬间点亮赛博青绿生物荧光（切月夜星海照更震撼！）；按住追着照眼可紫光遛蝎。" },
-        { label: "镊子喂面包虫：", text: "切到长镊子工具点击投喂，奶蝎会眯眼用大钳夹起金黄烤面包虫咔嚓狂炫；按住悬空晃动可逗蝎扑虫！" },
-        { label: "蓝调沙漠星夜：", text: "点右上角月亮切夜晚，大漠繁星闪烁还有偶发流星，奶蝎会透出淡淡神秘荧光。" },
+        { label: "UV 荧光手电：", text: "切到紫光手电工具扫过奶蝎，全身瞬间点亮赛博青绿生物荧光（切月夜星海照更震撼！）。" },
+        { label: "投喂烤面包虫：", text: "切到面包虫工具点击沙地或石洞口投放，奶蝎会疾走过来用大钳夹起咔嚓狂炫！" },
+        { label: "爬虫空镊子 × 大石穴：", text: "切到不锈钢空镊子去碰它，空旷处会怒举双钳反抗；离中央大石块很近时碰它会直接钻进石穴消失，唯有在洞口放超过 2 只面包虫才能把它诱出来！" },
       ],
-      warn: "景观奇遇：点击左下赤红沙漠水晶激发蓝紫极光荧光波纹；UV 狂照或猛戳尾针可触发破防爆笑。",
+      warn: "互动奇遇：带它靠近大石穴用空镊子惊走藏入石底，再往洞口放 3 只以上面包虫解锁「石穴诱蝎」！",
       sizeTitle: "奶蝎体格",
       scaleLabel: "体长",
       plumpLabel: "饱满",
       secondaryToolLabel: "UV 紫外线手电筒照荧光模式",
       secondaryToolTitle: "UV 紫光手电（照荧光）",
-      tertiaryToolLabel: "爬宠长镊子夹烤面包虫投喂模式",
-      tertiaryToolTitle: "长镊子喂烤面包虫",
+      tertiaryToolLabel: "金黄烤面包虫投喂模式",
+      tertiaryToolTitle: "投喂烤面包虫（可放石洞口诱捕）",
+      quaternaryToolLabel: "爬宠不锈钢空镊子逗蝎模式",
+      quaternaryToolTitle: "爬虫长镊子（空旷反抗 / 石边藏穴）",
       photoCaption: "奶蝎 Scorpio nailongus · 撒哈拉大漠荧光生态",
       photoLaughCaption: "奶蝎 · 罕见第四面墙破功实录",
       dayTag: "SAHARA SUNSET",
@@ -954,7 +1131,7 @@ export class ScorpionScene {
   }
 
   isHoveringEasterHotspot() {
-    return this.habitat.crystalHover;
+    return false;
   }
 
   getAmbienceMetric() {
@@ -968,28 +1145,19 @@ export class ScorpionScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
-    // 左下角赤红沙漠水晶：激发梦幻蓝紫极光波纹与荧光沙尘，点亮奶蝎全身荧光！
-    const cry = this.habitat.getCrystalHitCircle();
-    if (Math.hypot(p.x - cry.x, p.y - cry.y) <= cry.r * 1.2) {
-      if (easterEgg.active) return;
-      const res = propShow?.trigger("scorpion", cry.x, cry.y, canvasW, canvasH, {
-        x: this.scorpion.x,
-        y: this.scorpion.y,
-      });
-      if (this.audio.playUvZap) this.audio.playUvZap();
-      if (res) {
-        this.scorpion.uvGlow = 1;
-        this.scorpion.state = "stinging";
-        this.scorpion.stateTimer = 1.5;
-        this.habitat.spawnSandBurst(this.scorpion.x, this.scorpion.y - 18, 16, "uv");
-      }
-      return;
-    }
-
+  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
     if (easterEgg.active) return;
 
     if (input.tool === "primary") {
+      if (this.scorpion.state === "hiddenUnderRock") {
+        const bm = this.habitat.getBoulderMetrics();
+        if (Math.hypot(p.x - bm.cx, p.y - bm.cy) < bm.w * 0.55) {
+          this.habitat.rockShake = 0.7;
+          this.habitat.spawnSandBurst(bm.mouthX, bm.mouthY, 6, "sand");
+          this.audio.playSandShuffle(0.18);
+        }
+        return;
+      }
       if (this.scorpion.hitTestPart(p.x, p.y, canvasW)) {
         const gain = this.scorpion.onPoke(p.x, p.y, canvasW);
         easterEgg.addProvocation(gain, this.scorpion.x, this.scorpion.y - 20, (bx, by, start) =>
@@ -999,6 +1167,7 @@ export class ScorpionScene {
         this.scorpion.scuttleTo(p.x, p.y, canvasW, canvasH, true);
       }
     } else if (input.tool === "secondary") {
+      if (this.scorpion.state === "hiddenUnderRock") return;
       // UV 紫光手电按下脉冲：如果正好照到奶蝎身上，爆一圈荧光火花并攒挑衅值！
       const s = this.scorpion.getScale(canvasW);
       const c = this.scorpion.getBodyCenter(s);
@@ -1010,15 +1179,39 @@ export class ScorpionScene {
         );
       }
     } else if (input.tool === "tertiary") {
-      // 爬宠长镊子夹烤面包虫：点在奶蝎身上直接投喂进大钳；点在沙地上丢下等它跑去捡吃！
+      // 投喂烤面包虫：点在奶蝎身上直接投喂进大钳；点在沙地或石穴洞口丢下（最多留 6 只，方便在洞口摆 ≥3 只诱蝎！）
       const s = this.scorpion.getScale(canvasW);
-      if (this.scorpion.hitTestPart(p.x, p.y, canvasW)) {
+      if (this.scorpion.state !== "hiddenUnderRock" && this.scorpion.hitTestPart(p.x, p.y, canvasW)) {
         this.scorpion.startEatMealworm();
-      } else if (p.y >= this.scorpion.y - 72 * s) {
-        const drop = this.habitat.clampToDesert(p.x, p.y, canvasW, canvasH, 64);
+      } else {
+        const drop = this.habitat.clampToDesert(p.x, Math.max(canvasH * 0.5, p.y), canvasW, canvasH, 54);
         this.mealworms.push({ x: drop.x, y: drop.y, rot: (Math.random() - 0.5) * 0.8, phase: Math.random() * 6 });
-        if (this.mealworms.length > 4) this.mealworms.shift();
+        if (this.mealworms.length > 6) this.mealworms.shift();
         this.audio.playSeedDrop();
+      }
+    } else if (input.tool === "quaternary") {
+      // 爬虫不锈钢空镊子：碰奶蝎 -> 空旷处反抗举钳，靠近大石头直接钻进石底消失！
+      if (this.scorpion.state === "hiddenUnderRock") {
+        const bm = this.habitat.getBoulderMetrics();
+        if (Math.hypot(p.x - bm.cx, p.y - bm.cy) < bm.w * 0.6) {
+          this.habitat.rockShake = 0.85;
+          this.habitat.spawnSandBurst(bm.mouthX, bm.mouthY, 7, "sand");
+          this.audio.playClack();
+        }
+        return;
+      }
+      const hit = this.scorpion.hitTestPart(p.x, p.y, canvasW);
+      const near = Math.hypot(p.x - this.scorpion.x, p.y - (this.scorpion.y - 60)) < 125 * this.scorpion.getScale(canvasW);
+      if (hit || near) {
+        const gain = this.scorpion.pokeWithTweezers(p.x, p.y, canvasW);
+        if (gain > 0) {
+          easterEgg.addProvocation(gain, this.scorpion.x, this.scorpion.y - 20, (bx, by, start) =>
+            this.spawnEasterBurst(bx, by, start)
+          );
+        }
+      } else {
+        this.audio.playClack();
+        this.habitat.spawnSandBurst(p.x, p.y, 4, "sand");
       }
     }
   }
@@ -1034,13 +1227,18 @@ export class ScorpionScene {
     }
   }
 
-  update(dt, input, canvasW, canvasH, isNight, easterEgg) {
+  update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
     this._lastInput = input;
     this._lastCanvasW = canvasW;
     this.habitat.update(dt, input.x, input.y);
 
     if (!easterEgg.active) {
       const provGain = this.scorpion.update(dt, input, this.mealworms, canvasW, canvasH, isNight);
+      if (this.scorpion.lureOutReady) {
+        this.scorpion.lureOutReady = false;
+        const bm = this.habitat.getBoulderMetrics();
+        propShow?.trigger("scorpion", bm.mouthX, bm.mouthY, canvasW, canvasH, { force: true });
+      }
       if (provGain > 0) {
         easterEgg.addProvocation(provGain, this.scorpion.x, this.scorpion.y - 20, (bx, by, start) =>
           this.spawnEasterBurst(bx, by, start)
@@ -1072,7 +1270,20 @@ export class ScorpionScene {
   }
 
   drawEntity(ctx, w) {
-    this.scorpion.draw(ctx, w);
+    const bm = this.habitat.getBoulderMetrics();
+    const scBehindRock =
+      this.scorpion.state === "enteringRock" ||
+      this.scorpion.state === "emergingRock" ||
+      this.scorpion.state === "hiddenUnderRock" ||
+      this.scorpion.y < bm.baseY + 8;
+
+    if (scBehindRock) {
+      this.scorpion.draw(ctx, w);
+      this.habitat.drawBoulder(ctx);
+    } else {
+      this.habitat.drawBoulder(ctx);
+      this.scorpion.draw(ctx, w);
+    }
   }
 
   /** 绘制 UV 紫外线科考手电筒光标（带紫光发射灯头与柔和光锥） */
@@ -1131,52 +1342,54 @@ export class ScorpionScene {
     ctx.restore();
   }
 
-  /** 绘制不锈钢爬宠长镊子夹着金黄烤面包虫（吃虫中自动隐藏避免画面重复） */
+  /** 绘制金黄烤面包虫投喂光标（吃虫中自动隐藏避免画面重复） */
   drawTertiaryCursor(ctx, input) {
     if (this.scorpion.state === "eating") return;
+    const tilt = input.down ? -0.24 : 0.08;
+    this._drawMealwormGraphic(ctx, input.x, input.y, 1.15, tilt, false);
+  }
+
+  /** 绘制专用于夹/触碰奶蝎的不锈钢爬宠长镊子光标（按下时夹嘴闭合！） */
+  drawQuaternaryCursor(ctx, input) {
     const x = input.x;
     const y = input.y;
-    const tilt = input.down ? -0.22 : -0.06;
+    const pinch = input.down ? 0.5 : 5.2;
 
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(tilt);
+    ctx.rotate(input.down ? -0.14 : -0.04);
 
-    // 镊子尖夹住的金黄烤面包虫
-    this._drawMealwormGraphic(ctx, -4, 2, 0.96, 0.25, false);
-
-    // 不锈钢双臂长镊子
-    ctx.save();
-    ctx.strokeStyle = "rgba(32, 24, 16, 0.22)";
-    ctx.lineWidth = 4.2;
+    // 投影
+    ctx.strokeStyle = "rgba(32, 22, 12, 0.25)";
+    ctx.lineWidth = 5;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(4, 10);
-    ctx.lineTo(66, 46);
+    ctx.moveTo(6, 12);
+    ctx.lineTo(86, 56);
     ctx.stroke();
 
-    const metalG = ctx.createLinearGradient(0, 0, 64, 42);
-    metalG.addColorStop(0, "#E4E8EE");
-    metalG.addColorStop(0.5, "#B6BFC9");
-    metalG.addColorStop(1, "#7F8994");
+    // 不锈钢双臂长镊子（尖端朝左上，手柄斜向右下）
+    const metalG = ctx.createLinearGradient(0, 0, 82, 48);
+    metalG.addColorStop(0, "#F0F4F8");
+    metalG.addColorStop(0.5, "#B8C2CC");
+    metalG.addColorStop(1, "#727D89");
     ctx.strokeStyle = metalG;
-    ctx.lineWidth = 3.0;
+    ctx.lineWidth = 3.6;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(-2, -3);
-    ctx.lineTo(62, 34);
-    ctx.moveTo(-1, 6);
-    ctx.lineTo(62, 34);
+    ctx.moveTo(-2, -pinch);
+    ctx.lineTo(82, 44);
+    ctx.moveTo(-1, pinch);
+    ctx.lineTo(82, 44);
     ctx.stroke();
 
-    // 金属高光棱线
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-    ctx.lineWidth = 1.0;
+    // 细密防滑锯齿纹路 + 金属高光
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(4, 0);
-    ctx.lineTo(54, 29);
+    ctx.moveTo(4, -pinch * 0.7);
+    ctx.lineTo(68, 36);
     ctx.stroke();
-    ctx.restore();
 
     ctx.restore();
   }

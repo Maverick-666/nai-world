@@ -753,7 +753,8 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
 .icon-tertiary-cat,
-.icon-tertiary-dog {
+.icon-tertiary-dog,
+.icon-quaternary-scorpion {
   display: none;
 }
 
@@ -770,7 +771,8 @@ html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
 html[data-habitat="cat"] .icon-tertiary-cat,
-html[data-habitat="dog"] .icon-tertiary-dog {
+html[data-habitat="dog"] .icon-tertiary-dog,
+html[data-habitat="scorpion"] .icon-quaternary-scorpion {
   display: block;
 }
 

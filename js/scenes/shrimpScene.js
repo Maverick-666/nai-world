@@ -348,6 +348,10 @@ class NaiShrimp {
 
     this.id = config.id || "big";
     this.sizeMult = config.sizeMult || 1.0; // 大奶虾 1.0，小奶虾 0.76
+    this.awayTimer = 0;
+    this.dropVy = 0;
+    this.capturedNetX = 0;
+    this.capturedNetY = 0;
     this.pitchMult = config.pitchMult || 1.0;
 
     this.x = config.x || 440;
@@ -400,6 +404,7 @@ class NaiShrimp {
   }
 
   getCurrentPoseKey() {
+    if (this.state === "caught" || this.state === "droppingIn") return "scared";
     if (this.state === "dashing") return "dash";
     if (this.state === "scared") return "scared";
     if (this.state === "eating") return "eat";
@@ -409,6 +414,7 @@ class NaiShrimp {
   }
 
   hitTestBody(px, py, canvasW) {
+    if (this.state === "caught" || this.state === "away" || this.state === "droppingIn") return false;
     const s = this.getScale(canvasW);
     const rx = (this.state === "swimming" ? 96 : 82) * s;
     const ry = (this.state === "swimming" ? 56 : 82) * s;
@@ -417,24 +423,64 @@ class NaiShrimp {
     return dx * dx + dy * dy <= 1.05;
   }
 
-  /** 经典虾类「弹尾倒飞（Caridoid Escape）」：朝远离威胁的反方向高速弹射并喷出漩涡气泡！ */
-  triggerTailDash(threatX, threatY, canvasW, canvasH) {
+  /** 判断当前奶虾是否已被逼到鱼缸角落/边壁死角（只有在角落里抄网才能真正捞住它！） */
+  isCorneredByNet(netX, netY, canvasW, canvasH) {
+    const nearLeft = this.x <= canvasW * 0.21;
+    const nearRight = this.x >= canvasW * 0.79;
+    const nearTop = this.y <= canvasH * 0.30;
+    const nearBottom = this.y >= canvasH * 0.72;
+    // 真·四角区域直接算困死；或者被压在左右玻璃壁且抄网挡住了朝向缸心的逃路！
+    if ((nearLeft || nearRight) && (nearTop || nearBottom)) return true;
+    if (nearLeft && netX > this.x + 12) return true;
+    if (nearRight && netX < this.x - 12) return true;
+    if (nearTop && netY > this.y + 12 && (this.x < canvasW * 0.30 || this.x > canvasW * 0.70)) return true;
+    if (nearBottom && netY < this.y - 12 && (this.x < canvasW * 0.30 || this.x > canvasW * 0.70)) return true;
+    return false;
+  }
+
+  /** 启动慢放捕捞：惊恐状态奶虾被大抄网兜住，一起缓缓升出水面消失！ */
+  startNetCapture(netX, netY) {
+    this.state = "caught";
+    this.stateTimer = 0;
+    this.awayTimer = 0;
+    this.targetX = null;
+    this.targetY = null;
+    this.vx = 0;
+    this.vy = 0;
+    this.capturedNetX = netX;
+    this.capturedNetY = netY;
+    this.x = netX;
+    this.y = netY + 10;
+    this.habitat.spawnBubbleBurst(netX, netY, 18, 44, true);
+    this.habitat.spawnRipple(netX, netY, 82);
+    if (this.audio.playWaterSwish) this.audio.playWaterSwish();
+  }
+
+  triggerTailDash(awayFromX, awayFromY, canvasW, canvasH, netDodge = false) {
     const s = this.getScale(canvasW);
-    let dx = this.x - threatX;
-    let dy = this.y - threatY;
+    let dx = this.x - awayFromX;
+    let dy = this.y - awayFromY;
     const dist = Math.hypot(dx, dy);
     if (dist < 1) {
-      dx = Math.random() > 0.5 ? 1 : -1;
+      dx = -this.facing;
       dy = -0.35;
     } else {
       dx /= dist;
       dy /= dist;
     }
-    // 如果太靠近边界，则朝画布中心弹飞避免撞墙卡死
-    if (this.x < canvasW * 0.22 && dx < 0) dx = Math.abs(dx) + 0.5;
-    if (this.x > canvasW * 0.78 && dx > 0) dx = -Math.abs(dx) - 0.5;
-    if (this.y < canvasH * 0.24 && dy < 0) dy = Math.abs(dy) + 0.4;
-    if (this.y > canvasH * 0.74 && dy > 0) dy = -Math.abs(dy) - 0.4;
+    // 开阔水域抄网闪避拉满：如果靠近单侧边缘会灵巧绕开，但若已在死角则受限于墙角！
+    if (!netDodge) {
+      if (this.x < canvasW * 0.22 && dx < 0) dx = Math.abs(dx) + 0.5;
+      if (this.x > canvasW * 0.78 && dx > 0) dx = -Math.abs(dx) - 0.5;
+      if (this.y < canvasH * 0.24 && dy < 0) dy = Math.abs(dy) + 0.4;
+      if (this.y > canvasH * 0.74 && dy > 0) dy = -Math.abs(dy) - 0.4;
+    } else {
+      // 抄网追赶时，优先远离抄网，逼向边缘时更容易滑进角落！
+      if (this.x < canvasW * 0.16 && dx < 0) dy += dy >= 0 ? 0.65 : -0.65;
+      if (this.x > canvasW * 0.84 && dx > 0) dy += dy >= 0 ? 0.65 : -0.65;
+      if (this.y < canvasH * 0.20 && dy < 0) dx += dx >= 0 ? 0.65 : -0.65;
+      if (this.y > canvasH * 0.78 && dy > 0) dx += dx >= 0 ? 0.65 : -0.65;
+    }
 
     const norm = Math.hypot(dx, dy) || 1;
     dx /= norm;
@@ -442,13 +488,14 @@ class NaiShrimp {
 
     // 真实弹尾倒飞：头部朝向威胁方向，身体向反方向极速倒飞！
     this.facing = dx >= 0 ? -1 : 1;
-    this.vx = dx * 520 * s;
-    this.vy = dy * 420 * s;
+    const speedMult = netDodge ? 1.32 : 1.0;
+    this.vx = dx * 520 * speedMult * s;
+    this.vy = dy * 420 * speedMult * s;
     this.state = "dashing";
     this.stateTimer = 0;
     this.targetX = null;
     this.targetY = null;
-    this.dashCooldown = 0.55;
+    this.dashCooldown = netDodge ? 0.14 : 0.55;
     this.squishVx -= 2.8;
     this.squishVy += 2.6;
 
@@ -508,14 +555,75 @@ class NaiShrimp {
     this.stateTimer = 0;
   }
 
-  update(dt, input, wafers, buddy, canvasW, canvasH, isNight) {
+  update(dt, input, wafers, buddy, canvasW, canvasH, isNight, realDt = dt) {
     let provGain = 0;
     const s = this.getScale(canvasW);
     this.time += dt;
     this.stateTimer += dt;
-    this.soundCd = Math.max(0, this.soundCd - dt);
+    this.soundCd = Math.max(0, this.soundCd - realDt);
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.bubbleTimer -= dt;
+
+    // === 状态：慢放被大抄网兜住提起出水面消失！===
+    if (this.state === "caught") {
+      // 真实时间约 2.6 秒内缓缓从水中升出顶部，配合慢放让玩家清清楚楚看它惊恐瞪眼被捞走！
+      const liftSpeed = Math.max(135, canvasH * 0.28);
+      this.capturedNetY -= liftSpeed * realDt;
+      this.x = this.capturedNetX + Math.sin(this.stateTimer * 36) * 4;
+      this.y = this.capturedNetY + 12;
+      if (this.bubbleTimer <= 0 && this.y > 0) {
+        this.habitat.spawnBubbleBurst(this.x, this.y + 18, 2, 22, false);
+        this.bubbleTimer = 0.06;
+      }
+      if (this.capturedNetY < -115) {
+        this.state = "away";
+        this.awayTimer = 0;
+      }
+      return 0;
+    }
+
+    // === 状态：已被捞出鱼缸，10 秒后从正上方扑通放回水里！===
+    if (this.state === "away") {
+      this.awayTimer += realDt;
+      if (this.awayTimer >= 10.0) {
+        this.state = "droppingIn";
+        this.stateTimer = 0;
+        this.x = canvasW * (0.34 + Math.random() * 0.32);
+        this.y = -68;
+        this.dropVy = 120;
+        this.dropTargetY = canvasH * (0.44 + Math.random() * 0.18);
+        this.dropSplashed = false;
+      }
+      return 0;
+    }
+
+    // === 状态：10 秒后从水面正上方丢进水缸，溅起大片气泡与水花！===
+    if (this.state === "droppingIn") {
+      this.dropVy += 1180 * realDt;
+      this.y += this.dropVy * realDt;
+      if (!this.dropSplashed && this.y >= canvasH * 0.14) {
+        this.dropSplashed = true;
+        this.dropVy *= 0.42;
+        this.habitat.spawnRipple(this.x, canvasH * 0.16, 110);
+        this.habitat.spawnBubbleBurst(this.x, canvasH * 0.18, 26, 56, true);
+        if (this.audio.playWaterSwish) this.audio.playWaterSwish();
+        else this.audio.playBubble();
+      }
+      if (this.dropSplashed) {
+        this.dropVy *= Math.pow(0.08, realDt);
+        if (Math.random() < realDt * 24) {
+          this.habitat.spawnBubbleBurst(this.x, this.y, 1, 18, false);
+        }
+      }
+      if (this.y >= this.dropTargetY || (this.dropSplashed && this.dropVy < 35)) {
+        this.state = "idle";
+        this.stateTimer = 0;
+        this.squishVx += 2.2;
+        this.squishVy -= 2.0;
+        this.dropReturnSplashReady = true;
+      }
+      return 0;
+    }
 
     // 丝滑转身
     this.facingScale += (this.facing - this.facingScale) * Math.min(1, dt * 10);
@@ -529,7 +637,14 @@ class NaiShrimp {
     this.squishY += this.squishVy * dt;
 
     // 柔和的双虾个体防重叠推力（让一大一小两只奶虾自然保持优雅距离）
-    if (buddy && this.state !== "eating" && this.state !== "curled") {
+    if (
+      buddy &&
+      buddy.state !== "caught" &&
+      buddy.state !== "away" &&
+      buddy.state !== "droppingIn" &&
+      this.state !== "eating" &&
+      this.state !== "curled"
+    ) {
       const bdx = this.x - buddy.x;
       const bdy = this.y - buddy.y;
       const bDist = Math.hypot(bdx, bdy);
@@ -541,24 +656,32 @@ class NaiShrimp {
       }
     }
 
-    // === 道具 3：迷你绿色水族小捞网惊吓追逃逻辑！===
+    // === 道具 3：加大顶部水族捞网（开阔水域近 100% 极速躲避，逼到角落才可慢放捕捞！）===
     if (input.tool === "tertiary" && input.active && this.state !== "dashing") {
       const netDist = Math.hypot(input.x - this.x, input.y - this.y);
-      if (netDist < 155 * s && this.dashCooldown <= 0) {
-        if (this.state !== "scared") {
-          this.state = "scared";
-          this.stateTimer = 0;
-          this.facing = input.x >= this.x ? 1 : -1;
-          this.habitat.spawnBubbleBurst(this.x, this.y, 5, 22, false);
-          if (this.soundCd <= 0) {
-            this.audio.playBubble();
-            this.soundCd = 0.28;
+      const cornered = this.isCorneredByNet(input.x, input.y, canvasW, canvasH);
+      // 已被逼到死角且抄网贴脸罩住 -> 直接捕获进入电影级慢放捞出！
+      if (cornered && netDist < 78 * s) {
+        this.startNetCapture(input.x, input.y);
+        this.netCatchReady = true;
+        return 0;
+      }
+      // 开阔水域：超敏锐闪避拉满（提前 225px 察觉，瞬间弹尾倒飞几乎 100% 闪开！）
+      if (netDist < 225 * s && this.dashCooldown <= 0) {
+        if (netDist < 150 * s) {
+          this.triggerTailDash(input.x, input.y, canvasW, canvasH, true);
+          provGain += input.down ? 16 : 8;
+        } else {
+          if (this.state !== "scared") {
+            this.state = "scared";
+            this.stateTimer = 0;
+            this.facing = input.x >= this.x ? 1 : -1;
+            this.habitat.spawnBubbleBurst(this.x, this.y, 4, 20, false);
           }
-        }
-        // 被捞网直接贴脸扣住或吓满 0.24 秒 -> 立刻弹尾倒飞逃窜！
-        if (netDist < 72 * s || this.stateTimer > 0.24) {
-          this.triggerTailDash(input.x, input.y, canvasW, canvasH);
-          provGain += input.down || netDist < 76 * s ? 20 : 11;
+          if (this.stateTimer > 0.14) {
+            this.triggerTailDash(input.x, input.y, canvasW, canvasH, true);
+            provGain += 8;
+          }
         }
         return provGain;
       }
@@ -749,6 +872,7 @@ class NaiShrimp {
 
   /** 绘制真实 3D 6 态悬浮奶虾（含水下轻盈浮力起伏、随游向俯仰倾角与底床远影） */
   draw(ctx, canvasW, canvasH) {
+    if (this.state === "away") return;
     const s = this.getScale(canvasW);
     const plump = this.getPlumpFactor();
     const poseKey = this.getCurrentPoseKey();
@@ -847,17 +971,17 @@ export class ShrimpScene {
       tips: [
         { label: "360° 游动 / 揉虾球：", text: "点击水里任意高度，大小奶虾会结伴吐着气泡游过去；按住揉背会舒服得蜷成脸红「黄金虾仁球」；快戳两下触发弹尾倒飞！" },
         { label: "沉底绿藻片：", text: "切到绿藻片工具撒进水里，看大小奶虾竞速俯冲抢藻片抱食狂啃！按住悬在水中晃动可同时逗两只虾转圈。" },
-        { label: "迷你小捞网：", text: "切到绿纱小捞网靠近它们，立刻吓得大长须直竖、双虾齐发「弹尾倒飞」满缸炸水泡！疯狂围堵可直接破功大笑。" },
+        { label: "加大顶部捞网（极限捕捞）：", text: "切到加大版顶部水族捞网！开阔水域双虾闪避拉满几乎捞不到，但把任意一只逼进鱼缸角落就能触发慢放特写抄走消失，10 秒后再从水面上方扑通放回缸里！" },
         { label: "深海蓝眼泪夜灯：", text: "点右上角月亮切夜晚，开启梦幻深海蓝紫水族夜灯，水中漂浮星星点点蓝眼泪微光。" },
       ],
-      warn: "景观奇遇：点击左下角白沙鲜红小海星会吐出彩虹气泡柱让双虾冲浪；捞网围堵或晃藻片可触发双虾爆笑。",
+      warn: "互动奇遇：用加大版顶部捞网把任意一只奶虾逼到鱼缸角落触发慢放捕捞「极限抄网大逃亡」；10 秒后会重新掉回缸里！",
       sizeTitle: "双虾体格",
       scaleLabel: "体格",
       plumpLabel: "饱满",
       secondaryToolLabel: "沉底螺旋藻片投喂与逗虾模式",
       secondaryToolTitle: "撒绿藻片（双虾抢食）",
-      tertiaryToolLabel: "迷你绿纱水族小捞网抓虾模式",
-      tertiaryToolTitle: "迷你小捞网（抓虾大作战）",
+      tertiaryToolLabel: "加大版顶部伸入水族捞网抓虾模式",
+      tertiaryToolTitle: "加大顶部捞网（逼角落慢放捕捞）",
       photoCaption: "奶虾 Caridea nailongus · 阳光水草双虾缸",
       photoLaughCaption: "奶虾 · 罕见第四面墙破功实录",
       dayTag: "SUNLIT AQUASCAPE",
@@ -904,7 +1028,7 @@ export class ShrimpScene {
   }
 
   isHoveringEasterHotspot() {
-    return this.habitat.starfishHover;
+    return false;
   }
 
   getAmbienceMetric() {
@@ -918,25 +1042,7 @@ export class ShrimpScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
-    // 左下角白沙鲜红小海星：吐出彩虹气泡柱，双奶虾顺着气泡流冲浪翻跟头！
-    const sf = this.habitat.getStarfishHitCircle();
-    if (Math.hypot(p.x - sf.x, p.y - sf.y) <= sf.r * 1.25) {
-      if (easterEgg.active) return;
-      const res = propShow?.trigger("shrimp", sf.x, sf.y, canvasW, canvasH, {
-        x: this.shrimps[0].x,
-        y: this.shrimps[0].y,
-      });
-      this.audio.playBubble();
-      this.habitat.spawnBubbleBurst(sf.x, sf.y - 8, 12, 26, true);
-      if (res) {
-        for (let i = 0; i < this.shrimps.length; i++) {
-          this.shrimps[i].swimTo(res.focusX + (i === 0 ? -18 : 26), res.focusY + i * 24, canvasW, canvasH);
-        }
-      }
-      return;
-    }
-
+  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
     if (easterEgg.active) return;
 
     if (input.tool === "primary") {
@@ -984,14 +1090,21 @@ export class ShrimpScene {
         this.audio.playBubble();
       }
     } else if (input.tool === "tertiary") {
-      // 小捞网点击猛捞：如果附近有奶虾直接吓到弹尾倒飞！
-      this.habitat.spawnRipple(p.x, p.y, 62);
-      this.habitat.spawnBubbleBurst(p.x, p.y, 6, 28, true);
+      // 加大顶部捞网点击猛捞：若奶虾已被逼到角落则直接慢放捕捞；否则惊吓极速弹尾躲避！
+      this.habitat.spawnRipple(p.x, p.y, 76);
+      this.habitat.spawnBubbleBurst(p.x, p.y, 8, 34, true);
       if (this.audio.playWaterSwish) this.audio.playWaterSwish();
+      const anyCaughtAlready = this.shrimps.some((sh) => sh.state === "caught");
       for (const sh of this.shrimps) {
-        if (Math.hypot(p.x - sh.x, p.y - sh.y) < 195 * sh.getScale(canvasW)) {
-          sh.triggerTailDash(p.x, p.y, canvasW, canvasH);
-          easterEgg.addProvocation(18, sh.x, sh.y, (bx, by, start) => this.spawnEasterBurst(bx, by, start));
+        if (sh.state === "caught" || sh.state === "away" || sh.state === "droppingIn") continue;
+        const d = Math.hypot(p.x - sh.x, p.y - sh.y);
+        if (!anyCaughtAlready && sh.isCorneredByNet(p.x, p.y, canvasW, canvasH) && d < 102 * sh.getScale(canvasW)) {
+          sh.startNetCapture(p.x, p.y);
+          sh.netCatchReady = true;
+          break;
+        } else if (d < 220 * sh.getScale(canvasW)) {
+          sh.triggerTailDash(p.x, p.y, canvasW, canvasH, true);
+          easterEgg.addProvocation(14, sh.x, sh.y, (bx, by, start) => this.spawnEasterBurst(bx, by, start));
         }
       }
     }
@@ -1007,15 +1120,19 @@ export class ShrimpScene {
     }
   }
 
-  update(dt, input, canvasW, canvasH, isNight, easterEgg) {
-    this.habitat.update(dt, input.x, input.y);
+  update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
+    // 捕捞升空时开启 0.28x 电影级慢放，让玩家清清楚楚看到惊恐奶虾被网兜起离开水面！
+    const caughtShrimp = this.shrimps.find((sh) => sh.state === "caught");
+    const simDt = caughtShrimp ? dt * 0.28 : dt;
+
+    this.habitat.update(simDt, input.x, input.y);
 
     // 更新水中缓慢飘落的绿藻片物理
     const floorY = this.habitat.getSandFloorY(canvasH);
     for (const wf of this.wafers) {
       if (!wf.landed) {
-        wf.y += 58 * dt;
-        wf.x += Math.sin(this.habitat.time * 3.4 + wf.phase) * 26 * dt;
+        wf.y += 58 * simDt;
+        wf.x += Math.sin(this.habitat.time * 3.4 + wf.phase) * 26 * simDt;
         wf.rot = Math.sin(this.habitat.time * 3.4 + wf.phase) * 0.25;
         if (wf.y >= floorY - 6) {
           wf.y = floorY - 6;
@@ -1030,7 +1147,15 @@ export class ShrimpScene {
       for (let i = 0; i < this.shrimps.length; i++) {
         const sh = this.shrimps[i];
         const buddy = this.shrimps[1 - i];
-        totalGain += sh.update(dt, input, this.wafers, buddy, canvasW, canvasH, isNight);
+        totalGain += sh.update(simDt, input, this.wafers, buddy, canvasW, canvasH, isNight, dt);
+        if (sh.netCatchReady) {
+          sh.netCatchReady = false;
+          propShow?.trigger("shrimp", sh.capturedNetX, sh.capturedNetY, canvasW, canvasH, { force: true });
+        }
+        if (sh.dropReturnSplashReady) {
+          sh.dropReturnSplashReady = false;
+          propShow?.trigger("shrimp", sh.x, sh.y, canvasW, canvasH, { force: true, skipDiscover: true, silent: true });
+        }
       }
       if (totalGain > 0) {
         easterEgg.addProvocation(totalGain, this.shrimps[0].x, this.shrimps[0].y, (bx, by, start) =>
@@ -1050,10 +1175,18 @@ export class ShrimpScene {
   }
 
   drawEntity(ctx, w, h) {
-    // 按深度（小奶虾靠后、大奶虾靠前）自然分层绘制双虾！
+    const ch = h || w * 0.625;
+    // 按深度自然分层绘制双虾；若某只奶虾正被慢放捞走，连同大抄网前后层一起包裹绘出！
     const ordered = [...this.shrimps].sort((a, b) => a.y - b.y);
     for (const sh of ordered) {
-      sh.draw(ctx, w, h || w * 0.625);
+      if (sh.state === "caught") {
+        // 先画捞网后袋与顶部直伸长柄，再画惊恐奶虾，最后罩一层微透明前网纱！
+        this._drawTopDownAquariumNet(ctx, sh.capturedNetX, sh.capturedNetY, true, false);
+        sh.draw(ctx, w, ch);
+        this._drawTopDownAquariumNet(ctx, sh.capturedNetX, sh.capturedNetY, true, true);
+      } else {
+        sh.draw(ctx, w, ch);
+      }
     }
   }
 
@@ -1063,68 +1196,108 @@ export class ShrimpScene {
     this._drawWaferGraphic(ctx, input.x, input.y, 1.05, tilt, false);
   }
 
-  /** 绘制水族店经典绿色细纱迷你小捞网光标 */
+  /** 绘制加大版「从水面正上方伸入」的经典绿纱水族大抄网（慢放捞虾中自动隐藏光标避免双网！） */
   drawTertiaryCursor(ctx, input) {
-    const x = input.x;
-    const y = input.y;
-    const tilt = input.down ? -0.34 : -0.14;
+    if (this.shrimps.some((sh) => sh.state === "caught")) return;
+    this._drawTopDownAquariumNet(ctx, input.x, input.y, input.down, false);
+  }
+
+  /** 从画面顶端竖直伸入水中的加大版绿纱水族大捞网 */
+  _drawTopDownAquariumNet(ctx, x, y, activeScoop = false, frontVeilOnly = false) {
+    const netW = 112;
+    const netH = 84;
+    const tilt = activeScoop ? 0.06 : -0.04;
 
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tilt);
 
-    // 细长金属白绿握柄（向右下延伸）
-    ctx.strokeStyle = "rgba(18, 52, 56, 0.25)";
-    ctx.lineWidth = 5;
+    if (frontVeilOnly) {
+      // 前层半透明网格轻罩住惊恐奶虾，营造真实「被兜在网袋里」的立体包裹感
+      ctx.fillStyle = "rgba(116, 224, 152, 0.24)";
+      ctx.beginPath();
+      ctx.roundRect(-netW * 0.5, -netH * 0.5, netW, netH, 16);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(42, 148, 78, 0.42)";
+      ctx.lineWidth = 1;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(-netW * 0.5, -netH * 0.5, netW, netH, 16);
+      ctx.clip();
+      for (let gx = -netW * 0.5; gx <= netW * 0.5; gx += 9) {
+        ctx.beginPath();
+        ctx.moveTo(gx, -netH * 0.5);
+        ctx.lineTo(gx, netH * 0.5);
+        ctx.stroke();
+      }
+      for (let gy = -netH * 0.5; gy <= netH * 0.5; gy += 9) {
+        ctx.beginPath();
+        ctx.moveTo(-netW * 0.5, gy);
+        ctx.lineTo(netW * 0.5, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#247A42";
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.roundRect(-netW * 0.5, -netH * 0.5, netW, netH, 16);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    // 1. 从画面顶部竖直伸下来的长金属包塑绿柄（直通画布上方边缘！）
+    const handleTop = -Math.max(460, y + 180);
+    ctx.strokeStyle = "rgba(14, 48, 52, 0.24)";
+    ctx.lineWidth = 9;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(22, 16);
-    ctx.lineTo(86, 62);
+    ctx.moveTo(4, -netH * 0.5);
+    ctx.lineTo(14, handleTop);
     ctx.stroke();
 
-    const handleG = ctx.createLinearGradient(18, 12, 82, 58);
-    handleG.addColorStop(0, "#38985C");
-    handleG.addColorStop(0.55, "#257042");
-    handleG.addColorStop(1, "#184C2C");
+    const handleG = ctx.createLinearGradient(-4, 0, 8, 0);
+    handleG.addColorStop(0, "#1E663A");
+    handleG.addColorStop(0.45, "#42B26B");
+    handleG.addColorStop(1, "#184F2D");
     ctx.strokeStyle = handleG;
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(18, 13);
-    ctx.lineTo(82, 58);
+    ctx.moveTo(0, -netH * 0.5);
+    ctx.lineTo(8, handleTop);
     ctx.stroke();
 
-    // 绿色细纱兜网（微透明网格质感）
+    // 2. 大号绿纱兜网袋（柔和下垂弧度 + 细密滤网纹理）
     ctx.fillStyle = "rgba(92, 206, 128, 0.28)";
     ctx.beginPath();
-    ctx.roundRect(-24, -18, 46, 36, 9);
+    ctx.roundRect(-netW * 0.5, -netH * 0.5, netW, netH, 16);
     ctx.fill();
 
-    // 精致网格纹理
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(-24, -18, 46, 36, 9);
+    ctx.roundRect(-netW * 0.5, -netH * 0.5, netW, netH, 16);
     ctx.clip();
-    ctx.strokeStyle = "rgba(42, 136, 74, 0.42)";
-    ctx.lineWidth = 0.9;
-    for (let gx = -20; gx <= 20; gx += 6) {
+    ctx.strokeStyle = "rgba(38, 132, 70, 0.42)";
+    ctx.lineWidth = 1.05;
+    for (let gx = -netW * 0.5; gx <= netW * 0.5; gx += 9) {
       ctx.beginPath();
-      ctx.moveTo(gx, -18);
-      ctx.lineTo(gx, 18);
+      ctx.moveTo(gx, -netH * 0.5);
+      ctx.lineTo(gx, netH * 0.5);
       ctx.stroke();
     }
-    for (let gy = -14; gy <= 14; gy += 6) {
+    for (let gy = -netH * 0.5; gy <= netH * 0.5; gy += 9) {
       ctx.beginPath();
-      ctx.moveTo(-24, gy);
-      ctx.lineTo(22, gy);
+      ctx.moveTo(-netW * 0.5, gy);
+      ctx.lineTo(netW * 0.5, gy);
       ctx.stroke();
     }
     ctx.restore();
 
-    // 捞网绿色外框
-    ctx.strokeStyle = "#2D8A4E";
-    ctx.lineWidth = 3.2;
+    // 3. 粗实绿色防撞包边网框
+    ctx.strokeStyle = "#298548";
+    ctx.lineWidth = 4.2;
     ctx.beginPath();
-    ctx.roundRect(-24, -18, 46, 36, 9);
+    ctx.roundRect(-netW * 0.5, -netH * 0.5, netW, netH, 16);
     ctx.stroke();
 
     ctx.restore();

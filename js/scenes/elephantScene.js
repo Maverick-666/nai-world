@@ -943,7 +943,8 @@ class NaiElephant {
     this.eatingBananaProgress = 0;
     this.earFlapVel += 7.5;
     this.audio.playMunch();
-    // 吃完香蕉心情极好，有很高概率慢悠悠跑去水洼给你喷快乐水花！
+    this.hasEatenBanana = true;
+    // 吃完香蕉心情极好，会主动走向水洼喝水喷出真实彩虹水雾与漫天折射水珠！
     this.wantPostEatSpray = true;
   }
 
@@ -1047,6 +1048,13 @@ class NaiElephant {
         this.earFlapVel += 8;
         const tip = this.getTrunkTipWorld(canvasW);
         this.habitat.spawnScreenWaterSpray(tip.x, tip.y - 36 * s, canvasW, canvasH);
+        if (this.hasEatenBanana) {
+          this.hasEatenBanana = false;
+          this.rainbowBathReady = true;
+          this.rainbowNozzle = { x: tip.x, y: tip.y - 36 * s };
+          // 额外加码一波镜头折射水珠！
+          this.habitat.spawnScreenWaterSpray(tip.x, tip.y - 44 * s, canvasW, canvasH);
+        }
       }
       return provGain;
     }
@@ -1333,7 +1341,7 @@ export class ElephantScene {
         { label: "小香蕉 / 耍象：", text: "切到香蕉工具，长鼻会像磁铁一样追着香蕉摆动；点一下喂给它吃，按住悬空反复晃可疯狂耍象。" },
         { label: "银河星夜：", text: "点右上角月亮切夜晚，稀树草原繁星闪烁还有偶发流星，奶象会垂鼻打盹。" },
       ],
-      warn: "景观奇遇：点击左下小红花仙人掌，花朵盛开且奶象会喷出彩虹水雾浇花；悬空耍香蕉或连戳可触发爆笑。",
+      warn: "互动奇遇：投喂金黄小香蕉并看它去右侧水洼吸水喷水，触发真实七色彩虹水雾与漫天折射水珠「草原彩虹浴」！",
       sizeTitle: "奶象体格",
       scaleLabel: "体格",
       plumpLabel: "圆润",
@@ -1380,7 +1388,7 @@ export class ElephantScene {
   }
 
   isHoveringEasterHotspot() {
-    return this.habitat.cactusHover;
+    return false;
   }
 
   getAmbienceMetric() {
@@ -1398,24 +1406,7 @@ export class ElephantScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
-    // 左下角小红花仙人掌：红花盛开飘花瓣，奶象抬头长鼻喷彩虹水雾浇花！
-    const cac = this.habitat.getCactusHitCircle();
-    if (Math.hypot(p.x - cac.x, p.y - cac.y) <= cac.r * 1.2) {
-      if (easterEgg.active) return;
-      const res = propShow?.trigger("elephant", cac.x, cac.y, canvasW, canvasH, {
-        x: this.elephant.x,
-        y: this.elephant.y,
-      });
-      this.audio.playElephantRumble();
-      if (res) {
-        this.elephant.facing = -1;
-        this.elephant.state = "spraying";
-        this.elephant.stateTimer = 2.4;
-      }
-      return;
-    }
-
+  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
     if (easterEgg.active) return;
 
     if (input.tool === "primary") {
@@ -1465,7 +1456,7 @@ export class ElephantScene {
     }
   }
 
-  update(dt, input, canvasW, canvasH, isNight, easterEgg) {
+  update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
     this.habitat.update(dt, input.x, input.y);
     if (!easterEgg.active) {
       const provGain = this.elephant.update(
@@ -1477,6 +1468,16 @@ export class ElephantScene {
         isNight,
         easterEgg.getSuspicionLevel()
       );
+      if (this.elephant.rainbowBathReady) {
+        this.elephant.rainbowBathReady = false;
+        const nz = this.elephant.rainbowNozzle || { x: this.elephant.x, y: this.elephant.y - 140 };
+        propShow?.trigger("elephant", this.elephant.x, this.elephant.y, canvasW, canvasH, {
+          force: true,
+          nozzleX: nz.x,
+          nozzleY: nz.y,
+          facing: this.elephant.facingScale,
+        });
+      }
       if (provGain > 0) {
         easterEgg.addProvocation(provGain, this.elephant.x, this.elephant.y - 18, (bx, by, start) =>
           this.spawnEasterBurst(bx, by, start)

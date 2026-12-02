@@ -941,12 +941,25 @@ class NaiBird {
 
       if (input.speed > 560) {
         provGain += dt * 40;
-      } else if (this.chirpCooldown <= 0 && Math.random() < dt * 1.4) {
-        this.audio.playBirdChirp(true);
-        this.beakOpen = 0.5;
-        this.chirpCooldown = 1.25;
-        if (Math.random() < 0.35) {
-          this.habitat.spawnFeather(bodyC.x, bodyC.y - 16 * s);
+      } else {
+        if ((this.seedsEatenCount || 0) >= 3) {
+          this.postMealPetTime = (this.postMealPetTime || 0) + dt;
+          if (this.postMealPetTime >= 0.35) {
+            this.seedsEatenCount = 0;
+            this.postMealPetTime = 0;
+            this.chorusReady = true;
+            this.audio.playBirdChirp(true);
+            this.beakOpen = 0.85;
+            this.squishVy += 2.2;
+          }
+        }
+        if (this.chirpCooldown <= 0 && Math.random() < dt * 1.4) {
+          this.audio.playBirdChirp(true);
+          this.beakOpen = 0.5;
+          this.chirpCooldown = 1.25;
+          if (Math.random() < 0.35) {
+            this.habitat.spawnFeather(bodyC.x, bodyC.y - 16 * s);
+          }
         }
       }
       return provGain;
@@ -1010,6 +1023,7 @@ class NaiBird {
           if (idx >= 0) {
             seeds.splice(idx, 1);
             this.audio.playBirdPeck();
+            this.seedsEatenCount = (this.seedsEatenCount || 0) + 1;
             this.fullBelly = Math.min(1, this.fullBelly + 0.16);
             this.squishVx += 1.2;
             this.squishVy -= 1.0;
@@ -1186,7 +1200,7 @@ export class BirdScene {
         { label: "撒小米 / 遛鸟：", text: "切到小米工具点青苔撒米，看它哒哒冲去高频狂啄；按住悬在头顶晃动可疯狂遛鸟。" },
         { label: "萤火虫月夜：", text: "点右上角月亮切夜晚，萤火虫漫林飞舞，奶鸟会单腿金鸡独立打瞌睡。" },
       ],
-      warn: "景观奇遇：点击左下角小红蘑菇会喷发光孢子招来彩蝶；悬空疯狂遛鸟或连戳可触发破防爆笑。",
+      warn: "互动奇遇：撒小米让奶鸟吃饱至少 3 颗后，切换手掌温柔轻抚它，解锁「林间光斑合唱」丁达尔金叶奇观！",
       sizeTitle: "奶鸟体格",
       scaleLabel: "体格",
       plumpLabel: "圆滚",
@@ -1234,7 +1248,7 @@ export class BirdScene {
   }
 
   isHoveringEasterHotspot() {
-    return this.habitat.mushroomHover;
+    return false;
   }
 
   getAmbienceMetric() {
@@ -1273,22 +1287,7 @@ export class BirdScene {
     this.audio.playSeedDrop();
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
-    // 左下角小红蘑菇：喷出金色发光孢子并召来彩蝶绕着奶鸟飞！
-    const mush = this.habitat.getMushroomHitCircle();
-    if (Math.hypot(p.x - mush.x, p.y - mush.y) <= mush.r * 1.2) {
-      if (easterEgg.active) return;
-      const res = propShow?.trigger("bird", mush.x, mush.y, canvasW, canvasH, {
-        x: this.bird.x,
-        y: this.bird.y,
-      });
-      this.audio.playBirdChirp(true);
-      if (res) {
-        this.bird.startFailedTakeoff();
-      }
-      return;
-    }
-
+  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
     if (easterEgg.active) return;
 
     if (input.tool === "primary") {
@@ -1328,7 +1327,7 @@ export class BirdScene {
     }
   }
 
-  update(dt, input, canvasW, canvasH, isNight, easterEgg) {
+  update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
     this.habitat.update(dt, input.x, input.y);
 
     // 更新抛洒弹跳的小米粒物理
@@ -1361,6 +1360,10 @@ export class BirdScene {
         isNight,
         easterEgg.getSuspicionLevel()
       );
+      if (this.bird.chorusReady) {
+        this.bird.chorusReady = false;
+        propShow?.trigger("bird", this.bird.x, this.bird.y, canvasW, canvasH, { force: true });
+      }
       if (provGain > 0) {
         easterEgg.addProvocation(provGain, this.bird.x, this.bird.y - 16, (bx, by, start) =>
           this.spawnEasterBurst(bx, by, start)

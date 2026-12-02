@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.0.0" />
+  <link rel="stylesheet" href="css/style.css?v=2.1.0" />
 </head>
 <body>
   <main class="app">
@@ -576,12 +576,11 @@
             title="专属工具"
             hidden
           >
-            <!-- 奶蝎第三工具：爬宠长镊子夹烤面包虫 -->
+            <!-- 奶蝎第三工具：金黄烤面包虫投喂 -->
             <svg class="icon-tertiary-scorpion" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 4 9.5 14.5" />
-              <path d="M20 4 13.5 18.5" />
-              <path d="M5.5 16.5c1.2-1.2 3.2-1.2 4.4 0s1.2 3.2 0 4.4c-1.2 1.2-3.2 1.2-4.4 0-1.2-1.2-1.2-3.2 0-4.4Z" />
-              <path d="M7.2 18.2h1.2" />
+              <path d="M4.5 14.5c2-4.2 6.2-6.8 11.2-5.5 2.4.6 3.8 2.2 3.8 4 0 2-1.8 3.5-4.3 3.5-3.2 0-5.4-1.4-7.4-1.4-1.2 0-2.4.6-3.3 1.4" />
+              <path d="M8.5 10.6c.4 1.6.4 3.2 0 4.6M12.2 9.2c.4 1.8.4 3.8 0 5.6M15.8 9.6c.3 1.8.3 3.6 0 5.4" stroke-width="1.3" />
+              <circle cx="6.2" cy="13.2" r="0.9" fill="currentColor" stroke="none" />
             </svg>
             <!-- 奶鼠第三工具：猫咪小铃铛 -->
             <svg class="icon-tertiary-mouse" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -609,6 +608,24 @@
             <!-- 奶狗第三工具：大号奶香肉骨头 -->
             <svg class="icon-tertiary-dog" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z" />
+            </svg>
+          </button>
+
+          <!-- 可选第四工具槽（奶蝎专属不锈钢空长镊子：空旷处触碰反抗 / 石穴边吓进洞） -->
+          <button
+            class="tool-btn"
+            id="toolQuaternary"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="专属第四互动工具"
+            title="爬宠长镊子"
+            hidden
+          >
+            <svg class="icon-quaternary-scorpion" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 4 6.5 14.2" />
+              <path d="M20 4 10.5 18.2" />
+              <path d="M5 15.2 7.2 13.8M9.4 19.2 11.2 17.5" stroke-width="2" />
             </svg>
           </button>
         </div>
@@ -783,7 +800,7 @@
           <span class="footer-sep">·</span>
           <button class="footer-link footer-next-trigger" id="footerNextBtn" type="button">🏆 榜单 · 下一只</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.0</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.1</button>
           <span class="footer-sep">·</span>
           <a
             class="footer-link footer-douyin"
@@ -817,7 +834,7 @@
         </div>
         <div class="modal-header-actions">
           <button class="modal-version-btn" id="modalChangelogBtn" type="button" title="查看版本更新日志">
-            📋 v2.0 日志
+            📋 v2.1 日志
           </button>
           <button class="modal-close" id="communityCloseBtn" type="button" aria-label="关闭弹窗">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1029,13 +1046,13 @@
     </div>
   </div>
 
-  <!-- v2.0 重大版本更新公告弹窗（每版本仅主动展示一次） -->
+  <!-- v2.1 重大版本更新公告弹窗（每版本仅主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD · MAJOR UPDATE</div>
-          <h2 class="modal-title" id="announceModalTitle">✨ v2.0 大版本更新公告</h2>
+          <h2 class="modal-title" id="announceModalTitle">✨ v2.1 互动奇遇彩蛋全面重做</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1046,28 +1063,28 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">v2.0 重磅升级</span>
-          <p class="announce-lead">听取大家最近在「！」问卷和留言里的真实反馈，我们把景观彩蛋、图鉴玩法与声音体验全面重做了！</p>
+          <span class="announce-badge">v2.1 奇遇重做</span>
+          <p class="announce-lead">彻底告别“点背景角落小物”！9 大物种全部升级为「真实互动条件触发奇遇」，边玩边解锁隐藏名场面！</p>
         </div>
 
         <ul class="announce-list">
           <li>
-            <strong>🌿 9 大栖息地景观彩蛋全部活过来</strong>
-            <span>点场景小物不再突兀大笑！试试去点小贝壳、红蘑菇、仙人掌、野草莓、沙漠水晶、樱桃番茄、海星、小猫草和亮黄网球，每一件都有专属物理互动小剧场！</span>
+            <strong>🦂 奶蝎大石穴 & 🦐 双奶虾极限抄网</strong>
+            <span>奶蝎大漠新增遮蔽大石块与专属空镊子——石边惊走会藏进石底，唯有洞口放 3 只以上面包虫才能诱出！双奶虾抄网升级加大顶部伸入，开阔水域近 100% 闪避，逼进角落触发慢放捞走、10 秒后扑通放回！</span>
           </li>
           <li>
-            <strong>🏆 全态生态图鉴 2.0 上线</strong>
-            <span>需要解锁一个物种的<strong>全部互动姿态</strong>（全站共 46 种生态姿态）才算正式点亮该物种图鉴，每个锁住的姿态都有线索提示，欢迎挑战 9/9 全点亮！</span>
+            <strong>🌈 奶象真实彩虹浴 · 🦀 奶蟹真实拔河 · 全员奇遇</strong>
+            <span>奶蟹小树枝拔河坚持 2.8 秒召来涌浪、奶象吃香蕉去水洼喷出七色光学彩虹水雾与漫天折射水珠、奶狗连玩 3 次飞盘、奶猫激光引纸箱埋伏、月夜喂奶兔/奶鼠、喂饱轻抚奶鸟均有专属奇遇！</span>
           </li>
           <li>
-            <strong>🔊 音频优化 & 可拖动音量滑块</strong>
-            <span>大幅调低了原地爆笑的默认响度（不再吓人），工具栏声音按钮也升级成了可自由拖动的音量调节滑块；顺手打磨了奶狗揣手坐姿与飞盘回衔手感！</span>
+            <strong>🏆 全态图鉴线索升级 & 细节精修</strong>
+            <span>全态图鉴已同步全部 9 条奇遇线索，并精修了奶兔站立抠图与音频音量滑块体验，祝你集齐 9/9！</span>
           </li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看完整更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">开始探索 v2.0 ✨</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">开始探索 v2.1 ✨</button>
         </div>
       </div>
     </div>
@@ -1075,6 +1092,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.0.0"></script>
+  <script type="module" src="js/main.js?v=2.1.0"></script>
 </body>
 </html>

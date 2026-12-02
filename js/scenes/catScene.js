@@ -521,14 +521,38 @@ class CatEntity {
       }
     }
 
-    // 工具 3：红点激光笔疯狂追逐与绕晕破功！
+    // 工具 3：红点激光笔疯狂追逐、纸箱埋伏「箱中刺客」与绕晕破功！
     if (input.tool === "tertiary" && input.active && (!input.isTouch || input.down)) {
       this.idleSeconds = 0;
       this.habitat.pushLaserTrail(input.x, input.y);
+      const bm = this.habitat.getBoxMetrics();
 
       if (this.state === "box") {
+        // 如果正处于纸箱埋伏倒计时，晃动纸箱蓄力，倒计时一到立刻闪电跃出飞扑激光红点！
+        if ((this.ambushTimer || 0) > 0) {
+          this.ambushTimer -= dt;
+          this.habitat.boxShake = 0.85;
+          if (this.ambushTimer <= 0) {
+            this.exitBox(canvasW, canvasH, input.x, input.y);
+            this.triggerPounce(input.x, input.y, canvasW, canvasH, true);
+            this.boxAmbushReady = true;
+            this.ambushCooldown = 4.5;
+          }
+          return;
+        }
         this.exitBox(canvasW, canvasH, input.x, input.y);
       } else if (this.state !== "hiss") {
+        this.ambushCooldown = Math.max(0, (this.ambushCooldown || 0) - dt);
+        const laserNearBox = Math.hypot(input.x - bm.hitX, input.y - bm.hitY) < bm.hitR * 1.4;
+        const catNearBox = Math.hypot(this.x - bm.entryX, this.y - bm.entryY) < 175;
+        if (laserNearBox && catNearBox && this.ambushCooldown <= 0) {
+          this.enterBox(true);
+          this.ambushTimer = 0.65;
+          this.habitat.boxShake = 1.0;
+          this.audio.playCatMeow(true);
+          return;
+        }
+
         const clamped = this.habitat.clampToSill(input.x, input.y, canvasW, canvasH);
         const dist = Math.hypot(clamped.x - this.x, clamped.y - this.y);
         this.facing = clamped.x >= this.x ? 1 : -1;
@@ -739,7 +763,7 @@ export class CatScene {
         { label: "🪶 羽毛逗猫棒：", text: "在空中晃动彩色羽毛，引诱奶猫猛虎扑跃！" },
         { label: "🔴 红点激光笔：", text: "指哪追哪疯狂冲刺；在它身边快速画圈绕晕它，直接触发 4 秒奶龙破功大笑！" },
       ],
-      warn: "景观奇遇：点击左后窗台小猫草飘落猫薄荷叶，奶猫瞬间吸嗨打滚；用激光红点绕圈转晕它可触发破防爆笑。",
+      warn: "互动奇遇：用红点激光笔把奶猫引到右侧纸箱门口，触发钻箱埋伏并闪电跃扑的「箱中刺客」奇遇！",
       secondaryToolLabel: "羽毛逗猫棒模式",
       secondaryToolTitle: "羽毛逗猫棒（晃动引猫猛扑）",
       tertiaryToolLabel: "红外线激光笔模式",
@@ -792,34 +816,15 @@ export class CatScene {
   }
 
   isHoveringEasterHotspot() {
-    return this.habitat.grassHover || this.habitat.boxHover;
+    return this.habitat.boxHover;
   }
 
   getAmbienceMetric() {
     return this.habitat.breezePhase;
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
-    // 1. 点击左侧小猫草盆栽：飘落猫薄荷叶与星星，奶猫瞬间吸嗨翻肚皮打滚！
-    const gh = this.habitat.getCatGrassHitCircle();
-    if (Math.hypot(p.x - gh.x, p.y - gh.y) <= gh.r * 1.15) {
-      if (easterEgg.active) return;
-      if (this.cat.state === "box") this.cat.exitBox(canvasW, canvasH);
-      const res = propShow?.trigger("cat", gh.x, gh.y, canvasW, canvasH, {
-        x: this.cat.x,
-        y: this.cat.y,
-      });
-      this.habitat.spawnParticles(gh.x, gh.y - 10, 6, "feather");
-      this.audio.playCatMeow(true);
-      if (res) {
-        this.cat.state = "belly";
-        this.cat.stateTimer = 2.6;
-        this.cat.squash = 0.88;
-      }
-      return;
-    }
-
-    // 2. 点击右侧纸箱：呼唤奶猫钻进纸箱或从纸箱扑出来！
+  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
+    // 1. 点击右侧纸箱：呼唤奶猫钻进纸箱或从纸箱扑出来！
     const bm = this.habitat.getBoxMetrics();
     if (input.tool === "primary" && Math.hypot(p.x - bm.hitX, p.y - bm.hitY) <= bm.hitR) {
       if (this.cat.state === "box") {
@@ -927,7 +932,7 @@ export class CatScene {
     easterEgg.addProvocation(18, this.cat.x, this.cat.y - 30);
   }
 
-  update(dt, input, canvasW, canvasH, isNight, easterEgg) {
+  update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
     this.habitat.update(dt, canvasW, canvasH);
 
     // 羽毛逗猫棒物理软绳模拟（末端羽毛滞后摆动）
@@ -941,6 +946,10 @@ export class CatScene {
     this.wandTip.y += this.wandTip.vy * dt;
 
     this.cat.update(dt, input, canvasW, canvasH, easterEgg, this.wandTip);
+    if (this.cat.boxAmbushReady) {
+      this.cat.boxAmbushReady = false;
+      propShow?.trigger("cat", this.cat.x, this.cat.y, canvasW, canvasH, { force: true });
+    }
   }
 
   drawBackground(ctx, canvasW, canvasH) {

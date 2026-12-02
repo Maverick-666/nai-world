@@ -459,6 +459,16 @@ class NaiRabbit {
         this.state = "idle";
         this.stateTimer = 0;
         this.audio.playRabbitSqueak();
+        if (isNight) {
+          this.moonFeastReady = true;
+          this.hopTo(
+            canvasW * (0.4 + Math.random() * 0.2),
+            canvasH * 0.72,
+            canvasW,
+            canvasH,
+            true
+          );
+        }
       }
       return provGain;
     }
@@ -697,7 +707,7 @@ export class RabbitScene {
         { label: "胡萝卜 / 逗兔：", text: "切到胡萝卜工具点击投喂，立刻坐地双手抱啃“咔嚓咔嚓”掉碎屑；按住悬空晃动会急得连环起跳抢食！" },
         { label: "月夜蒲公英：", text: "点右上角月亮切夜晚，微光蒲公英绒毛漫天飘舞，奶兔自动垂耳趴地打盹。" },
       ],
-      warn: "景观奇遇：点击左下角鲜红野草莓会滚出爆汁大草莓让奶兔追啃；悬空逗兔或连戳可触发破防爆笑。",
+      warn: "互动奇遇：切到「月光夜色」后投喂大胡萝卜并看它吃完，解锁「月兔星河夜」发光蒲公英旋涡奇观！",
       sizeTitle: "奶兔体格",
       scaleLabel: "体格",
       plumpLabel: "圆滚",
@@ -744,7 +754,7 @@ export class RabbitScene {
   }
 
   isHoveringEasterHotspot() {
-    return this.habitat.berryHover;
+    return false;
   }
 
   getAmbienceMetric() {
@@ -758,22 +768,7 @@ export class RabbitScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
-    // 左下角野生红草莓：弹出一颗圆滚滚红草莓滚到草地上，奶兔蹦过去追啃！
-    const berry = this.habitat.getBerryHitCircle();
-    if (Math.hypot(p.x - berry.x, p.y - berry.y) <= berry.r * 1.2) {
-      if (easterEgg.active) return;
-      const res = propShow?.trigger("rabbit", berry.x, berry.y, canvasW, canvasH, {
-        x: this.rabbit.x,
-        y: this.rabbit.y,
-      });
-      this.audio.playRabbitSqueak();
-      if (res) {
-        this.rabbit.hopTo(res.focusX, res.focusY, canvasW, canvasH, true);
-      }
-      return;
-    }
-
+  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
     if (easterEgg.active) return;
 
     if (input.tool === "primary") {
@@ -810,10 +805,14 @@ export class RabbitScene {
     }
   }
 
-  update(dt, input, canvasW, canvasH, isNight, easterEgg) {
+  update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
     this.habitat.update(dt, input.x, input.y);
     if (!easterEgg.active) {
       const provGain = this.rabbit.update(dt, input, this.carrots, canvasW, canvasH, isNight);
+      if (this.rabbit.moonFeastReady) {
+        this.rabbit.moonFeastReady = false;
+        propShow?.trigger("rabbit", this.rabbit.x, this.rabbit.y, canvasW, canvasH, { force: true });
+      }
       if (provGain > 0) {
         easterEgg.addProvocation(provGain, this.rabbit.x, this.rabbit.y - 18, (bx, by, start) =>
           this.spawnEasterBurst(bx, by, start)
