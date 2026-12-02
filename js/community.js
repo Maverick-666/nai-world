@@ -20,8 +20,8 @@ export const SPECIES_CATALOG = [
     states: [
       { key: "pet", label: "揉背吐泡", clue: "按住轻抚蟹背让它眯眼吐泡泡" },
       { key: "burrow", label: "受惊钻沙", clue: "连戳蟹壳 4 次或夜晚钻沙偷看" },
-      { key: "pinch", label: "树枝拔河", clue: "切小树枝凑近蟹钳咔哒夹住拉扯" },
-      { key: "prop", label: "潮汐寻宝", clue: "线索：跟它用小树枝认真拔河坚持 2.8 秒不脱手" },
+      { key: "pinch", label: "树枝拔河", clue: "切小树枝凑近蟹钳咔哒夹住争夺木棍" },
+      { key: "prop", label: "巨浪海啸", clue: "争夺木棍时紧跟乱跑的奶蟹撑满进度条召唤右上角大海啸" },
       { key: "laugh", label: "破防爆笑", clue: "持续缺德逗弄触发原地爆笑" },
     ],
   },

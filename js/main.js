@@ -1,17 +1,17 @@
-import { SoundEngine } from "./audio.js?v=2.1.1";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.1.1";
-import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.1";
-import { HabitatHandController } from "./hands.js?v=2.1.1";
-import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.1.1";
-import { CrabScene } from "./scenes/crabScene.js?v=2.1.1";
-import { BirdScene } from "./scenes/birdScene.js?v=2.1.1";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.1";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.1";
-import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.1";
-import { MouseScene } from "./scenes/mouseScene.js?v=2.1.1";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.1";
-import { CatScene } from "./scenes/catScene.js?v=2.1.1";
-import { DogScene } from "./scenes/dogScene.js?v=2.1.1";
+import { SoundEngine } from "./audio.js?v=2.1.2";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.1.2";
+import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.2";
+import { HabitatHandController } from "./hands.js?v=2.1.2";
+import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.1.2";
+import { CrabScene } from "./scenes/crabScene.js?v=2.1.2";
+import { BirdScene } from "./scenes/birdScene.js?v=2.1.2";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.2";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.2";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.2";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.1.2";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.2";
+import { CatScene } from "./scenes/catScene.js?v=2.1.2";
+import { DogScene } from "./scenes/dogScene.js?v=2.1.2";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -268,7 +268,8 @@ function applySpeciesUI(speciesId, withFade = true) {
   speciesTipsEl.innerHTML = (m.tips || [])
     .map((t) => `<li><span class="tip-label">${t.label}</span><span>${t.text}</span></li>`)
     .join("");
-  speciesWarnEl.textContent = m.warn;
+  speciesWarnEl.textContent = m.warn || "";
+  speciesWarnEl.hidden = !m.warn;
 
   setTool("primary");
   syncLikeButtonUI();
@@ -932,7 +933,7 @@ function renderCommunityModal() {
     const pct = Math.round((spProg.unlocked / spProg.total) * 100);
     const actionStates = (s.states || []).filter((st) => st.key !== "prop" && st.key !== "laugh");
     const eggStates = (s.states || []).filter((st) => st.key === "prop" || st.key === "laugh");
-    const nextLocked = [...actionStates, ...eggStates].find((st) => !spProg.unlockedSet.has(st.key));
+    const nextLockedAction = actionStates.find((st) => !spProg.unlockedSet.has(st.key));
 
     const actionsHtml = actionStates
       .map((st) => {
@@ -947,10 +948,12 @@ function renderCommunityModal() {
       .map((st) => {
         const done = spProg.unlockedSet.has(st.key);
         const icon = st.key === "prop" ? "✨" : "😈";
-        const tag = st.key === "prop" ? "彩蛋·" : "彩蛋·";
+        const secretTitle = st.key === "prop" ? "神秘奇遇彩蛋" : "神秘破防彩蛋";
         return `<span class="dex-state-chip is-egg ${st.key === "prop" ? "is-egg-adventure" : "is-egg-laugh"} ${
           done ? "is-done" : ""
-        }" title="${st.clue}">${done ? `✓ ${icon} ${st.label}` : `🔒 ${icon} ${tag}${st.label}`}</span>`;
+        }" title="${done ? st.clue : "隐藏彩蛋：在互动中自由探索触发条件！"}">${
+          done ? `✓ ${icon} ${st.label}` : `🔒 ${icon} ${secretTitle}`
+        }</span>`;
       })
       .join("");
 
@@ -969,9 +972,9 @@ function renderCommunityModal() {
         <div class="dex-card-hint">${
           spProg.mastered
             ? "全部动作与隐藏彩蛋均已收编点亮！"
-            : nextLocked
-            ? `下一步线索：${nextLocked.clue}`
-            : ""
+            : nextLockedAction
+            ? `动作提示：${nextLockedAction.clue}`
+            : "还有隐藏彩蛋等待你在互动中自行发掘 ✨"
         }</div>
       </button>
     `;

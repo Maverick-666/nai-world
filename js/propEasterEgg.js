@@ -86,42 +86,22 @@ export class HabitatPropShow {
 
     switch (speciesId) {
       case "crab": {
-        // 潮汐寻宝：真实清透海浪涌上沙滩再退去，留下一层珠光海沫与彩虹泡泡
-        this.duration = 5.0;
-        this.wave = {
-          maxReachY: Math.min(canvasH * 0.86, Math.max(canvasH * 0.68, oy + 70)),
-          foamSeeds: Array.from({ length: 18 }, (_, i) => ({
-            u: i / 17,
-            phase: Math.random() * Math.PI * 2,
-            amp: 12 + Math.random() * 18,
-          })),
-        };
-        const tints = ["#8BE9FD", "#FFB8E0", "#FFE985", "#98F5C2", "#D3B6FF"];
-        for (let i = 0; i < 26; i++) {
+        // 巨浪海啸余韵：浪花撞飞奶蟹后的璀璨水花与彩虹气泡（主体实拍海啸波由 CrabScene 从右上→左下倾泻渲染！）
+        this.duration = 2.8;
+        const tints = ["#8BE9FD", "#D8F9FF", "#FFE985", "#98F5C2"];
+        for (let i = 0; i < 24; i++) {
           this.items.push({
             kind: "rainbowBubble",
-            x: ox + (Math.random() - 0.5) * 140,
-            y: oy - 10 + (Math.random() - 0.5) * 30,
-            vy: -(48 + Math.random() * 56),
-            r: 5 + Math.random() * 9,
+            x: ox + (Math.random() - 0.5) * 160,
+            y: oy + (Math.random() - 0.5) * 80,
+            vy: -(64 + Math.random() * 72),
+            r: 4.5 + Math.random() * 8.5,
             phase: Math.random() * Math.PI * 2,
-            delay: i * 0.08,
+            delay: i * 0.05,
             color: tints[i % tints.length],
           });
         }
-        for (let i = 0; i < 16; i++) {
-          this.particles.push({
-            x: canvasW * (0.12 + Math.random() * 0.76),
-            y: canvasH * (0.56 + Math.random() * 0.28),
-            vx: (Math.random() - 0.5) * 16,
-            vy: -(12 + Math.random() * 18),
-            age: -0.7 - Math.random() * 1.4,
-            life: 1.8,
-            color: i % 2 === 0 ? "#FFF7D1" : "#A8F4FF",
-            r: 2.5 + Math.random() * 2.5,
-            text: i % 4 === 0 ? "✦" : null,
-          });
-        }
+        this._burstParticles(ox, oy, 26, ["#FFFFFF", "#A8F4FF", "#6EDCF2", "#FFF8D8"]);
         break;
       }
 

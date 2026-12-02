@@ -763,7 +763,7 @@ export class CatScene {
         { label: "🪶 羽毛逗猫棒：", text: "在空中晃动彩色羽毛，引诱奶猫猛虎扑跃！" },
         { label: "🔴 红点激光笔：", text: "指哪追哪疯狂冲刺；在它身边快速画圈绕晕它，直接触发 4 秒奶龙破功大笑！" },
       ],
-      warn: "互动奇遇：用红点激光笔把奶猫引到右侧纸箱门口，触发钻箱埋伏并闪电跃扑的「箱中刺客」奇遇！",
+      warn: "",
       secondaryToolLabel: "羽毛逗猫棒模式",
       secondaryToolTitle: "羽毛逗猫棒（晃动引猫猛扑）",
       tertiaryToolLabel: "红外线激光笔模式",

@@ -233,6 +233,8 @@ export class NaiCrab {
     this.stateTimer = 0;
     this.pinchStretch = 0;
     this.tugDuration = 0;
+    this.tugProgress = 0;
+    this.tugTracking = false;
     this.tugPullAngle = 0;
     this.squishVx -= 2.6;
     this.squishVy += 2.2;
@@ -240,6 +242,23 @@ export class NaiCrab {
       this.spawnBubble(4, true);
       this.habitat.spawnSandBurst(this.x, this.y + 16, 14, 1.2);
     }
+  }
+
+  /** 被右上→左下的大海啸正面撞飞：螺旋飞出屏幕！ */
+  launchByTsunami(canvasW, canvasH) {
+    if (this.state === "tsunamiSpin" || this.state === "tsunamiAway") return;
+    this.state = "tsunamiSpin";
+    this.stateTimer = 0;
+    this.burrowDepth = 0;
+    this.tugProgress = 0;
+    this.tugTracking = false;
+    this.spinAngle = 0;
+    this.spinVx = -Math.max(620, canvasW * 0.72);
+    this.spinVy = Math.max(220, canvasH * 0.32);
+    this.spinSpiralPhase = 0;
+    this.spawnBubble(8, true);
+    this.habitat.spawnSandBurst(this.x, this.y, 24, 1.35);
+    this.audio.playSquish(1.0);
   }
 
   /**
@@ -292,62 +311,159 @@ export class NaiCrab {
 
     const onBody = input.active && this.hitTestBody(input.x, input.y, canvasW);
 
-    // === 道具交互：小树枝模式（真实夹钳拔河！） ===
+    // === 大海啸特殊状态 1：被浪撞飞，螺旋翻滚冲出屏幕！===
+    if (this.state === "tsunamiSpin") {
+      this.spinSpiralPhase = (this.spinSpiralPhase || 0) + dt * 16;
+      this.spinAngle = (this.spinAngle || 0) - dt * 21;
+      // 顺着海啸斜向（右上→左下）带螺旋弧线飞出画布！
+      this.x += (this.spinVx + Math.cos(this.spinSpiralPhase) * 140) * dt;
+      this.y += (this.spinVy + Math.sin(this.spinSpiralPhase) * 180) * dt;
+      this.spinVy += 260 * dt;
+      if (Math.random() < dt * 24) {
+        this.spawnBubble(1, true);
+      }
+      if (this.x < -165 || this.y > canvasH + 170 || this.stateTimer > 1.2) {
+        this.state = "tsunamiAway";
+        this.stateTimer = 0;
+        this.tsunamiAwayTimer = 0;
+      }
+      return 0;
+    }
+
+    // === 大海啸特殊状态 2：已飞出屏幕外，等待 3 秒钟再从屏幕下方爬回来！===
+    if (this.state === "tsunamiAway") {
+      this.tsunamiAwayTimer = (this.tsunamiAwayTimer || 0) + dt;
+      if (this.tsunamiAwayTimer >= 3.0) {
+        this.state = "climbingBack";
+        this.stateTimer = 0;
+        this.x = canvasW * (0.42 + Math.random() * 0.16);
+        this.y = canvasH + 92;
+        this.climbTargetY = Math.min(canvasH * 0.74, canvasH - 110);
+        this.spinAngle = 0;
+        this.walkPhase = 0;
+      }
+      return 0;
+    }
+
+    // === 大海啸特殊状态 3：3 秒后从屏幕正下方倔强爬回沙滩！===
+    if (this.state === "climbingBack") {
+      const climbSpd = 108 * s;
+      this.y -= climbSpd * dt;
+      this.walkPhase += dt * 19;
+      if (this.stepSoundCooldown <= 0) {
+        this.audio.playSandShuffle(0.16);
+        this.stepSoundCooldown = 0.24;
+      }
+      if (Math.random() < dt * 12) {
+        this.habitat.addFootprint(this.x + (Math.random() - 0.5) * 44 * s, this.y + 34 * s, 3.6 * s, 0.26);
+      }
+      if (this.y <= (this.climbTargetY || canvasH * 0.72)) {
+        this.y = this.climbTargetY || canvasH * 0.72;
+        this.state = "idle";
+        this.stateTimer = 0;
+        this.squishVx += 2.2;
+        this.squishVy -= 2.0;
+        this.spawnBubble(3, false);
+      }
+      return 0;
+    }
+
+    // === 道具交互：小树枝模式（真·动态移动抢木棍 + 屏幕振动 + 满格触发大海啸！）===
     if (input.tool === "stick" && this.state !== "burrowing" && this.state !== "burrowed" && this.state !== "emerging") {
       if (this.state === "pinched") {
-        // 真实拔河拉扯逻辑：死死咬住树枝，双方角力扒沙横滑，坚持 2.8 秒触发「潮汐寻宝」！
         if (!input.down) {
           this.releasePinch(false);
         } else {
-          const tip = this.getClawTip(this.pinchSide, canvasW);
-          const pullX = input.x - tip.x;
-          const pullY = input.y - tip.y;
-          const pullDist = Math.hypot(pullX, pullY);
-          this.pinchStretch = Math.min(1, pullDist / (130 * s));
-          this.tugPullAngle = Math.atan2(pullY, pullX);
-          this.tugDuration = (this.tugDuration || 0) + dt;
+          // 1. 抢夺木棍时奶蟹不会原地傻站！它会叼着树枝满沙滩倔强乱跑（速度适中方便玩家追踪）
+          this.tugWanderTimer = (this.tugWanderTimer || 0) - dt;
+          if (
+            this.tugWanderX == null ||
+            this.tugWanderTimer <= 0 ||
+            Math.hypot(this.tugWanderX - this.x, this.tugWanderY - this.y) < 28
+          ) {
+            const margin = 86 * s;
+            const next = this.habitat.clampToPlayableSand(
+              canvasW * (0.18 + Math.random() * 0.54),
+              canvasH * (0.48 + Math.random() * 0.36),
+              canvasW,
+              canvasH,
+              margin
+            );
+            this.tugWanderX = next.x;
+            this.tugWanderY = next.y;
+            this.tugWanderTimer = 0.85 + Math.random() * 0.65;
+          }
 
-          // 有阻力的拔河物理：拉扯越紧，奶蟹奋力蹬沙后仰抵抗并缓慢被拖着滑出双排阻力深痕
           const prevX = this.x;
           const prevY = this.y;
-          const resist = pullDist > 26 * s ? 1 : 0.35;
-          this.x += pullX * Math.min(1, dt * 3.6 * resist);
-          this.y += pullY * Math.min(1, dt * 2.8 * resist);
-          const clamped = this.habitat.clampToPlayableSand(this.x, this.y, canvasW, canvasH, 58 * s);
+          const wdx = this.tugWanderX - this.x;
+          const wdy = this.tugWanderY - this.y;
+          const wdist = Math.hypot(wdx, wdy) || 1;
+          const wanderSpd = 128 * s; // 速度适中，玩家需要跟着追保持木棍贴在奶蟹身上！
+          const clamped = this.habitat.clampToPlayableSand(
+            this.x + (wdx / wdist) * Math.min(wdist, wanderSpd * dt),
+            this.y + (wdy / wdist) * Math.min(wdist, wanderSpd * dt),
+            canvasW,
+            canvasH,
+            64 * s
+          );
           this.x = clamped.x;
           this.y = clamped.y;
 
-          // 拔河时弹性拉伸形变 + 持续扬沙角力感
-          this.squishX += (1 + this.pinchStretch * 0.14 - this.squishX) * Math.min(1, dt * 10);
-          this.squishY += (1 - this.pinchStretch * 0.08 - this.squishY) * Math.min(1, dt * 10);
+          // 2. 检测玩家是否把木棍持续保持在奶蟹身上！
+          const distToCrab = Math.hypot(input.x - this.x, input.y - this.y);
+          const keepRadius = 132 * s;
+          const breakRadius = 255 * s;
+          this.tugTracking = distToCrab <= keepRadius;
+          this.pinchStretch = Math.min(1, distToCrab / (140 * s));
+
+          if (this.tugTracking) {
+            this.tugProgress = Math.min(1, (this.tugProgress || 0) + dt / 3.0);
+            this.tugDuration = (this.tugDuration || 0) + dt;
+            // 移动端硬件短震动反馈（安全降级）
+            this.vibeCd = (this.vibeCd || 0) - dt;
+            if (this.vibeCd <= 0) {
+              this.vibeCd = 0.16;
+              try {
+                if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(18);
+              } catch {
+                // ignore
+              }
+            }
+          } else {
+            // 离开奶蟹身体时进度缓慢回退，提示玩家快跟上去！
+            this.tugProgress = Math.max(0, (this.tugProgress || 0) - dt * 0.24);
+          }
+
+          this.squishX += (1 + (this.tugTracking ? 0.12 : 0.04) - this.squishX) * Math.min(1, dt * 10);
+          this.squishY += (1 - (this.tugTracking ? 0.08 : 0.02) - this.squishY) * Math.min(1, dt * 10);
 
           const moved = Math.hypot(this.x - prevX, this.y - prevY);
-          this.walkPhase += moved * 0.22 + dt * (14 + this.pinchStretch * 12);
-          if (moved > 0.8 || (pullDist > 24 * s && Math.random() < dt * 7)) {
-            this.habitat.addSandTrail(prevX - 24 * s, prevY + 26 * s, this.x - 24 * s, this.y + 26 * s, 9 * s, 0.28);
-            this.habitat.addSandTrail(prevX + 24 * s, prevY + 26 * s, this.x + 24 * s, this.y + 26 * s, 9 * s, 0.28);
-            if (Math.random() < 0.5) {
+          this.walkPhase += moved * 0.2 + dt * 15;
+          if (moved > 0.6) {
+            this.habitat.addSandTrail(prevX - 24 * s, prevY + 26 * s, this.x - 24 * s, this.y + 26 * s, 9 * s, 0.25);
+            this.habitat.addSandTrail(prevX + 24 * s, prevY + 26 * s, this.x + 24 * s, this.y + 26 * s, 9 * s, 0.25);
+            if (Math.random() < 0.45) {
               this.habitat.spawnSandBurst(this.x, this.y + 26 * s, 3, 0.85);
             }
             if (this.stepSoundCooldown <= 0) {
               this.audio.playSandShuffle(0.16);
-              this.stepSoundCooldown = 0.26;
+              this.stepSoundCooldown = 0.24;
             }
-            provocationGain += moved * 0.07;
+            provocationGain += moved * 0.035;
           }
 
-          // 拔河坚持满 2.8 秒 -> 胜利触发「潮汐寻宝」奇遇彩蛋！
-          if (this.tugDuration >= 2.8) {
-            this.tugVictoryReady = true;
+          // 3. 进度条蓄满 100% -> 召唤右上角涌向左下角的大海啸！
+          if (this.tugProgress >= 1.0) {
+            this.tsunamiTriggerReady = true;
             this.releasePinch(true);
             this.state = "guard";
             this.stateTimer = 0;
             this.squishVy += 2.6;
-            this.spawnBubble(6, true);
-          } else if (pullDist > 220 * s) {
-            // 猛甩扯太远才脱手，气鼓鼓吐泡泡！
+            this.spawnBubble(5, true);
+          } else if (distToCrab > breakRadius) {
             this.releasePinch(true);
-            provocationGain += 16;
+            provocationGain += 12;
           }
         }
       } else if (input.active) {
@@ -355,7 +471,6 @@ export class NaiCrab {
         if (distToCrab < 225 * s) {
           this.state = "guard";
           this.targetX = null;
-          // 靠近任意一只大钳口或按住树枝贴身逗钳 -> 咔哒一口死死夹住开始拔河！
           const leftTip = this.getClawTip(-1, canvasW);
           const rightTip = this.getClawTip(1, canvasW);
           const dL = Math.hypot(input.x - leftTip.x, input.y - leftTip.y);
@@ -365,6 +480,9 @@ export class NaiCrab {
             this.state = "pinched";
             this.stateTimer = 0;
             this.tugDuration = 0;
+            this.tugProgress = 0;
+            this.tugTracking = true;
+            this.tugWanderX = null;
             this.audio.playClack();
             this.squishVx -= 2.2;
             this.squishVy += 2.0;
@@ -379,6 +497,8 @@ export class NaiCrab {
       }
     } else if (this.state === "pinched" || this.state === "guard") {
       this.tugDuration = 0;
+      this.tugProgress = 0;
+      this.tugTracking = false;
       this.state = "idle";
     }
 
@@ -550,14 +670,23 @@ export class NaiCrab {
     return provocationGain;
   }
 
-  /** 绘制真实 3D 4 态驱动奶蟹（含沙滩投影、软体果冻回弹、横行左右切步、高举双钳、钻沙偷看沙包与吐泡泡） */
+  /** 绘制真实 3D 4 态驱动奶蟹（含沙滩投影、软体果冻回弹、横行左右切步、高举双钳、钻沙偷看、海啸螺旋飞出与底边爬回） */
   draw(ctx, canvasW) {
+    if (this.state === "tsunamiAway") {
+      this._drawBubbles(ctx);
+      return;
+    }
     const s = this.getScale(canvasW);
     const plump = this.getPlumpFactor();
-    const poseKey = this.getCurrentPoseKey();
+    const poseKey =
+      this.state === "tsunamiSpin"
+        ? "guard"
+        : this.state === "climbingBack"
+        ? "walk"
+        : this.getCurrentPoseKey();
     const img = this.sprites[poseKey];
     const breath = Math.sin(this.time * 2.6) * 0.018;
-    const isMoving = this.state === "walking" || this.state === "pinched";
+    const isMoving = this.state === "walking" || this.state === "pinched" || this.state === "climbingBack";
     const bob = isMoving
       ? Math.abs(Math.sin(this.walkPhase)) * -5.2 * s
       : Math.sin(this.time * 2.6) * 1.4 * s;
@@ -584,8 +713,8 @@ export class NaiCrab {
     const peekShiftX = this.burrowDepth > 0.65 ? this.lookX * 5.5 * s : 0;
     ctx.translate(peekShiftX, sinkY);
 
-    // 1. 贴合沙滩日光方向的真实落地接触阴影（左上光照，影向右下）
-    if (this.burrowDepth < 0.85) {
+    // 1. 贴合沙滩日光方向的真实落地接触阴影（螺旋飞在空中时隐藏投影）
+    if (this.burrowDepth < 0.85 && this.state !== "tsunamiSpin") {
       const shadowScale = (1 - this.burrowDepth * 0.6) * (1 + (this.squishX - 1) * 0.35);
       ctx.save();
       ctx.translate(10 * s, 32 * s);
@@ -600,13 +729,15 @@ export class NaiCrab {
       ctx.restore();
     }
 
-    // 2. 真实 3D 奶蟹贴图渲染（保持脚掌接地一致，横行时有节奏翻转产生呆萌横行步态！）
+    // 2. 真实 3D 奶蟹贴图渲染（海啸撞飞时疯狂螺旋旋转！）
     ctx.save();
     ctx.translate(0, bob);
     const walkFlip = poseKey === "walk" ? (Math.sin(this.walkPhase * 1.15) >= 0 ? 1 : -1) : 1;
     const guardShake =
-      this.state === "pinched"
-        ? Math.sin(this.time * 28) * 0.05
+      this.state === "tsunamiSpin"
+        ? this.spinAngle || 0
+        : this.state === "pinched"
+        ? Math.sin(this.time * 32) * 0.075
         : this.state === "guard"
         ? Math.sin(this.time * 8) * 0.028
         : 0;
