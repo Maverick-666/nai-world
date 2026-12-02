@@ -905,7 +905,7 @@ export class ScorpionScene {
         { label: "镊子喂面包虫：", text: "切到长镊子工具点击投喂，奶蝎会眯眼用大钳夹起金黄烤面包虫咔嚓狂炫；按住悬空晃动可逗蝎扑虫！" },
         { label: "蓝调沙漠星夜：", text: "点右上角月亮切夜晚，大漠繁星闪烁还有偶发流星，奶蝎会透出淡淡神秘荧光。" },
       ],
-      warn: "神秘破功：拿 UV 手电狂照、悬空拿面包虫逗蝎、猛戳尾针（或双击左下赤红沙漠水晶）触发原声魔改奶龙大笑。",
+      warn: "景观奇遇：点击左下赤红沙漠水晶激发蓝紫极光荧光波纹；UV 狂照或猛戳尾针可触发破防爆笑。",
       sizeTitle: "奶蝎体格",
       scaleLabel: "体长",
       plumpLabel: "饱满",
@@ -968,20 +968,22 @@ export class ScorpionScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
-    // 左下角赤红沙漠水晶双击快捷触发奶龙大笑
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
+    // 左下角赤红沙漠水晶：激发梦幻蓝紫极光波纹与荧光沙尘，点亮奶蝎全身荧光！
     const cry = this.habitat.getCrystalHitCircle();
     if (Math.hypot(p.x - cry.x, p.y - cry.y) <= cry.r * 1.2) {
-      const now = performance.now();
-      if (now - this.lastCrystalTap < 460) {
-        this.lastCrystalTap = 0;
-        easterEgg.trigger(this.scorpion.x, this.scorpion.y - 20, (bx, by, start) =>
-          this.spawnEasterBurst(bx, by, start)
-        );
-        return;
-      }
-      this.lastCrystalTap = now;
+      if (easterEgg.active) return;
+      const res = propShow?.trigger("scorpion", cry.x, cry.y, canvasW, canvasH, {
+        x: this.scorpion.x,
+        y: this.scorpion.y,
+      });
       if (this.audio.playUvZap) this.audio.playUvZap();
+      if (res) {
+        this.scorpion.uvGlow = 1;
+        this.scorpion.state = "stinging";
+        this.scorpion.stateTimer = 1.5;
+        this.habitat.spawnSandBurst(this.scorpion.x, this.scorpion.y - 18, 16, "uv");
+      }
       return;
     }
 

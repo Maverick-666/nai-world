@@ -741,7 +741,7 @@ export class DogScene {
         { label: "🥏 飞盘抛接/骗狗：", text: "轻点草坪甩出飞盘，奶狗会冲刺叼住再一路叼回交还到你手里！按住空中晃动「假扔骗狗」连骗 3 次直接破防爆笑！" },
         { label: "🦴 奶香大骨头：", text: "投喂草坪立刻趴地抱大骨头咔嚓狂啃，吃完意犹未尽吐舌哈哧；按住举高逗它也能解锁爆笑！" },
       ],
-      warn: "隐藏彩蛋：双击左下角草坪上的亮黄网球，或用飞盘疯狂「假扔骗狗」！",
+      warn: "景观奇遇：点击左下角亮黄网球会咚咚弹跳飞进草坪让奶狗追扑；用飞盘「假扔骗狗」或猛挠肚子可触发破防爆笑。",
       secondaryToolLabel: "炫彩飞盘抛接模式",
       secondaryToolTitle: "炫彩飞盘（轻点甩出 / 按住假扔骗狗）",
       tertiaryToolLabel: "大号奶香肉骨头模式",
@@ -825,19 +825,27 @@ export class DogScene {
     this.audio.playFrisbeeThrow();
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
-    // 1. 双击左下角亮黄网球：直接原地触发奶狗爆笑！
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
+    // 1. 点击左下角亮黄网球：网球咚咚弹跳飞进草坪，奶狗全速冲刺满院子扑球！
     const bh = this.habitat.getTennisBallHitCircle();
     if (Math.hypot(p.x - bh.x, p.y - bh.y) <= bh.r * 1.2) {
-      const now = performance.now();
-      this.habitat.spawnParticles(bh.x, bh.y - 6, 6, "grass");
-      if (now - this.lastBallClick < 460) {
-        if (this.dog.state === "house") this.dog.exitHouse(canvasW, canvasH);
-        easterEgg.trigger(this.dog.x, this.dog.y - 22);
-      } else {
-        this.audio.playDogBark(true);
+      if (easterEgg.active) return;
+      if (this.dog.state === "house") this.dog.exitHouse(canvasW, canvasH);
+      const res = propShow?.trigger("dog", bh.x, bh.y, canvasW, canvasH, {
+        x: this.dog.x,
+        y: this.dog.y,
+      });
+      this.habitat.spawnParticles(bh.x, bh.y - 6, 8, "grass");
+      this.audio.playDogBark(true);
+      if (res) {
+        const dst = this.habitat.clampToLawn(res.focusX, res.focusY, canvasW, canvasH);
+        this.dog.targetX = dst.x;
+        this.dog.targetY = dst.y;
+        this.dog.wantHouseAfterRun = false;
+        this.dog.state = "run";
+        this.dog.jumpVz = 310;
+        this.dog.idleSeconds = 0;
       }
-      this.lastBallClick = now;
       return;
     }
 

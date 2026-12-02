@@ -850,7 +850,7 @@ export class ShrimpScene {
         { label: "迷你小捞网：", text: "切到绿纱小捞网靠近它们，立刻吓得大长须直竖、双虾齐发「弹尾倒飞」满缸炸水泡！疯狂围堵可直接破功大笑。" },
         { label: "深海蓝眼泪夜灯：", text: "点右上角月亮切夜晚，开启梦幻深海蓝紫水族夜灯，水中漂浮星星点点蓝眼泪微光。" },
       ],
-      warn: "神秘破功：拿小捞网围堵抓虾、晃藻片逗双虾（或双击左下角白沙鲜红小海星）触发原声魔改奶龙大笑。",
+      warn: "景观奇遇：点击左下角白沙鲜红小海星会吐出彩虹气泡柱让双虾冲浪；捞网围堵或晃藻片可触发双虾爆笑。",
       sizeTitle: "双虾体格",
       scaleLabel: "体格",
       plumpLabel: "饱满",
@@ -918,21 +918,22 @@ export class ShrimpScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
-    // 左下角白沙鲜红小海星双击快捷触发 4 秒奶龙大笑
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
+    // 左下角白沙鲜红小海星：吐出彩虹气泡柱，双奶虾顺着气泡流冲浪翻跟头！
     const sf = this.habitat.getStarfishHitCircle();
     if (Math.hypot(p.x - sf.x, p.y - sf.y) <= sf.r * 1.25) {
-      const now = performance.now();
-      if (now - this.lastStarfishTap < 460) {
-        this.lastStarfishTap = 0;
-        easterEgg.trigger(this.shrimps[0].x, this.shrimps[0].y, (bx, by, start) =>
-          this.spawnEasterBurst(bx, by, start)
-        );
-        return;
-      }
-      this.lastStarfishTap = now;
+      if (easterEgg.active) return;
+      const res = propShow?.trigger("shrimp", sf.x, sf.y, canvasW, canvasH, {
+        x: this.shrimps[0].x,
+        y: this.shrimps[0].y,
+      });
       this.audio.playBubble();
-      this.habitat.spawnBubbleBurst(sf.x, sf.y - 8, 5, 16, false);
+      this.habitat.spawnBubbleBurst(sf.x, sf.y - 8, 12, 26, true);
+      if (res) {
+        for (let i = 0; i < this.shrimps.length; i++) {
+          this.shrimps[i].swimTo(res.focusX + (i === 0 ? -18 : 26), res.focusY + i * 24, canvasW, canvasH);
+        }
+      }
       return;
     }
 

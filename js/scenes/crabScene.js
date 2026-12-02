@@ -22,7 +22,7 @@ export class CrabScene {
         { label: "小树枝逗钳：", text: "切到树枝工具凑近会高举双钳，按住贴近钳口咔哒夹住就能拉扯拔河！" },
         { label: "月光夜潮：", text: "点右上角月亮切夜晚，奶蟹会变困爱钻沙打盹。" },
       ],
-      warn: "神秘破功：持续缺德骚扰（或双击左上角小贝壳）触发原声魔改奶龙大笑。",
+      warn: "景观奇遇：点击左上角小贝壳会弹开吐出珍珠；持续逗弄奶蟹可触发原地破防爆笑。",
       sizeTitle: "奶蟹体格",
       scaleLabel: "体长",
       plumpLabel: "肥美",
@@ -83,19 +83,18 @@ export class CrabScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
     const shell = this.habitat.getShellHitCircle();
-    if (Math.hypot(p.x - shell.x, p.y - shell.y) <= shell.r * 1.15) {
-      const now = performance.now();
-      if (now - this.lastShellTap < 460) {
-        this.lastShellTap = 0;
-        easterEgg.trigger(this.crab.x, this.crab.y, (bx, by, start) =>
-          this.spawnEasterBurst(bx, by, start)
-        );
-        return;
-      }
-      this.lastShellTap = now;
+    if (Math.hypot(p.x - shell.x, p.y - shell.y) <= shell.r * 1.2) {
+      if (easterEgg.active) return;
+      const res = propShow?.trigger("crab", shell.x, shell.y, canvasW, canvasH, {
+        x: this.crab.x,
+        y: this.crab.y,
+      });
       this.audio.playBubble();
+      if (res) {
+        this.crab.investigatePoint(res.focusX, res.focusY, canvasW, canvasH);
+      }
       return;
     }
 

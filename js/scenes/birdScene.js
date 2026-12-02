@@ -1186,7 +1186,7 @@ export class BirdScene {
         { label: "撒小米 / 遛鸟：", text: "切到小米工具点青苔撒米，看它哒哒冲去高频狂啄；按住悬在头顶晃动可疯狂遛鸟。" },
         { label: "萤火虫月夜：", text: "点右上角月亮切夜晚，萤火虫漫林飞舞，奶鸟会单腿金鸡独立打瞌睡。" },
       ],
-      warn: "神秘破功：悬空疯狂遛鸟、连戳惊吓（或双击左下角小红蘑菇）触发原声魔改奶龙大笑。",
+      warn: "景观奇遇：点击左下角小红蘑菇会喷发光孢子招来彩蝶；悬空疯狂遛鸟或连戳可触发破防爆笑。",
       sizeTitle: "奶鸟体格",
       scaleLabel: "体格",
       plumpLabel: "圆滚",
@@ -1273,20 +1273,19 @@ export class BirdScene {
     this.audio.playSeedDrop();
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
-    // 左下角小红蘑菇双击快捷触发破功大笑
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
+    // 左下角小红蘑菇：喷出金色发光孢子并召来彩蝶绕着奶鸟飞！
     const mush = this.habitat.getMushroomHitCircle();
     if (Math.hypot(p.x - mush.x, p.y - mush.y) <= mush.r * 1.2) {
-      const now = performance.now();
-      if (now - this.lastMushroomTap < 460) {
-        this.lastMushroomTap = 0;
-        easterEgg.trigger(this.bird.x, this.bird.y - 16, (bx, by, start) =>
-          this.spawnEasterBurst(bx, by, start)
-        );
-        return;
-      }
-      this.lastMushroomTap = now;
+      if (easterEgg.active) return;
+      const res = propShow?.trigger("bird", mush.x, mush.y, canvasW, canvasH, {
+        x: this.bird.x,
+        y: this.bird.y,
+      });
       this.audio.playBirdChirp(true);
+      if (res) {
+        this.bird.startFailedTakeoff();
+      }
       return;
     }
 

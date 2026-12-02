@@ -18,6 +18,17 @@ export class SoundEngine {
     this.isNight = false;
     this.habitat = "crab"; // "crab" | "bird" | "elephant"
     this.duckFactor = 1;
+    this.masterVolume = 0.72;
+    this.lastNonZeroVolume = 0.72;
+    try {
+      const savedVol = Number(localStorage.getItem("nai_world_volume_v1"));
+      if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) {
+        this.masterVolume = savedVol;
+        if (savedVol > 0.05) this.lastNonZeroVolume = savedVol;
+      }
+    } catch {
+      // ignore storage errors
+    }
 
     // 自然环境点缀音定时器（林间鸟鸣 / 草原夜虫）
     this.forestAmbienceTimer = 1.6;
@@ -184,6 +195,9 @@ export class SoundEngine {
   async setEnabled(enabled) {
     this.enabled = enabled;
     if (enabled) {
+      if (this.masterVolume <= 0.01) {
+        this.masterVolume = Math.max(0.35, this.lastNonZeroVolume || 0.72);
+      }
       const ok = await this.ensureContext();
       if (!ok) {
         this.enabled = false;
@@ -191,13 +205,53 @@ export class SoundEngine {
       }
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.85, now, 0.12);
+      this.masterGain.gain.setTargetAtTime(Math.max(0.0001, this.masterVolume * 0.9), now, 0.08);
     } else if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.1);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      if (this.activeHtmlAudio) {
+        try {
+          this.activeHtmlAudio.volume = 0;
+        } catch {
+          // ignore
+        }
+      }
     }
     return this.enabled;
+  }
+
+  async setVolume(vol01) {
+    const v = Math.max(0, Math.min(1, Number(vol01) || 0));
+    this.masterVolume = v;
+    if (v > 0.02) this.lastNonZeroVolume = v;
+    try {
+      localStorage.setItem("nai_world_volume_v1", String(v));
+    } catch {
+      // ignore
+    }
+    if (v <= 0.005) {
+      await this.setEnabled(false);
+      return false;
+    }
+    const ok = await this.ensureContext();
+    if (!ok) return false;
+    this.enabled = true;
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setTargetAtTime(Math.max(0.0001, v * 0.9), now, 0.04);
+    if (this.activeHtmlAudio) {
+      try {
+        this.activeHtmlAudio.volume = Math.max(0.02, Math.min(1, v * 0.42));
+      } catch {
+        // ignore
+      }
+    }
+    return true;
+  }
+
+  getVolume() {
+    return this.enabled ? this.masterVolume : 0;
   }
 
   setHabitat(habitat) {
@@ -1204,7 +1258,8 @@ export class SoundEngine {
       const src = this.ctx.createBufferSource();
       src.buffer = this.customLaughBuffer;
       const gain = this.ctx.createGain();
-      gain.gain.value = 1.0;
+      // v2.0 柔和降噪：将爆笑相对响度从 1.0 下调至 0.42，保留喜剧反差但不炸耳
+      gain.gain.value = 0.42;
       src.connect(gain);
       gain.connect(this.masterGain);
       src.start(this.ctx.currentTime + 0.12);
@@ -1214,7 +1269,7 @@ export class SoundEngine {
 
     if (this.customLaughUrl) {
       const el = new Audio(this.customLaughUrl);
-      el.volume = 0.92;
+      el.volume = Math.max(0.04, Math.min(1, this.masterVolume * 0.42));
       this.activeHtmlAudio = el;
       setTimeout(() => {
         el.play().catch(() => {});
@@ -1264,7 +1319,7 @@ export class SoundEngine {
 
       const env = this.ctx.createGain();
       env.gain.setValueAtTime(0.0001, start);
-      env.gain.linearRampToValueAtTime(0.32, start + 0.025);
+      env.gain.linearRampToValueAtTime(0.16, start + 0.025);
       env.gain.exponentialRampToValueAtTime(0.001, start + b.dur);
 
       osc.connect(formant1);
@@ -1540,5 +1595,28 @@ export class SoundEngine {
     bp.connect(g);
     g.connect(this.masterGain);
     src.start(now);
+  }
+
+  /** 景观奇遇彩蛋 / 全态图鉴解锁的治愈风铃琶音 */
+  playSparkleChime(celebrate = false) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const notes = celebrate
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+      : [587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((freq, i) => {
+      const t = now + i * (celebrate ? 0.075 : 0.055);
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(celebrate ? 0.11 : 0.08, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (celebrate ? 0.45 : 0.28));
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.5);
+    });
   }
 }

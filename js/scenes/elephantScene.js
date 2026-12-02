@@ -1333,7 +1333,7 @@ export class ElephantScene {
         { label: "小香蕉 / 耍象：", text: "切到香蕉工具，长鼻会像磁铁一样追着香蕉摆动；点一下喂给它吃，按住悬空反复晃可疯狂耍象。" },
         { label: "银河星夜：", text: "点右上角月亮切夜晚，稀树草原繁星闪烁还有偶发流星，奶象会垂鼻打盹。" },
       ],
-      warn: "神秘破功：拿香蕉反复悬空耍象、连戳胖屁股（或双击左下小红花仙人掌）触发原声魔改奶龙大笑。",
+      warn: "景观奇遇：点击左下小红花仙人掌，花朵盛开且奶象会喷出彩虹水雾浇花；悬空耍香蕉或连戳可触发爆笑。",
       sizeTitle: "奶象体格",
       scaleLabel: "体格",
       plumpLabel: "圆润",
@@ -1398,20 +1398,21 @@ export class ElephantScene {
     }
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
-    // 左下角小红花仙人掌双击快捷触发大笑彩蛋
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
+    // 左下角小红花仙人掌：红花盛开飘花瓣，奶象抬头长鼻喷彩虹水雾浇花！
     const cac = this.habitat.getCactusHitCircle();
     if (Math.hypot(p.x - cac.x, p.y - cac.y) <= cac.r * 1.2) {
-      const now = performance.now();
-      if (now - this.lastCactusTap < 460) {
-        this.lastCactusTap = 0;
-        easterEgg.trigger(this.elephant.x, this.elephant.y - 18, (bx, by, start) =>
-          this.spawnEasterBurst(bx, by, start)
-        );
-        return;
-      }
-      this.lastCactusTap = now;
+      if (easterEgg.active) return;
+      const res = propShow?.trigger("elephant", cac.x, cac.y, canvasW, canvasH, {
+        x: this.elephant.x,
+        y: this.elephant.y,
+      });
       this.audio.playElephantRumble();
+      if (res) {
+        this.elephant.facing = -1;
+        this.elephant.state = "spraying";
+        this.elephant.stateTimer = 2.4;
+      }
       return;
     }
 

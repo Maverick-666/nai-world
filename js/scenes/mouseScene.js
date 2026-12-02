@@ -853,7 +853,7 @@ export class MouseScene {
         { label: "猫咪小铃铛：", text: "切到小金铃点击或来回摇晃发出“叮铃铃”声假装猫来了！吓得奶鼠抱头狂奔钻洞，在洞口狂摇铃铛直接破功大笑！" },
         { label: "深夜偷吃月光：", text: "点右上角月亮切夜晚，厨房熄灯洒进窗外银色月光，还原经典《猫和老鼠》深夜潜行氛围。" },
       ],
-      warn: "神秘破功：拿奶酪悬空逗鼠、在老鼠洞口狂摇猫铃铛（或双击左下角红樱桃番茄）触发原声魔改奶龙大笑。",
+      warn: "景观奇遇：点击左下角红樱桃番茄会咕噜噜滚出让奶鼠追着顶球；悬空逗鼠或洞口狂摇铃铛可触发爆笑。",
       sizeTitle: "奶鼠体格",
       scaleLabel: "体格",
       plumpLabel: "圆滚",
@@ -938,19 +938,17 @@ export class MouseScene {
     easterEgg.addProvocation(gain, pos.x, pos.y, (bx, by, start) => this.spawnEasterBurst(bx, by, start));
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
-    // 左下角鲜红樱桃番茄双击快捷触发破功大笑
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
+    // 左下角鲜红樱桃番茄：咕噜噜滚过厨房木桌，奶鼠兴奋追着顶番茄！
     const tom = this.habitat.getTomatoHitCircle();
     if (Math.hypot(p.x - tom.x, p.y - tom.y) <= tom.r * 1.2) {
-      const now = performance.now();
-      if (now - this.lastTomatoTap < 460) {
-        this.lastTomatoTap = 0;
-        const pos = this.getEntityPosition();
-        easterEgg.trigger(pos.x, pos.y, (bx, by, start) => this.spawnEasterBurst(bx, by, start));
-        return;
-      }
-      this.lastTomatoTap = now;
+      if (easterEgg.active) return;
+      const pos = this.getEntityPosition();
+      const res = propShow?.trigger("mouse", tom.x, tom.y, canvasW, canvasH, pos);
       if (this.audio.playMouseSqueak) this.audio.playMouseSqueak(true);
+      if (res) {
+        this.mouse.runTo(res.focusX, res.focusY, canvasW, canvasH, true);
+      }
       return;
     }
 

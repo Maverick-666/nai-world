@@ -739,7 +739,7 @@ export class CatScene {
         { label: "🪶 羽毛逗猫棒：", text: "在空中晃动彩色羽毛，引诱奶猫猛虎扑跃！" },
         { label: "🔴 红点激光笔：", text: "指哪追哪疯狂冲刺；在它身边快速画圈绕晕它，直接触发 4 秒奶龙破功大笑！" },
       ],
-      warn: "隐藏彩蛋：双击左后方窗台上的小猫草盆栽，或用激光红点把它转晕。",
+      warn: "景观奇遇：点击左后窗台小猫草飘落猫薄荷叶，奶猫瞬间吸嗨打滚；用激光红点绕圈转晕它可触发破防爆笑。",
       secondaryToolLabel: "羽毛逗猫棒模式",
       secondaryToolTitle: "羽毛逗猫棒（晃动引猫猛扑）",
       tertiaryToolLabel: "红外线激光笔模式",
@@ -799,19 +799,23 @@ export class CatScene {
     return this.habitat.breezePhase;
   }
 
-  onPointerDown(p, input, canvasW, canvasH, easterEgg) {
-    // 1. 双击左侧小猫草盆栽：直接触发破功彩蛋！
+  onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
+    // 1. 点击左侧小猫草盆栽：飘落猫薄荷叶与星星，奶猫瞬间吸嗨翻肚皮打滚！
     const gh = this.habitat.getCatGrassHitCircle();
     if (Math.hypot(p.x - gh.x, p.y - gh.y) <= gh.r * 1.15) {
-      const now = performance.now();
+      if (easterEgg.active) return;
+      if (this.cat.state === "box") this.cat.exitBox(canvasW, canvasH);
+      const res = propShow?.trigger("cat", gh.x, gh.y, canvasW, canvasH, {
+        x: this.cat.x,
+        y: this.cat.y,
+      });
       this.habitat.spawnParticles(gh.x, gh.y - 10, 6, "feather");
-      if (now - this.lastGrassClick < 460) {
-        if (this.cat.state === "box") this.cat.exitBox(canvasW, canvasH);
-        easterEgg.trigger(this.cat.x, this.cat.y - 24);
-      } else {
-        this.audio.playCatMeow(true);
+      this.audio.playCatMeow(true);
+      if (res) {
+        this.cat.state = "belly";
+        this.cat.stateTimer = 2.6;
+        this.cat.squash = 0.88;
       }
-      this.lastGrassClick = now;
       return;
     }
 

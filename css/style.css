@@ -867,6 +867,63 @@ html[data-habitat="dog"] .icon-tertiary-dog {
   cursor: pointer;
 }
 
+.volume-popover {
+  min-width: 210px;
+}
+
+.volume-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.volume-popover-head .popover-title {
+  margin-bottom: 0;
+}
+
+.volume-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.volume-slider-row {
+  margin-top: 4px;
+}
+
+.volume-popover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.volume-tip {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.volume-mute-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.volume-mute-btn:hover {
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+}
+
 .info-popover {
   width: min(296px, 84vw);
   line-height: 1.55;
@@ -1640,8 +1697,8 @@ html[data-habitat="dog"] .icon-tertiary-dog {
 
 .dex-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
 }
 
 .dex-card {
@@ -1655,7 +1712,7 @@ html[data-habitat="dog"] .icon-tertiary-dog {
   color: var(--ink);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 7px;
   transition: transform 0.15s ease, border-color 0.2s ease;
 }
 
@@ -1664,8 +1721,8 @@ html[data-habitat="dog"] .icon-tertiary-dog {
 }
 
 .dex-card.is-unlocked {
-  border-color: rgba(234, 185, 56, 0.72);
-  background: rgba(234, 185, 56, 0.11);
+  border-color: rgba(234, 185, 56, 0.78);
+  background: rgba(234, 185, 56, 0.12);
 }
 
 .dex-card-head {
@@ -1680,14 +1737,14 @@ html[data-habitat="dog"] .icon-tertiary-dog {
 }
 
 .dex-card:not(.is-unlocked) .dex-card-emoji {
-  filter: grayscale(1);
-  opacity: 0.42;
+  filter: grayscale(0.65);
+  opacity: 0.72;
 }
 
 .dex-card-state {
   font-size: 10.5px;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--divider);
   color: var(--ink-muted);
@@ -1703,10 +1760,47 @@ html[data-habitat="dog"] .icon-tertiary-dog {
   font-weight: 700;
 }
 
-.dex-card-hint {
-  font-size: 11.2px;
+.dex-card-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--divider);
+  overflow: hidden;
+}
+
+.dex-card-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e5a922, #f5cb5c);
+  transition: width 0.25s ease;
+}
+
+.dex-state-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dex-state-chip {
+  font-size: 10.8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: rgba(128, 128, 128, 0.06);
   color: var(--ink-muted);
-  line-height: 1.38;
+  line-height: 1.45;
+}
+
+.dex-state-chip.is-done {
+  border-color: rgba(226, 164, 24, 0.55);
+  background: rgba(234, 185, 56, 0.18);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.dex-card-hint {
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.4;
 }
 
 /* Tab 4: 玩家留言 / 意见箱 */
@@ -2112,6 +2206,112 @@ html[data-habitat="dog"] .icon-tertiary-dog {
   font-weight: 700;
   color: var(--accent);
   margin-right: 6px;
+}
+
+/* v2.0 重大版本更新公告弹窗 */
+.announce-modal {
+  max-width: 500px;
+}
+
+.announce-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.announce-hero {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(234, 185, 56, 0.13);
+  border: 1px solid rgba(226, 164, 24, 0.42);
+}
+
+.announce-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e2a418;
+  color: #fffef6;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.announce-lead {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.announce-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.announce-list li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.announce-list li strong {
+  font-size: 13.2px;
+  color: var(--ink);
+}
+
+.announce-list li span {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.announce-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.announce-secondary-btn {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 12.2px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.announce-secondary-btn:hover {
+  color: var(--ink);
+}
+
+.announce-primary-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+  font-size: 12.8px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.announce-primary-btn:hover {
+  opacity: 0.92;
 }
 
 /* 轻提示 */

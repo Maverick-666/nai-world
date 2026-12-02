@@ -1,16 +1,17 @@
-import { SoundEngine } from "./audio.js?v=1.7.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=1.7.0";
-import { HabitatHandController } from "./hands.js?v=1.7.0";
-import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=1.7.0";
-import { CrabScene } from "./scenes/crabScene.js";
-import { BirdScene } from "./scenes/birdScene.js";
-import { ElephantScene } from "./scenes/elephantScene.js";
-import { RabbitScene } from "./scenes/rabbitScene.js";
-import { ScorpionScene } from "./scenes/scorpionScene.js";
-import { MouseScene } from "./scenes/mouseScene.js";
-import { ShrimpScene } from "./scenes/shrimpScene.js";
-import { CatScene } from "./scenes/catScene.js";
-import { DogScene } from "./scenes/dogScene.js?v=1.7.3";
+import { SoundEngine } from "./audio.js?v=2.0.0";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.0.0";
+import { HabitatPropShow } from "./propEasterEgg.js?v=2.0.0";
+import { HabitatHandController } from "./hands.js?v=2.0.0";
+import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.0.0";
+import { CrabScene } from "./scenes/crabScene.js?v=2.0.0";
+import { BirdScene } from "./scenes/birdScene.js?v=2.0.0";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.0.0";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.0.0";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.0.0";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.0.0";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.0.0";
+import { CatScene } from "./scenes/catScene.js?v=2.0.0";
+import { DogScene } from "./scenes/dogScene.js?v=2.0.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -30,6 +31,14 @@ const plumpLabel = document.getElementById("plumpLabel");
 const entityScaleInput = document.getElementById("entityScale");
 const entityPlumpInput = document.getElementById("entityPlump");
 const soundBtn = document.getElementById("soundBtn");
+const volumePopover = document.getElementById("volumePopover");
+const volumeSlider = document.getElementById("volumeSlider");
+const volumeValLabel = document.getElementById("volumeValLabel");
+const volumeMuteBtn = document.getElementById("volumeMuteBtn");
+const announceModal = document.getElementById("announceModal");
+const announceCloseBtn = document.getElementById("announceCloseBtn");
+const announceConfirmBtn = document.getElementById("announceConfirmBtn");
+const announceOpenLogBtn = document.getElementById("announceOpenLogBtn");
 const infoBtn = document.getElementById("infoBtn");
 const guidePillText = document.getElementById("guidePillText");
 const infoPopover = document.getElementById("infoPopover");
@@ -96,17 +105,29 @@ const exportCertBtn = document.getElementById("exportCertBtn");
 
 const audio = new SoundEngine();
 const community = new CommunityStore();
-const easterEgg = new NailongEasterEgg(audio, () => {
-  const newlyUnlocked = community.recordLaugh(currentSpeciesId);
-  if (newlyUnlocked) {
-    const prog = community.getLaughProgress();
-    const sp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId);
+
+function handleStateDiscovery(speciesId, stateKey) {
+  const res = community.recordState(speciesId, stateKey);
+  if (!res) return;
+  if (res.justMastered) {
+    const prog = community.getDexProgress();
+    audio.playSparkleChime(true);
     if (prog.complete) {
-      showToast(`🏆 ${prog.total}/${prog.total} 全物种破功通关！去右上角领纪念卡`);
+      showToast(`🏆 全站 9/9 物种全态图鉴通关！快去领纪念卡`);
     } else {
-      showToast(`🎉 解锁 ${sp ? sp.name : ""} 破功图鉴 (${prog.unlocked}/${prog.total})`);
+      showToast(`🏆 图鉴点亮！${res.speciesEmoji} ${res.speciesName} 全部 ${res.totalCount} 种姿态已集齐！`);
     }
+  } else {
+    showToast(`✨ ${res.speciesEmoji} 解锁「${res.stateLabel}」(${res.unlockedCount}/${res.totalCount})`);
   }
+}
+
+const propShow = new HabitatPropShow(audio, (speciesId, stateKey) => {
+  handleStateDiscovery(speciesId, stateKey);
+});
+
+const easterEgg = new NailongEasterEgg(audio, () => {
+  handleStateDiscovery(currentSpeciesId, "laugh");
 });
 
 // 按需懒加载场景工厂：首屏仅实例化当前 1 个物种，避免同时并发 60+ 图片请求挤爆安卓/弱网带宽
@@ -199,6 +220,7 @@ function applySpeciesUI(speciesId, withFade = true) {
   easterEgg.setSpecies(speciesId);
   activeScene.setNightMode(isNight);
   easterEgg.reset();
+  propShow.reset();
 
   if (withFade) {
     sceneTransitionAlpha = 0.52;
@@ -247,11 +269,22 @@ function applySpeciesUI(speciesId, withFade = true) {
   }
 }
 
+function syncVolumeUI() {
+  const pct = Math.round(audio.getVolume() * 100);
+  const isOn = audio.enabled && pct > 0;
+  soundBtn.setAttribute("aria-checked", isOn ? "true" : "false");
+  volumeSlider.value = String(pct);
+  volumeValLabel.textContent = `${pct}%`;
+  volumeMuteBtn.textContent = isOn ? "静音" : "恢复声音";
+}
+
 async function autoUnlockAudioOnFirstGesture() {
   if (audioUnlockedOnce) return;
   audioUnlockedOnce = true;
-  const ok = await audio.setEnabled(true);
-  soundBtn.setAttribute("aria-checked", ok ? "true" : "false");
+  if (audio.masterVolume > 0.01) {
+    await audio.setEnabled(true);
+  }
+  syncVolumeUI();
 }
 
 function getCanvasPoint(e) {
@@ -300,7 +333,7 @@ canvas.addEventListener("pointerdown", (e) => {
     handController.onPointerDown(p.x, p.y, input.isTouch);
   }
 
-  activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg);
+  activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow);
   updateCursorMode();
 });
 
@@ -396,19 +429,43 @@ themeToggle.addEventListener("click", () => {
   audio.setNightMode(isNight);
 });
 
-soundBtn.addEventListener("click", async () => {
-  audioUnlockedOnce = true;
-  const next = soundBtn.getAttribute("aria-checked") !== "true";
-  const ok = await audio.setEnabled(next);
-  soundBtn.setAttribute("aria-checked", ok ? "true" : "false");
-});
-
 function closePopovers() {
   sizePopover.hidden = true;
   sizeBtn.setAttribute("aria-expanded", "false");
+  volumePopover.hidden = true;
+  soundBtn.setAttribute("aria-expanded", "false");
   infoPopover.hidden = true;
   infoBtn.setAttribute("aria-expanded", "false");
 }
+
+soundBtn.addEventListener("click", async (e) => {
+  e.stopPropagation();
+  const willOpen = volumePopover.hidden;
+  closePopovers();
+  if (!audio.enabled && audio.masterVolume > 0.01) {
+    audioUnlockedOnce = true;
+    await audio.setEnabled(true);
+  }
+  syncVolumeUI();
+  if (willOpen) {
+    volumePopover.hidden = false;
+    soundBtn.setAttribute("aria-expanded", "true");
+  }
+});
+
+volumeSlider.addEventListener("input", async () => {
+  audioUnlockedOnce = true;
+  const pct = Number(volumeSlider.value);
+  await audio.setVolume(pct / 100);
+  syncVolumeUI();
+});
+
+volumeMuteBtn.addEventListener("click", async () => {
+  audioUnlockedOnce = true;
+  const isOn = audio.enabled && audio.masterVolume > 0.01;
+  await audio.setEnabled(!isOn);
+  syncVolumeUI();
+});
 
 sizeBtn.addEventListener("click", (e) => {
   e.stopPropagation();
@@ -432,7 +489,11 @@ infoBtn.addEventListener("click", (e) => {
 });
 
 document.addEventListener("click", (e) => {
-  if (!sizePopover.contains(e.target) && !infoPopover.contains(e.target)) {
+  if (
+    !sizePopover.contains(e.target) &&
+    !volumePopover.contains(e.target) &&
+    !infoPopover.contains(e.target)
+  ) {
     closePopovers();
   }
 });
@@ -823,26 +884,44 @@ function renderCommunityModal() {
     })
     .join("");
 
-  // 3. 8/8 破功大笑图鉴
-  const prog = community.getLaughProgress();
+  // 3. v2.0 全态生态图鉴（解锁一个物种的所有互动姿态才算正式点亮该物种！）
+  const prog = community.getDexProgress();
   tabDexBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexStatusTitle.textContent = prog.complete
-    ? `🏆 已集齐 ${prog.total} / ${prog.total} 全部奶系生物破功大笑！`
-    : `已捕获 ${prog.unlocked} / ${prog.total} 只奶系生物破功大笑`;
+    ? `🏆 已完整点亮全部 ${prog.total}/${prog.total} 物种全态图鉴！`
+    : `已完整点亮 ${prog.unlocked} / ${prog.total} 个物种图鉴 · 共探索 ${prog.unlockedStates}/${prog.totalStates} 态`;
   dexStatusDesc.textContent = prog.complete
-    ? "恭喜成为「NAI 首席生态观察员」！点击右侧即可保存专属纪念卡 PNG。"
-    : "点击任意卡片可直达对应生态箱，按提示触发 4 秒破功大笑即可点亮。";
+    ? "恭喜成为「NAI 首席全态生态观察员」！点击右侧即可保存专属纪念卡 PNG。"
+    : "触发一个物种的所有互动姿态才算正式点亮！点击卡片可直达生境，悬停未解锁标签可看线索。";
 
   laughDexGrid.innerHTML = SPECIES_CATALOG.map((s) => {
-    const unlocked = community.laughDex.has(s.id);
+    const spProg = community.getSpeciesStateProgress(s.id);
+    const pct = Math.round((spProg.unlocked / spProg.total) * 100);
+    const nextLocked = (s.states || []).find((st) => !spProg.unlockedSet.has(st.key));
+    const chipsHtml = (s.states || [])
+      .map((st) => {
+        const done = spProg.unlockedSet.has(st.key);
+        return `<span class="dex-state-chip ${done ? "is-done" : ""}" title="${st.clue}">${
+          done ? `✓ ${st.label}` : `🔒 ${st.label}`
+        }</span>`;
+      })
+      .join("");
     return `
-      <button class="dex-card ${unlocked ? "is-unlocked" : ""}" type="button" data-jump-species="${s.id}">
+      <button class="dex-card ${spProg.mastered ? "is-unlocked" : ""}" type="button" data-jump-species="${s.id}">
         <div class="dex-card-head">
           <span class="dex-card-emoji" aria-hidden="true">${s.emoji}</span>
-          <span class="dex-card-state">${unlocked ? "已破功 ✓" : "未解锁"}</span>
+          <span class="dex-card-state">${spProg.mastered ? "已点亮 🏆" : `${spProg.unlocked}/${spProg.total} 态`}</span>
         </div>
         <div class="dex-card-name">${s.name} · ${s.habitat}</div>
-        <div class="dex-card-hint">${unlocked ? "已收编 4 秒魔性破功名场面" : `线索：${s.hint}`}</div>
+        <div class="dex-card-progress"><div class="dex-card-progress-fill" style="width:${pct}%"></div></div>
+        <div class="dex-state-chips">${chipsHtml}</div>
+        <div class="dex-card-hint">${
+          spProg.mastered
+            ? "全部生态姿态已收编完成！"
+            : nextLocked
+            ? `下一步线索：${nextLocked.clue}`
+            : ""
+        }</div>
       </button>
     `;
   }).join("");
@@ -897,10 +976,34 @@ communityModal.addEventListener("click", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    if (!surveyModal.hidden) surveyModal.hidden = true;
+    if (!announceModal.hidden) dismissAnnounceModal();
+    else if (!surveyModal.hidden) surveyModal.hidden = true;
     else if (!changelogModal.hidden) changelogModal.hidden = true;
     else if (!communityModal.hidden) closeCommunityModal();
   }
+});
+
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_0_seen";
+function dismissAnnounceModal() {
+  announceModal.hidden = true;
+  try {
+    localStorage.setItem(LS_ANNOUNCE_V2, "1");
+  } catch {
+    // ignore
+  }
+}
+
+announceCloseBtn.addEventListener("click", dismissAnnounceModal);
+announceConfirmBtn.addEventListener("click", () => {
+  autoUnlockAudioOnFirstGesture();
+  dismissAnnounceModal();
+});
+announceOpenLogBtn.addEventListener("click", () => {
+  dismissAnnounceModal();
+  openChangelogModal();
+});
+announceModal.addEventListener("click", (e) => {
+  if (e.target === announceModal) dismissAnnounceModal();
 });
 
 const SURVEY_LABELS = {
@@ -1109,11 +1212,109 @@ exportCertBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   audio.playShutter();
   community.exportCertificatePNG();
-  showToast("已保存 NAI 观察员破功纪念卡 PNG");
+  showToast("已保存 NAI 观察员全态图鉴纪念卡 PNG");
 });
+
+/** 轻量级每帧状态监听：自动捕捉玩家触发的各物种全部互动姿态并实时写入全态图鉴 */
+function pollSpeciesStates(speciesId, scene) {
+  if (!scene || easterEgg.active) return;
+  switch (speciesId) {
+    case "crab": {
+      const st = scene.crab?.state;
+      if (st === "petted") handleStateDiscovery("crab", "pet");
+      else if (st === "burrowing" || st === "burrowed") handleStateDiscovery("crab", "burrow");
+      else if (st === "pinched") handleStateDiscovery("crab", "pinch");
+      break;
+    }
+    case "bird": {
+      const st = scene.bird?.state;
+      if (st === "petted") handleStateDiscovery("bird", "pet");
+      else if (st === "pecking") handleStateDiscovery("bird", "peck");
+      else if (st === "flapping" || st === "teasingJump") handleStateDiscovery("bird", "flap");
+      break;
+    }
+    case "elephant": {
+      const st = scene.elephant?.state;
+      if (st === "drinking" || st === "spraying") handleStateDiscovery("elephant", "drink");
+      else if (st === "eating") handleStateDiscovery("elephant", "eat");
+      else if (st === "trumpeting" || st === "teasing") handleStateDiscovery("elephant", "trumpet");
+      break;
+    }
+    case "rabbit": {
+      const st = scene.rabbit?.state;
+      if (st === "petted" || st === "nightSleep") handleStateDiscovery("rabbit", "pet");
+      else if (st === "eating") handleStateDiscovery("rabbit", "carrot");
+      else if (st === "shy") handleStateDiscovery("rabbit", "shy");
+      break;
+    }
+    case "scorpion": {
+      const sc = scene.scorpion;
+      if (sc?.state === "petted") handleStateDiscovery("scorpion", "pet");
+      else if (sc?.state === "eating") handleStateDiscovery("scorpion", "eat");
+      if ((sc?.uvGlow || 0) > 0.45) handleStateDiscovery("scorpion", "uv");
+      break;
+    }
+    case "mouse": {
+      const st = scene.mouse?.state;
+      if (st === "petted") handleStateDiscovery("mouse", "pet");
+      else if (st === "eating") handleStateDiscovery("mouse", "eat");
+      else if (st === "scared" || st === "fleeing" || st === "hiding") handleStateDiscovery("mouse", "hide");
+      break;
+    }
+    case "shrimp": {
+      for (const sh of scene.shrimps || []) {
+        if (sh.state === "curled") handleStateDiscovery("shrimp", "curl");
+        else if (sh.state === "eating") handleStateDiscovery("shrimp", "eat");
+        else if (sh.state === "dashing" || sh.state === "scared") handleStateDiscovery("shrimp", "dash");
+      }
+      break;
+    }
+    case "cat": {
+      const st = scene.cat?.state;
+      if (st === "purr" || st === "belly") handleStateDiscovery("cat", "pet");
+      else if (st === "box") handleStateDiscovery("cat", "box");
+      else if (st === "pounce") handleStateDiscovery("cat", "pounce");
+      break;
+    }
+    case "dog": {
+      const st = scene.dog?.state;
+      if (st === "pet") handleStateDiscovery("dog", "pet");
+      else if (st === "catch" || st === "return") handleStateDiscovery("dog", "frisbee");
+      else if (st === "bone") handleStateDiscovery("dog", "bone");
+      else if (st === "house") handleStateDiscovery("dog", "house");
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+function getActiveEntityPos(speciesId, scene) {
+  if (!scene) return null;
+  if (scene.getEntityPosition) return scene.getEntityPosition();
+  if (speciesId === "dog" && scene.dog) return { x: scene.dog.x, y: scene.dog.y };
+  if (speciesId === "cat" && scene.cat) return { x: scene.cat.x, y: scene.cat.y };
+  if (speciesId === "crab" && scene.crab) return { x: scene.crab.x, y: scene.crab.y };
+  if (speciesId === "shrimp" && scene.shrimps?.[0]) return { x: scene.shrimps[0].x, y: scene.shrimps[0].y };
+  return null;
+}
 
 community.subscribe(syncCommunityUI);
 community.init();
+syncVolumeUI();
+
+// v2.0 重大版本公告：每个浏览器仅主动弹出一次，随时可在底部更新日志重看
+try {
+  if (!localStorage.getItem(LS_ANNOUNCE_V2)) {
+    setTimeout(() => {
+      if (communityModal.hidden && changelogModal.hidden && surveyModal.hidden) {
+        announceModal.hidden = false;
+      }
+    }, 520);
+  }
+} catch {
+  // ignore
+}
 
 /** 绘制当前生境专属写实人手或场景副道具光标 */
 function drawCustomToolCursor(ctx) {
@@ -1142,6 +1343,8 @@ function loop(now) {
   handController.update(dt, input, showHand);
 
   activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg);
+  propShow.update(dt, canvasW, canvasH, getActiveEntityPos(currentSpeciesId, activeScene));
+  pollSpeciesStates(currentSpeciesId, activeScene);
   audio.updateAmbience(dt, activeScene.getAmbienceMetric());
   easterEgg.update(dt);
 
@@ -1173,6 +1376,7 @@ function loop(now) {
     activeScene.drawEntity(ctx, canvasW, canvasH);
   }
 
+  propShow.draw(ctx, canvasW, canvasH);
   drawCustomToolCursor(ctx);
   activeScene.drawForeground(ctx, canvasW, canvasH);
 

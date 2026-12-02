@@ -15,8 +15,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Crab",
     emoji: "🦀",
     habitat: "潮间带沙滩",
-    hint: "连点大钳或戳蟹壳 4 次",
+    hint: "摸蟹背、连戳钻沙、树枝拔河、点左上角贝壳与逗至破防",
     shareHook: "快来看这只会在海滩刨沙藏起来还会破功大笑的 3D 奶蟹 🦀",
+    states: [
+      { key: "pet", label: "揉背吐泡", clue: "按住轻抚蟹背让它眯眼吐泡泡" },
+      { key: "burrow", label: "受惊钻沙", clue: "连戳蟹壳 4 次或夜晚钻沙偷看" },
+      { key: "pinch", label: "树枝拔河", clue: "切小树枝凑近蟹钳咔哒夹住" },
+      { key: "prop", label: "贝壳吐珠", clue: "点击左上角小贝壳弹开吐珍珠" },
+      { key: "laugh", label: "破防爆笑", clue: "持续缺德逗弄触发原地爆笑" },
+    ],
   },
   {
     id: "bird",
@@ -24,8 +31,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Bird",
     emoji: "🐤",
     habitat: "森林青苔倒木",
-    hint: "连续轻戳奶鸟圆肚子或抓它",
+    hint: "摸头趴窝、撒小米啄食、扑棱短翅、点左下红蘑菇与逗至破防",
     shareHook: "这只森林青苔里的圆滚滚奶鸟一撒小米就猛啄，戳多了直接破功 🐤",
+    states: [
+      { key: "pet", label: "趴地撒娇", clue: "按住轻抚脑门趴窝眯眼享受" },
+      { key: "peck", label: "笃笃啄米", clue: "切小米撒在青苔上低头猛啄" },
+      { key: "flap", label: "扑棱短翅", clue: "轻戳身子或举高小米逗它扑棱" },
+      { key: "prop", label: "蘑菇招蝶", clue: "点击左下小红蘑菇喷孢子招彩蝶" },
+      { key: "laugh", label: "破防爆笑", clue: "反复悬空遛鸟或连戳触发爆笑" },
+    ],
   },
   {
     id: "elephant",
@@ -33,8 +47,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Elephant",
     emoji: "🐘",
     habitat: "东非草原水洼",
-    hint: "连戳小长鼻或投喂多根香蕉",
+    hint: "水洼喷水、喂香蕉、甩鼻鸣叫、点仙人掌浇花与逗至破防",
     shareHook: "东非草原水洼里的 3D 奶象会用鼻子喷彩虹水花，还能喂香蕉 🐘",
+    states: [
+      { key: "drink", label: "水洼喷水", clue: "点击右侧水洼喝水喷出大水花" },
+      { key: "eat", label: "狂炫香蕉", clue: "切香蕉投喂看它开心卷鼻吃掉" },
+      { key: "trumpet", label: "甩鼻鸣叫", clue: "戳小长鼻或摸大耳扬鼻鸣叫" },
+      { key: "prop", label: "浇花仙人掌", clue: "点击左下红花仙人掌喷彩虹水雾" },
+      { key: "laugh", label: "破防爆笑", clue: "拿香蕉悬空反复耍象触发爆笑" },
+    ],
   },
   {
     id: "rabbit",
@@ -42,8 +63,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Rabbit",
     emoji: "🐰",
     habitat: "暖阳三叶草花田",
-    hint: "摸长耳朵或狂喂胡萝卜",
+    hint: "摸长耳趴窝、喂胡萝卜、轻戳害羞、点野草莓与逗至破防",
     shareHook: "三叶草花田里的 3D 奶兔，给它递大胡萝卜还会咔嚓咔嚓啃 🐰",
+    states: [
+      { key: "pet", label: "趴窝享受", clue: "按住轻抚长耳朵让它趴草地" },
+      { key: "carrot", label: "咔嚓啃菜", clue: "切大胡萝卜投喂咔嚓狂啃" },
+      { key: "shy", label: "害羞缩团", clue: "轻戳胖身子看它害羞捂长耳" },
+      { key: "prop", label: "爆汁草莓", clue: "点击左下红草莓滚出让奶兔追啃" },
+      { key: "laugh", label: "破防爆笑", clue: "拿胡萝卜悬空狂逗触发爆笑" },
+    ],
   },
   {
     id: "scorpion",
@@ -51,8 +79,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Scorpion",
     emoji: "🦂",
     habitat: "撒哈拉暖金大漠",
-    hint: "连戳尾针或 UV 手电狂照",
+    hint: "摸背变乖、喂面包虫、UV 照荧光、点沙漠水晶与逗至破防",
     shareHook: "切到月光夜色用 UV 手电照这只沙漠奶蝎，全身瞬间青蓝赛博荧光 🦂",
+    states: [
+      { key: "pet", label: "摸背变乖", clue: "按住轻抚背甲看它眯眼晒太阳" },
+      { key: "eat", label: "夹虫干饭", clue: "切镊子投喂烤面包虫咔嚓吃掉" },
+      { key: "uv", label: "赛博荧光", clue: "用 UV 紫外手电照亮全身荧光" },
+      { key: "prop", label: "水晶极光", clue: "点击左下赤红水晶激发极光波纹" },
+      { key: "laugh", label: "破防爆笑", clue: "UV 狂照或猛戳尾针触发爆笑" },
+    ],
   },
   {
     id: "mouse",
@@ -60,8 +95,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Mouse",
     emoji: "🐭",
     habitat: "法式暖阳厨房",
-    hint: "猛摇猫铃铛或连点小奶鼠",
+    hint: "摸小耳卖萌、偷啃奶酪、摇铃吓回洞、点樱桃番茄与逗至破防",
     shareHook: "法式厨房里的 3D 奶鼠，一放瑞士大奶酪就从鼠洞里钻出来偷吃 🐭",
+    states: [
+      { key: "pet", label: "轻抚卖萌", clue: "按住轻抚圆耳朵看它眯眼蹭手" },
+      { key: "eat", label: "偷啃奶酪", clue: "切大奶酪放在木桌上引它啃食" },
+      { key: "hide", label: "铃铛惊逃", clue: "切猫铃铛晃响吓得它钻回鼠洞" },
+      { key: "prop", label: "追顶番茄", clue: "点击左下红樱桃番茄满桌追球" },
+      { key: "laugh", label: "破防爆笑", clue: "悬空奶酪逗鼠或洞口狂摇铃铛" },
+    ],
   },
   {
     id: "shrimp",
@@ -69,8 +111,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Shrimp",
     emoji: "🦐",
     habitat: "阳光水草双虾缸",
-    hint: "用小捞网追着双虾连捞",
+    hint: "轻触蜷尾、投藻片抢饭、捞网弹射、点海星吐泡与双虾爆笑",
     shareHook: "阳光水草缸里住着一大一小两只 3D 奶虾，放绿藻片直接组队抢饭 🦐",
+    states: [
+      { key: "curl", label: "轻抚蜷尾", clue: "按住轻触虾背害羞蜷起小尾巴" },
+      { key: "eat", label: "双虾抢饭", clue: "切绿藻片沉底看一大一小抢吃" },
+      { key: "dash", label: "捞网弹射", clue: "切迷你小捞网追捞触发弹射逃跑" },
+      { key: "prop", label: "海星气泡", clue: "点击左下红海星吐彩虹气泡冲浪" },
+      { key: "laugh", label: "双虾爆笑", clue: "捞网围堵或晃藻片触发双虾爆笑" },
+    ],
   },
   {
     id: "cat",
@@ -78,8 +127,15 @@ export const SPECIES_CATALOG = [
     en: "Nai-Cat",
     emoji: "🐱",
     habitat: "午后阳光飘窗",
-    hint: "用红点激光笔绕圈转晕它，或双击小猫草",
+    hint: "摸头呼噜、钻快递纸箱、追逗猫棒/激光扑跃、点猫草吸嗨与转晕爆笑",
     shareHook: "全网票选冠军 3D 奶猫上线啦！摸头打呼噜、钻纸箱露头、还能拿激光笔遛猫 🐱",
+    states: [
+      { key: "pet", label: "呼噜露肚", clue: "轻抚脑袋打呼噜或翻肚皮卖萌" },
+      { key: "box", label: "纸箱探头", clue: "点击右侧敞开快递纸箱钻洞露头" },
+      { key: "pounce", label: "猛虎扑跃", clue: "用羽毛逗猫棒或红点激光逗它飞扑" },
+      { key: "prop", label: "猫草吸嗨", clue: "点击左后窗台小猫草飘叶吸嗨打滚" },
+      { key: "laugh", label: "转晕爆笑", clue: "拿红点激光笔绕圈把奶猫转晕" },
+    ],
   },
   {
     id: "dog",
@@ -87,8 +143,16 @@ export const SPECIES_CATALOG = [
     en: "Nai-Dog",
     emoji: "🐶",
     habitat: "阳光庭院草坪",
-    hint: "用飞盘按住空中假扔骗狗，或双击左下角网球",
+    hint: "摸头揣手坐、甩飞盘回衔、啃大骨头、钻狗屋、点网球追扑与假扔破防",
     shareHook: "新物种 3D 垂耳奶狗上线！能甩飞盘凌空接住、假扔骗狗破防爆笑、还能钻红顶小狗屋 🐶",
+    states: [
+      { key: "pet", label: "揣手坐姿", clue: "轻抚脑门让它乖巧坐起揣手手" },
+      { key: "frisbee", label: "飞盘回衔", clue: "切飞盘甩出去看它凌空叼回交还" },
+      { key: "bone", label: "抱骨狂啃", clue: "切大骨头投喂草坪趴地咔嚓狂啃" },
+      { key: "house", label: "狗屋探头", clue: "点击右侧小红顶木狗屋钻洞探头" },
+      { key: "prop", label: "追弹网球", clue: "点击左下亮黄网球满院子追扑" },
+      { key: "laugh", label: "假扔破防", clue: "按住飞盘来回晃动假扔骗狗破防" },
+    ],
   },
 ];
 
@@ -103,9 +167,21 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v1.7";
+export const APP_VERSION = "v2.0";
 
 export const CHANGELOG = [
+  {
+    version: "v2.0",
+    date: "2026.12.02",
+    badge: "重磅升级",
+    title: "🌿 9 大景观实体彩蛋重做 · 全态生态图鉴 2.0 · 音量滑块上线",
+    items: [
+      "彻底解绑“点场景小物 → 突兀大笑”！现在 9 大栖息地标志小物全部活过来：贝壳吐珍珠、蘑菇喷孢子招彩蝶、仙人掌开花奶象喷彩虹水雾、野草莓滚出啃爆汁、沙漠水晶极光波纹、樱桃番茄滚桌、海星吐彩虹气泡柱、猫薄荷飘叶吸嗨、亮黄网球咚咚弹跳满院追！",
+      "图鉴全面升级为「生态全态图鉴 2.0」：需要探索并触发一个物种的全部互动姿态（共 46 种生态姿态）才算正式点亮该物种图鉴，每个锁住的姿态都附带探索线索，等你逐一挖掘！",
+      "回应大家在「！」小问卷里的真实反馈：大幅调低原地爆笑的默认响度（告别炸耳），并将声音开关升级为可自由拖动的音量调节滑块",
+      "同步打磨奶狗全套动作手感：第一人称底部甩飞盘与回衔交还、新增摸头专属「乖巧揣手坐姿」、啃骨头与吐舌节奏优化",
+    ],
+  },
   {
     version: "v1.7",
     date: "2026.12.02",
@@ -195,6 +271,7 @@ const LS_USER_VOTES = "nai_world_user_votes_v1";
 const LS_USER_NOMS = "nai_world_user_noms_v1";
 const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
+const LS_STATE_DEX = "nai_world_state_dex_v2";
 const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 
 const MAX_LIKES_PER_SPECIES = 20;
@@ -263,6 +340,15 @@ export class CommunityStore {
     this.likedComments = new Set(Array.isArray(savedLikedComments) ? savedLikedComments : []);
     const savedLaughs = safeReadJson(LS_LAUGH_DEX, []);
     this.laughDex = new Set(Array.isArray(savedLaughs) ? savedLaughs : []);
+    const savedStateDex = safeReadJson(LS_STATE_DEX, {});
+    this.stateDex = {};
+    for (const sp of SPECIES_CATALOG) {
+      const arr = Array.isArray(savedStateDex?.[sp.id]) ? savedStateDex[sp.id] : [];
+      const set = new Set(arr);
+      // 兼容老玩家 v1 破功记录：自动同步点亮该物种的 laugh 姿态
+      if (this.laughDex.has(sp.id)) set.add("laugh");
+      this.stateDex[sp.id] = set;
+    }
 
     this.pendingLikes = {};
     this.likeFlushTimers = {};
@@ -815,22 +901,87 @@ export class CommunityStore {
     return { ok: true };
   }
 
-  /** 记录某物种破功大笑（返回是否首次解锁该物种） */
-  recordLaugh(speciesId) {
-    if (!SPECIES_CATALOG.some((s) => s.id === speciesId)) return false;
-    if (this.laughDex.has(speciesId)) return false;
-    this.laughDex.add(speciesId);
-    safeWriteJson(LS_LAUGH_DEX, Array.from(this.laughDex));
+  /** 记录某物种解锁的某个生态姿态（返回解锁详情与是否刚刚完整点亮该物种图鉴） */
+  recordState(speciesId, stateKey) {
+    const sp = SPECIES_CATALOG.find((s) => s.id === speciesId);
+    if (!sp) return null;
+    const stateDef = (sp.states || []).find((st) => st.key === stateKey);
+    if (!stateDef) return null;
+    if (!this.stateDex[speciesId]) this.stateDex[speciesId] = new Set();
+    if (this.stateDex[speciesId].has(stateKey)) return null;
+
+    const wasMastered = this.isSpeciesMastered(speciesId);
+    this.stateDex[speciesId].add(stateKey);
+    if (stateKey === "laugh") {
+      this.laughDex.add(speciesId);
+      safeWriteJson(LS_LAUGH_DEX, Array.from(this.laughDex));
+    }
+    const serialized = {};
+    for (const [k, set] of Object.entries(this.stateDex)) {
+      serialized[k] = Array.from(set);
+    }
+    safeWriteJson(LS_STATE_DEX, serialized);
+
+    const unlockedCount = this.stateDex[speciesId].size;
+    const totalCount = sp.states.length;
+    const justMastered = !wasMastered && unlockedCount >= totalCount;
     this._emit();
-    return true;
+    return {
+      isNew: true,
+      speciesName: sp.name,
+      speciesEmoji: sp.emoji,
+      stateLabel: stateDef.label,
+      unlockedCount,
+      totalCount,
+      justMastered,
+    };
+  }
+
+  /** 记录某物种破功大笑（兼容旧接口，同步写入全态图鉴） */
+  recordLaugh(speciesId) {
+    return this.recordState(speciesId, "laugh");
+  }
+
+  getSpeciesStateProgress(speciesId) {
+    const sp = SPECIES_CATALOG.find((s) => s.id === speciesId);
+    const total = sp?.states?.length || 1;
+    const set = this.stateDex[speciesId] || new Set();
+    const unlocked = set.size;
+    return {
+      unlocked,
+      total,
+      mastered: unlocked >= total,
+      unlockedSet: set,
+    };
+  }
+
+  isSpeciesMastered(speciesId) {
+    return this.getSpeciesStateProgress(speciesId).mastered;
+  }
+
+  getDexProgress() {
+    let mastered = 0;
+    let unlockedStates = 0;
+    let totalStates = 0;
+    for (const sp of SPECIES_CATALOG) {
+      const p = this.getSpeciesStateProgress(sp.id);
+      if (p.mastered) mastered += 1;
+      unlockedStates += p.unlocked;
+      totalStates += p.total;
+    }
+    return {
+      unlocked: mastered,
+      total: SPECIES_CATALOG.length,
+      mastered,
+      totalSpecies: SPECIES_CATALOG.length,
+      unlockedStates,
+      totalStates,
+      complete: mastered >= SPECIES_CATALOG.length,
+    };
   }
 
   getLaughProgress() {
-    return {
-      unlocked: this.laughDex.size,
-      total: SPECIES_CATALOG.length,
-      complete: this.laughDex.size >= SPECIES_CATALOG.length,
-    };
+    return this.getDexProgress();
   }
 
   getRankedSpecies() {
@@ -900,7 +1051,7 @@ export class CommunityStore {
     g.fillStyle = "#3E2C1B";
     g.font = '800 42px "PingFang SC", "Microsoft YaHei", sans-serif';
     g.fillText(
-      isComplete ? "🏆 NAI 首席生态破功观察员" : "📘 NAI 生态观察员 · 破功图鉴",
+      isComplete ? "🏆 NAI 首席生态全态观察员" : "📘 NAI 生态观察员 · 全态图鉴",
       68,
       148
     );
@@ -910,8 +1061,8 @@ export class CommunityStore {
     g.font = '500 20px "PingFang SC", "Microsoft YaHei", sans-serif';
     g.fillText(
       isComplete
-        ? `已集齐全部 ${prog.total} 种写实微缩奶系生物的 4 秒破功大笑名场面！`
-        : `当前已捕获 ${prog.unlocked} / ${prog.total} 种奶系生物的破功大笑瞬间，继续探索生态箱吧！`,
+        ? `已集齐全部 ${prog.total} 个物种、共 ${prog.totalStates} 种微缩生态互动姿态！`
+        : `已完整点亮 ${prog.unlocked} / ${prog.total} 个物种图鉴（已探索 ${prog.unlockedStates}/${prog.totalStates} 种生态姿态）`,
       68,
       188
     );
@@ -932,10 +1083,10 @@ export class CommunityStore {
     g.font = '800 32px -apple-system, BlinkMacSystemFont, sans-serif';
     g.fillText(`${prog.unlocked}/${prog.total}`, 0, 8);
     g.font = '700 13px "PingFang SC", sans-serif';
-    g.fillText(isComplete ? "全图鉴通关" : "破功进度", 0, 30);
+    g.fillText(isComplete ? "全图鉴通关" : "已点亮物种", 0, 30);
     g.restore();
 
-    // 8 枚图鉴印章卡片网格（自适应 SPECIES_CATALOG 数量）
+    // 9 枚图鉴印章卡片网格（自适应 SPECIES_CATALOG 数量）
     const count = SPECIES_CATALOG.length;
     const gap = 12;
     const cardW = Math.floor((W - 108 - gap * (count - 1)) / count);
@@ -946,7 +1097,8 @@ export class CommunityStore {
     SPECIES_CATALOG.forEach((sp, i) => {
       const x = startX + i * (cardW + gap);
       const y = startY;
-      const unlocked = this.laughDex.has(sp.id);
+      const spProg = this.getSpeciesStateProgress(sp.id);
+      const unlocked = spProg.mastered;
 
       g.save();
       g.beginPath();
@@ -958,18 +1110,18 @@ export class CommunityStore {
       g.stroke();
 
       g.textAlign = "center";
-      g.font = "48px serif";
-      g.globalAlpha = unlocked ? 1 : 0.28;
-      g.fillText(unlocked ? sp.emoji : "❔", x + cardW / 2, y + 84);
+      g.font = "44px serif";
+      g.globalAlpha = unlocked ? 1 : spProg.unlocked > 0 ? 0.62 : 0.28;
+      g.fillText(unlocked || spProg.unlocked > 0 ? sp.emoji : "❔", x + cardW / 2, y + 84);
       g.globalAlpha = 1;
 
       g.fillStyle = unlocked ? "#3E2C1B" : "#9C8A76";
-      g.font = '700 20px "PingFang SC", sans-serif';
+      g.font = '700 19px "PingFang SC", sans-serif';
       g.fillText(sp.name, x + cardW / 2, y + 128);
 
-      g.fillStyle = unlocked ? "#C88A16" : "#AA9986";
+      g.fillStyle = unlocked ? "#C88A16" : "#8F7B66";
       g.font = '600 13px "PingFang SC", sans-serif';
-      g.fillText(unlocked ? "✓ 已破功" : "待发现", x + cardW / 2, y + 158);
+      g.fillText(unlocked ? "✓ 已点亮" : `${spProg.unlocked}/${spProg.total} 态`, x + cardW / 2, y + 158);
       g.restore();
     });
 
