@@ -1,9 +1,8 @@
-import { BeachHabitat } from "./crabHabitat.js?v=2.1.2";
-import { NaiCrab } from "./crabEntity.js?v=2.1.2";
-import { loadImageWithRetry } from "../imgLoader.js";
+import { BeachHabitat } from "./crabHabitat.js?v=2.1.3";
+import { NaiCrab } from "./crabEntity.js?v=2.1.3";
 
 /**
- * 奶蟹潮间带生态场景适配器（动态移动争夺木棍 + 屏幕振动 + 右上→左下大海啸螺旋撞飞 + 3 秒后爬回）
+ * 奶蟹潮间带生态场景适配器（动态移动争夺木棍 + 屏幕振动 + 右上→左下全屏大海啸螺旋撞飞 + 3 秒后爬回）
  */
 export class CrabScene {
   constructor(audio) {
@@ -15,21 +14,17 @@ export class CrabScene {
     this._lastCanvasW = 960;
     this._lastCanvasH = 600;
 
-    // 实拍大海啸波浪贴图（从右上角斜向涌向左下角！）
-    this.tsunamiImg = new Image();
-    this.tsunamiLoaded = false;
-    loadImageWithRetry(this.tsunamiImg, "assets/images/tsunami-wave.webp", {
-      priority: "auto",
-      onLoad: () => {
-        this.tsunamiLoaded = true;
-      },
-    });
-
     this.tsunami = {
       active: false,
-      progress: 0, // 0 (右上屏幕外) -> 1 (冲过左下屏幕外)
+      progress: 0, // 0..0.55 右上→左下席卷全屏 -> 0.55..1.0 全屏海浪退潮回右上角
       hitCrab: false,
       spray: [],
+      foamSeeds: Array.from({ length: 24 }, (_, i) => ({
+        u: i / 23,
+        phase: Math.random() * Math.PI * 2,
+        amp: 16 + Math.random() * 26,
+        r: 22 + Math.random() * 34,
+      })),
     };
 
     this.meta = {
@@ -237,58 +232,74 @@ export class CrabScene {
     this._lastCanvasH = canvasH;
     this.habitat.update(dt, input.x, input.y);
 
-    // 更新右上→左下大海啸推进 + 碰撞奶蟹瞬间螺旋撞飞！
+    // 更新右上→左下「覆盖全屏」大海啸推进 + 退潮 + 撞飞奶蟹瞬间螺旋出屏！
     if (this.tsunami.active) {
-      this.tsunami.progress += dt * 0.58;
+      this.tsunami.progress += dt * 0.44;
       const p = this.tsunami.progress;
 
-      // 海啸浪峰中心从右上 (1.32W, -0.22H) 线性疾冲至左下 (-0.36W, 1.24H)
-      const waveX = canvasW * (1.32 - p * 1.68);
-      const waveY = canvasH * (-0.22 + p * 1.46);
+      // 沿右上→左下主轴方向向量 (dirX, dirY) 计算覆盖整张画布的波前推进量 surge (0..1..0)
+      // 0..0.54 快速冲垮全屏（完全淹没左下角），0.54..0.68 峰值翻涌，0.68..1.08 顺势退回右上角海域
+      let surge = 0;
+      if (p < 0.54) {
+        const k = p / 0.54;
+        surge = 1 - Math.pow(1 - k, 2.0);
+      } else if (p < 0.68) {
+        surge = 1.04;
+      } else {
+        const k = Math.min(1, (p - 0.68) / 0.4);
+        surge = 1.04 * (1 - k * k);
+      }
+      this.tsunami.surge = surge;
 
-      // 沿浪尖持续飞溅晶莹白浪花与水雾微粒
-      if (p < 0.92) {
-        for (let i = 0; i < 4; i++) {
-          const offsetAlong = (Math.random() - 0.5) * canvasW * 0.65;
-          const sx = waveX + offsetAlong * 0.72;
-          const sy = waveY + offsetAlong * 0.68;
+      const diag = Math.hypot(canvasW, canvasH);
+      const dirX = -canvasW / diag;
+      const dirY = canvasH / diag;
+      const perpX = -dirY;
+      const perpY = dirX;
+      // 波前中心点：从右上角外侧 (canvasW*1.12, -canvasH*0.12) 一路横推至左下角外侧 (-canvasW*0.18, canvasH*1.18)
+      const frontX = canvasW * 1.12 + dirX * (diag * 1.38 * surge);
+      const frontY = -canvasH * 0.12 + dirY * (diag * 1.38 * surge);
+
+      // 推进阶段沿整条全屏浪峰持续喷溅漫天白沫与高速水珠
+      if (p < 0.58) {
+        for (let i = 0; i < 6; i++) {
+          const along = (Math.random() - 0.5) * diag * 1.25;
+          const sx = frontX + perpX * along;
+          const sy = frontY + perpY * along;
           this.tsunami.spray.push({
             x: sx,
             y: sy,
-            vx: -(180 + Math.random() * 240),
-            vy: 80 + Math.random() * 190 - 110,
-            r: 2.5 + Math.random() * 5.2,
+            vx: dirX * (220 + Math.random() * 280) + (Math.random() - 0.5) * 90,
+            vy: dirY * (220 + Math.random() * 280) - 90 - Math.random() * 80,
+            r: 3 + Math.random() * 6.5,
             age: 0,
-            life: 0.45 + Math.random() * 0.45,
-            color: Math.random() > 0.3 ? "rgba(255,255,255,0.92)" : "rgba(148,242,250,0.85)",
+            life: 0.42 + Math.random() * 0.46,
+            color: Math.random() > 0.28 ? "rgba(255,255,255,0.92)" : "rgba(150,244,252,0.86)",
           });
         }
       }
 
-      // 精准斜向波前碰撞检测：浪头一碰到奶蟹瞬间把它螺旋撞飞出屏！
-      if (!this.tsunami.hitCrab && this.crab.state !== "tsunamiSpin" && this.crab.state !== "tsunamiAway") {
-        // 沿右上→左下方向向量 (-0.75, 0.66) 投影比较浪前与奶蟹位置
-        const dirX = -0.75;
-        const dirY = 0.66;
-        const waveFrontProj = waveX * dirX + waveY * dirY + canvasW * 0.12;
+      // 精准全屏斜向波前碰撞检测：浪墙一触及奶蟹瞬间将其螺旋撞飞出屏！
+      if (!this.tsunami.hitCrab && p < 0.6 && this.crab.state !== "tsunamiSpin" && this.crab.state !== "tsunamiAway") {
+        const frontProj = frontX * dirX + frontY * dirY + 32;
         const crabProj = this.crab.x * dirX + this.crab.y * dirY;
-        if (waveFrontProj >= crabProj) {
+        if (frontProj >= crabProj) {
           this.tsunami.hitCrab = true;
           const hitX = this.crab.x;
           const hitY = this.crab.y;
           this.crab.launchByTsunami(canvasW, canvasH);
           propShow?.trigger("crab", hitX, hitY, canvasW, canvasH, { force: true });
-          for (let i = 0; i < 26; i++) {
+          for (let i = 0; i < 32; i++) {
             const ang = Math.random() * Math.PI * 2;
-            const spd = 90 + Math.random() * 260;
+            const spd = 110 + Math.random() * 280;
             this.tsunami.spray.push({
               x: hitX,
               y: hitY,
-              vx: Math.cos(ang) * spd - 140,
-              vy: Math.sin(ang) * spd - 60,
-              r: 3 + Math.random() * 6,
+              vx: Math.cos(ang) * spd + dirX * 180,
+              vy: Math.sin(ang) * spd + dirY * 120 - 80,
+              r: 3.5 + Math.random() * 7,
               age: 0,
-              life: 0.6 + Math.random() * 0.5,
+              life: 0.55 + Math.random() * 0.5,
               color: i % 2 === 0 ? "rgba(255,255,255,0.96)" : "rgba(128,238,248,0.9)",
             });
           }
@@ -311,7 +322,7 @@ export class CrabScene {
         if (sp.age >= sp.life) this.tsunami.spray.splice(i, 1);
       }
 
-      if (this.tsunami.progress >= 1.15 && this.tsunami.spray.length === 0) {
+      if (this.tsunami.progress >= 1.1 && this.tsunami.spray.length === 0) {
         this.tsunami.active = false;
       }
     }
@@ -471,52 +482,119 @@ export class CrabScene {
   }
 
   drawForeground(ctx, w, h) {
-    // 绘制右上→左下倾泻而下的写实大海啸巨浪（覆盖在前景，视觉冲击力拉满！）
+    // 绘制「无缝覆盖全屏幕」的右上→左下大海啸水墙与退潮蕾丝白沫（零悬浮截断边缘！）
     if (this.tsunami.active) {
       const p = this.tsunami.progress;
-      const waveX = w * (1.32 - p * 1.68);
-      const waveY = h * (-0.22 + p * 1.46);
-      const alpha = p < 0.12 ? p / 0.12 : p > 0.88 ? Math.max(0, (1.15 - p) / 0.27) : 1;
+      const surge = this.tsunami.surge ?? 0;
+      const isReceding = p >= 0.68;
+      const diag = Math.hypot(w, h);
+      const dirX = -w / diag;
+      const dirY = h / diag;
+      const angle = Math.atan2(dirY, dirX); // 右上指向左下角的真实海浪冲刷角度
 
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      const frontX = w * 1.12 + dirX * (diag * 1.38 * surge);
+      const frontY = -h * 0.12 + dirY * (diag * 1.38 * surge);
+      const span = diag * 1.5; // 远超画布对角线，保证全屏无任何裁切白边！
+      const waterDepth = diag * 1.55;
+      const fade = p < 0.08 ? p / 0.08 : p > 0.94 ? Math.max(0, (1.1 - p) / 0.16) : 1;
 
-      // 1. 巨浪后方紧随的半透明碧绿涌水尾流（从右上角海域一路蔓延覆盖！）
-      const wakeGrad = ctx.createLinearGradient(w, 0, waveX - w * 0.15, waveY + h * 0.15);
-      wakeGrad.addColorStop(0, "rgba(28, 152, 174, 0.55)");
-      wakeGrad.addColorStop(0.55, "rgba(62, 198, 214, 0.36)");
-      wakeGrad.addColorStop(1, "rgba(180, 244, 250, 0)");
-      ctx.fillStyle = wakeGrad;
-      ctx.beginPath();
-      ctx.moveTo(w + 40, -40);
-      ctx.lineTo(w + 40, h + 40);
-      ctx.lineTo(waveX - w * 0.18, waveY + h * 0.55);
-      ctx.lineTo(waveX - w * 0.45, waveY - h * 0.45);
-      ctx.closePath();
-      ctx.fill();
-
-      // 2. 写实透明抠图巨型翻卷大海啸本体（右上→左下斜向扑击！）
-      if (this.tsunamiLoaded && this.tsunamiImg.naturalWidth > 0) {
-        const aspect = this.tsunamiImg.naturalWidth / this.tsunamiImg.naturalHeight;
-        const drawW = Math.max(w * 1.22, h * 1.45);
-        const drawH = drawW / aspect;
+      if (surge > 0.01 && fade > 0.01) {
         ctx.save();
-        ctx.translate(waveX, waveY);
-        ctx.rotate(-0.08);
-        ctx.drawImage(this.tsunamiImg, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+
+        // 将坐标系对齐到波前：+X 为浪头前进方向（左下），-X 为浪墙后方海域（右上），Y 为整条全屏浪线！
+        ctx.save();
+        ctx.translate(frontX, frontY);
+        ctx.rotate(angle);
+
+        // 1. 覆盖整个已淹没屏幕的深邃碧蓝海水主水体（从右上角一直连贯到浪尖！）
+        const bodyGrad = ctx.createLinearGradient(28, 0, -waterDepth * 0.85, 0);
+        bodyGrad.addColorStop(0.0, isReceding ? "rgba(235, 252, 255, 0.72)" : "rgba(255, 255, 255, 0.95)");
+        bodyGrad.addColorStop(0.06, isReceding ? "rgba(128, 224, 236, 0.56)" : "rgba(88, 218, 230, 0.88)");
+        bodyGrad.addColorStop(0.24, isReceding ? "rgba(42, 168, 192, 0.44)" : "rgba(18, 158, 184, 0.86)");
+        bodyGrad.addColorStop(0.65, isReceding ? "rgba(16, 118, 148, 0.34)" : "rgba(10, 110, 142, 0.84)");
+        bodyGrad.addColorStop(1.0, "rgba(8, 84, 116, 0.82)");
+
+        const seeds = this.tsunami.foamSeeds;
+        ctx.beginPath();
+        ctx.moveTo(-waterDepth, -span * 0.6);
+        ctx.lineTo(-waterDepth, span * 0.6);
+        for (let i = seeds.length - 1; i >= 0; i--) {
+          const fs = seeds[i];
+          const ly = (fs.u - 0.5) * span;
+          const waveJitter = Math.sin(this.habitat.time * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0);
+          ctx.lineTo(waveJitter, ly);
+        }
+        ctx.closePath();
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+
+        // 2. 水体内部翻涌的阳光透射水波纹理（高速涌动条纹 + 气泡漩涡）
+        ctx.save();
+        ctx.clip();
+        ctx.globalCompositeOperation = "screen";
+        for (let k = 0; k < 7; k++) {
+          const bandX = -45 - k * 95 + Math.sin(this.habitat.time * 6 + k) * 18;
+          const bg = ctx.createLinearGradient(bandX + 40, 0, bandX - 60, 0);
+          bg.addColorStop(0, "rgba(220, 255, 255, 0)");
+          bg.addColorStop(0.5, `rgba(195, 250, 255, ${isReceding ? 0.14 : 0.24})`);
+          bg.addColorStop(1, "rgba(220, 255, 255, 0)");
+          ctx.fillStyle = bg;
+          ctx.fillRect(bandX - 60, -span * 0.6, 100, span * 1.2);
+        }
+        ctx.restore();
+
+        // 3. 铺满整条全屏波前的立体翻卷白沫巨浪头（多层蓬松白浪花团，冲刷感拉满！）
+        if (!isReceding) {
+          // 浪前柔和深阴影（贴在沙滩上显出厚重水墙高度）
+          const lipShadow = ctx.createLinearGradient(0, 0, 74, 0);
+          lipShadow.addColorStop(0, "rgba(14, 58, 72, 0.34)");
+          lipShadow.addColorStop(1, "rgba(14, 58, 72, 0)");
+          ctx.fillStyle = lipShadow;
+          ctx.fillRect(0, -span * 0.6, 74, span * 1.2);
+        }
+
+        for (const fs of seeds) {
+          const ly = (fs.u - 0.5) * span;
+          const wx = Math.sin(this.habitat.time * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0);
+          const puffR = fs.r * (isReceding ? 0.65 : 1.35);
+          const fg = ctx.createRadialGradient(wx + puffR * 0.15, ly, puffR * 0.12, wx, ly, puffR);
+          fg.addColorStop(0, isReceding ? "rgba(255, 255, 255, 0.72)" : "rgba(255, 255, 255, 0.98)");
+          fg.addColorStop(0.55, isReceding ? "rgba(228, 252, 255, 0.38)" : "rgba(224, 250, 255, 0.78)");
+          fg.addColorStop(1, "rgba(200, 245, 252, 0)");
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(wx, ly, puffR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 紧贴浪尖后侧的二层蕾丝泡沫带
+        ctx.strokeStyle = isReceding ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.92)";
+        ctx.lineWidth = isReceding ? 4 : 9;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let i = 0; i < seeds.length; i++) {
+          const fs = seeds[i];
+          const ly = (fs.u - 0.5) * span;
+          const wx = Math.sin(this.habitat.time * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0) - 24;
+          if (i === 0) ctx.moveTo(wx, ly);
+          else ctx.lineTo(wx, ly);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+
+        // 4. 漫天飞溅的高速洁白海沫水珠
+        for (const sp of this.tsunami.spray) {
+          const sa = Math.max(0, 1 - sp.age / sp.life);
+          ctx.fillStyle = sp.color;
+          ctx.globalAlpha = fade * sa;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
-
-      // 3. 漫天飞溅的洁白海沫与浪花水珠
-      for (const sp of this.tsunami.spray) {
-        const sa = Math.max(0, 1 - sp.age / sp.life);
-        ctx.fillStyle = sp.color;
-        ctx.globalAlpha = alpha * sa;
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
     }
 
     this.habitat.drawForegroundLighting(ctx, w, h);

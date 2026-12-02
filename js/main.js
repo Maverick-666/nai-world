@@ -1,17 +1,17 @@
-import { SoundEngine } from "./audio.js?v=2.1.2";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.1.2";
-import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.2";
-import { HabitatHandController } from "./hands.js?v=2.1.2";
-import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.1.2";
-import { CrabScene } from "./scenes/crabScene.js?v=2.1.2";
-import { BirdScene } from "./scenes/birdScene.js?v=2.1.2";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.2";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.2";
-import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.2";
-import { MouseScene } from "./scenes/mouseScene.js?v=2.1.2";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.2";
-import { CatScene } from "./scenes/catScene.js?v=2.1.2";
-import { DogScene } from "./scenes/dogScene.js?v=2.1.2";
+import { SoundEngine } from "./audio.js?v=2.1.3";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.1.3";
+import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.3";
+import { HabitatHandController } from "./hands.js?v=2.1.3";
+import { CommunityStore, SPECIES_CATALOG, CHANGELOG, APP_VERSION, LIVE_URL, formatCount } from "./community.js?v=2.1.3";
+import { CrabScene } from "./scenes/crabScene.js?v=2.1.3";
+import { BirdScene } from "./scenes/birdScene.js?v=2.1.3";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.3";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.3";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.3";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.1.3";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.3";
+import { CatScene } from "./scenes/catScene.js?v=2.1.3";
+import { DogScene } from "./scenes/dogScene.js?v=2.1.3";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -1356,6 +1356,8 @@ function getActiveEntityPos(speciesId, scene) {
 community.subscribe(syncCommunityUI);
 community.init();
 syncVolumeUI();
+if (changelogBtn) changelogBtn.textContent = `更新日志 ${APP_VERSION}`;
+if (modalChangelogBtn) modalChangelogBtn.textContent = `📋 ${APP_VERSION} 日志`;
 
 // v2.0 重大版本公告：每个浏览器仅主动弹出一次，随时可在底部更新日志重看
 try {
