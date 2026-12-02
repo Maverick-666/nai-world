@@ -1,4 +1,4 @@
-import { SoundEngine } from "./audio.js?v=2.2.0";
+import { SoundEngine } from "./audio.js?v=2.2.2";
 import { NailongEasterEgg } from "./easterEgg.js?v=2.2.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.2.0";
 import { HabitatHandController } from "./hands.js?v=2.2.0";
@@ -10,14 +10,14 @@ import {
   LIVE_URL,
   formatCount,
   isSpeciesNew,
-} from "./community.js?v=2.2.1";
-import { CrabScene } from "./scenes/crabScene.js?v=2.2.0";
+} from "./community.js?v=2.2.2";
+import { CrabScene } from "./scenes/crabScene.js?v=2.2.2";
 import { BirdScene } from "./scenes/birdScene.js?v=2.2.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.2.0";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.2.0";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.2.2";
 import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.2.0";
 import { MouseScene } from "./scenes/mouseScene.js?v=2.2.0";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.0";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.2";
 import { CatScene } from "./scenes/catScene.js?v=2.2.0";
 import { DogScene } from "./scenes/dogScene.js?v=2.2.0";
 

@@ -453,8 +453,9 @@ class NaiShrimp {
     this.y = netY + 10;
     this.habitat.spawnBubbleBurst(netX, netY, 18, 44, true);
     this.habitat.spawnRipple(netX, netY, 82);
-    if (this.audio.playWaterSwish) this.audio.playWaterSwish();
+    // 网兜与奶虾结合并开始拉起瞬间 0ms 零延迟触发尖叫音效！
     if (this.audio.playShrimpScream) this.audio.playShrimpScream();
+    if (this.audio.playWaterSwish) this.audio.playWaterSwish();
   }
 
   triggerTailDash(awayFromX, awayFromY, canvasW, canvasH, netDodge = false) {
@@ -945,6 +946,7 @@ export class ShrimpScene {
   constructor(audio) {
     this.id = "shrimp";
     this.audio = audio;
+    if (audio?.preloadAudioClip) audio.preloadAudioClip("assets/audio/shrimp-scream.mp3");
     this.habitat = new AquariumHabitat();
 
     // 共享 6 张真实 3D 奶虾姿态贴图（零重复下载！）

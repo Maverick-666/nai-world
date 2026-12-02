@@ -196,9 +196,18 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.2.1";
+export const APP_VERSION = "v2.2.2";
 
 export const CHANGELOG = [
+  {
+    version: "v2.2.2",
+    date: "2026.12.02",
+    title: "🐰 奶兔害羞姿态抠图精修 · 🦀🦐 尖叫音效预加载零延迟对齐",
+    items: [
+      "精修奶兔害羞姿势（及跳跃/啃胡萝卜）贴图，彻底清理双腿间残留白底与脚底灰影并强制刷新缓存",
+      "上线定制 MP3 音频预加载机制并跳过海啸惨叫前导 0.22s 静音：奶蟹海啸撞击瞬间、双奶虾抄网结合拉起瞬间 0ms 零延迟同步爆发尖叫音效",
+    ],
+  },
   {
     version: "v2.2.1",
     date: "2026.12.02",

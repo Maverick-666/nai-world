@@ -40,6 +40,9 @@ export class SoundEngine {
     this.prefetchPromise = null;
     this.activeLaughSource = null;
     this.activeHtmlAudio = null;
+    this._clipRawBytes = new Map();
+    this._clipBuffers = new Map();
+    this._clipPrefetch = new Map();
   }
 
   _ensurePrefetchLaughAudio() {
@@ -105,6 +108,7 @@ export class SoundEngine {
     }
 
     this._decodeCustomLaughIfReady();
+    this._decodePrefetchedClips();
     return true;
   }
 
@@ -256,6 +260,11 @@ export class SoundEngine {
 
   setHabitat(habitat) {
     this.habitat = habitat;
+    if (habitat === "crab") {
+      this.preloadAudioClip("assets/audio/crab-scream.mp3");
+    } else if (habitat === "shrimp") {
+      this.preloadAudioClip("assets/audio/shrimp-scream.mp3");
+    }
   }
 
   setNightMode(isNight) {
@@ -1656,51 +1665,121 @@ export class SoundEngine {
     });
   }
 
-  /** 按需懒加载并播放真实定制 MP3 音效片段（自动受主音量滑块控制） */
-  async playAudioClip(url, gainLevel = 0.72) {
-    if (!this.enabled || this.masterVolume <= 0.005) return;
-    if (!this._clipBuffers) this._clipBuffers = new Map();
-    try {
-      if (this.ctx) {
-        if (this.ctx.state === "suspended") {
-          await this.ctx.resume().catch(() => {});
-        }
-        let buf = this._clipBuffers.get(url);
-        if (!buf) {
+  /** 提前预加载并解码 MP3 音效片段，避免首次触发时的网络与解码延迟 */
+  preloadAudioClip(url) {
+    if (!url) return Promise.resolve(null);
+    if (this._clipBuffers.has(url)) return Promise.resolve(this._clipBuffers.get(url));
+    if (this._clipPrefetch.has(url)) return this._clipPrefetch.get(url);
+
+    const job = (async () => {
+      try {
+        let raw = this._clipRawBytes.get(url);
+        if (!raw) {
           const res = await fetch(url);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const arr = await res.arrayBuffer();
-          buf = await this.ctx.decodeAudioData(arr);
-          this._clipBuffers.set(url, buf);
+          if (!res.ok) return null;
+          raw = await res.arrayBuffer();
+          this._clipRawBytes.set(url, raw);
         }
-        const src = this.ctx.createBufferSource();
-        src.buffer = buf;
-        const g = this.ctx.createGain();
-        g.gain.value = gainLevel;
-        src.connect(g);
-        g.connect(this.masterGain);
-        src.start(0);
-        return;
+        if (this.ctx && !this._clipBuffers.has(url)) {
+          const buf = await this.ctx.decodeAudioData(raw.slice(0));
+          this._clipBuffers.set(url, buf);
+          return buf;
+        }
+      } catch {
+        // 静默忽略预加载错误
       }
-    } catch {
-      // 降级到 HTMLAudioElement
-    }
-    try {
-      const el = new Audio(url);
-      el.volume = Math.max(0, Math.min(1, this.masterVolume * gainLevel));
-      el.play().catch(() => {});
-    } catch {
-      // ignore
+      return null;
+    })();
+    this._clipPrefetch.set(url, job);
+    return job;
+  }
+
+  async _decodePrefetchedClips() {
+    if (!this.ctx) return;
+    for (const [url, raw] of this._clipRawBytes.entries()) {
+      if (this._clipBuffers.has(url) || !raw) continue;
+      try {
+        const buf = await this.ctx.decodeAudioData(raw.slice(0));
+        this._clipBuffers.set(url, buf);
+      } catch {
+        // ignore
+      }
     }
   }
 
-  /** 奶蟹被海啸卷飞专属惨叫音效 */
+  /** 播放真实定制 MP3 音效片段（预加载后 0ms 同步起播，支持跳过前导静音 offsetSec） */
+  playAudioClip(url, gainLevel = 0.72, offsetSec = 0) {
+    if (!this.enabled || this.masterVolume <= 0.005) return;
+    const safeOffset = Math.max(0, Number(offsetSec) || 0);
+
+    // 热路径：已解码缓冲直接 0ms 同步起播，无任何 await 延迟！
+    if (this.ctx && this._clipBuffers.has(url)) {
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      const buf = this._clipBuffers.get(url);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const g = this.ctx.createGain();
+      g.gain.value = gainLevel;
+      src.connect(g);
+      g.connect(this.masterGain);
+      src.start(0, Math.min(safeOffset, Math.max(0, buf.duration - 0.05)));
+      return;
+    }
+
+    // 冷启动兜底：异步加载解码并播放
+    (async () => {
+      try {
+        if (this.ctx) {
+          if (this.ctx.state === "suspended") {
+            await this.ctx.resume().catch(() => {});
+          }
+          const buf = (await this.preloadAudioClip(url)) || this._clipBuffers.get(url);
+          if (buf) {
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const g = this.ctx.createGain();
+            g.gain.value = gainLevel;
+            src.connect(g);
+            g.connect(this.masterGain);
+            src.start(0, Math.min(safeOffset, Math.max(0, buf.duration - 0.05)));
+            return;
+          }
+        }
+      } catch {
+        // 降级到 HTMLAudioElement
+      }
+      try {
+        const el = new Audio(url);
+        el.volume = Math.max(0, Math.min(1, this.masterVolume * gainLevel));
+        if (safeOffset > 0) {
+          el.addEventListener(
+            "loadedmetadata",
+            () => {
+              try {
+                el.currentTime = Math.min(safeOffset, Math.max(0, (el.duration || 1) - 0.05));
+              } catch {
+                // ignore
+              }
+            },
+            { once: true }
+          );
+        }
+        el.play().catch(() => {});
+      } catch {
+        // ignore
+      }
+    })();
+  }
+
+  /** 奶蟹被海啸卷飞专属惨叫音效（跳过 0.22s 前导静音，碰撞瞬间零延迟爆发） */
   playCrabScream() {
-    this.playAudioClip("assets/audio/crab-scream.mp3", 0.74);
+    this.playAudioClip("assets/audio/crab-scream.mp3", 0.78, 0.22);
   }
 
-  /** 奶虾被大抄网捞走专属惊叫音效 */
+  /** 奶虾被大抄网捞走专属惊叫音效（预加载零延迟，网兜结合拉起瞬间触发） */
   playShrimpScream() {
-    this.playAudioClip("assets/audio/shrimp-scream.mp3", 0.74);
+    this.playAudioClip("assets/audio/shrimp-scream.mp3", 0.78, 0);
   }
 }

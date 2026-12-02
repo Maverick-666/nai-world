@@ -8,6 +8,7 @@ export class CrabScene {
   constructor(audio) {
     this.id = "crab";
     this.audio = audio;
+    if (audio?.preloadAudioClip) audio.preloadAudioClip("assets/audio/crab-scream.mp3");
     this.habitat = new BeachHabitat();
     this.crab = new NaiCrab(this.habitat, audio);
     this.lastShellTap = 0;
@@ -279,16 +280,16 @@ export class CrabScene {
         }
       }
 
-      // 精准全屏斜向波前碰撞检测：浪墙一触及奶蟹瞬间将其螺旋撞飞出屏！
+      // 精准全屏斜向波前碰撞检测：可见白沫浪峰一撞上奶蟹的瞬间同步触发尖叫与螺旋撞飞！
       if (!this.tsunami.hitCrab && p < 0.6 && this.crab.state !== "tsunamiSpin" && this.crab.state !== "tsunamiAway") {
-        const frontProj = frontX * dirX + frontY * dirY + 32;
+        const frontProj = frontX * dirX + frontY * dirY + 64;
         const crabProj = this.crab.x * dirX + this.crab.y * dirY;
         if (frontProj >= crabProj) {
           this.tsunami.hitCrab = true;
           const hitX = this.crab.x;
           const hitY = this.crab.y;
-          this.crab.launchByTsunami(canvasW, canvasH);
           if (this.audio.playCrabScream) this.audio.playCrabScream();
+          this.crab.launchByTsunami(canvasW, canvasH);
           propShow?.trigger("crab", hitX, hitY, canvasW, canvasH, { force: true });
           for (let i = 0; i < 32; i++) {
             const ang = Math.random() * Math.PI * 2;
