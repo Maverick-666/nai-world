@@ -1009,41 +1009,51 @@ export class DogScene {
   }
 
   drawEntity(ctx, canvasW) {
+    const { baseH } = this.dog.getDrawMetrics(canvasW);
+    // 与 dog-catch.webp 嘴里叼着的 3D 飞盘保持 1:1 统一真实尺寸
+    const frisbeeWorldScale = (baseH / 200) * 1.32;
+
     // 绘制草坪上待啃的奶油大骨头
     if (this.bone.active && this.dog.state !== "bone") {
       this._drawBoneIcon(ctx, this.bone.x, this.bone.y - 6, 1.0);
     }
 
-    // 若飞盘已经落地停在草坪上，画在奶狗下方等待被捡起
+    // 若飞盘已经落地停在草坪上，画在奶狗下方等待被捡起（统一正常尺寸）
     if (this.frisbee.active && this.frisbee.landed) {
-      this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, 0.78, 0);
+      this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, frisbeeWorldScale, 0);
     }
 
     this.dog.draw(ctx, canvasW, this.habitat.nightMix > 0.45);
 
-    // 绘制空中旋转飞行的珊瑚橙飞盘（近大远小透视 + 地面动态投影）
+    // 绘制空中旋转飞行的珊瑚橙飞盘（全程统一正常尺寸 + 地面动态投影）
     if (this.frisbee.active && !this.frisbee.landed) {
       const t = Math.min(1, this.frisbee.progress);
-      const persp = 1.52 - 0.76 * t;
       ctx.save();
       ctx.fillStyle = `rgba(26, 48, 12, ${0.14 + 0.16 * t})`;
       ctx.beginPath();
-      ctx.ellipse(this.frisbee.x, this.frisbee.groundY, 26 * persp, 8 * persp, 0, 0, Math.PI * 2);
+      ctx.ellipse(
+        this.frisbee.x,
+        this.frisbee.groundY,
+        28 * frisbeeWorldScale,
+        8.5 * frisbeeWorldScale,
+        0,
+        0,
+        Math.PI * 2
+      );
       ctx.fill();
       ctx.restore();
-      this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, persp, this.habitat.time * 15);
+      this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, frisbeeWorldScale, this.habitat.time * 15);
     }
 
-    // 绘制奶狗跑回来后，飞盘顺势落回屏幕下方手心并淡出消失的交还动画
+    // 绘制奶狗跑回来后，飞盘顺势落回屏幕下方手心并淡出消失的交还动画（保持同一正常尺寸）
     if (this.handBack.active) {
       const t = Math.min(1, this.handBack.progress);
       const ease = t * t;
       const hx = this.handBack.fromX + (this.handBack.toX - this.handBack.fromX) * ease;
       const hy = this.handBack.fromY + (this.handBack.toY - this.handBack.fromY) * ease - Math.sin(t * Math.PI) * 26;
-      const scale = 0.85 + 0.42 * t;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - t * t);
-      this._drawFrisbeeDisc(ctx, hx, hy, scale, t * 5);
+      this._drawFrisbeeDisc(ctx, hx, hy, frisbeeWorldScale, t * 5);
       ctx.restore();
     }
   }
@@ -1121,7 +1131,7 @@ export class DogScene {
     if (this.frisbee.active || this.dog.state === "catch" || this.dog.state === "return" || this.handBack.active) {
       return;
     }
-    this._drawFrisbeeDisc(ctx, input.x, input.y, 0.96, this.habitat.time * 4);
+    this._drawFrisbeeDisc(ctx, input.x, input.y, 0.84, this.habitat.time * 4);
   }
 
   drawTertiaryCursor(ctx, input) {
