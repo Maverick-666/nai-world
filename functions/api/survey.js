@@ -1,8 +1,19 @@
 import { jsonResponse } from "./_shared.js";
 
-const SURVEY_KEY = "survey_laugh_volume_v1";
-const VALID_CHOICES = ["too_loud", "just_right", "muted"];
+export const SURVEY_KEY = "survey_channel_v1";
+export const VALID_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 const MAX_NOTES = 120;
+
+function emptyCounts() {
+  return {
+    naiwa: 0,
+    friend: 0,
+    xhs: 0,
+    douyin: 0,
+    channels: 0,
+    other: 0,
+  };
+}
 
 function sanitizeNote(raw) {
   if (typeof raw !== "string") return "";
@@ -16,7 +27,7 @@ function sanitizeNote(raw) {
 
 async function readSurvey(kv) {
   const empty = {
-    counts: { too_loud: 0, just_right: 0, muted: 0 },
+    counts: emptyCounts(),
     notes: [],
   };
   if (!kv) return empty;
@@ -24,12 +35,12 @@ async function readSurvey(kv) {
     const raw = await kv.get(SURVEY_KEY);
     if (!raw) return empty;
     const parsed = JSON.parse(raw);
+    const counts = emptyCounts();
+    for (const k of VALID_CHOICES) {
+      counts[k] = Number(parsed?.counts?.[k]) || 0;
+    }
     return {
-      counts: {
-        too_loud: Number(parsed?.counts?.too_loud) || 0,
-        just_right: Number(parsed?.counts?.just_right) || 0,
-        muted: Number(parsed?.counts?.muted) || 0,
-      },
+      counts,
       notes: Array.isArray(parsed?.notes) ? parsed.notes : [],
     };
   } catch {
@@ -38,7 +49,10 @@ async function readSurvey(kv) {
 }
 
 function summarize(data) {
-  const total = data.counts.too_loud + data.counts.just_right + data.counts.muted;
+  let total = 0;
+  for (const k of VALID_CHOICES) {
+    total += Number(data.counts[k]) || 0;
+  }
   return {
     counts: data.counts,
     total,

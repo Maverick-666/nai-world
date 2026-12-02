@@ -311,7 +311,7 @@
           🗳️ 自定义提名 <span class="count" id="cntNoms">0</span>
         </button>
         <button class="tab" data-tab="survey" type="button">
-          ❗ 问卷反馈 <span class="count" id="cntSurvey">0</span>
+          🧭 来源补充 <span class="count" id="cntSurvey">0</span>
         </button>
       </div>
 
@@ -326,7 +326,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=2.2.4";
+    import { generateRandomNaiName } from "./js/community.js?v=2.3.1";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -334,7 +334,14 @@
       window.location.protocol === "file:";
 
     const SS_PWD_KEY = "nai_admin_pwd_v1";
-    const SURVEY_LABELS = { too_loud: "声音偏大", just_right: "刚刚好", muted: "静音/没注意" };
+    const SURVEY_LABELS = {
+      naiwa: "奶蛙游戏聚合网站",
+      friend: "朋友推荐",
+      xhs: "小红书",
+      douyin: "抖音",
+      channels: "视频号",
+      other: "其他来源",
+    };
 
     const loginSection = document.getElementById("loginSection");
     const appSection = document.getElementById("appSection");
@@ -381,7 +388,7 @@
       const lbRaw = safe("nai_world_local_lb_v1", []);
       const comments = safe("nai_world_local_comments_v1", []);
       const stats = safe("nai_world_local_stats_v1", {});
-      const survey = safe("nai_world_local_survey_v1", { notes: [] });
+      const survey = safe("nai_world_local_channel_survey_v1", { notes: [] });
       return {
         leaderboard: Array.isArray(lbRaw)
           ? lbRaw.map((r, i) => ({ ...r, rank: i + 1, tied: false }))
@@ -412,9 +419,9 @@
         st.customNominations = (st.customNominations || []).filter((x) => x.name !== payload.name);
         localStorage.setItem("nai_world_local_stats_v1", JSON.stringify(st));
       } else if (payload.action === "delete_survey_note") {
-        const sv = safe("nai_world_local_survey_v1", { counts: {}, notes: [] });
+        const sv = safe("nai_world_local_channel_survey_v1", { counts: {}, notes: [] });
         sv.notes = (sv.notes || []).filter((x) => x.id !== payload.id);
-        localStorage.setItem("nai_world_local_survey_v1", JSON.stringify(sv));
+        localStorage.setItem("nai_world_local_channel_survey_v1", JSON.stringify(sv));
       }
       return loadLocalData();
     }

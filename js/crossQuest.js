@@ -108,6 +108,7 @@ export class CrossQuestManager {
       "dog-idle": "assets/images/dog-idle.webp",
       "dog-run": "assets/images/dog-run.webp",
       "dog-happy": "assets/images/dog-happy.webp",
+      "dog-laugh": "assets/images/dog-laugh.webp",
       "dog-hold-ball": "assets/images/dog-hold-ball.webp",
       "hand-scorpion": "assets/images/hand-scorpion.webp",
       "hand-dog": "assets/images/hand-dog.webp",
@@ -452,7 +453,7 @@ export class CrossQuestManager {
       if (Math.hypot(this.pointer.x - arrows.left.x, this.pointer.y - arrows.left.y) <= arrows.left.r * 1.15) {
         return true;
       }
-    } else if (this.phase === "desert_empty" && this.phaseTimer >= 0.45) {
+    } else if (this.phase === "desert_empty" && this.phaseTimer >= 1.45) {
       if (Math.hypot(this.pointer.x - arrows.right.x, this.pointer.y - arrows.right.y) <= arrows.right.r * 1.15) {
         return true;
       }
@@ -518,8 +519,8 @@ export class CrossQuestManager {
       return;
     }
 
-    // 3. 沙漠空空如也阶段：点击粗大红框【右侧箭头】回厨房
-    if (this.phase === "desert_empty" && this.phaseTimer >= 0.45) {
+    // 3. 沙漠空空如也阶段：等乌鸦冷场音效完整播完（1.45s）后再点亮粗大红框【右侧箭头】回厨房
+    if (this.phase === "desert_empty" && this.phaseTimer >= 1.45) {
       if (Math.hypot(p.x - arrows.right.x, p.y - arrows.right.y) <= arrows.right.r * 1.3) {
         if (this.audio?.playLikePop) this.audio.playLikePop(4);
         this._beginTransition("right", "kitchen", "kitchen_choose_down");
@@ -1262,7 +1263,7 @@ export class CrossQuestManager {
         ctx.fillText("……空空如也", rm.cx, rm.cy - 18 * s);
         ctx.restore();
 
-        if (this.phaseTimer >= 0.45) {
+        if (this.phaseTimer >= 1.45) {
           const arrows = this._getArrowRects(w, h);
           this._drawGuidingArrow(ctx, arrows.right.x, arrows.right.y, "right", true);
         }
@@ -1290,24 +1291,35 @@ export class CrossQuestManager {
         ctx.restore();
       }
 
-      // 2. 奶狗（右侧/左侧跑去叼网球、递球或欢呼）
+      // 2. 奶狗（跑去叼网球、递球，大结局时同步切换奶狗大笑贴图跟着一起爆笑！）
       const dogKey =
         this.dog.mode === "returnHand" || this.dog.mode === "returnMiss"
           ? "dog-hold-ball"
           : this.dog.mode === "fetchGrass" || this.dog.mode === "chaseMiss"
             ? "dog-run"
             : this.phase === "yard_finale"
-              ? "dog-happy"
+              ? "dog-laugh"
               : "dog-idle";
-      const dogBob =
-        this.dog.mode === "fetchGrass" || this.dog.mode === "chaseMiss" || this.dog.mode === "returnHand" || this.dog.mode === "returnMiss"
+      const isDogLaughing = dogKey === "dog-laugh";
+      const dogLaughPulse = isDogLaughing
+        ? this.phaseTimer < 3.9
+          ? Math.sin(this.time * 24 + 0.9)
+          : Math.sin(this.time * 4) * 0.2
+        : 0;
+      const dogSx = isDogLaughing ? 1 + dogLaughPulse * 0.045 : 1;
+      const dogSy = isDogLaughing ? 1 - dogLaughPulse * 0.045 : 1;
+      const dogBob = isDogLaughing
+        ? this.phaseTimer < 3.9
+          ? Math.abs(Math.sin(this.time * 12 + 0.6)) * -9
+          : 0
+        : this.dog.mode === "fetchGrass" || this.dog.mode === "chaseMiss" || this.dog.mode === "returnHand" || this.dog.mode === "returnMiss"
           ? Math.abs(Math.sin(this.time * 16)) * -9
           : 0;
       this._drawShadow(ctx, this.dog.x, this.dog.y + 8, dogW * 0.44, dogW * 0.13, 0.28);
-      // 原图 dog-run / dog-hold-ball 朝右 (+1)，dog-idle 朝左 (-1)，dog-happy 正面居中 (+1)
+      // 原图 dog-run / dog-hold-ball 朝右 (+1)，dog-idle / dog-laugh 朝左 (-1)
       const dogDrawFacing =
-        dogKey === "dog-happy" ? 1 : dogKey === "dog-idle" ? -this.dog.facing : this.dog.facing;
-      this._drawSprite(ctx, dogKey, this.dog.x, this.dog.y + dogBob, dogW, dogDrawFacing, 0, 0.92);
+        dogKey === "dog-idle" || dogKey === "dog-laugh" ? -this.dog.facing : this.dog.facing;
+      this._drawSprite(ctx, dogKey, this.dog.x, this.dog.y + dogBob, dogW, dogDrawFacing, 0, 0.92, dogSx, dogSy);
 
       // 3. 1:1 草地 / 飞行 / 落地弹跳亮黄网球
       if (this.ball.state === "grass" || this.ball.state === "flying" || this.ball.state === "groundMiss") {

@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.3.0" />
+  <link rel="stylesheet" href="css/style.css?v=2.3.1" />
 </head>
 <body>
   <main class="app">
@@ -832,7 +832,7 @@
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
-            <span class="about-dot" id="aboutDot" aria-hidden="true"></span>
+            <span class="about-bang" id="aboutDot" aria-hidden="true">!</span>
           </button>
         </div>
       </footer>
@@ -1029,7 +1029,7 @@
           👋 关于作者
         </button>
         <button class="about-tab" id="aboutTabSurvey" data-about-tab="survey" type="button" role="tab" aria-selected="false">
-          ❗ 体验问卷 <span class="about-tab-dot" id="aboutSurveyDot" aria-hidden="true"></span>
+          🧭 来源调查 <span class="about-bang is-sm" id="aboutSurveyDot" aria-hidden="true">!</span>
         </button>
         <button class="about-tab" id="aboutTabComments" data-about-tab="comments" type="button" role="tab" aria-selected="false">
           💬 留言箱
@@ -1041,7 +1041,11 @@
         <section class="about-panel" id="aboutPanelProfile" role="tabpanel" aria-labelledby="aboutTabProfile">
           <div class="creator-hero">
             <strong>@奶界话事人 · 欢迎来到奶之世界</strong>
-            <p>专注把「NAI 生态观察箱」做成纯粹好玩、长期打磨的现象级互动作品！欢迎各位奶家人扫码关注、私信投稿新物种脑洞或一起共创。</p>
+            <p>专注把「NAI 生态观察箱」做成纯粹好玩、长期打磨的现象级互动作品！欢迎各位奶家人扫码关注、讨论隐藏彩蛋解法或私信投稿新物种脑洞。</p>
+          </div>
+
+          <div class="creator-bookmark-tip">
+            <span>⭐ <strong>记得把本页加入浏览器收藏夹，常来看看！</strong> 网站会持续更新新物种与跨图联动玩法；隐藏彩蛋攻略讨论、更新通知及后续<strong>奶家人粉丝群</strong>开群消息，都会第一时间同步到下方抖音 / 小红书主页哦～</span>
           </div>
 
           <div class="creator-qr-grid">
@@ -1092,39 +1096,66 @@
           </a>
         </section>
 
-        <!-- About Tab 2: 作者体验小问卷 -->
+        <!-- About Tab 2: 渠道来源小调查 -->
         <section class="about-panel" id="aboutPanelSurvey" role="tabpanel" aria-labelledby="aboutTabSurvey" hidden>
           <p class="survey-question">
-            你觉得触发破功爆笑时的<strong>声音是不是太大了</strong>？整体体验还好吗，如果不好有什么建议吗？
+            奶家人你是<strong>从哪里发现 NAI 生态观察箱</strong>的？（帮作者了解大家在哪聚集，方便后续同步更新动态与筹备粉丝群～）
           </p>
 
           <form id="surveyForm" class="survey-form">
-            <div class="survey-options" id="surveyOptions">
+            <div class="survey-options survey-options-grid" id="surveyOptions">
               <label class="survey-option">
-                <input type="radio" name="surveyChoice" value="too_loud" />
+                <input type="radio" name="surveyChoice" value="naiwa" />
                 <div class="survey-option-body">
-                  <span class="survey-option-label">🔊 有点太大了，容易吓一跳</span>
-                  <span class="survey-option-stat" data-stat="too_loud"></span>
+                  <span class="survey-option-label">🐸 奶蛙游戏聚合网站</span>
+                  <span class="survey-option-stat" data-stat="naiwa"></span>
                 </div>
-                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="too_loud"></div></div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="naiwa"></div></div>
               </label>
 
               <label class="survey-option">
-                <input type="radio" name="surveyChoice" value="just_right" />
+                <input type="radio" name="surveyChoice" value="friend" />
                 <div class="survey-option-body">
-                  <span class="survey-option-label">👌 刚刚好，就是要这个反差感！</span>
-                  <span class="survey-option-stat" data-stat="just_right"></span>
+                  <span class="survey-option-label">🤝 朋友推荐</span>
+                  <span class="survey-option-stat" data-stat="friend"></span>
                 </div>
-                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="just_right"></div></div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="friend"></div></div>
               </label>
 
               <label class="survey-option">
-                <input type="radio" name="surveyChoice" value="muted" />
+                <input type="radio" name="surveyChoice" value="xhs" />
                 <div class="survey-option-body">
-                  <span class="survey-option-label">🔇 我一般静音玩 / 没太注意</span>
-                  <span class="survey-option-stat" data-stat="muted"></span>
+                  <span class="survey-option-label">📕 小红书</span>
+                  <span class="survey-option-stat" data-stat="xhs"></span>
                 </div>
-                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="muted"></div></div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="xhs"></div></div>
+              </label>
+
+              <label class="survey-option">
+                <input type="radio" name="surveyChoice" value="douyin" />
+                <div class="survey-option-body">
+                  <span class="survey-option-label">🎵 抖音</span>
+                  <span class="survey-option-stat" data-stat="douyin"></span>
+                </div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="douyin"></div></div>
+              </label>
+
+              <label class="survey-option">
+                <input type="radio" name="surveyChoice" value="channels" />
+                <div class="survey-option-body">
+                  <span class="survey-option-label">🎬 视频号</span>
+                  <span class="survey-option-stat" data-stat="channels"></span>
+                </div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="channels"></div></div>
+              </label>
+
+              <label class="survey-option">
+                <input type="radio" name="surveyChoice" value="other" />
+                <div class="survey-option-body">
+                  <span class="survey-option-label">✨ 其他（下方自己填写）</span>
+                  <span class="survey-option-stat" data-stat="other"></span>
+                </div>
+                <div class="survey-option-bar"><div class="survey-option-fill" data-bar="other"></div></div>
               </label>
             </div>
 
@@ -1133,17 +1164,17 @@
               id="surveyNoteInput"
               rows="2"
               maxlength="150"
-              placeholder="体验有哪里不爽、或希望怎么改？欢迎直接告诉我（选填，最多 150 字）"
+              placeholder="选择「其他」请在这里写下你是从哪里来的，也欢迎顺便留句话（选填，最多 150 字）"
             ></textarea>
 
             <div class="survey-actions">
-              <span class="survey-total-hint" id="surveyTotalHint">已有 0 位玩家参与反馈</span>
+              <span class="survey-total-hint" id="surveyTotalHint">已有 0 位奶家人参与调查</span>
               <button class="survey-submit-btn" id="surveySubmitBtn" type="submit">提交给作者</button>
             </div>
           </form>
 
           <div class="survey-notes-wrap" id="surveyNotesWrap" hidden>
-            <div class="survey-notes-title">近期玩家真实反馈</div>
+            <div class="survey-notes-title">近期奶家人来源补充</div>
             <div class="survey-notes-list" id="surveyNotesList"></div>
           </div>
         </section>
@@ -1185,6 +1216,22 @@
     </div>
   </div>
 
+  <!-- 首次点击「关于作者 · 反馈」专属 Q 弹求关注小彩蛋弹窗（仅首次弹出） -->
+  <div class="modal-backdrop" id="followPromptModal" role="dialog" aria-modal="true" aria-labelledby="followPromptTitle" hidden>
+    <div class="follow-prompt-card">
+      <button class="follow-reject-btn" id="followRejectBtn" type="button">残忍离开</button>
+      <div class="follow-prompt-emoji" aria-hidden="true">🥹💛</div>
+      <h2 class="follow-prompt-title" id="followPromptTitle">
+        作者熬夜开发新玩法不容易，奶家人能否施舍一个免费的关注？
+      </h2>
+      <p class="follow-prompt-sub">（点完就带你进「关于作者」，后面不会再打扰你啦～）</p>
+      <div class="follow-prompt-actions">
+        <button class="follow-yes-btn" id="followYesLeftBtn" type="button">必须支持</button>
+        <button class="follow-yes-btn" id="followYesRightBtn" type="button">双手赞成</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 版本更新日志独立弹窗 -->
   <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle" hidden>
     <div class="community-modal changelog-modal">
@@ -1201,6 +1248,9 @@
         </button>
       </header>
       <div class="modal-body">
+        <div class="changelog-guide-banner">
+          <span>🔒 为保留探索乐趣，日志内不剧透任何隐藏彩蛋解法！卡关或想和大家讨论攻略，欢迎去抖音 / 小红书 <strong>@奶界话事人</strong> 帖子评论区切磋～</span>
+        </div>
         <div class="changelog-list" id="changelogList"></div>
       </div>
     </div>
@@ -1224,7 +1274,7 @@
       <div class="modal-body announce-body">
         <div class="announce-hero">
           <span class="announce-badge">v2.3 全新跨图玩法</span>
-          <p class="announce-lead">打破单个生态箱边界！首个串联多张地图的隐藏互动微电影彩蛋重磅上线，等你亲自去奶猫飘窗探索触发！</p>
+          <p class="announce-lead">打破单个生态箱边界！首个串联多张地图的隐藏互动微电影彩蛋重磅上线，等你亲自去奶猫飘窗探索触发！（想讨论解法欢迎去抖音 / 小红书 @奶界话事人 帖子交流，也记得收藏本页常来看看～）</p>
         </div>
 
         <ul class="announce-list">
@@ -1238,7 +1288,7 @@
           </li>
           <li>
             <strong>🐘 奶象喷水真实音效 & 全场景丝滑优化</strong>
-            <span>奶象吸水喷水接入专属 2.25 秒真实喷水音效，同时清理了全场景旧小物空气墙，互动更加顺畅！</span>
+            <span>奶象吸水喷水接入专属真实喷水音效，同时清理了全场景旧小物空气墙，互动更加顺畅！</span>
           </li>
         </ul>
 
@@ -1252,6 +1302,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.3.0"></script>
+  <script type="module" src="js/main.js?v=2.3.1"></script>
 </body>
 </html>

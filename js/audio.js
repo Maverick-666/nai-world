@@ -1816,7 +1816,7 @@ export class SoundEngine {
   preloadQuestAudio() {
     this._ensurePrefetchLaughAudio();
     this.preloadAudioClip("assets/audio/quest-mouse-alert.mp3");
-    this.preloadAudioClip("assets/audio/quest-tomato-hit.mp3");
+    this.preloadAudioClip("assets/audio/quest-tomato-hit.mp3?v=2.3.1");
     this.preloadAudioClip("assets/audio/quest-mouse-flee.mp3");
     this.preloadAudioClip("assets/audio/quest-rock-toss.mp3");
     this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
@@ -1867,9 +1867,9 @@ export class SoundEngine {
     this.playAudioClip("assets/audio/quest-mouse-alert.mp3", 0.76, 0.16, true);
   }
 
-  /** 猫鼠联动：番茄被踢飞到正中奶猫脸（跳过 0.22s 前导，精确 1.43s 处爆汁击中！） */
+  /** 猫鼠联动：番茄被踢飞到正中奶猫脸（跳过 0.22s 前导，精确 1.43s 处爆汁击中！已增益响度） */
   playQuestTomatoHit() {
-    this.playAudioClip("assets/audio/quest-tomato-hit.mp3", 0.80, 0.22, true);
+    this.playAudioClip("assets/audio/quest-tomato-hit.mp3?v=2.3.1", 1.15, 0.22, true);
   }
 
   /** 猫鼠联动：奶鼠逃跑溜走（1.01s） */

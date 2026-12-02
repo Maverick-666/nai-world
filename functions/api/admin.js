@@ -3,7 +3,7 @@ import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leade
 
 const COMMENTS_KEY = "guestbook_comments";
 const CUSTOM_NOM_KEY = "custom_nominations";
-const SURVEY_KEY = "survey_laugh_volume_v1";
+const SURVEY_KEY = "survey_channel_v1";
 
 /** 常量时间口令对比，防止侧信道时序探测 */
 function timingSafeEqual(a, b) {
@@ -45,7 +45,10 @@ async function loadAllModerationData(kv) {
     readLeaderboardRaw(kv),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readJsonSafe(kv, CUSTOM_NOM_KEY, {}),
-    readJsonSafe(kv, SURVEY_KEY, { counts: { too_loud: 0, just_right: 0, muted: 0 }, notes: [] }),
+    readJsonSafe(kv, SURVEY_KEY, {
+      counts: { naiwa: 0, friend: 0, xhs: 0, douyin: 0, channels: 0, other: 0 },
+      notes: [],
+    }),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -136,7 +139,7 @@ export async function onRequestPost({ request, env }) {
   } else if (action === "delete_survey_note") {
     const id = String(body.id || "");
     const survey = await readJsonSafe(kv, SURVEY_KEY, {
-      counts: { too_loud: 0, just_right: 0, muted: 0 },
+      counts: { naiwa: 0, friend: 0, xhs: 0, douyin: 0, channels: 0, other: 0 },
       notes: [],
     });
     if (survey && Array.isArray(survey.notes)) {

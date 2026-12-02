@@ -100,6 +100,11 @@ const aboutPanelProfile = document.getElementById("aboutPanelProfile");
 const aboutPanelSurvey = document.getElementById("aboutPanelSurvey");
 const aboutPanelComments = document.getElementById("aboutPanelComments");
 
+const followPromptModal = document.getElementById("followPromptModal");
+const followYesLeftBtn = document.getElementById("followYesLeftBtn");
+const followYesRightBtn = document.getElementById("followYesRightBtn");
+const followRejectBtn = document.getElementById("followRejectBtn");
+
 const surveyForm = document.getElementById("surveyForm");
 const surveyNoteInput = document.getElementById("surveyNoteInput");
 const surveySubmitBtn = document.getElementById("surveySubmitBtn");
@@ -189,6 +194,7 @@ const crossQuest = new CrossQuestManager(audio, {
       if (!communityModal.hidden) closeCommunityModal();
       if (!galleryModal.hidden) closeGalleryModal();
       if (!aboutModal.hidden) closeAboutModal();
+      if (followPromptModal && !followPromptModal.hidden) followPromptModal.hidden = true;
       if (!changelogModal.hidden) changelogModal.hidden = true;
     }
   },
@@ -1538,11 +1544,68 @@ function closeAboutModal() {
   aboutModal.hidden = true;
 }
 
+const LS_FOLLOW_PROMPT_SEEN = "nai_world_follow_prompt_v1";
+
+function hasSeenFollowPrompt() {
+  try {
+    return localStorage.getItem(LS_FOLLOW_PROMPT_SEEN) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markFollowPromptSeen() {
+  try {
+    localStorage.setItem(LS_FOLLOW_PROMPT_SEEN, "1");
+  } catch {
+    // ignore
+  }
+}
+
+function completeFollowPrompt(toastText) {
+  markFollowPromptSeen();
+  if (followPromptModal) followPromptModal.hidden = true;
+  if (toastText) showToast(toastText);
+  syncCommunityUI();
+  openAboutModal("profile");
+}
+
 if (aboutBtn) {
   aboutBtn.addEventListener("click", () => {
     if (crossQuest.active) return;
     autoUnlockAudioOnFirstGesture();
+    if (!hasSeenFollowPrompt() && followPromptModal) {
+      hasUserInteracted = true;
+      closePopovers();
+      followPromptModal.hidden = false;
+      return;
+    }
     openAboutModal("profile");
+  });
+}
+if (followYesLeftBtn) {
+  followYesLeftBtn.addEventListener("click", () => {
+    audio.playLikePop(6);
+    completeFollowPrompt("谢谢奶家人必须支持！这就带你看看作者主页 💚");
+  });
+}
+if (followYesRightBtn) {
+  followYesRightBtn.addEventListener("click", () => {
+    audio.playLikePop(7);
+    completeFollowPrompt("收到双手赞成！作者熬夜更有动力啦 💚");
+  });
+}
+if (followRejectBtn) {
+  followRejectBtn.addEventListener("click", () => {
+    audio.playLikePop(2);
+    completeFollowPrompt("呜呜作者擦干眼泪继续肝，还是欢迎进来逛逛 🥹");
+  });
+}
+if (followPromptModal) {
+  followPromptModal.addEventListener("click", (e) => {
+    if (e.target === followPromptModal) {
+      completeFollowPrompt("");
+    }
   });
 }
 if (aboutCloseBtn) {
@@ -1565,7 +1628,8 @@ function syncCommunityUI() {
   dexMiniBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexMiniBadge.classList.toggle("is-complete", prog.complete);
   const answered = Boolean(community.userSurveyChoice);
-  if (aboutDot) aboutDot.hidden = answered;
+  const seenPrompt = hasSeenFollowPrompt();
+  if (aboutDot) aboutDot.hidden = answered && seenPrompt;
   if (aboutSurveyDot) aboutSurveyDot.hidden = answered;
   syncNewBadges();
 
@@ -1619,6 +1683,7 @@ communityModal.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!announceModal.hidden) dismissAnnounceModal();
+    else if (followPromptModal && !followPromptModal.hidden) completeFollowPrompt("");
     else if (!aboutModal.hidden) closeAboutModal();
     else if (!galleryModal.hidden) closeGalleryModal();
     else if (!changelogModal.hidden) changelogModal.hidden = true;
@@ -1649,17 +1714,21 @@ announceModal.addEventListener("click", (e) => {
   if (e.target === announceModal) dismissAnnounceModal();
 });
 
+const SURVEY_CHOICE_KEYS = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 const SURVEY_LABELS = {
-  too_loud: "声音偏大",
-  just_right: "刚刚好",
-  muted: "静音/没注意",
+  naiwa: "奶蛙游戏聚合网站",
+  friend: "朋友推荐",
+  xhs: "小红书",
+  douyin: "抖音",
+  channels: "视频号",
+  other: "其他来源",
 };
 
 function renderSurveyModal() {
   const { counts, total, notes } = community.survey;
   const answered = Boolean(community.userSurveyChoice);
 
-  for (const key of ["too_loud", "just_right", "muted"]) {
+  for (const key of SURVEY_CHOICE_KEYS) {
     const c = Number(counts?.[key]) || 0;
     const pct = total > 0 ? Math.round((c / total) * 100) : 0;
     const statEl = surveyForm.querySelector(`[data-stat="${key}"]`);
@@ -1675,8 +1744,8 @@ function renderSurveyModal() {
 
   surveyNoteInput.disabled = answered;
   surveySubmitBtn.disabled = answered;
-  surveySubmitBtn.textContent = answered ? "已提交，感谢反馈 ✓" : "提交给作者";
-  surveyTotalHint.textContent = `已有 ${formatCount(total)} 位玩家参与反馈`;
+  surveySubmitBtn.textContent = answered ? "已提交，感谢告诉作者 ✓" : "提交给作者";
+  surveyTotalHint.textContent = `已有 ${formatCount(total)} 位奶家人参与调查`;
 
   if (Array.isArray(notes) && notes.length > 0) {
     surveyNotesWrap.hidden = false;
@@ -1686,7 +1755,7 @@ function renderSurveyModal() {
       row.className = "survey-note-item";
       const tag = document.createElement("span");
       tag.className = "survey-note-tag";
-      tag.textContent = `[${SURVEY_LABELS[item.choice] || "反馈"}]`;
+      tag.textContent = `[${SURVEY_LABELS[item.choice] || "来源"}]`;
       const txt = document.createElement("span");
       txt.textContent = item.note;
       row.appendChild(tag);
@@ -1698,21 +1767,27 @@ function renderSurveyModal() {
   }
 }
 
+surveyForm.addEventListener("change", (e) => {
+  if (e.target && e.target.name === "surveyChoice" && e.target.value === "other" && surveyNoteInput) {
+    surveyNoteInput.focus();
+  }
+});
+
 surveyForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   autoUnlockAudioOnFirstGesture();
   const checked = surveyForm.querySelector('input[name="surveyChoice"]:checked');
   if (!checked) {
-    showToast("请先点选一个最符合你感受的选项哦");
+    showToast("请先点选一个来源选项哦");
     return;
   }
   const res = await community.submitSurvey(checked.value, surveyNoteInput.value);
   if (res.ok) {
     audio.playLikePop(6);
     surveyNoteInput.value = "";
-    showToast("收到啦！非常感谢你的真实反馈 ❤️");
+    showToast("收到啦！感谢奶家人填写，记得收藏常来看看 ❤️");
   } else if (res.reason === "already") {
-    showToast("你已经提交过反馈啦，感谢支持！");
+    showToast("你已经提交过来源调查啦，感谢支持！");
   }
 });
 
