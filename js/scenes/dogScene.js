@@ -414,7 +414,7 @@ class DogEntity {
     this.y = p.y;
     this.facing = -1;
     this.jumpZ = 16;
-    this.jumpVz = 230;
+    this.jumpVz = 330;
     this.state = "run";
     this.habitat.houseShake = 1;
     this.audio.playDogBark(true);
@@ -427,18 +427,18 @@ class DogEntity {
   }
 
   update(dt, input, canvasW, canvasH, easterEgg, frisbee, bone) {
-    this.phase += dt * 7.2;
+    this.phase += dt * (this.state === "run" || this.state === "catch" ? 10.6 : 7.6);
     this.pantCooldown = Math.max(0, this.pantCooldown - dt);
     this.crunchCooldown = Math.max(0, this.crunchCooldown - dt);
-    this.squash += (1 - this.squash) * Math.min(1, dt * 10);
+    this.squash += (1 - this.squash) * Math.min(1, dt * 13);
 
     if (this.jumpZ > 0 || this.jumpVz > 0) {
       this.jumpZ += this.jumpVz * dt;
-      this.jumpVz -= 1050 * dt;
+      this.jumpVz -= 1700 * dt;
       if (this.jumpZ <= 0) {
         this.jumpZ = 0;
         this.jumpVz = 0;
-        this.squash = 0.85;
+        this.squash = 0.84;
       }
     }
 
@@ -450,23 +450,24 @@ class DogEntity {
       if (this.state === "house") {
         this.exitHouse(canvasW, canvasH, frisbee.landX, frisbee.landY);
       }
-      const dx = frisbee.x - this.x;
+      const dx = frisbee.landX - this.x;
       const dy = frisbee.landY - this.y;
       const dist = Math.hypot(dx, dy);
+      const discDist = Math.hypot(frisbee.x - this.x, frisbee.landY - this.y);
       this.facing = dx >= 0 ? 1 : -1;
-      if (dist < 64 && frisbee.progress > 0.36 && frisbee.progress < 0.92) {
+      if (discDist < 84 && frisbee.progress > 0.34 && frisbee.progress < 0.94) {
         // 凌空叼住飞盘！
         frisbee.active = false;
         this.carryingFrisbee = true;
         this.state = "catch";
-        this.stateTimer = 0.72;
-        this.jumpVz = 330;
+        this.stateTimer = 0.45;
+        this.jumpVz = 460;
         this.squash = 1.15;
         this.habitat.spawnParticles(frisbee.x, frisbee.y, 10, "frisbee");
         this.audio.playDogBark(true);
         return;
       }
-      const spd = 390;
+      const spd = 560;
       if (dist > 8) {
         this.x += (dx / dist) * Math.min(dist, spd * dt);
         this.y += (dy / dist) * Math.min(dist, spd * dt);
@@ -484,23 +485,23 @@ class DogEntity {
       const dist = Math.hypot(bone.x - this.x, bone.y - this.y);
       if (dist < 32) {
         this.state = "bone";
-        this.stateTimer = 0.4;
+        this.stateTimer = 0.25;
         bone.biteLeft -= dt;
         if (this.crunchCooldown <= 0) {
           this.audio.playBoneCrunch();
-          this.habitat.spawnParticles(this.x - 16, this.y - 34, 4, "bone");
-          this.crunchCooldown = 0.36;
+          this.habitat.spawnParticles(this.x - 14, this.y - 26, 4, "bone");
+          this.crunchCooldown = 0.28;
         }
         if (bone.biteLeft <= 0) {
           bone.active = false;
           this.state = "happy";
-          this.stateTimer = 2.4;
+          this.stateTimer = 1.1;
           this.habitat.spawnParticles(this.x, this.y - 90, 5, "happy");
           this.audio.playDogBark(true);
         }
         return;
       }
-      const spd = 300;
+      const spd = 430;
       this.facing = bone.x >= this.x ? 1 : -1;
       this.x += ((bone.x - this.x) / dist) * Math.min(dist, spd * dt);
       this.y += ((bone.y - this.y) / dist) * Math.min(dist, spd * dt);
@@ -523,7 +524,7 @@ class DogEntity {
         this.targetX = back.x;
         this.targetY = back.y;
         this.state = "happy";
-        this.stateTimer = 1.6;
+        this.stateTimer = 0.8;
         this.habitat.spawnParticles(this.x, this.y - 95, 4, "happy");
       }
       return;
@@ -531,9 +532,9 @@ class DogEntity {
 
     if (this.state === "happy" || this.state === "bone") {
       this.stateTimer -= dt;
-      if (this.state === "happy" && this.pantCooldown <= 0 && this.stateTimer > 0.3) {
+      if (this.state === "happy" && this.pantCooldown <= 0 && this.stateTimer > 0.2) {
         this.audio.playDogPant();
-        this.pantCooldown = 0.65;
+        this.pantCooldown = 0.52;
       }
       if (this.stateTimer <= 0) {
         this.state = "idle";
@@ -555,7 +556,7 @@ class DogEntity {
           this.strollTimer = 2.6 + Math.random() * 2.5;
         }
       } else {
-        const spd = 210;
+        const spd = 320;
         this.facing = dx >= 0 ? 1 : -1;
         this.x += (dx / dist) * Math.min(dist, spd * dt);
         this.y += (dy / dist) * Math.min(dist, spd * dt);
@@ -573,7 +574,7 @@ class DogEntity {
       const roll = Math.random();
       if (roll < 0.3) {
         this.state = "happy";
-        this.stateTimer = 2.4;
+        this.stateTimer = 1.15;
       } else if (roll < 0.48) {
         this.enterHouse(false);
       } else {
@@ -619,8 +620,9 @@ class DogEntity {
 
     const { plumpMult, baseH } = this.getDrawMetrics(canvasW);
     let poseScale = 1;
-    if (pose === "bone") poseScale = 0.84;
-    else if (pose === "catch") poseScale = 1.05;
+    if (pose === "bone") poseScale = 0.64;
+    else if (pose === "catch") poseScale = 0.94;
+    else if (pose === "run") poseScale = 0.94;
     else if (pose === "happy") poseScale = 0.98;
 
     const drawH = baseH * poseScale;
@@ -630,9 +632,9 @@ class DogEntity {
     const flipX = pose === "happy" ? 1 : this.facing === naturalFacing ? 1 : -1;
 
     const breath = 1 + Math.sin(this.phase * 0.55) * 0.018;
-    const runBob = pose === "run" ? Math.abs(Math.sin(this.phase * 2.1)) * 9 : 0;
-    const happyWiggle = pose === "happy" ? Math.sin(this.phase * 2.2) * 0.055 : 0;
-    const boneChew = pose === "bone" ? Math.sin(this.phase * 3.6) * 0.035 : 0;
+    const runBob = pose === "run" ? Math.abs(Math.sin(this.phase * 2.5)) * 12 : 0;
+    const happyWiggle = pose === "happy" ? Math.sin(this.phase * 2.4) * 0.055 : 0;
+    const boneChew = pose === "bone" ? Math.sin(this.phase * 4.2) * 0.035 : 0;
 
     ctx.save();
     const shScale = Math.max(0.42, 1 - this.jumpZ / 240);
@@ -659,11 +661,12 @@ export class DogScene {
     this.dog = new DogEntity(audio, this.habitat);
 
     // 飞盘抛投状态 + 「假扔骗狗」计数器
-    this.frisbee = { active: false, startX: 0, startY: 0, landX: 0, landY: 0, x: 0, y: 0, progress: 0 };
+    this.frisbee = { active: false, startX: 0, startY: 0, landX: 0, landY: 0, x: 0, y: 0, groundY: 0, progress: 0 };
     this.fakeThrowEnergy = 0;
     this.fakeThrowCount = 0;
     this.holdStartTime = 0;
     this.lastBallClick = 0;
+    this._lastCanvasH = 560;
 
     // 草坪上的大骨头
     this.bone = { active: false, x: 400, y: 440, biteLeft: 0 };
@@ -696,6 +699,7 @@ export class DogScene {
   }
 
   init(canvasW, canvasH) {
+    this._lastCanvasH = canvasH;
     this.habitat.update(0.016, canvasW, canvasH);
     this.dog.init(canvasW, canvasH);
   }
@@ -740,8 +744,12 @@ export class DogScene {
 
   _launchFrisbee(toX, toY, canvasW, canvasH) {
     const land = this.habitat.clampToLawn(toX, Math.max(canvasH * 0.62, toY), canvasW, canvasH);
-    const startX = toX > canvasW * 0.5 ? canvasW * 0.14 : canvasW * 0.78;
-    const startY = canvasH * 0.36;
+    // 第一人称本人出手视角：从屏幕下方略偏手位甩向草坪深处！
+    const startX = Math.max(
+      canvasW * 0.24,
+      Math.min(canvasW * 0.76, canvasW * 0.5 + (land.x - canvasW * 0.5) * 0.28)
+    );
+    const startY = canvasH + 28;
     this.frisbee = {
       active: true,
       startX,
@@ -750,6 +758,7 @@ export class DogScene {
       landY: land.y,
       x: startX,
       y: startY,
+      groundY: startY,
       progress: 0,
     };
     this.audio.playFrisbeeThrow();
@@ -795,7 +804,7 @@ export class DogScene {
       if (zone === "head" || zone === "belly") {
         this.dog.idleSeconds = 0;
         this.dog.state = "happy";
-        this.dog.stateTimer = 2.6;
+        this.dog.stateTimer = 1.25;
         this.dog.squash = 0.9;
         this.habitat.spawnParticles(this.dog.x, this.dog.y - 96, 4, "happy");
         this.audio.playDogBark(true);
@@ -831,7 +840,7 @@ export class DogScene {
     // 5. 大骨头模式：投喂草坪立刻开啃
     if (input.tool === "tertiary") {
       const dst = this.habitat.clampToLawn(p.x, p.y, canvasW, canvasH);
-      this.bone = { active: true, x: dst.x, y: dst.y, biteLeft: 3.4 };
+      this.bone = { active: true, x: dst.x, y: dst.y, biteLeft: 1.7 };
       this.habitat.spawnParticles(dst.x, dst.y, 6, "bone");
       this.audio.playDogBark(true);
     }
@@ -848,7 +857,7 @@ export class DogScene {
       if (zone === "head" || zone === "belly") {
         this.dog.idleSeconds = 0;
         this.dog.state = "happy";
-        this.dog.stateTimer = 2.0;
+        this.dog.stateTimer = 0.95;
         this.dog.petMeter += dist * 0.016;
         if (this.dog.petMeter > 1.3) {
           this.dog.petMeter = 0;
@@ -868,7 +877,7 @@ export class DogScene {
       if (this.fakeThrowEnergy > 2.4) {
         this.fakeThrowEnergy = 0;
         this.fakeThrowCount += 1;
-        this.dog.jumpVz = 175;
+        this.dog.jumpVz = 260;
         this.habitat.spawnParticles(this.dog.x, this.dog.y - 105, 3, "confused");
         this.audio.playDogBark(false);
         if (this.dog.state === "house") this.dog.exitHouse(canvasW, canvasH);
@@ -886,20 +895,24 @@ export class DogScene {
   }
 
   onKeyAction(canvasW, easterEgg) {
-    this._launchFrisbee(canvasW * (0.28 + Math.random() * 0.42), 410, canvasW, 560);
+    const ch = this._lastCanvasH || 560;
+    this._launchFrisbee(canvasW * (0.28 + Math.random() * 0.42), ch * 0.72, canvasW, ch);
     easterEgg.addProvocation(20, this.dog.x, this.dog.y - 24);
   }
 
   update(dt, input, canvasW, canvasH, isNight, easterEgg) {
+    this._lastCanvasH = canvasH;
     this.habitat.update(dt, canvasW, canvasH);
 
-    // 推进空中飞行飞盘的优雅抛物线
+    // 推进第一人称近大远小的飞盘弧线（由屏幕下方甩向草坪深处）
     if (this.frisbee.active) {
-      this.frisbee.progress += dt * 1.12;
+      this.frisbee.progress += dt * 1.48;
       const t = Math.min(1, this.frisbee.progress);
-      this.frisbee.x = this.frisbee.startX + (this.frisbee.landX - this.frisbee.startX) * t;
-      const linearY = this.frisbee.startY + (this.frisbee.landY - this.frisbee.startY) * t;
-      this.frisbee.y = linearY - Math.sin(t * Math.PI) * 115;
+      const easeT = 1 - Math.pow(1 - t, 1.55);
+      this.frisbee.x = this.frisbee.startX + (this.frisbee.landX - this.frisbee.startX) * easeT;
+      const linearY = this.frisbee.startY + (this.frisbee.landY - this.frisbee.startY) * easeT;
+      this.frisbee.groundY = linearY;
+      this.frisbee.y = linearY - Math.sin(t * Math.PI) * 145;
       if (t >= 1) {
         this.frisbee.active = false;
         this.habitat.spawnParticles(this.frisbee.landX, this.frisbee.landY, 5, "grass");
@@ -921,9 +934,17 @@ export class DogScene {
 
     this.dog.draw(ctx, canvasW, this.habitat.nightMix > 0.45);
 
-    // 绘制空中旋转飞行的珊瑚橙飞盘
+    // 绘制空中旋转飞行的珊瑚橙飞盘（近大远小透视 + 地面动态投影）
     if (this.frisbee.active) {
-      this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, 1.0, this.habitat.time * 10);
+      const t = Math.min(1, this.frisbee.progress);
+      const persp = 1.52 - 0.76 * t;
+      ctx.save();
+      ctx.fillStyle = `rgba(26, 48, 12, ${0.14 + 0.16 * t})`;
+      ctx.beginPath();
+      ctx.ellipse(this.frisbee.x, this.frisbee.groundY, 26 * persp, 8 * persp, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, persp, this.habitat.time * 15);
     }
   }
 
@@ -996,6 +1017,8 @@ export class DogScene {
   }
 
   drawSecondaryCursor(ctx, input) {
+    // 飞盘已出手在空中或正被奶狗叼住时，隐藏手里多余的第二个飞盘光标
+    if (this.frisbee.active || this.dog.state === "catch") return;
     this._drawFrisbeeDisc(ctx, input.x, input.y, 0.96, this.habitat.time * 4);
   }
 

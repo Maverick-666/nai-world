@@ -10,7 +10,7 @@ import { ScorpionScene } from "./scenes/scorpionScene.js";
 import { MouseScene } from "./scenes/mouseScene.js";
 import { ShrimpScene } from "./scenes/shrimpScene.js";
 import { CatScene } from "./scenes/catScene.js";
-import { DogScene } from "./scenes/dogScene.js?v=1.7.0";
+import { DogScene } from "./scenes/dogScene.js?v=1.7.1";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
