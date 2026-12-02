@@ -1,4 +1,5 @@
 export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog"];
+export const MAX_TOTAL_STATES = 46;
 
 export const CANDIDATE_IDS = [
   "capybara",
@@ -19,9 +20,23 @@ export function jsonResponse(data, status = 200) {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, X-Admin-Password",
     },
   });
+}
+
+export function sanitizePlainText(raw, maxLen) {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/[<>&"'`\\\/]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function hasSpamContent(text) {
+  return /(https?:\/\/|www\.|\.com\b|\.cn\b|\.net\b|加微信|vx[:：]|v信|代购|刷单|兼职|博彩)/i.test(text);
 }
 
 export async function readInt(kv, key) {

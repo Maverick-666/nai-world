@@ -1,0 +1,152 @@
+import { jsonResponse, sanitizePlainText } from "./_shared.js";
+import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
+
+const COMMENTS_KEY = "guestbook_comments";
+const CUSTOM_NOM_KEY = "custom_nominations";
+const SURVEY_KEY = "survey_laugh_volume_v1";
+
+/** 常量时间口令对比，防止侧信道时序探测 */
+function timingSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function checkAuth(request, env) {
+  const expected = env?.ADMIN_PASSWORD;
+  if (!expected || typeof expected !== "string" || expected.length < 4) {
+    return { ok: false, status: 503, error: "admin_not_configured" };
+  }
+  const provided = request.headers.get("X-Admin-Password") || "";
+  if (!timingSafeEqual(provided, expected)) {
+    return { ok: false, status: 401, error: "unauthorized" };
+  }
+  return { ok: true };
+}
+
+async function readJsonSafe(kv, key, fallback) {
+  if (!kv) return fallback;
+  try {
+    const raw = await kv.get(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function loadAllModerationData(kv) {
+  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw] = await Promise.all([
+    readLeaderboardRaw(kv),
+    readJsonSafe(kv, COMMENTS_KEY, []),
+    readJsonSafe(kv, CUSTOM_NOM_KEY, {}),
+    readJsonSafe(kv, SURVEY_KEY, { counts: { too_loud: 0, just_right: 0, muted: 0 }, notes: [] }),
+  ]);
+
+  const { sorted, ranked } = buildRankedEntries(lbRaw);
+  const leaderboard = sorted.map((item, i) => ({
+    deviceId: item.deviceId,
+    rank: ranked[i]?.rank ?? i + 1,
+    tied: Boolean(ranked[i]?.tied),
+    name: item.name,
+    unlockedSpecies: Number(item.unlockedSpecies) || 0,
+    unlockedStates: Number(item.unlockedStates) || 0,
+    updatedAt: Number(item.updatedAt) || Number(item.achievedAt) || 0,
+  }));
+
+  const comments = Array.isArray(commentsRaw) ? commentsRaw : [];
+
+  const customNominations =
+    nomMapRaw && typeof nomMapRaw === "object" && !Array.isArray(nomMapRaw)
+      ? Object.entries(nomMapRaw)
+          .filter(([k, v]) => typeof k === "string" && k.length > 0 && Number(v) > 0)
+          .map(([name, votes]) => ({ name, votes: Number(votes) || 0 }))
+          .sort((a, b) => b.votes - a.votes)
+      : [];
+
+  const surveyNotes = Array.isArray(surveyRaw?.notes) ? surveyRaw.notes : [];
+
+  return {
+    leaderboard,
+    comments,
+    customNominations,
+    surveyNotes,
+  };
+}
+
+export async function onRequestOptions() {
+  return jsonResponse({ ok: true });
+}
+
+export async function onRequestGet({ request, env }) {
+  const auth = checkAuth(request, env);
+  if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+
+  const data = await loadAllModerationData(env?.STATS_KV);
+  return jsonResponse({ ok: true, ...data });
+}
+
+export async function onRequestPost({ request, env }) {
+  const auth = checkAuth(request, env);
+  if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+
+  const kv = env?.STATS_KV;
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "invalid_json" }, 400);
+  }
+
+  const action = String(body.action || "");
+
+  if (action === "delete_leaderboard") {
+    const deviceId = String(body.deviceId || "");
+    const list = await readLeaderboardRaw(kv);
+    const next = list.filter((item) => item?.deviceId !== deviceId);
+    if (kv) await kv.put(LEADERBOARD_KEY, JSON.stringify(next));
+  } else if (action === "rename_leaderboard") {
+    const deviceId = String(body.deviceId || "");
+    const nextName = sanitizePlainText(body.name, 8);
+    if (!nextName) return jsonResponse({ error: "empty_name" }, 400);
+    const list = await readLeaderboardRaw(kv);
+    const target = list.find((item) => item?.deviceId === deviceId);
+    if (target) {
+      target.name = nextName;
+      target.updatedAt = Date.now();
+      if (kv) await kv.put(LEADERBOARD_KEY, JSON.stringify(list));
+    }
+  } else if (action === "delete_comment") {
+    const id = String(body.id || "");
+    const comments = await readJsonSafe(kv, COMMENTS_KEY, []);
+    const next = Array.isArray(comments) ? comments.filter((c) => c?.id !== id) : [];
+    if (kv) await kv.put(COMMENTS_KEY, JSON.stringify(next));
+  } else if (action === "delete_nomination") {
+    const name = String(body.name || "");
+    const map = await readJsonSafe(kv, CUSTOM_NOM_KEY, {});
+    if (map && typeof map === "object" && !Array.isArray(map)) {
+      delete map[name];
+      if (kv) await kv.put(CUSTOM_NOM_KEY, JSON.stringify(map));
+    }
+  } else if (action === "delete_survey_note") {
+    const id = String(body.id || "");
+    const survey = await readJsonSafe(kv, SURVEY_KEY, {
+      counts: { too_loud: 0, just_right: 0, muted: 0 },
+      notes: [],
+    });
+    if (survey && Array.isArray(survey.notes)) {
+      survey.notes = survey.notes.filter((n) => n?.id !== id);
+      if (kv) await kv.put(SURVEY_KEY, JSON.stringify(survey));
+    }
+  } else {
+    return jsonResponse({ error: "unknown_action" }, 400);
+  }
+
+  const data = await loadAllModerationData(env?.STATS_KV);
+  return jsonResponse({ ok: true, ...data });
+}

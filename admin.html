@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>NAI-World · 自由输入内容治理后台</title>
+  <style>
+    :root {
+      --bg: #f6f2e8;
+      --surface: #fffdf8;
+      --border: rgba(96, 72, 46, 0.16);
+      --ink: #342618;
+      --muted: #7a6855;
+      --accent: #d99b1e;
+      --danger: #d93f38;
+      --danger-bg: rgba(217, 63, 56, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 20px 14px 48px;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.8px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn:hover { border-color: var(--muted); }
+    .btn-primary {
+      background: var(--ink);
+      color: #fffdf8;
+      border-color: var(--ink);
+    }
+    .btn-danger {
+      border-color: rgba(217, 63, 56, 0.35);
+      background: var(--danger-bg);
+      color: var(--danger);
+      height: 31px;
+      padding: 0 11px;
+      font-size: 12px;
+    }
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .btn-soft {
+      height: 31px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    .login-card {
+      max-width: 400px;
+      margin: 64px auto 0;
+      padding: 24px 22px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 14px 36px rgba(80, 56, 28, 0.08);
+    }
+    .login-card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+    .login-card p {
+      margin: 0 0 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .error-msg {
+      font-size: 12.2px;
+      color: var(--danger);
+      min-height: 18px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 253, 248, 0.72);
+      margin-bottom: 12px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.6px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .tab.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .count {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.12);
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .item-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .item-title {
+      font-size: 14px;
+      font-weight: 700;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .item-body {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .item-meta {
+      font-size: 11.4px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 10.8px;
+      font-weight: 700;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      background: rgba(217, 155, 30, 0.16);
+      color: #8f5c06;
+    }
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .empty {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 12.6px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @media (max-width: 640px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .item { flex-direction: column; align-items: stretch; }
+      .item-actions { justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 登录鉴权视图 -->
+    <section class="login-card" id="loginSection">
+      <h2>🔐 NAI 生态观察箱 · 作者治理后台</h2>
+      <p>仅用于一键审核与删除玩家可自由输入的内容（图鉴榜昵称、留言箱、自定义提名、问卷文字反馈）。</p>
+      <form class="login-form" id="loginForm">
+        <input
+          class="input"
+          id="pwdInput"
+          type="password"
+          placeholder="请输入作者管理口令"
+          autocomplete="current-password"
+          required
+        />
+        <button class="btn btn-primary" type="submit" style="height:40px;">进入后台</button>
+        <div class="error-msg" id="loginErr"></div>
+      </form>
+    </section>
+
+    <!-- 后台主工作台 -->
+    <section id="appSection" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <h1>🛡️ 自由输入内容治理台</h1>
+          <p id="modeHint">连接 Cloudflare KV 实时生产数据</p>
+        </div>
+        <div class="top-actions">
+          <a class="btn" href="/">返回前台</a>
+          <button class="btn" id="refreshBtn" type="button">🔄 刷新</button>
+          <button class="btn" id="logoutBtn" type="button">退出</button>
+        </div>
+      </header>
+
+      <div class="tabs" role="tablist">
+        <button class="tab is-active" data-tab="leaderboard" type="button">
+          🏅 图鉴榜 <span class="count" id="cntLb">0</span>
+        </button>
+        <button class="tab" data-tab="comments" type="button">
+          💬 留言箱 <span class="count" id="cntComments">0</span>
+        </button>
+        <button class="tab" data-tab="nominations" type="button">
+          🗳️ 自定义提名 <span class="count" id="cntNoms">0</span>
+        </button>
+        <button class="tab" data-tab="survey" type="button">
+          ❗ 问卷反馈 <span class="count" id="cntSurvey">0</span>
+        </button>
+      </div>
+
+      <div class="search-row">
+        <input class="input" id="searchInput" type="search" placeholder="输入关键词快速筛选昵称、留言或提名内容…" />
+      </div>
+
+      <div class="list" id="contentList"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import { generateRandomNaiName } from "./js/community.js?v=2.2.3";
+
+    const IS_LOCAL =
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname === "localhost" ||
+      window.location.protocol === "file:";
+
+    const SS_PWD_KEY = "nai_admin_pwd_v1";
+    const SURVEY_LABELS = { too_loud: "声音偏大", just_right: "刚刚好", muted: "静音/没注意" };
+
+    const loginSection = document.getElementById("loginSection");
+    const appSection = document.getElementById("appSection");
+    const loginForm = document.getElementById("loginForm");
+    const pwdInput = document.getElementById("pwdInput");
+    const loginErr = document.getElementById("loginErr");
+    const modeHint = document.getElementById("modeHint");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const tabs = Array.from(document.querySelectorAll(".tab"));
+    const searchInput = document.getElementById("searchInput");
+    const contentList = document.getElementById("contentList");
+    const toastEl = document.getElementById("toast");
+
+    const cntLb = document.getElementById("cntLb");
+    const cntComments = document.getElementById("cntComments");
+    const cntNoms = document.getElementById("cntNoms");
+    const cntSurvey = document.getElementById("cntSurvey");
+
+    let adminPwd = "";
+    let activeTab = "leaderboard";
+    let state = { leaderboard: [], comments: [], customNominations: [], surveyNotes: [] };
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("is-visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 2000);
+    }
+
+    function fmtTime(ts) {
+      if (!ts) return "—";
+      const d = new Date(Number(ts));
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // 本地静态预览兜底（直接读取 localStorage 方便开发验测）
+    function loadLocalData() {
+      const safe = (k, fb) => {
+        try { return JSON.parse(localStorage.getItem(k) || "null") ?? fb; } catch { return fb; }
+      };
+      const lbRaw = safe("nai_world_local_lb_v1", []);
+      const comments = safe("nai_world_local_comments_v1", []);
+      const stats = safe("nai_world_local_stats_v1", {});
+      const survey = safe("nai_world_local_survey_v1", { notes: [] });
+      return {
+        leaderboard: Array.isArray(lbRaw)
+          ? lbRaw.map((r, i) => ({ ...r, rank: i + 1, tied: false }))
+          : [],
+        comments: Array.isArray(comments) ? comments : [],
+        customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
+        surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
+      };
+    }
+
+    function mutateLocalData(payload) {
+      const safe = (k, fb) => {
+        try { return JSON.parse(localStorage.getItem(k) || "null") ?? fb; } catch { return fb; }
+      };
+      if (payload.action === "delete_leaderboard") {
+        const list = safe("nai_world_local_lb_v1", []).filter((x) => x.deviceId !== payload.deviceId);
+        localStorage.setItem("nai_world_local_lb_v1", JSON.stringify(list));
+      } else if (payload.action === "rename_leaderboard") {
+        const list = safe("nai_world_local_lb_v1", []);
+        const t = list.find((x) => x.deviceId === payload.deviceId);
+        if (t) t.name = payload.name;
+        localStorage.setItem("nai_world_local_lb_v1", JSON.stringify(list));
+      } else if (payload.action === "delete_comment") {
+        const list = safe("nai_world_local_comments_v1", []).filter((x) => x.id !== payload.id);
+        localStorage.setItem("nai_world_local_comments_v1", JSON.stringify(list));
+      } else if (payload.action === "delete_nomination") {
+        const st = safe("nai_world_local_stats_v1", {});
+        st.customNominations = (st.customNominations || []).filter((x) => x.name !== payload.name);
+        localStorage.setItem("nai_world_local_stats_v1", JSON.stringify(st));
+      } else if (payload.action === "delete_survey_note") {
+        const sv = safe("nai_world_local_survey_v1", { counts: {}, notes: [] });
+        sv.notes = (sv.notes || []).filter((x) => x.id !== payload.id);
+        localStorage.setItem("nai_world_local_survey_v1", JSON.stringify(sv));
+      }
+      return loadLocalData();
+    }
+
+    async function fetchAll(pwd) {
+      if (IS_LOCAL) {
+        modeHint.textContent = "本地预览模式（读写浏览器 localStorage）";
+        state = loadLocalData();
+        return { ok: true };
+      }
+      const res = await fetch("/api/admin", {
+        headers: { "X-Admin-Password": pwd },
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return { ok: false, error: err.error || `HTTP ${res.status}` };
+      }
+      const data = await res.json();
+      state = {
+        leaderboard: data.leaderboard || [],
+        comments: data.comments || [],
+        customNominations: data.customNominations || [],
+        surveyNotes: data.surveyNotes || [],
+      };
+      return { ok: true };
+    }
+
+    async function runAction(payload, successMsg) {
+      if (IS_LOCAL) {
+        state = mutateLocalData(payload);
+        render();
+        showToast(successMsg);
+        return;
+      }
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Password": adminPwd,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        showToast("操作失败，请刷新或重新登录");
+        return;
+      }
+      const data = await res.json();
+      state = {
+        leaderboard: data.leaderboard || [],
+        comments: data.comments || [],
+        customNominations: data.customNominations || [],
+        surveyNotes: data.surveyNotes || [],
+      };
+      render();
+      showToast(successMsg);
+    }
+
+    function render() {
+      cntLb.textContent = state.leaderboard.length;
+      cntComments.textContent = state.comments.length;
+      cntNoms.textContent = state.customNominations.length;
+      cntSurvey.textContent = state.surveyNotes.length;
+
+      const kw = searchInput.value.trim().toLowerCase();
+      contentList.innerHTML = "";
+
+      let rows = [];
+      if (activeTab === "leaderboard") {
+        rows = state.leaderboard.filter((r) => !kw || (r.name || "").toLowerCase().includes(kw));
+      } else if (activeTab === "comments") {
+        rows = state.comments.filter(
+          (c) => !kw || `${c.author || ""} ${c.text || ""}`.toLowerCase().includes(kw)
+        );
+      } else if (activeTab === "nominations") {
+        rows = state.customNominations.filter((n) => !kw || (n.name || "").toLowerCase().includes(kw));
+      } else if (activeTab === "survey") {
+        rows = state.surveyNotes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
+      }
+
+      if (rows.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = kw ? "没有匹配该关键词的内容" : "当前栏目干干净净，暂无内容";
+        contentList.appendChild(empty);
+        return;
+      }
+
+      for (const row of rows) {
+        const card = document.createElement("article");
+        card.className = "item";
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+
+        if (activeTab === "leaderboard") {
+          const title = document.createElement("div");
+          title.className = "item-title";
+          const rankPill = document.createElement("span");
+          rankPill.className = "pill";
+          rankPill.textContent = row.tied ? `并列 #${row.rank}` : `#${row.rank}`;
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = row.name;
+          title.append(rankPill, nameSpan);
+
+          const meta = document.createElement("div");
+          meta.className = "item-meta";
+          meta.textContent = `点亮 ${row.unlockedSpecies}/9 物种 · ${row.unlockedStates}/46 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          main.append(title, meta);
+
+          const renameBtn = document.createElement("button");
+          renameBtn.className = "btn btn-soft";
+          renameBtn.type = "button";
+          renameBtn.textContent = "🎲 改合规名";
+          renameBtn.addEventListener("click", () => {
+            const safeName = generateRandomNaiName();
+            runAction({ action: "rename_leaderboard", deviceId: row.deviceId, name: safeName }, `已改为「${safeName}」`);
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger";
+          delBtn.type = "button";
+          delBtn.textContent = "一键删除";
+          delBtn.addEventListener("click", () => {
+            runAction({ action: "delete_leaderboard", deviceId: row.deviceId }, `已删除「${row.name}」`);
+          });
+          actions.append(renameBtn, delBtn);
+        } else if (activeTab === "comments") {
+          const title = document.createElement("div");
+          title.className = "item-title";
+          const author = document.createElement("span");
+          author.textContent = row.author || "匿名观察员";
+          const spPill = document.createElement("span");
+          spPill.className = "pill";
+          spPill.textContent = row.species || "all";
+          title.append(author, spPill);
+
+          const body = document.createElement("div");
+          body.className = "item-body";
+          body.textContent = row.text || "";
+
+          const meta = document.createElement("div");
+          meta.className = "item-meta";
+          meta.textContent = `👍 ${row.likes || 0} · ${fmtTime(row.createdAt)}`;
+          main.append(title, body, meta);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger";
+          delBtn.type = "button";
+          delBtn.textContent = "一键删除";
+          delBtn.addEventListener("click", () => {
+            runAction({ action: "delete_comment", id: row.id }, "已删除该条留言");
+          });
+          actions.append(delBtn);
+        } else if (activeTab === "nominations") {
+          const title = document.createElement("div");
+          title.className = "item-title";
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = row.name;
+          const votePill = document.createElement("span");
+          votePill.className = "pill";
+          votePill.textContent = `${row.votes} 票`;
+          title.append(nameSpan, votePill);
+          main.append(title);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger";
+          delBtn.type = "button";
+          delBtn.textContent = "一键删除";
+          delBtn.addEventListener("click", () => {
+            runAction({ action: "delete_nomination", name: row.name }, `已删除提名「${row.name}」`);
+          });
+          actions.append(delBtn);
+        } else if (activeTab === "survey") {
+          const title = document.createElement("div");
+          title.className = "item-title";
+          const tag = document.createElement("span");
+          tag.className = "pill";
+          tag.textContent = SURVEY_LABELS[row.choice] || "反馈";
+          title.append(tag);
+
+          const body = document.createElement("div");
+          body.className = "item-body";
+          body.textContent = row.note || "";
+
+          const meta = document.createElement("div");
+          meta.className = "item-meta";
+          meta.textContent = fmtTime(row.createdAt);
+          main.append(title, body, meta);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger";
+          delBtn.type = "button";
+          delBtn.textContent = "一键删除";
+          delBtn.addEventListener("click", () => {
+            runAction({ action: "delete_survey_note", id: row.id }, "已删除该条反馈文字");
+          });
+          actions.append(delBtn);
+        }
+
+        card.append(main, actions);
+        contentList.appendChild(card);
+      }
+    }
+
+    async function tryLogin(pwd) {
+      loginErr.textContent = "";
+      const res = await fetchAll(pwd);
+      if (!res.ok) {
+        loginErr.textContent =
+          res.error === "admin_not_configured"
+            ? "后台口令尚未在 Cloudflare 配置（ADMIN_PASSWORD）"
+            : "口令不正确，请重试";
+        return false;
+      }
+      adminPwd = pwd;
+      try { sessionStorage.setItem(SS_PWD_KEY, pwd); } catch {}
+      loginSection.hidden = true;
+      appSection.hidden = false;
+      render();
+      return true;
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await tryLogin(pwdInput.value.trim());
+    });
+
+    refreshBtn.addEventListener("click", async () => {
+      const res = await fetchAll(adminPwd);
+      if (res.ok) {
+        render();
+        showToast("已刷新最新数据");
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      adminPwd = "";
+      try { sessionStorage.removeItem(SS_PWD_KEY); } catch {}
+      pwdInput.value = "";
+      appSection.hidden = true;
+      loginSection.hidden = false;
+    });
+
+    for (const btn of tabs) {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        for (const t of tabs) t.classList.toggle("is-active", t === btn);
+        render();
+      });
+    }
+
+    searchInput.addEventListener("input", render);
+
+    // 若本标签页已登录或本地预览，直接尝试自动载入
+    const saved = (() => {
+      try { return sessionStorage.getItem(SS_PWD_KEY) || ""; } catch { return ""; }
+    })();
+    if (IS_LOCAL) {
+      tryLogin("local-preview");
+    } else if (saved) {
+      tryLogin(saved);
+    }
+  </script>
+</body>
+</html>

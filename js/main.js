@@ -10,7 +10,8 @@ import {
   LIVE_URL,
   formatCount,
   isSpeciesNew,
-} from "./community.js?v=2.2.2";
+  generateRandomNaiName,
+} from "./community.js?v=2.2.3";
 import { CrabScene } from "./scenes/crabScene.js?v=2.2.2";
 import { BirdScene } from "./scenes/birdScene.js?v=2.2.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.2.0";
@@ -125,6 +126,18 @@ const customNomTags = document.getElementById("customNomTags");
 const totalLikesPill = document.getElementById("totalLikesPill");
 const speciesRankList = document.getElementById("speciesRankList");
 const tabDexBadge = document.getElementById("tabDexBadge");
+const dexSubTabs = Array.from(document.querySelectorAll(".dex-subtab"));
+const dexMyView = document.getElementById("dexMyView");
+const dexLeaderboardView = document.getElementById("dexLeaderboardView");
+const dexLbCountPill = document.getElementById("dexLbCountPill");
+const lbMeTitle = document.getElementById("lbMeTitle");
+const lbMeStats = document.getElementById("lbMeStats");
+const lbMeRankBadge = document.getElementById("lbMeRankBadge");
+const lbForm = document.getElementById("lbForm");
+const lbNameInput = document.getElementById("lbNameInput");
+const lbRandomBtn = document.getElementById("lbRandomBtn");
+const lbSubmitBtn = document.getElementById("lbSubmitBtn");
+const dexLbList = document.getElementById("dexLbList");
 const dexStatusTitle = document.getElementById("dexStatusTitle");
 const dexStatusDesc = document.getElementById("dexStatusDesc");
 const laughDexGrid = document.getElementById("laughDexGrid");
@@ -799,6 +812,23 @@ shareBtn.addEventListener("click", async () => {
   }
 });
 
+let activeDexSub = "my";
+
+function setDexSubTab(subId) {
+  activeDexSub = subId;
+  for (const btn of dexSubTabs) {
+    const active = btn.dataset.dexSub === subId;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  }
+  if (dexMyView) dexMyView.hidden = subId !== "my";
+  if (dexLeaderboardView) dexLeaderboardView.hidden = subId !== "rank";
+  if (subId === "rank") {
+    renderDexLeaderboard();
+    community.fetchLeaderboard();
+  }
+}
+
 function setModalTab(tabId) {
   activeModalTab = tabId;
   for (const btn of modalTabs) {
@@ -809,6 +839,163 @@ function setModalTab(tabId) {
   panelNext.hidden = tabId !== "next";
   panelRank.hidden = tabId !== "rank";
   panelDex.hidden = tabId !== "dex";
+  if (tabId === "dex" && activeDexSub === "rank") {
+    community.fetchLeaderboard();
+  }
+}
+
+function renderDexLeaderboard() {
+  if (!dexLbList) return;
+  const prog = community.getDexProgress();
+  const me = community.leaderboardMe;
+  const joined = community.hasJoinedLeaderboard();
+
+  if (dexLbCountPill) {
+    dexLbCountPill.textContent = community.leaderboardLoaded ? String(community.leaderboard.length) : "—";
+  }
+  if (lbMeTitle) {
+    lbMeTitle.textContent = joined ? `我的战绩 · ${community.leaderboardName}` : "我的图鉴战绩";
+  }
+  if (lbMeStats) {
+    lbMeStats.textContent = `已点亮 ${prog.unlocked}/${prog.total} 物种 · 共 ${prog.unlockedStates}/${prog.totalStates} 姿态/彩蛋`;
+  }
+  if (lbMeRankBadge) {
+    if (me) {
+      const medal = me.rank === 1 ? "🥇 " : me.rank === 2 ? "🥈 " : me.rank === 3 ? "🥉 " : "";
+      lbMeRankBadge.textContent = me.tied ? `${medal}并列第 ${me.rank} 名` : `${medal}第 ${me.rank} 名`;
+      lbMeRankBadge.classList.add("is-ranked");
+    } else {
+      lbMeRankBadge.textContent = "尚未上榜";
+      lbMeRankBadge.classList.remove("is-ranked");
+    }
+  }
+  if (lbNameInput && !lbNameInput.value && community.leaderboardName) {
+    lbNameInput.value = community.leaderboardName;
+  }
+  if (lbSubmitBtn) {
+    lbSubmitBtn.textContent = joined ? "更新昵称/战绩" : "立即上榜";
+  }
+
+  dexLbList.innerHTML = "";
+  if (!community.leaderboardLoaded) {
+    const loading = document.createElement("div");
+    loading.className = "lb-empty";
+    loading.textContent = "正在加载全网图鉴排行榜…";
+    dexLbList.appendChild(loading);
+    return;
+  }
+
+  if (community.leaderboard.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "lb-empty";
+    empty.textContent = "榜单还空着呢，快来抢占全网第一个位置吧！点上方 🎲 随机一个奶系代号就能直接上榜。";
+    dexLbList.appendChild(empty);
+    return;
+  }
+
+  const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  for (const row of community.leaderboard) {
+    const el = document.createElement("div");
+    el.className = `lb-row${row.isSelf ? " is-self" : ""}`;
+
+    const rankCol = document.createElement("div");
+    rankCol.className = "lb-rank-col";
+    const numEl = document.createElement("span");
+    numEl.className = "lb-rank-num";
+    numEl.textContent = medals[row.rank] ? `${medals[row.rank]} #${row.rank}` : `#${row.rank}`;
+    rankCol.appendChild(numEl);
+    if (row.tied) {
+      const tieEl = document.createElement("span");
+      tieEl.className = "lb-tie-tag";
+      tieEl.textContent = "并列";
+      rankCol.appendChild(tieEl);
+    }
+
+    const mainCol = document.createElement("div");
+    mainCol.className = "lb-main";
+
+    const topRow = document.createElement("div");
+    topRow.className = "lb-main-top";
+
+    const nameEl = document.createElement("div");
+    nameEl.className = "lb-player-name";
+    const nameText = document.createElement("span");
+    nameText.textContent = row.name;
+    nameEl.appendChild(nameText);
+    if (row.isSelf) {
+      const selfPill = document.createElement("span");
+      selfPill.className = "lb-self-pill";
+      selfPill.textContent = "我";
+      nameEl.appendChild(selfPill);
+    }
+
+    const scorePills = document.createElement("div");
+    scorePills.className = "lb-score-pills";
+    const spSpan = document.createElement("span");
+    spSpan.className = "lb-score-species";
+    spSpan.textContent = `${row.unlockedSpecies}/${prog.total} 物种`;
+    const stSpan = document.createElement("span");
+    stSpan.className = "lb-score-states";
+    stSpan.textContent = `${row.unlockedStates}/${prog.totalStates} 态`;
+    scorePills.appendChild(spSpan);
+    scorePills.appendChild(stSpan);
+
+    topRow.appendChild(nameEl);
+    topRow.appendChild(scorePills);
+
+    const barTrack = document.createElement("div");
+    barTrack.className = "poll-bar-track";
+    const barFill = document.createElement("div");
+    barFill.className = "poll-bar-fill";
+    const pct = prog.totalStates > 0 ? Math.round((row.unlockedStates / prog.totalStates) * 100) : 0;
+    barFill.style.width = `${Math.max(pct, row.unlockedStates > 0 ? 4 : 0)}%`;
+    barTrack.appendChild(barFill);
+
+    mainCol.appendChild(topRow);
+    mainCol.appendChild(barTrack);
+
+    el.appendChild(rankCol);
+    el.appendChild(mainCol);
+    dexLbList.appendChild(el);
+  }
+}
+
+for (const subBtn of dexSubTabs) {
+  subBtn.addEventListener("click", () => {
+    setDexSubTab(subBtn.dataset.dexSub);
+  });
+}
+
+if (lbRandomBtn && lbNameInput) {
+  lbRandomBtn.addEventListener("click", () => {
+    autoUnlockAudioOnFirstGesture();
+    lbNameInput.value = generateRandomNaiName();
+    lbNameInput.focus();
+  });
+}
+
+if (lbForm && lbNameInput) {
+  lbForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    autoUnlockAudioOnFirstGesture();
+    const res = await community.submitLeaderboard(lbNameInput.value);
+    if (res.ok) {
+      audio.playLikePop(6);
+      lbNameInput.value = res.name;
+      const rankHint = res.me
+        ? res.me.tied
+          ? `当前并列第 ${res.me.rank} 名！`
+          : `当前第 ${res.me.rank} 名！`
+        : "已同步最新战绩！";
+      showToast(`🏅 已以「${res.name}」上榜，${rankHint}`);
+    } else if (res.reason === "empty" || res.reason === "empty_name") {
+      showToast("请先输入昵称，或点 🎲 随机一个奶系代号哦");
+    } else if (res.reason === "spam" || res.reason === "spam_blocked") {
+      showToast("昵称暂不支持包含网址链接或广告内容");
+    } else {
+      showToast("同步失败，请稍后重试");
+    }
+  });
 }
 
 function formatRelativeTime(ts) {
@@ -1120,6 +1307,8 @@ function renderCommunityModal() {
       </button>
     `;
   }).join("");
+
+  renderDexLeaderboard();
 }
 
 // === 🧭 全馆物种图册（图鉴画册风 · 按每小时增量热度排序） ===

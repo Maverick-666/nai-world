@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.2.1" />
+  <link rel="stylesheet" href="css/style.css?v=2.2.3" />
 </head>
 <body>
   <main class="app">
@@ -887,18 +887,69 @@
           <div class="rank-list" id="speciesRankList"></div>
         </section>
 
-        <!-- Tab 3: 全态生态收集图鉴 + 纪念卡导出 -->
+        <!-- Tab 3: 全态生态收集图鉴 + 全网图鉴排行榜（位置 B） -->
         <section class="tab-panel" id="panelDex" role="tabpanel" aria-labelledby="tabDex" hidden>
-          <div class="dex-banner">
-            <div>
-              <strong id="dexStatusTitle">已点亮 0 / 9 个物种图鉴</strong>
-              <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
-            </div>
-            <button class="cert-btn" id="exportCertBtn" type="button">
-              保存纪念卡 PNG
+          <div class="dex-subtabs" role="tablist" aria-label="图鉴视图切换">
+            <button class="dex-subtab is-active" id="dexSubMyBtn" data-dex-sub="my" type="button" role="tab" aria-selected="true">
+              📘 我的图鉴
+            </button>
+            <button class="dex-subtab" id="dexSubRankBtn" data-dex-sub="rank" type="button" role="tab" aria-selected="false">
+              🏅 全网图鉴榜 <span class="tab-badge" id="dexLbCountPill">0</span>
             </button>
           </div>
-          <div class="dex-grid" id="laughDexGrid"></div>
+
+          <!-- 子视图 1：我的全态收集图鉴 -->
+          <div id="dexMyView">
+            <div class="dex-banner">
+              <div>
+                <strong id="dexStatusTitle">已点亮 0 / 9 个物种图鉴</strong>
+                <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
+              </div>
+              <button class="cert-btn" id="exportCertBtn" type="button">
+                保存纪念卡 PNG
+              </button>
+            </div>
+            <div class="dex-grid" id="laughDexGrid"></div>
+          </div>
+
+          <!-- 子视图 2：全网图鉴解锁排行榜（双指标同分并列 + 首次手动上榜后续自动同步） -->
+          <div id="dexLeaderboardView" hidden>
+            <div class="lb-me-card">
+              <div class="lb-me-head">
+                <div class="lb-me-progress">
+                  <strong id="lbMeTitle">我的图鉴战绩</strong>
+                  <span id="lbMeStats">已点亮 0/9 物种 · 共 0/46 姿态/彩蛋</span>
+                </div>
+                <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
+              </div>
+              <form class="lb-form" id="lbForm">
+                <input
+                  class="lb-name-input"
+                  id="lbNameInput"
+                  type="text"
+                  maxlength="8"
+                  placeholder="取个昵称上榜（最多 8 字）"
+                  autocomplete="off"
+                  aria-label="图鉴排行榜昵称（最多 8 字）"
+                />
+                <button
+                  class="lb-rand-btn"
+                  id="lbRandomBtn"
+                  type="button"
+                  title="随机奶系代号（形容词+的+奶系物种）"
+                  aria-label="随机生成奶系代号"
+                >
+                  🎲 随机
+                </button>
+                <button class="lb-submit-btn" id="lbSubmitBtn" type="submit">立即上榜</button>
+              </form>
+              <div class="lb-hint">
+                <span>首次上榜后解锁新动作/彩蛋自动同步名次 · 物种数与姿态数全相同则并列 · 进度保存在当前浏览器</span>
+              </div>
+            </div>
+
+            <div class="lb-list" id="dexLbList"></div>
+          </div>
         </section>
       </div>
     </div>
@@ -1174,6 +1225,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.2.2"></script>
+  <script type="module" src="js/main.js?v=2.2.3"></script>
 </body>
 </html>

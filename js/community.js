@@ -196,9 +196,19 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.2.2";
+export const APP_VERSION = "v2.2.3";
 
 export const CHANGELOG = [
+  {
+    version: "v2.2.3",
+    date: "2026.12.03",
+    title: "🏅 全网图鉴解锁排行榜上线 · 奶系随机代号 · 自由输入内容治理后台",
+    items: [
+      "「🏆 图鉴」页签新增「🏅 全网图鉴榜」双子切换：按点亮物种数 + 总解锁动作/彩蛋数双指标排行，同分真并列，同设备进度持久保存",
+      "支持零门槛首次登记上榜（最多 8 字，过滤特殊标签与广告），内置「形容词 + 的 + 奶系物种」趣味随机代号骰子；首次上榜后，每次新解锁动作或彩蛋自动静默更新名次",
+      "新增作者专属加密审核后台，支持一键管理与清理全站所有玩家自由输入内容（图鉴榜昵称、留言箱、自定义提名、问卷文字反馈）",
+    ],
+  },
   {
     version: "v2.2.2",
     date: "2026.12.02",
@@ -348,6 +358,9 @@ export const CHANGELOG = [
 const LS_LOCAL_STATS = "nai_world_local_stats_v1";
 const LS_LOCAL_COMMENTS = "nai_world_local_comments_v1";
 const LS_LOCAL_SURVEY = "nai_world_local_survey_v1";
+const LS_LOCAL_LB = "nai_world_local_lb_v1";
+const LS_DEVICE_ID = "nai_world_device_id_v1";
+const LS_LB_NAME = "nai_world_lb_name_v1";
 const LS_USER_SURVEY = "nai_world_user_survey_v1";
 const LS_USER_LIKES = "nai_world_user_likes_v1";
 const LS_USER_VOTES = "nai_world_user_votes_v1";
@@ -361,7 +374,88 @@ const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 const MAX_LIKES_PER_SPECIES = 20;
 const MAX_VOTES_PER_USER = 2;
 const MAX_CUSTOM_NOMS_PER_USER = 3;
+const MAX_LB_NAME_LEN = 8;
 const COMMENT_COOLDOWN_MS = 30000;
+
+const NAI_NAME_ADJECTIVES = [
+  "摸鱼", "社恐", "呆萌", "干饭", "傲娇", "淡定", "发呆", "暴走",
+  "迷糊", "元气", "贪吃", "委屈", "嚣张", "乖巧", "偷感", "圆润",
+  "超勇", "爱笑", "脆皮", "冲浪", "熬夜", "高冷", "佛系", "软萌",
+  "野生", "抽象", "硬核", "懒洋洋", "胖乎乎", "气鼓鼓", "笑嘻嘻",
+];
+
+/** 生成「形容词 + 的 + 奶系物种名」随机代号（严格 <= 8 字） */
+export function generateRandomNaiName() {
+  const adj = NAI_NAME_ADJECTIVES[Math.floor(Math.random() * NAI_NAME_ADJECTIVES.length)];
+  const sp = SPECIES_CATALOG[Math.floor(Math.random() * SPECIES_CATALOG.length)];
+  return `${adj}的${sp.name}`.slice(0, MAX_LB_NAME_LEN);
+}
+
+export function sanitizeLeaderboardName(raw) {
+  return String(raw || "")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/[<>&"'`\\\/]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_LB_NAME_LEN);
+}
+
+function getOrCreateDeviceId() {
+  try {
+    const existing = localStorage.getItem(LS_DEVICE_ID);
+    if (existing && existing.length >= 6) return existing;
+    const bytes = new Uint8Array(9);
+    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+      crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    const id =
+      "d_" +
+      Array.from(bytes, (b) => b.toString(36).padStart(2, "0"))
+        .join("")
+        .slice(0, 16);
+    localStorage.setItem(LS_DEVICE_ID, id);
+    return id;
+  } catch {
+    return `d_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  }
+}
+
+function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
+  const sorted = [...rawList].sort((a, b) => {
+    const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
+    if (spDiff !== 0) return spDiff;
+    const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
+    if (stDiff !== 0) return stDiff;
+    return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
+  });
+  const ranked = [];
+  const counts = new Map();
+  for (let i = 0; i < sorted.length; i++) {
+    const cur = sorted[i];
+    const sp = Number(cur.unlockedSpecies) || 0;
+    const st = Number(cur.unlockedStates) || 0;
+    let rank = i + 1;
+    if (i > 0 && ranked[i - 1].unlockedSpecies === sp && ranked[i - 1].unlockedStates === st) {
+      rank = ranked[i - 1].rank;
+    }
+    counts.set(rank, (counts.get(rank) || 0) + 1);
+    ranked.push({
+      uid: `l${i}`,
+      isSelf: cur.deviceId === selfDeviceId,
+      rank,
+      tied: false,
+      name: cur.name,
+      unlockedSpecies: sp,
+      unlockedStates: st,
+      achievedAt: Number(cur.achievedAt) || 0,
+      updatedAt: Number(cur.updatedAt) || 0,
+    });
+  }
+  for (const r of ranked) r.tied = (counts.get(r.rank) || 0) > 1;
+  return { sorted, ranked };
+}
 
 const IS_LOCAL_STATIC =
   typeof window !== "undefined" &&
@@ -422,6 +516,18 @@ export class CommunityStore {
         return "";
       }
     })();
+    this.deviceId = getOrCreateDeviceId();
+    this.leaderboardName = (() => {
+      try {
+        return sanitizeLeaderboardName(localStorage.getItem(LS_LB_NAME) || "");
+      } catch {
+        return "";
+      }
+    })();
+    this.leaderboard = [];
+    this.leaderboardMe = null;
+    this.leaderboardLoaded = false;
+    this._lbSyncTimer = null;
     this.loaded = false;
 
     this.userLikes = safeReadJson(LS_USER_LIKES, {});
@@ -1041,6 +1147,143 @@ export class CommunityStore {
     return { ok: true };
   }
 
+  hasJoinedLeaderboard() {
+    return Boolean(this.leaderboardName);
+  }
+
+  /** 拉取全网图鉴解锁排行榜（双指标 + 同分真并列） */
+  async fetchLeaderboard() {
+    if (IS_LOCAL_STATIC) {
+      const raw = safeReadJson(LS_LOCAL_LB, []);
+      const list = Array.isArray(raw) ? raw : [];
+      const { ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
+      this.leaderboard = ranked;
+      this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
+      this.leaderboardLoaded = true;
+      this._emit();
+      return this.leaderboard;
+    }
+    try {
+      const res = await fetch(`/api/leaderboard?deviceId=${encodeURIComponent(this.deviceId)}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.entries)) {
+          this.leaderboard = data.entries;
+          this.leaderboardMe = data.me || this.leaderboard.find((r) => r.isSelf) || null;
+          // 若作者在后台将该设备记录重命名或删除，静默保持一致
+          if (this.leaderboardMe && this.leaderboardMe.name) {
+            this.leaderboardName = this.leaderboardMe.name;
+            try {
+              localStorage.setItem(LS_LB_NAME, this.leaderboardName);
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+    } catch {
+      // 网络波动时保留现有列表
+    }
+    this.leaderboardLoaded = true;
+    this._emit();
+    return this.leaderboard;
+  }
+
+  /** 首次主动登记上榜、修改昵称，或后续自动同步最新图鉴战绩（最多 8 字） */
+  async submitLeaderboard(rawName, { silent = false } = {}) {
+    const name = sanitizeLeaderboardName(rawName);
+    if (!name) return { ok: false, reason: "empty" };
+    if (/(https?:\/\/|www\.|\.com\b|\.cn\b|\.net\b|加微信|vx[:：]|v信|代购|刷单|兼职|博彩)/i.test(name)) {
+      return { ok: false, reason: "spam" };
+    }
+
+    const prog = this.getDexProgress();
+    this.leaderboardName = name;
+    try {
+      localStorage.setItem(LS_LB_NAME, name);
+    } catch {
+      // ignore
+    }
+
+    if (IS_LOCAL_STATIC) {
+      const raw = safeReadJson(LS_LOCAL_LB, []);
+      const list = Array.isArray(raw) ? raw : [];
+      const now = Date.now();
+      const idx = list.findIndex((item) => item && item.deviceId === this.deviceId);
+      if (idx >= 0) {
+        const prev = list[idx];
+        const prevSp = Number(prev.unlockedSpecies) || 0;
+        const prevSt = Number(prev.unlockedStates) || 0;
+        const improved = prog.unlocked > prevSp || (prog.unlocked === prevSp && prog.unlockedStates > prevSt);
+        list[idx] = {
+          deviceId: this.deviceId,
+          name,
+          unlockedSpecies: Math.max(prevSp, prog.unlocked),
+          unlockedStates: Math.max(prevSt, prog.unlockedStates),
+          achievedAt: improved ? now : Number(prev.achievedAt) || now,
+          updatedAt: now,
+        };
+      } else {
+        list.push({
+          deviceId: this.deviceId,
+          name,
+          unlockedSpecies: prog.unlocked,
+          unlockedStates: prog.unlockedStates,
+          achievedAt: now,
+          updatedAt: now,
+        });
+      }
+      const { sorted, ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
+      safeWriteJson(LS_LOCAL_LB, sorted.slice(0, 200));
+      this.leaderboard = ranked;
+      this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
+      this.leaderboardLoaded = true;
+      this._emit();
+      return { ok: true, name, me: this.leaderboardMe };
+    }
+
+    try {
+      const res = await fetch("/api/leaderboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deviceId: this.deviceId,
+          name,
+          unlockedSpecies: prog.unlocked,
+          unlockedStates: prog.unlockedStates,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return { ok: false, reason: err.error || "failed" };
+      }
+      const data = await res.json();
+      if (Array.isArray(data.entries)) {
+        this.leaderboard = data.entries;
+        this.leaderboardMe = data.me || this.leaderboard.find((r) => r.isSelf) || null;
+        this.leaderboardLoaded = true;
+        this._emit();
+      }
+      return { ok: true, name, me: this.leaderboardMe };
+    } catch {
+      if (!silent) return { ok: false, reason: "network" };
+      return { ok: false, reason: "network" };
+    }
+  }
+
+  /** 首次登记上榜后，每次解锁新状态自动静默防抖同步战绩到全网图鉴榜 */
+  _scheduleLeaderboardAutoSync() {
+    if (!this.leaderboardName) return;
+    clearTimeout(this._lbSyncTimer);
+    this._lbSyncTimer = setTimeout(() => {
+      if (this.leaderboardName) {
+        this.submitLeaderboard(this.leaderboardName, { silent: true });
+      }
+    }, 1200);
+  }
+
   /** 记录某物种解锁的某个生态姿态（返回解锁详情与是否刚刚完整点亮该物种图鉴） */
   recordState(speciesId, stateKey) {
     const sp = SPECIES_CATALOG.find((s) => s.id === speciesId);
@@ -1066,6 +1309,7 @@ export class CommunityStore {
     const totalCount = sp.states.length;
     const justMastered = !wasMastered && unlockedCount >= totalCount;
     this._emit();
+    this._scheduleLeaderboardAutoSync();
     return {
       isNew: true,
       speciesName: sp.name,

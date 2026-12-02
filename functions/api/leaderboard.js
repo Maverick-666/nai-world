@@ -1,0 +1,181 @@
+import {
+  SPECIES_IDS,
+  MAX_TOTAL_STATES,
+  jsonResponse,
+  sanitizePlainText,
+  hasSpamContent,
+} from "./_shared.js";
+
+export const LEADERBOARD_KEY = "dex_leaderboard_v1";
+const MAX_ENTRIES = 200;
+const MAX_NAME_LEN = 8;
+
+function sanitizeDeviceId(raw) {
+  if (typeof raw !== "string") return "";
+  const clean = raw.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+  return clean.length >= 6 ? clean : "";
+}
+
+/** 生成前端公开用的不可逆短标识（避免暴露原始 deviceId 给其他用户） */
+function publicUid(deviceId) {
+  let h = 2166136261;
+  for (let i = 0; i < deviceId.length; i++) {
+    h ^= deviceId.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `u${(h >>> 0).toString(36)}`;
+}
+
+export async function readLeaderboardRaw(kv) {
+  if (!kv) return [];
+  try {
+    const raw = await kv.get(LEADERBOARD_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 规则 1：双指标排序 + 同数字真并列
+ * - 优先按点亮物种数降序，其次按总解锁姿态/彩蛋数降序，同分按最早达成时间升序
+ * - 两项指标完全相同时共享同一 rank，且当该 rank >= 2 人时标记 tied: true
+ */
+export function buildRankedEntries(entries, selfDeviceId = "") {
+  const sorted = [...entries].sort((a, b) => {
+    const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
+    if (spDiff !== 0) return spDiff;
+    const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
+    if (stDiff !== 0) return stDiff;
+    return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
+  });
+
+  const ranked = [];
+  const rankCounts = new Map();
+
+  for (let i = 0; i < sorted.length; i++) {
+    const cur = sorted[i];
+    const sp = Number(cur.unlockedSpecies) || 0;
+    const st = Number(cur.unlockedStates) || 0;
+    let rank = i + 1;
+    if (i > 0) {
+      const prev = ranked[i - 1];
+      if (prev.unlockedSpecies === sp && prev.unlockedStates === st) {
+        rank = prev.rank;
+      }
+    }
+    rankCounts.set(rank, (rankCounts.get(rank) || 0) + 1);
+    ranked.push({
+      uid: publicUid(cur.deviceId || `row-${i}`),
+      isSelf: Boolean(selfDeviceId && cur.deviceId === selfDeviceId),
+      rank,
+      tied: false,
+      name: cur.name,
+      unlockedSpecies: sp,
+      unlockedStates: st,
+      achievedAt: Number(cur.achievedAt) || Number(cur.updatedAt) || 0,
+      updatedAt: Number(cur.updatedAt) || 0,
+    });
+  }
+
+  for (const row of ranked) {
+    row.tied = (rankCounts.get(row.rank) || 0) > 1;
+  }
+
+  return { sorted, ranked };
+}
+
+export async function onRequestOptions() {
+  return jsonResponse({ ok: true });
+}
+
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  const selfDeviceId = sanitizeDeviceId(url.searchParams.get("deviceId") || "");
+  const raw = await readLeaderboardRaw(env?.STATS_KV);
+  const { ranked } = buildRankedEntries(raw, selfDeviceId);
+  const me = selfDeviceId ? ranked.find((r) => r.isSelf) || null : null;
+  return jsonResponse({
+    entries: ranked,
+    totalPlayers: ranked.length,
+    me,
+  });
+}
+
+export async function onRequestPost(context) {
+  const kv = context.env?.STATS_KV;
+  let body = {};
+  try {
+    body = await context.request.json();
+  } catch {
+    return jsonResponse({ error: "invalid_json" }, 400);
+  }
+
+  const deviceId = sanitizeDeviceId(body.deviceId);
+  if (!deviceId) {
+    return jsonResponse({ error: "invalid_device" }, 400);
+  }
+
+  const name = sanitizePlainText(body.name, MAX_NAME_LEN);
+  if (name.length < 1) {
+    return jsonResponse({ error: "empty_name" }, 400);
+  }
+  if (hasSpamContent(name)) {
+    return jsonResponse({ error: "spam_blocked" }, 400);
+  }
+
+  const maxSpecies = SPECIES_IDS.length;
+  let unlockedStates = Math.max(0, Math.min(MAX_TOTAL_STATES, Math.floor(Number(body.unlockedStates) || 0)));
+  let unlockedSpecies = Math.max(0, Math.min(maxSpecies, Math.floor(Number(body.unlockedSpecies) || 0)));
+  // 合理性防刷校验：每只物种至少包含 5 项动作/彩蛋
+  if (unlockedSpecies > Math.floor(unlockedStates / 5)) {
+    unlockedSpecies = Math.floor(unlockedStates / 5);
+  }
+
+  const now = Date.now();
+  const list = await readLeaderboardRaw(kv);
+  const idx = list.findIndex((item) => item && item.deviceId === deviceId);
+
+  if (idx >= 0) {
+    const prev = list[idx];
+    const prevSp = Number(prev.unlockedSpecies) || 0;
+    const prevSt = Number(prev.unlockedStates) || 0;
+    const improved = unlockedSpecies > prevSp || (unlockedSpecies === prevSp && unlockedStates > prevSt);
+    list[idx] = {
+      deviceId,
+      name,
+      unlockedSpecies: Math.max(prevSp, unlockedSpecies),
+      unlockedStates: Math.max(prevSt, unlockedStates),
+      achievedAt: improved ? now : Number(prev.achievedAt) || now,
+      updatedAt: now,
+    };
+  } else {
+    list.push({
+      deviceId,
+      name,
+      unlockedSpecies,
+      unlockedStates,
+      achievedAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const { sorted } = buildRankedEntries(list, deviceId);
+  const pruned = sorted.slice(0, MAX_ENTRIES);
+
+  if (kv) {
+    await kv.put(LEADERBOARD_KEY, JSON.stringify(pruned));
+  }
+
+  const { ranked } = buildRankedEntries(pruned, deviceId);
+  const me = ranked.find((r) => r.isSelf) || null;
+
+  return jsonResponse({
+    ok: true,
+    entries: ranked,
+    totalPlayers: ranked.length,
+    me,
+  });
+}
