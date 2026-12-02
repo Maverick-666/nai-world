@@ -499,6 +499,7 @@ export class CrabScene {
       const fade = p < 0.08 ? p / 0.08 : p > 0.94 ? Math.max(0, (1.1 - p) / 0.16) : 1;
 
       if (surge > 0.01 && fade > 0.01) {
+        const animT = this.crab.time || 0;
         ctx.save();
         ctx.globalAlpha = Math.max(0, Math.min(1, fade));
 
@@ -522,7 +523,7 @@ export class CrabScene {
         for (let i = seeds.length - 1; i >= 0; i--) {
           const fs = seeds[i];
           const ly = (fs.u - 0.5) * span;
-          const waveJitter = Math.sin(this.habitat.time * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0);
+          const waveJitter = Math.sin(animT * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0);
           ctx.lineTo(waveJitter, ly);
         }
         ctx.closePath();
@@ -534,7 +535,7 @@ export class CrabScene {
         ctx.clip();
         ctx.globalCompositeOperation = "screen";
         for (let k = 0; k < 7; k++) {
-          const bandX = -45 - k * 95 + Math.sin(this.habitat.time * 6 + k) * 18;
+          const bandX = -45 - k * 95 + Math.sin(animT * 6 + k) * 18;
           const bg = ctx.createLinearGradient(bandX + 40, 0, bandX - 60, 0);
           bg.addColorStop(0, "rgba(220, 255, 255, 0)");
           bg.addColorStop(0.5, `rgba(195, 250, 255, ${isReceding ? 0.14 : 0.24})`);
@@ -556,7 +557,7 @@ export class CrabScene {
 
         for (const fs of seeds) {
           const ly = (fs.u - 0.5) * span;
-          const wx = Math.sin(this.habitat.time * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0);
+          const wx = Math.sin(animT * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0);
           const puffR = fs.r * (isReceding ? 0.65 : 1.35);
           const fg = ctx.createRadialGradient(wx + puffR * 0.15, ly, puffR * 0.12, wx, ly, puffR);
           fg.addColorStop(0, isReceding ? "rgba(255, 255, 255, 0.72)" : "rgba(255, 255, 255, 0.98)");
@@ -576,7 +577,7 @@ export class CrabScene {
         for (let i = 0; i < seeds.length; i++) {
           const fs = seeds[i];
           const ly = (fs.u - 0.5) * span;
-          const wx = Math.sin(this.habitat.time * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0) - 24;
+          const wx = Math.sin(animT * 9 + fs.phase) * fs.amp * (isReceding ? 0.5 : 1.0) - 24;
           if (i === 0) ctx.moveTo(wx, ly);
           else ctx.lineTo(wx, ly);
         }
