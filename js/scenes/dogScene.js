@@ -313,7 +313,7 @@ class DogEntity {
 
     this.sprites = {};
     this.loaded = {};
-    const names = ["idle", "run", "happy", "catch", "bone", "house"];
+    const names = ["idle", "run", "happy", "catch", "bone", "house", "pet"];
     for (const name of names) {
       const img = new Image();
       loadImageWithRetry(img, `assets/images/dog-${name}.webp`, {
@@ -334,7 +334,7 @@ class DogEntity {
     this.scaleParam = 5;
     this.plumpParam = 5;
 
-    // idle | run | happy | catch | bone | house
+    // idle | run | happy | pet | catch | return | bone | house
     this.state = "idle";
     this.stateTimer = 0;
     this.idleSeconds = 0;
@@ -349,6 +349,10 @@ class DogEntity {
     this.crunchCooldown = 0;
     this.wantHouseAfterRun = false;
     this.carryingFrisbee = false;
+    this.frisbeeReturnX = 400;
+    this.frisbeeReturnY = 460;
+    this.frisbeeStartX = 400;
+    this.frisbeeStartY = 560;
   }
 
   init(canvasW, canvasH) {
@@ -426,8 +430,8 @@ class DogEntity {
     }
   }
 
-  update(dt, input, canvasW, canvasH, easterEgg, frisbee, bone) {
-    this.phase += dt * (this.state === "run" || this.state === "catch" ? 10.6 : 7.6);
+  update(dt, input, canvasW, canvasH, easterEgg, frisbee, bone, handBack) {
+    this.phase += dt * (this.state === "run" || this.state === "catch" || this.state === "return" ? 10.6 : 7.6);
     this.pantCooldown = Math.max(0, this.pantCooldown - dt);
     this.crunchCooldown = Math.max(0, this.crunchCooldown - dt);
     this.squash += (1 - this.squash) * Math.min(1, dt * 13);
@@ -444,7 +448,7 @@ class DogEntity {
 
     if (easterEgg.active) return;
 
-    // 1. 空中飞盘正在飞行：奶狗全速冲刺并凌空叼住飞盘！
+    // 1. 空中或草坪上有飞盘：奶狗全速冲刺，凌空叼住（或落地捡起）后叼回主人身边！
     if (frisbee.active) {
       this.idleSeconds = 0;
       if (this.state === "house") {
@@ -455,13 +459,21 @@ class DogEntity {
       const dist = Math.hypot(dx, dy);
       const discDist = Math.hypot(frisbee.x - this.x, frisbee.landY - this.y);
       this.facing = dx >= 0 ? 1 : -1;
-      if (discDist < 84 && frisbee.progress > 0.34 && frisbee.progress < 0.94) {
-        // 凌空叼住飞盘！
+
+      const caughtInAir = !frisbee.landed && discDist < 84 && frisbee.progress > 0.34 && frisbee.progress < 0.96;
+      const pickedOnGrass = frisbee.landed && dist < 44;
+      if (caughtInAir || pickedOnGrass) {
         frisbee.active = false;
+        frisbee.landed = false;
         this.carryingFrisbee = true;
+        this.frisbeeStartX = frisbee.startX;
+        this.frisbeeStartY = frisbee.startY;
+        const ret = this.habitat.clampToLawn(frisbee.startX, canvasH * 0.88, canvasW, canvasH);
+        this.frisbeeReturnX = ret.x;
+        this.frisbeeReturnY = ret.y;
         this.state = "catch";
-        this.stateTimer = 0.45;
-        this.jumpVz = 460;
+        this.stateTimer = caughtInAir ? 0.38 : 0.16;
+        this.jumpVz = caughtInAir ? 460 : 240;
         this.squash = 1.15;
         this.habitat.spawnParticles(frisbee.x, frisbee.y, 10, "frisbee");
         this.audio.playDogBark(true);
@@ -518,19 +530,46 @@ class DogEntity {
     if (this.state === "catch") {
       this.stateTimer -= dt;
       if (this.stateTimer <= 0 && this.jumpZ <= 0.5) {
-        // 叼着飞盘屁颠屁颠跑回主人身边送回来！
-        this.carryingFrisbee = false;
-        const back = this.habitat.clampToLawn(canvasW * 0.42, canvasH * 0.76, canvasW, canvasH);
-        this.targetX = back.x;
-        this.targetY = back.y;
-        this.state = "happy";
-        this.stateTimer = 0.8;
-        this.habitat.spawnParticles(this.x, this.y - 95, 4, "happy");
+        // 落地后直接叼着飞盘欢快跑回屏幕下方你扔出去的位置！
+        this.state = "return";
       }
       return;
     }
 
-    if (this.state === "happy" || this.state === "bone") {
+    if (this.state === "return") {
+      this.idleSeconds = 0;
+      const dx = this.frisbeeReturnX - this.x;
+      const dy = this.frisbeeReturnY - this.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 18) {
+        // 跑到主人脚边，顺势把飞盘交还回屏幕下方手心里并消失！
+        this.x = this.frisbeeReturnX;
+        this.y = this.frisbeeReturnY;
+        this.carryingFrisbee = false;
+        this.state = "idle";
+        this.squash = 0.92;
+        this.strollTimer = 3.2 + Math.random() * 2.2;
+        if (handBack) {
+          const { baseH } = this.getDrawMetrics(canvasW);
+          handBack.active = true;
+          handBack.progress = 0;
+          handBack.fromX = this.x + this.facing * baseH * 0.22;
+          handBack.fromY = this.y - baseH * 0.44;
+          handBack.toX = this.frisbeeStartX;
+          handBack.toY = canvasH + 22;
+        }
+        this.habitat.spawnParticles(this.x, this.y - 68, 5, "frisbee");
+        this.audio.playDogBark(true);
+      } else {
+        const spd = 340;
+        this.facing = dx >= 0 ? 1 : -1;
+        this.x += (dx / dist) * Math.min(dist, spd * dt);
+        this.y += (dy / dist) * Math.min(dist, spd * dt);
+      }
+      return;
+    }
+
+    if (this.state === "pet" || this.state === "happy" || this.state === "bone") {
       this.stateTimer -= dt;
       if (this.state === "happy" && this.pantCooldown <= 0 && this.stateTimer > 0.2) {
         this.audio.playDogPant();
@@ -564,7 +603,7 @@ class DogEntity {
       return;
     }
 
-    // idle 自然庭院巡逻或钻进小红顶狗屋探头
+    // idle 自然庭院巡逻、偶尔乖巧坐姿卖萌或钻进小红顶狗屋探头
     this.idleSeconds += dt;
     this.strollTimer -= dt;
     if (this.idleSeconds > 11 && Math.random() < 0.55) {
@@ -572,9 +611,12 @@ class DogEntity {
       this.enterHouse(false);
     } else if (this.strollTimer <= 0) {
       const roll = Math.random();
-      if (roll < 0.3) {
+      if (roll < 0.16) {
+        this.state = "pet";
+        this.stateTimer = 1.25;
+      } else if (roll < 0.3) {
         this.state = "happy";
-        this.stateTimer = 1.15;
+        this.stateTimer = 1.1;
       } else if (roll < 0.48) {
         this.enterHouse(false);
       } else {
@@ -613,8 +655,9 @@ class DogEntity {
       return;
     }
 
-    // 2. 草坪常规 5 态绘制
-    const pose = this.loaded[this.state] ? this.state : "idle";
+    // 2. 草坪常规 6 态绘制（return 叼飞盘回奔复用凌空叼飞盘 3D 贴图，视觉一气呵成！）
+    const spriteKey = this.state === "return" ? "catch" : this.state;
+    const pose = this.loaded[spriteKey] ? spriteKey : "idle";
     const img = this.sprites[pose];
     if (!img || !this.loaded[pose]) return;
 
@@ -623,17 +666,19 @@ class DogEntity {
     if (pose === "bone") poseScale = 0.64;
     else if (pose === "catch") poseScale = 0.94;
     else if (pose === "run") poseScale = 0.94;
+    else if (pose === "pet") poseScale = 0.96;
     else if (pose === "happy") poseScale = 0.98;
 
     const drawH = baseH * poseScale;
     const drawW = drawH * (img.naturalWidth / img.naturalHeight);
 
     const naturalFacing = pose === "run" || pose === "catch" ? 1 : -1;
-    const flipX = pose === "happy" ? 1 : this.facing === naturalFacing ? 1 : -1;
+    const flipX = pose === "happy" || pose === "pet" ? 1 : this.facing === naturalFacing ? 1 : -1;
 
     const breath = 1 + Math.sin(this.phase * 0.55) * 0.018;
-    const runBob = pose === "run" ? Math.abs(Math.sin(this.phase * 2.5)) * 12 : 0;
+    const runBob = this.state === "run" || this.state === "return" ? Math.abs(Math.sin(this.phase * 2.5)) * 12 : 0;
     const happyWiggle = pose === "happy" ? Math.sin(this.phase * 2.4) * 0.055 : 0;
+    const petWiggle = pose === "pet" ? Math.sin(this.phase * 1.65) * 0.042 : 0;
     const boneChew = pose === "bone" ? Math.sin(this.phase * 4.2) * 0.035 : 0;
 
     ctx.save();
@@ -647,7 +692,7 @@ class DogEntity {
     ctx.fill();
 
     ctx.translate(this.x, this.y - this.jumpZ - runBob);
-    ctx.rotate(happyWiggle + boneChew);
+    ctx.rotate(happyWiggle + petWiggle + boneChew);
     ctx.scale(flipX * plumpMult * (2 - this.squash), this.squash * breath);
     ctx.drawImage(img, -drawW * 0.5, -drawH * 0.92, drawW, drawH);
     ctx.restore();
@@ -660,8 +705,21 @@ export class DogScene {
     this.habitat = new YardHabitat();
     this.dog = new DogEntity(audio, this.habitat);
 
-    // 飞盘抛投状态 + 「假扔骗狗」计数器
-    this.frisbee = { active: false, startX: 0, startY: 0, landX: 0, landY: 0, x: 0, y: 0, groundY: 0, progress: 0 };
+    // 飞盘抛投状态 + 交还动画 + 「假扔骗狗」计数器
+    this.frisbee = {
+      active: false,
+      landed: false,
+      landedAge: 0,
+      startX: 0,
+      startY: 0,
+      landX: 0,
+      landY: 0,
+      x: 0,
+      y: 0,
+      groundY: 0,
+      progress: 0,
+    };
+    this.handBack = { active: false, fromX: 0, fromY: 0, toX: 0, toY: 0, progress: 0 };
     this.fakeThrowEnergy = 0;
     this.fakeThrowCount = 0;
     this.holdStartTime = 0;
@@ -678,10 +736,10 @@ export class DogScene {
       tag: "NAI FIELD GUIDE · NO. 09",
       desc: "庭院草坪上憨态可掬的黄金垂耳小土狗，拥有标志性橄榄褐大垂耳与礼貌微笑，一见飞盘和大骨头立刻原形毕露。",
       tips: [
-        { label: "✋ 轻抚撸狗：", text: "揉脑门和大垂耳会开心吐舌哈哧摇尾巴；猛挠肚子会触发惊喜破功！" },
+        { label: "✋ 轻抚撸狗：", text: "揉脑门和大垂耳会立刻乖巧坐起来揣手卖萌；猛挠肚子会触发惊喜破功！" },
         { label: "🏡 小红顶狗屋：", text: "点击右侧小红顶木狗屋（或发呆一会），奶狗会钻进去趴门口探头摇尾！" },
-        { label: "🥏 飞盘抛接/骗狗：", text: "轻点草坪甩出飞盘看它凌空叼接！按住空中疯狂晃动「假扔骗狗」连骗 3 次直接破防爆笑！" },
-        { label: "🦴 奶香大骨头：", text: "投喂草坪立刻趴地抱大骨头咔嚓狂啃；按住举高逗它追跳也能解锁爆笑！" },
+        { label: "🥏 飞盘抛接/骗狗：", text: "轻点草坪甩出飞盘，奶狗会冲刺叼住再一路叼回交还到你手里！按住空中晃动「假扔骗狗」连骗 3 次直接破防爆笑！" },
+        { label: "🦴 奶香大骨头：", text: "投喂草坪立刻趴地抱大骨头咔嚓狂啃，吃完意犹未尽吐舌哈哧；按住举高逗它也能解锁爆笑！" },
       ],
       warn: "隐藏彩蛋：双击左下角草坪上的亮黄网球，或用飞盘疯狂「假扔骗狗」！",
       secondaryToolLabel: "炫彩飞盘抛接模式",
@@ -750,8 +808,11 @@ export class DogScene {
       Math.min(canvasW * 0.76, canvasW * 0.5 + (land.x - canvasW * 0.5) * 0.28)
     );
     const startY = canvasH + 28;
+    this.handBack.active = false;
     this.frisbee = {
       active: true,
+      landed: false,
+      landedAge: 0,
       startX,
       startY,
       landX: land.x,
@@ -803,8 +864,8 @@ export class DogScene {
       }
       if (zone === "head" || zone === "belly") {
         this.dog.idleSeconds = 0;
-        this.dog.state = "happy";
-        this.dog.stateTimer = 1.25;
+        this.dog.state = "pet";
+        this.dog.stateTimer = 1.35;
         this.dog.squash = 0.9;
         this.habitat.spawnParticles(this.dog.x, this.dog.y - 96, 4, "happy");
         this.audio.playDogBark(true);
@@ -831,7 +892,7 @@ export class DogScene {
     if (input.tool === "secondary") {
       this.holdStartTime = performance.now();
       this.fakeThrowEnergy = 0;
-      if (!this.frisbee.active) {
+      if (!this.frisbee.active && this.dog.state !== "catch" && this.dog.state !== "return" && !this.handBack.active) {
         this._launchFrisbee(p.x, p.y, canvasW, canvasH);
       }
       return;
@@ -856,8 +917,8 @@ export class DogScene {
       const zone = this.dog.hitTest(p.x, p.y, canvasW);
       if (zone === "head" || zone === "belly") {
         this.dog.idleSeconds = 0;
-        this.dog.state = "happy";
-        this.dog.stateTimer = 0.95;
+        this.dog.state = "pet";
+        this.dog.stateTimer = 1.0;
         this.dog.petMeter += dist * 0.016;
         if (this.dog.petMeter > 1.3) {
           this.dog.petMeter = 0;
@@ -872,6 +933,7 @@ export class DogScene {
     // 飞盘按住不松手大幅来回晃动 -> 经典「假扔骗狗」让奶狗原地懵圈破防爆笑！
     if (input.tool === "secondary" && input.down && dist > 8) {
       this.frisbee.active = false;
+      this.frisbee.landed = false;
       this.dog.facing = p.x >= this.dog.x ? 1 : -1;
       this.fakeThrowEnergy += dist * 0.012;
       if (this.fakeThrowEnergy > 2.4) {
@@ -904,22 +966,42 @@ export class DogScene {
     this._lastCanvasH = canvasH;
     this.habitat.update(dt, canvasW, canvasH);
 
-    // 推进第一人称近大远小的飞盘弧线（由屏幕下方甩向草坪深处）
+    // 推进第一人称近大远小的飞盘弧线（由屏幕下方甩向草坪深处；若落地未凌空接住则停在草坪等奶狗捡回）
     if (this.frisbee.active) {
-      this.frisbee.progress += dt * 1.48;
-      const t = Math.min(1, this.frisbee.progress);
-      const easeT = 1 - Math.pow(1 - t, 1.55);
-      this.frisbee.x = this.frisbee.startX + (this.frisbee.landX - this.frisbee.startX) * easeT;
-      const linearY = this.frisbee.startY + (this.frisbee.landY - this.frisbee.startY) * easeT;
-      this.frisbee.groundY = linearY;
-      this.frisbee.y = linearY - Math.sin(t * Math.PI) * 145;
-      if (t >= 1) {
-        this.frisbee.active = false;
-        this.habitat.spawnParticles(this.frisbee.landX, this.frisbee.landY, 5, "grass");
+      if (!this.frisbee.landed) {
+        this.frisbee.progress += dt * 1.48;
+        const t = Math.min(1, this.frisbee.progress);
+        const easeT = 1 - Math.pow(1 - t, 1.55);
+        this.frisbee.x = this.frisbee.startX + (this.frisbee.landX - this.frisbee.startX) * easeT;
+        const linearY = this.frisbee.startY + (this.frisbee.landY - this.frisbee.startY) * easeT;
+        this.frisbee.groundY = linearY;
+        this.frisbee.y = linearY - Math.sin(t * Math.PI) * 145;
+        if (t >= 1) {
+          this.frisbee.landed = true;
+          this.frisbee.landedAge = 0;
+          this.frisbee.x = this.frisbee.landX;
+          this.frisbee.y = this.frisbee.landY - 5;
+          this.frisbee.groundY = this.frisbee.landY;
+          this.habitat.spawnParticles(this.frisbee.landX, this.frisbee.landY, 5, "grass");
+        }
+      } else {
+        this.frisbee.landedAge += dt;
+        if (this.frisbee.landedAge > 3.2) {
+          this.frisbee.active = false;
+          this.frisbee.landed = false;
+        }
       }
     }
 
-    this.dog.update(dt, input, canvasW, canvasH, easterEgg, this.frisbee, this.bone);
+    // 推进飞盘从奶狗嘴边交还到屏幕下方手心的顺势消失动画
+    if (this.handBack.active) {
+      this.handBack.progress += dt * 2.8;
+      if (this.handBack.progress >= 1) {
+        this.handBack.active = false;
+      }
+    }
+
+    this.dog.update(dt, input, canvasW, canvasH, easterEgg, this.frisbee, this.bone, this.handBack);
   }
 
   drawBackground(ctx, canvasW, canvasH) {
@@ -932,10 +1014,15 @@ export class DogScene {
       this._drawBoneIcon(ctx, this.bone.x, this.bone.y - 6, 1.0);
     }
 
+    // 若飞盘已经落地停在草坪上，画在奶狗下方等待被捡起
+    if (this.frisbee.active && this.frisbee.landed) {
+      this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, 0.78, 0);
+    }
+
     this.dog.draw(ctx, canvasW, this.habitat.nightMix > 0.45);
 
     // 绘制空中旋转飞行的珊瑚橙飞盘（近大远小透视 + 地面动态投影）
-    if (this.frisbee.active) {
+    if (this.frisbee.active && !this.frisbee.landed) {
       const t = Math.min(1, this.frisbee.progress);
       const persp = 1.52 - 0.76 * t;
       ctx.save();
@@ -945,6 +1032,19 @@ export class DogScene {
       ctx.fill();
       ctx.restore();
       this._drawFrisbeeDisc(ctx, this.frisbee.x, this.frisbee.y, persp, this.habitat.time * 15);
+    }
+
+    // 绘制奶狗跑回来后，飞盘顺势落回屏幕下方手心并淡出消失的交还动画
+    if (this.handBack.active) {
+      const t = Math.min(1, this.handBack.progress);
+      const ease = t * t;
+      const hx = this.handBack.fromX + (this.handBack.toX - this.handBack.fromX) * ease;
+      const hy = this.handBack.fromY + (this.handBack.toY - this.handBack.fromY) * ease - Math.sin(t * Math.PI) * 26;
+      const scale = 0.85 + 0.42 * t;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - t * t);
+      this._drawFrisbeeDisc(ctx, hx, hy, scale, t * 5);
+      ctx.restore();
     }
   }
 
@@ -1017,8 +1117,10 @@ export class DogScene {
   }
 
   drawSecondaryCursor(ctx, input) {
-    // 飞盘已出手在空中或正被奶狗叼住时，隐藏手里多余的第二个飞盘光标
-    if (this.frisbee.active || this.dog.state === "catch") return;
+    // 飞盘已出手在空中、正被奶狗叼回、或正在交还手心时，隐藏手里多余的第二个飞盘光标
+    if (this.frisbee.active || this.dog.state === "catch" || this.dog.state === "return" || this.handBack.active) {
+      return;
+    }
     this._drawFrisbeeDisc(ctx, input.x, input.y, 0.96, this.habitat.time * 4);
   }
 
