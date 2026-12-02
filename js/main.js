@@ -1,17 +1,17 @@
-import { SoundEngine } from "./audio.js?v=2.1.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.1.0";
-import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.0";
-import { HabitatHandController } from "./hands.js?v=2.1.0";
-import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.1.0";
-import { CrabScene } from "./scenes/crabScene.js?v=2.1.0";
-import { BirdScene } from "./scenes/birdScene.js?v=2.1.0";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.0";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.0";
-import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.0";
-import { MouseScene } from "./scenes/mouseScene.js?v=2.1.0";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.0";
-import { CatScene } from "./scenes/catScene.js?v=2.1.0";
-import { DogScene } from "./scenes/dogScene.js?v=2.1.0";
+import { SoundEngine } from "./audio.js?v=2.1.1";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.1.1";
+import { HabitatPropShow } from "./propEasterEgg.js?v=2.1.1";
+import { HabitatHandController } from "./hands.js?v=2.1.1";
+import { CommunityStore, SPECIES_CATALOG, CHANGELOG, LIVE_URL, formatCount } from "./community.js?v=2.1.1";
+import { CrabScene } from "./scenes/crabScene.js?v=2.1.1";
+import { BirdScene } from "./scenes/birdScene.js?v=2.1.1";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.1.1";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.1.1";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.1.1";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.1.1";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.1.1";
+import { CatScene } from "./scenes/catScene.js?v=2.1.1";
+import { DogScene } from "./scenes/dogScene.js?v=2.1.1";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -903,21 +903,38 @@ function renderCommunityModal() {
     })
     .join("");
 
-  // 3. v2.0 全态生态图鉴（解锁一个物种的所有互动姿态才算正式点亮该物种！）
+  // 3. v2.1 全态与彩蛋双轨收集图鉴（必须达成：全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋，才算正式点亮！）
   const prog = community.getDexProgress();
+  let totalEggs = 0;
+  let unlockedEggs = 0;
+  for (const s of SPECIES_CATALOG) {
+    const spProg = community.getSpeciesStateProgress(s.id);
+    for (const st of s.states || []) {
+      if (st.key === "prop" || st.key === "laugh") {
+        totalEggs += 1;
+        if (spProg.unlockedSet.has(st.key)) unlockedEggs += 1;
+      }
+    }
+  }
+  const totalActions = prog.totalStates - totalEggs;
+  const unlockedActions = prog.unlockedStates - unlockedEggs;
+
   tabDexBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexStatusTitle.textContent = prog.complete
-    ? `🏆 已完整点亮全部 ${prog.total}/${prog.total} 物种全态图鉴！`
-    : `已完整点亮 ${prog.unlocked} / ${prog.total} 个物种图鉴 · 共探索 ${prog.unlockedStates}/${prog.totalStates} 态`;
+    ? `🏆 已完整点亮全部 ${prog.total}/${prog.total} 物种全态与彩蛋图鉴！`
+    : `已点亮 ${prog.unlocked}/${prog.total} 物种 · 动作 ${unlockedActions}/${totalActions} · 彩蛋 ${unlockedEggs}/${totalEggs}`;
   dexStatusDesc.textContent = prog.complete
     ? "恭喜成为「NAI 首席全态生态观察员」！点击右侧即可保存专属纪念卡 PNG。"
-    : "触发一个物种的所有互动姿态才算正式点亮！点击卡片可直达生境，悬停未解锁标签可看线索。";
+    : "必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】才算正式点亮图鉴！点击卡片直达生境。";
 
   laughDexGrid.innerHTML = SPECIES_CATALOG.map((s) => {
     const spProg = community.getSpeciesStateProgress(s.id);
     const pct = Math.round((spProg.unlocked / spProg.total) * 100);
-    const nextLocked = (s.states || []).find((st) => !spProg.unlockedSet.has(st.key));
-    const chipsHtml = (s.states || [])
+    const actionStates = (s.states || []).filter((st) => st.key !== "prop" && st.key !== "laugh");
+    const eggStates = (s.states || []).filter((st) => st.key === "prop" || st.key === "laugh");
+    const nextLocked = [...actionStates, ...eggStates].find((st) => !spProg.unlockedSet.has(st.key));
+
+    const actionsHtml = actionStates
       .map((st) => {
         const done = spProg.unlockedSet.has(st.key);
         return `<span class="dex-state-chip ${done ? "is-done" : ""}" title="${st.clue}">${
@@ -925,18 +942,33 @@ function renderCommunityModal() {
         }</span>`;
       })
       .join("");
+
+    const eggsHtml = eggStates
+      .map((st) => {
+        const done = spProg.unlockedSet.has(st.key);
+        const icon = st.key === "prop" ? "✨" : "😈";
+        const tag = st.key === "prop" ? "彩蛋·" : "彩蛋·";
+        return `<span class="dex-state-chip is-egg ${st.key === "prop" ? "is-egg-adventure" : "is-egg-laugh"} ${
+          done ? "is-done" : ""
+        }" title="${st.clue}">${done ? `✓ ${icon} ${st.label}` : `🔒 ${icon} ${tag}${st.label}`}</span>`;
+      })
+      .join("");
+
     return `
       <button class="dex-card ${spProg.mastered ? "is-unlocked" : ""}" type="button" data-jump-species="${s.id}">
         <div class="dex-card-head">
           <span class="dex-card-emoji" aria-hidden="true">${s.emoji}</span>
-          <span class="dex-card-state">${spProg.mastered ? "已点亮 🏆" : `${spProg.unlocked}/${spProg.total} 态`}</span>
+          <span class="dex-card-state">${spProg.mastered ? "已点亮 🏆" : `${spProg.unlocked}/${spProg.total} 项`}</span>
         </div>
         <div class="dex-card-name">${s.name} · ${s.habitat}</div>
         <div class="dex-card-progress"><div class="dex-card-progress-fill" style="width:${pct}%"></div></div>
-        <div class="dex-state-chips">${chipsHtml}</div>
+        <div class="dex-group-label">常规动作</div>
+        <div class="dex-state-chips">${actionsHtml}</div>
+        <div class="dex-group-label is-egg-label">✨ 必达彩蛋</div>
+        <div class="dex-state-chips">${eggsHtml}</div>
         <div class="dex-card-hint">${
           spProg.mastered
-            ? "全部生态姿态已收编完成！"
+            ? "全部动作与隐藏彩蛋均已收编点亮！"
             : nextLocked
             ? `下一步线索：${nextLocked.clue}`
             : ""

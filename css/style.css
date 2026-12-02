@@ -1776,6 +1776,22 @@ html[data-habitat="scorpion"] .icon-quaternary-scorpion {
   transition: width 0.25s ease;
 }
 
+.dex-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.dex-group-label.is-egg-label {
+  color: #b87412;
+}
+
+html[data-theme="night"] .dex-group-label.is-egg-label {
+  color: #f3c460;
+}
+
 .dex-state-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1792,11 +1808,30 @@ html[data-habitat="scorpion"] .icon-quaternary-scorpion {
   line-height: 1.45;
 }
 
+.dex-state-chip.is-egg {
+  border-style: dashed;
+  border-color: rgba(212, 142, 28, 0.45);
+  background: rgba(244, 190, 72, 0.08);
+  color: #8f5c14;
+}
+
+html[data-theme="night"] .dex-state-chip.is-egg {
+  color: #e8c780;
+}
+
 .dex-state-chip.is-done {
+  border-style: solid;
   border-color: rgba(226, 164, 24, 0.55);
   background: rgba(234, 185, 56, 0.18);
   color: var(--ink);
   font-weight: 600;
+}
+
+.dex-state-chip.is-egg.is-done {
+  border-color: rgba(226, 148, 20, 0.8);
+  background: linear-gradient(135deg, rgba(255, 214, 96, 0.34), rgba(255, 168, 72, 0.24));
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .dex-card-hint {

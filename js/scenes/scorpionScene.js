@@ -100,22 +100,23 @@ class DesertHabitat {
     return { x: p.x, y: p.y, r: Math.min(this.drawRect.w, this.drawRect.h) * 0.062 };
   }
 
-  /** 大漠凹槽处的天然藏身大石块与石穴开口指标（精准坐落于 desert-day.webp 中央沙凹槽） */
+  /** 右侧砂岩凹槽上方的天然藏身大石块（水平镜像，石穴开口朝向左侧开阔沙地！） */
   getBoulderMetrics() {
-    const center = this.uvToCanvas(0.56, 0.53);
-    const w = this.drawRect.w * 0.255;
+    const center = this.uvToCanvas(0.79, 0.56);
+    const w = this.drawRect.w * 0.242;
     const h = w * (542 / 933);
-    const mouth = this.uvToCanvas(0.585, 0.568);
+    // 水平镜像后洞口朝向左下方（u ≈ 0.735, v ≈ 0.59）
+    const mouth = this.uvToCanvas(0.735, 0.59);
     return {
       cx: center.x,
       cy: center.y,
       w,
       h,
-      baseY: center.y + h * 0.27,
+      baseY: center.y + h * 0.28,
       mouthX: mouth.x,
       mouthY: mouth.y,
-      hideTriggerRadius: Math.max(195, w * 1.15),
-      lureRadius: Math.max(125, w * 0.68),
+      hideTriggerRadius: Math.max(142, w * 0.8),
+      lureRadius: Math.max(115, w * 0.62),
     };
   }
 
@@ -307,7 +308,7 @@ class DesertHabitat {
     }
   }
 
-  /** 绘制大漠沙凹槽里的写实遮蔽大石块（带自然接触影、洞口暗影与沙面微融） */
+  /** 绘制右侧砂岩凹槽上方的写实遮蔽大石块（水平镜像使石穴开口朝左，自然柔影贴合沙面） */
   drawBoulder(ctx) {
     if (!this.rockLoaded || !this.rockImage.naturalWidth) return;
     const bm = this.getBoulderMetrics();
@@ -316,30 +317,24 @@ class DesertHabitat {
     ctx.save();
     ctx.translate(bm.cx + shakeX, bm.cy);
 
-    // 1. 贴合沙漠斜阳方向的真实落地接触阴影
+    // 1. 贴合沙漠斜阳方向的柔和落地接触影（无硬边！）
     ctx.save();
-    ctx.translate(10, bm.h * 0.26);
-    const sg = ctx.createRadialGradient(0, 0, bm.w * 0.14, 0, 0, bm.w * 0.56);
-    sg.addColorStop(0, "rgba(74, 42, 16, 0.52)");
-    sg.addColorStop(0.65, "rgba(74, 42, 16, 0.2)");
+    ctx.translate(6, bm.h * 0.26);
+    const sg = ctx.createRadialGradient(0, 0, bm.w * 0.1, 0, 0, bm.w * 0.54);
+    sg.addColorStop(0, "rgba(74, 42, 16, 0.44)");
+    sg.addColorStop(0.58, "rgba(74, 42, 16, 0.16)");
     sg.addColorStop(1, "rgba(74, 42, 16, 0)");
     ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.ellipse(0, 0, bm.w * 0.56, bm.h * 0.22, 0.04, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, bm.w * 0.54, bm.h * 0.2, 0.03, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // 2. 写实撒哈拉砂岩大石块本体
-    ctx.drawImage(this.rockImage, -bm.w * 0.5, -bm.h * 0.68, bm.w, bm.h);
-
-    // 3. 底部轻微风沙过渡柔光，让石脚自然埋进沙凹槽里
-    const sandBlend = ctx.createLinearGradient(0, bm.h * 0.14, 0, bm.h * 0.34);
-    sandBlend.addColorStop(0, "rgba(214, 166, 98, 0)");
-    sandBlend.addColorStop(1, "rgba(196, 146, 82, 0.26)");
-    ctx.fillStyle = sandBlend;
-    ctx.beginPath();
-    ctx.ellipse(0, bm.h * 0.27, bm.w * 0.44, bm.h * 0.1, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 2. 水平镜像绘制撒哈拉砂岩大石块（让暗黑石穴小开口自然朝向左侧沙漠舞台！）
+    ctx.save();
+    ctx.scale(-1, 1);
+    ctx.drawImage(this.rockImage, -bm.w * 0.5, -bm.h * 0.66, bm.w, bm.h);
+    ctx.restore();
 
     ctx.restore();
   }
@@ -1078,9 +1073,9 @@ export class ScorpionScene {
         { label: "摸头 / 戳尾针：", text: "按住轻抚脑袋会乖乖眯眼晒太阳；缺德戳头顶高翘大尾针会立刻怒眉举钳“虚晃一蛰”！" },
         { label: "UV 荧光手电：", text: "切到紫光手电工具扫过奶蝎，全身瞬间点亮赛博青绿生物荧光（切月夜星海照更震撼！）。" },
         { label: "投喂烤面包虫：", text: "切到面包虫工具点击沙地或石洞口投放，奶蝎会疾走过来用大钳夹起咔嚓狂炫！" },
-        { label: "爬虫空镊子 × 大石穴：", text: "切到不锈钢空镊子去碰它，空旷处会怒举双钳反抗；离中央大石块很近时碰它会直接钻进石穴消失，唯有在洞口放超过 2 只面包虫才能把它诱出来！" },
+        { label: "爬虫空镊子 × 右侧石穴：", text: "切到不锈钢空镊子去碰它，空旷处会怒举双钳反抗；把它赶到右侧大石块左开口附近再碰，它会直接钻进石穴消失，唯有在洞口放超过 2 只面包虫才能把它诱出来！" },
       ],
-      warn: "互动奇遇：带它靠近大石穴用空镊子惊走藏入石底，再往洞口放 3 只以上面包虫解锁「石穴诱蝎」！",
+      warn: "互动奇遇：带它靠近右侧大石块洞口用空镊子惊走藏入石底，再往洞口放 3 只以上面包虫解锁「石穴诱蝎」！",
       sizeTitle: "奶蝎体格",
       scaleLabel: "体长",
       plumpLabel: "饱满",
@@ -1098,7 +1093,7 @@ export class ScorpionScene {
   }
 
   init(w, h) {
-    this.scorpion.setPosition(w * 0.54, h * 0.72);
+    this.scorpion.setPosition(w * 0.44, h * 0.74);
   }
 
   onResize(prevW, prevH, w, h) {
