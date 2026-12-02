@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.2.3" />
+  <link rel="stylesheet" href="css/style.css?v=2.3.0" />
 </head>
 <body>
   <main class="app">
@@ -47,8 +47,19 @@
           </div>
         </div>
 
-        <!-- 右上角极简组合：显眼的「榜单 · 下一只」高亮入口 + 日夜切换（体验问卷已收拢进底部「关于作者 · 反馈」） -->
+        <!-- 右上角极简组合：追捕退出按钮（仅联动剧场显示）+ 榜单入口 + 日夜切换 -->
         <div class="stage-top-right">
+          <button
+            class="quest-exit-pill"
+            id="questExitBtn"
+            type="button"
+            aria-label="退出追捕返回奶猫玩法"
+            title="退出追捕模式，返回奶猫日常玩法"
+            hidden
+          >
+            ✕ 退出追捕
+          </button>
+
           <button
             class="community-pill"
             id="communityBtn"
@@ -651,6 +662,22 @@
               <path d="M5 15.2 7.2 13.8M9.4 19.2 11.2 17.5" stroke-width="2" />
             </svg>
           </button>
+
+          <!-- 联动剧场专属临时工具：奶狗递来的 1:1 亮黄网球（仅追捕草坪阶段亮出） -->
+          <button
+            class="tool-btn quest-ball-btn is-active"
+            id="toolQuestBall"
+            type="button"
+            aria-label="追捕专属网球道具"
+            title="点击草坪任意位置扔出网球！"
+            hidden
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="#d8f03a" stroke="#5c7214" />
+              <path d="M5.6 5.8c2.6 2.2 2.6 10.2 0 12.4" stroke="#ffffff" stroke-width="1.9" />
+              <path d="M18.4 5.8c-2.6 2.2-2.6 10.2 0 12.4" stroke="#ffffff" stroke-width="1.9" />
+            </svg>
+          </button>
         </div>
 
         <span class="toolbar-divider" aria-hidden="true"></span>
@@ -1179,13 +1206,13 @@
     </div>
   </div>
 
-  <!-- v2.2 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- v2.3 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD · MAJOR UPDATE</div>
-          <h2 class="modal-title" id="announceModalTitle">✨ v2.2 全馆图册 · 滚轮扩容 · 界面减法</h2>
+          <h2 class="modal-title" id="announceModalTitle">✨ v2.3 首对跨图联动剧场 · 猫鼠大追捕</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1196,28 +1223,28 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">v2.2 体验重塑</span>
-          <p class="announce-lead">面向未来全宇宙物种正式升级规模化底座！界面大做减法，手机与电脑都更丝滑干净！</p>
+          <span class="announce-badge">v2.3 全新跨图玩法</span>
+          <p class="announce-lead">打破单个生态箱边界！首个串联多张地图的隐藏互动微电影彩蛋重磅上线，等你亲自去奶猫飘窗探索触发！</p>
         </div>
 
         <ul class="announce-list">
           <li>
-            <strong>🧭 滚轮物种 Dock × 全馆物种图册</strong>
-            <span>底部物种切换全面支持电脑滚轮横向滚动与手机顺滑滑动；左侧新增「全馆图册」画册视图，一览所有物种实时热度与图鉴收集进度，轻松迎接未来更多惊喜新物种！</span>
+            <strong>🐱×🐭 首对跨图联动隐藏彩蛋（无剧透探索！）</strong>
+            <span>奶猫与奶鼠的图鉴同步新增隐藏联动彩蛋，通关即可双双点亮！奶猫专属雷霆大笑现已整合至该联动结局（改版后的图鉴项默认未达成，等你亲自解锁）。</span>
           </li>
           <li>
-            <strong>🔥 每小时增量热度排位 × 24h NEW 护航</strong>
-            <span>物种栏每小时按前 1 小时新增爱心动态排位（零变化则稳态不变）；每个新上线物种永久享有 24 小时专属 NEW 标记。</span>
+            <strong>🏅 全网图鉴解锁排行榜</strong>
+            <span>在「榜单 · 下一只 → 🏆 图鉴」内新增「全网图鉴榜」，支持双指标同分并列、8 字自由昵称与奶系随机代号，快来冲击全网第一！</span>
           </li>
           <li>
-            <strong>👋 界面大做减法 · 关于作者/反馈中心</strong>
-            <span>移除重复按钮与手机端无效全屏键，将抖音/小红书扫码关注、GitHub 开源、体验问卷与玩家留言箱全部收拢至底部「关于作者 · 反馈」；顺手为奶蟹大海啸与双奶虾极限抄网配上了专属灵魂尖叫音效！</span>
+            <strong>🐘 奶象喷水真实音效 & 全场景丝滑优化</strong>
+            <span>奶象吸水喷水接入专属 2.25 秒真实喷水音效，同时清理了全场景旧小物空气墙，互动更加顺畅！</span>
           </li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看完整更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">进入全新的 v2.2 ✨</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">立刻探索 v2.3 ✨</button>
         </div>
       </div>
     </div>
@@ -1225,6 +1252,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.2.4"></script>
+  <script type="module" src="js/main.js?v=2.3.0"></script>
 </body>
 </html>

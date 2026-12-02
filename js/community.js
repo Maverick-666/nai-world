@@ -126,6 +126,7 @@ export const SPECIES_CATALOG = [
       { key: "hide", label: "铃铛惊逃", clue: "切猫铃铛晃响吓得它钻回鼠洞" },
       { key: "prop", label: "午夜米其林", clue: "线索：切到月光夜色不吓唬它，让它安心吃满 2 块奶酪" },
       { key: "laugh", label: "破防爆笑", clue: "悬空奶酪逗鼠或洞口狂摇铃铛" },
+      { key: "duo", label: "猫鼠大追捕", clue: "跨图联动彩蛋：由奶猫飘窗发起的跨 4 地图追鼠大结局！" },
     ],
   },
   {
@@ -161,7 +162,7 @@ export const SPECIES_CATALOG = [
       { key: "box", label: "纸箱探头", clue: "点击右侧敞开快递纸箱钻洞露头" },
       { key: "pounce", label: "猛虎扑跃", clue: "用羽毛逗猫棒或红点激光逗它飞扑" },
       { key: "prop", label: "箱中刺客", clue: "线索：用红点激光笔把奶猫一路引到右侧纸箱门口…" },
-      { key: "laugh", label: "转晕爆笑", clue: "拿红点激光笔绕圈把奶猫转晕" },
+      { key: "duo_laugh", label: "猫鼠大追捕 · 雷霆笑", clue: "跨图联动彩蛋：激光笔引奶猫跃下窗台，一路追捕制服奶鼠触发雷霆大笑！" },
     ],
   },
   {
@@ -196,9 +197,21 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.2.4";
+export const APP_VERSION = "v2.3";
 
 export const CHANGELOG = [
+  {
+    version: "v2.3",
+    date: "2026.12.03",
+    badge: "全新跨图联动",
+    title: "🐱×🐭 跨 4 地图联动剧场「猫鼠大追捕」重磅上线 · 奶象真实喷水音效",
+    items: [
+      "开创全新跨生境联动玩法！首对联动「奶猫 × 奶鼠」上线：用红点激光笔引导奶猫跃下飘窗，丝滑贯穿厨房（1:1 番茄糊脸名场面）→ 沙漠（亲手掀开大石块冷幽默乌鸦反转）→ 奶狗草坪（奶狗叼网球助攻砸出狗窝奶鼠 → 顶着番茄印的奶猫压轴冲出制服并发出专属雷霆大笑！）",
+      "奶猫与奶鼠图鉴同步扩容：奶猫雷霆大笑现专属绑定至大追捕终局（平时不再单人触发），奶鼠新增额外跨图联动彩蛋；所有新增及改版后的图鉴项默认重置为未达成，等你亲自通关双双点亮！",
+      "联动追捕模式全程锁定常规场景工具防误触，并提供右上角「退出追捕」按钮随时返回奶猫日常玩法",
+      "🐘 奶象吸水喷水接入专属 2.25 秒真实喷水音效并精准延长喷雾水珠动画节奏，沉浸感拉满",
+    ],
+  },
   {
     version: "v2.2.4",
     date: "2026.12.03",
@@ -549,13 +562,39 @@ export class CommunityStore {
     const savedLaughs = safeReadJson(LS_LAUGH_DEX, []);
     this.laughDex = new Set(Array.isArray(savedLaughs) ? savedLaughs : []);
     const savedStateDex = safeReadJson(LS_STATE_DEX, {});
+    const LS_DEX_MIG_V23 = "nai_world_dex_mig_v2_3";
+    let didMigV23 = false;
+    try {
+      didMigV23 = localStorage.getItem(LS_DEX_MIG_V23) === "1";
+    } catch {
+      didMigV23 = false;
+    }
+    if (!didMigV23) {
+      // v2.3 图鉴改版迁移：奶猫爆笑已改为跨图大追捕终局专属，旧版 cat.laugh 重置为未达成
+      this.laughDex.delete("cat");
+      safeWriteJson(LS_LAUGH_DEX, Array.from(this.laughDex));
+    }
     this.stateDex = {};
     for (const sp of SPECIES_CATALOG) {
+      const validKeys = new Set((sp.states || []).map((st) => st.key));
       const arr = Array.isArray(savedStateDex?.[sp.id]) ? savedStateDex[sp.id] : [];
-      const set = new Set(arr);
-      // 兼容老玩家 v1 破功记录：自动同步点亮该物种的 laugh 姿态
-      if (this.laughDex.has(sp.id)) set.add("laugh");
+      // 自动剔除已废弃/改版的旧图鉴键，确保新增或改版的图鉴默认均为未达成
+      const set = new Set(arr.filter((k) => validKeys.has(k)));
+      // 兼容老玩家 v1 破功记录：仅当该物种仍包含 "laugh" 键时才同步
+      if (this.laughDex.has(sp.id) && validKeys.has("laugh")) set.add("laugh");
       this.stateDex[sp.id] = set;
+    }
+    if (!didMigV23) {
+      const serialized = {};
+      for (const [k, set] of Object.entries(this.stateDex)) {
+        serialized[k] = Array.from(set);
+      }
+      safeWriteJson(LS_STATE_DEX, serialized);
+      try {
+        localStorage.setItem(LS_DEX_MIG_V23, "1");
+      } catch {
+        // ignore
+      }
     }
 
     this.pendingLikes = {};

@@ -465,14 +465,13 @@ class CatEntity {
     }
   }
 
-  triggerHiss(easterEgg, addProv = 36) {
+  triggerHiss() {
     this.state = "hiss";
     this.stateTimer = 0.9;
     this.jumpVz = 145;
     this.squash = 0.9;
     this.audio.playCatHiss();
     this.habitat.spawnParticles(this.x, this.y - 80, 6, "dizzy");
-    easterEgg.addProvocation(addProv, this.x, this.y - 30);
   }
 
   update(dt, input, canvasW, canvasH, easterEgg, wandTip) {
@@ -511,7 +510,6 @@ class CatEntity {
         this.facing = fx >= this.x ? 1 : -1;
         if (dist < 175 && fy < this.y - 45 && this.pounceCooldown <= 0 && (input.speed > 55 || input.down)) {
           this.triggerPounce(fx, fy, canvasW, canvasH, true);
-          easterEgg.addProvocation(10, this.x, this.y - 30);
         } else if (dist > 68 && this.state !== "pounce") {
           const clamped = this.habitat.clampToSill(fx, Math.max(canvasH * 0.65, fy + 70), canvasW, canvasH);
           this.targetX = clamped.x;
@@ -557,7 +555,28 @@ class CatEntity {
         const dist = Math.hypot(clamped.x - this.x, clamped.y - this.y);
         this.facing = clamped.x >= this.x ? 1 : -1;
 
-        // 检测玩家绕奶猫高速画圈转晕它！
+        // 隐藏跨图彩蛋触发点：仅限红点激光笔，把激光红点引到木窗台最下沿边缘 -> 奶猫跃下窗台开启跨图追鼠！
+        if (input.y >= canvasH * 0.855) {
+          this.sillEdgeChaseTimer = (this.sillEdgeChaseTimer || 0) + dt * (input.down ? 2.4 : 1.0);
+          this.facing = input.x >= this.x ? 1 : -1;
+          this.targetX = clamped.x;
+          this.targetY = Math.max(clamped.y, canvasH * 0.80);
+          if (this.state !== "pounce") this.state = "walk";
+          if (this.sillEdgeChaseTimer >= 0.38) {
+            this.sillEdgeChaseTimer = 0;
+            this.catMouseChaseReady = {
+              catX: this.x,
+              catY: this.y,
+              dropX: input.x,
+              facing: this.facing,
+            };
+            return;
+          }
+        } else {
+          this.sillEdgeChaseTimer = Math.max(0, (this.sillEdgeChaseTimer || 0) - dt * 2.5);
+        }
+
+        // 检测玩家绕奶猫高速画圈转晕它（仅触发可爱哈气炸毛，不触发单人爆笑；雷霆大笑留给猫鼠追捕终局！）
         const ang = Math.atan2(input.y - (this.y - 50), input.x - this.x);
         if (this.lastLaserAngle !== null && input.speed > 110) {
           let dAng = ang - this.lastLaserAngle;
@@ -566,7 +585,7 @@ class CatEntity {
           this.laserSpinEnergy += Math.abs(dAng) * 0.62;
           if (this.laserSpinEnergy > 4.2) {
             this.laserSpinEnergy = 0;
-            this.triggerHiss(easterEgg, 42);
+            this.triggerHiss();
             return;
           }
         }
@@ -574,7 +593,6 @@ class CatEntity {
 
         if (dist < 62 && this.pounceCooldown <= 0 && input.speed < 280) {
           this.triggerPounce(clamped.x, clamped.y, canvasW, canvasH, false);
-          easterEgg.addProvocation(14, this.x, this.y - 30);
         } else if (dist > 26 && this.state !== "pounce") {
           this.targetX = clamped.x;
           this.targetY = clamped.y;
@@ -583,6 +601,7 @@ class CatEntity {
       }
     } else {
       this.lastLaserAngle = null;
+      this.sillEdgeChaseTimer = 0;
     }
 
     // 各状态机推进
@@ -918,7 +937,7 @@ export class CatScene {
         this.cat.bellyTickleMeter += dist * 0.016;
         if (this.cat.bellyTickleMeter > 3.6) {
           this.cat.bellyTickleMeter = 0;
-          this.cat.triggerHiss(easterEgg, 36);
+          this.cat.triggerHiss();
         } else if (this.cat.state !== "hiss") {
           this.cat.state = "belly";
           this.cat.stateTimer = 1.9;
@@ -927,9 +946,8 @@ export class CatScene {
     }
   }
 
-  onKeyAction(canvasW, easterEgg) {
+  onKeyAction(canvasW) {
     this.cat.triggerPounce(this.cat.x + this.cat.facing * 40, this.cat.y - 70, canvasW, 560, true);
-    easterEgg.addProvocation(18, this.cat.x, this.cat.y - 30);
   }
 
   update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {

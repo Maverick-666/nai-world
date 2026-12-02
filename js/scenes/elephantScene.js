@@ -1041,7 +1041,12 @@ class NaiElephant {
       if (this.stateTimer > 0.95) {
         this.state = "spraying";
         this.stateTimer = 0;
-        this.audio.playWaterSpray();
+        this._sprayMistTimer = 0;
+        if (this.audio.playElephantSpray) {
+          this.audio.playElephantSpray();
+        } else {
+          this.audio.playWaterSpray();
+        }
         this.earFlapVel += 8;
         const tip = this.getTrunkTipWorld(canvasW);
         this.habitat.spawnScreenWaterSpray(tip.x, tip.y - 36 * s, canvasW, canvasH);
@@ -1061,7 +1066,14 @@ class NaiElephant {
       this.trunkReachX += (0 - this.trunkReachX) * Math.min(1, dt * 8);
       this.happySquint += (1 - this.happySquint) * Math.min(1, dt * 10);
       this.tailWag = Math.sin(this.time * 16) * 0.55;
-      if (this.stateTimer > 0.85) {
+      // 持续喷洒水雾水珠，与 2.25s 真实喷水音效精准对齐节奏
+      this._sprayMistTimer = (this._sprayMistTimer || 0) + dt;
+      if (this.stateTimer < 1.85 && this._sprayMistTimer >= 0.48) {
+        this._sprayMistTimer = 0;
+        const tip = this.getTrunkTipWorld(canvasW);
+        this.habitat.spawnScreenWaterSpray(tip.x, tip.y - 36 * s, canvasW, canvasH);
+      }
+      if (this.stateTimer > 2.15) {
         this.state = "idle";
         this.stateTimer = 0;
         this.wantPostEatSpray = false;
@@ -1322,6 +1334,7 @@ export class ElephantScene {
   constructor(audio) {
     this.id = "elephant";
     this.audio = audio;
+    if (audio?.preloadAudioClip) audio.preloadAudioClip("assets/audio/elephant-spray.mp3");
     this.habitat = new SavannaHabitat();
     this.elephant = new NaiElephant(this.habitat, audio);
     this.bananas = [];

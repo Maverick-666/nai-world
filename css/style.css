@@ -3359,3 +3359,75 @@ html[data-theme="night"] .lb-score-species {
     flex: 1;
   }
 }
+
+
+/* =====================================================================
+ * v2.3 跨生境联动剧场（猫鼠大追捕）：退出追捕按钮、工具锁定、专属网球工具
+ * ===================================================================== */
+
+.quest-exit-pill {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  background: rgba(34, 24, 16, 0.84);
+  color: #fffaf0;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.16s ease, background 0.18s ease, box-shadow 0.2s ease;
+}
+
+.quest-exit-pill:hover {
+  transform: translateY(-1px) scale(1.03);
+  background: rgba(24, 16, 10, 0.94);
+}
+
+.quest-exit-pill.is-complete {
+  background: linear-gradient(135deg, #f8cc4b 0%, #e79e1c 100%);
+  color: #36220b;
+  border-color: rgba(255, 250, 232, 0.92);
+  box-shadow: 0 6px 20px rgba(226, 152, 22, 0.52);
+  animation: communityPulse 2.2s ease-in-out infinite;
+}
+
+.quest-exit-pill[hidden] {
+  display: none !important;
+}
+
+/* 追捕模式期间：严格锁定常规场景工具与物种切换，防误触/防状态错乱 */
+body.is-quest-mode .species-dock-wrap,
+body.is-quest-mode #toolPrimary,
+body.is-quest-mode #toolSecondary,
+body.is-quest-mode #toolTertiary,
+body.is-quest-mode #toolQuaternary,
+body.is-quest-mode #sizeBtn,
+body.is-quest-mode #likeBtn,
+body.is-quest-mode #communityBtn,
+body.is-quest-mode #infoBtn,
+body.is-quest-mode .footer {
+  pointer-events: none !important;
+  opacity: 0.34 !important;
+  filter: grayscale(0.45);
+  transition: opacity 0.22s ease, filter 0.22s ease;
+}
+
+.quest-ball-btn {
+  border-color: #6c8c1a !important;
+  background: linear-gradient(135deg, #f0ff7c, #cbe632) !important;
+  box-shadow: 0 0 0 3px rgba(196, 230, 48, 0.42), 0 4px 12px rgba(96, 128, 16, 0.28) !important;
+  animation: questBallPulse 1.5s ease-in-out infinite;
+}
+
+.quest-ball-btn[hidden] {
+  display: none !important;
+}
+
+@keyframes questBallPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+}

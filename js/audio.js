@@ -43,6 +43,7 @@ export class SoundEngine {
     this._clipRawBytes = new Map();
     this._clipBuffers = new Map();
     this._clipPrefetch = new Map();
+    this._activeClipHandles = new Set();
   }
 
   _ensurePrefetchLaughAudio() {
@@ -264,6 +265,10 @@ export class SoundEngine {
       this.preloadAudioClip("assets/audio/crab-scream.mp3");
     } else if (habitat === "shrimp") {
       this.preloadAudioClip("assets/audio/shrimp-scream.mp3");
+    } else if (habitat === "elephant") {
+      this.preloadAudioClip("assets/audio/elephant-spray.mp3");
+    } else if (habitat === "cat") {
+      this.preloadQuestAudio();
     }
   }
 
@@ -1707,10 +1712,41 @@ export class SoundEngine {
     }
   }
 
-  /** 播放真实定制 MP3 音效片段（预加载后 0ms 同步起播，支持跳过前导静音 offsetSec） */
-  playAudioClip(url, gainLevel = 0.72, offsetSec = 0) {
+  /** 播放真实定制 MP3 音效片段（预加载后 0ms 同步起播，支持跳过前导静音 offsetSec，支持跟踪停止） */
+  playAudioClip(url, gainLevel = 0.72, offsetSec = 0, trackForQuest = false) {
     if (!this.enabled || this.masterVolume <= 0.005) return;
     const safeOffset = Math.max(0, Number(offsetSec) || 0);
+
+    const registerSource = (src) => {
+      if (!trackForQuest) return;
+      const handle = {
+        stop: () => {
+          try {
+            src.stop();
+          } catch {
+            // ignore
+          }
+        },
+      };
+      this._activeClipHandles.add(handle);
+      src.onended = () => this._activeClipHandles.delete(handle);
+    };
+
+    const registerHtmlAudio = (el) => {
+      if (!trackForQuest) return;
+      const handle = {
+        stop: () => {
+          try {
+            el.pause();
+            el.currentTime = 0;
+          } catch {
+            // ignore
+          }
+        },
+      };
+      this._activeClipHandles.add(handle);
+      el.addEventListener("ended", () => this._activeClipHandles.delete(handle), { once: true });
+    };
 
     // 热路径：已解码缓冲直接 0ms 同步起播，无任何 await 延迟！
     if (this.ctx && this._clipBuffers.has(url)) {
@@ -1724,6 +1760,7 @@ export class SoundEngine {
       g.gain.value = gainLevel;
       src.connect(g);
       g.connect(this.masterGain);
+      registerSource(src);
       src.start(0, Math.min(safeOffset, Math.max(0, buf.duration - 0.05)));
       return;
     }
@@ -1743,6 +1780,7 @@ export class SoundEngine {
             g.gain.value = gainLevel;
             src.connect(g);
             g.connect(this.masterGain);
+            registerSource(src);
             src.start(0, Math.min(safeOffset, Math.max(0, buf.duration - 0.05)));
             return;
           }
@@ -1766,11 +1804,47 @@ export class SoundEngine {
             { once: true }
           );
         }
+        registerHtmlAudio(el);
         el.play().catch(() => {});
       } catch {
         // ignore
       }
     })();
+  }
+
+  /** 预加载猫鼠跨图联动剧场全套音效（0ms 精准卡点） */
+  preloadQuestAudio() {
+    this._ensurePrefetchLaughAudio();
+    this.preloadAudioClip("assets/audio/quest-mouse-alert.mp3");
+    this.preloadAudioClip("assets/audio/quest-tomato-hit.mp3");
+    this.preloadAudioClip("assets/audio/quest-mouse-flee.mp3");
+    this.preloadAudioClip("assets/audio/quest-rock-toss.mp3");
+    this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
+  }
+
+  /** 中途退出追捕剧场时立刻停止所有联动音效与大笑音轨 */
+  stopQuestAudio() {
+    for (const h of Array.from(this._activeClipHandles)) {
+      h.stop();
+    }
+    this._activeClipHandles.clear();
+    if (this.activeLaughSource) {
+      try {
+        this.activeLaughSource.stop();
+      } catch {
+        // ignore
+      }
+      this.activeLaughSource = null;
+    }
+    if (this.activeHtmlAudio) {
+      try {
+        this.activeHtmlAudio.pause();
+        this.activeHtmlAudio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      this.activeHtmlAudio = null;
+    }
   }
 
   /** 奶蟹被海啸卷飞专属惨叫音效（跳过 0.22s 前导静音，碰撞瞬间零延迟爆发） */
@@ -1781,5 +1855,40 @@ export class SoundEngine {
   /** 奶虾被大抄网捞走专属惊叫音效（预加载零延迟，网兜结合拉起瞬间触发） */
   playShrimpScream() {
     this.playAudioClip("assets/audio/shrimp-scream.mp3", 0.78, 0);
+  }
+
+  /** 奶象吸水后喷水专属真实音效（2.25s，跳过 0.06s 前导） */
+  playElephantSpray() {
+    this.playAudioClip("assets/audio/elephant-spray.mp3", 0.76, 0.06);
+  }
+
+  /** 猫鼠联动：奶鼠看到奶猫惊醒抖动（跳过 0.16s 前导，总持续 1.68s） */
+  playQuestMouseAlert() {
+    this.playAudioClip("assets/audio/quest-mouse-alert.mp3", 0.76, 0.16, true);
+  }
+
+  /** 猫鼠联动：番茄被踢飞到正中奶猫脸（跳过 0.22s 前导，精确 1.43s 处爆汁击中！） */
+  playQuestTomatoHit() {
+    this.playAudioClip("assets/audio/quest-tomato-hit.mp3", 0.80, 0.22, true);
+  }
+
+  /** 猫鼠联动：奶鼠逃跑溜走（1.01s） */
+  playQuestMouseFlee() {
+    this.playAudioClip("assets/audio/quest-mouse-flee.mp3", 0.78, 0, true);
+  }
+
+  /** 猫鼠联动：沙漠掀开石头发现空空如也的乌鸦冷场音效（1.32s，跳过 0.08s 前导） */
+  playQuestRockToss() {
+    this.playAudioClip("assets/audio/quest-rock-toss.mp3", 0.80, 0.08, true);
+  }
+
+  /** 猫鼠联动：网球砸中狗窝奶鼠惨叫（1.11s） */
+  playQuestBallBonk() {
+    this.playAudioClip("assets/audio/quest-ball-bonk.mp3", 0.82, 0, true);
+  }
+
+  /** 猫鼠联动大结局：奶猫制服奶鼠后的专属雷霆大笑（4.0s） */
+  playQuestFinaleLaugh() {
+    this.playAudioClip("assets/audio/nailong-laugh.mp3", 0.52, 0.12, true);
   }
 }
