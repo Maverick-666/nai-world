@@ -259,7 +259,64 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .kpi-card {
+      padding: 13px 15px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .kpi-sub {
+      font-size: 11.4px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .kpi-box {
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .kpi-box-label {
+      font-size: 11.4px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-box-val {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .kpi-box-val small {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+    .kpi-box.is-green .kpi-box-val { color: #2b8a3e; }
+    .kpi-box.is-amber .kpi-box-val { color: #c96f00; }
     @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: 1fr; }
       .tabs { grid-template-columns: repeat(2, 1fr); }
       .item { flex-direction: column; align-items: stretch; }
       .item-actions { justify-content: flex-end; }
@@ -299,6 +356,28 @@
           <button class="btn" id="logoutBtn" type="button">退出</button>
         </div>
       </header>
+
+      <!-- 收藏提醒弹窗点击数据看板 -->
+      <section class="kpi-card" aria-label="收藏提醒弹窗点击统计">
+        <div class="kpi-head">
+          <span>⭐「奶之世界会持续更新的！别忘了收藏！」点击统计</span>
+          <span class="kpi-sub" id="bmUpdatedAt">暂无点击</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box is-green">
+            <span class="kpi-box-label">💚 收到！</span>
+            <span class="kpi-box-val" id="bmGotItVal">0<small>0%</small></span>
+          </div>
+          <div class="kpi-box is-amber">
+            <span class="kpi-box-label">🙉 不听不听</span>
+            <span class="kpi-box-val" id="bmNoListenVal">0<small>0%</small></span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-box-label">📊 累计点击</span>
+            <span class="kpi-box-val" id="bmTotalVal">0</span>
+          </div>
+        </div>
+      </section>
 
       <div class="tabs" role="tablist">
         <button class="tab is-active" data-tab="leaderboard" type="button">
@@ -360,10 +439,20 @@
     const cntComments = document.getElementById("cntComments");
     const cntNoms = document.getElementById("cntNoms");
     const cntSurvey = document.getElementById("cntSurvey");
+    const bmGotItVal = document.getElementById("bmGotItVal");
+    const bmNoListenVal = document.getElementById("bmNoListenVal");
+    const bmTotalVal = document.getElementById("bmTotalVal");
+    const bmUpdatedAt = document.getElementById("bmUpdatedAt");
 
     let adminPwd = "";
     let activeTab = "leaderboard";
-    let state = { leaderboard: [], comments: [], customNominations: [], surveyNotes: [] };
+    let state = {
+      leaderboard: [],
+      comments: [],
+      customNominations: [],
+      surveyNotes: [],
+      bookmarkPrompt: { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
+    };
     let toastTimer = null;
 
     function showToast(msg) {
@@ -389,6 +478,9 @@
       const comments = safe("nai_world_local_comments_v1", []);
       const stats = safe("nai_world_local_stats_v1", {});
       const survey = safe("nai_world_local_channel_survey_v1", { notes: [] });
+      const bm = safe("nai_world_local_bookmark_prompt_v1", { got_it: 0, no_listen: 0, updatedAt: 0 });
+      const gotIt = Number(bm?.got_it) || 0;
+      const noListen = Number(bm?.no_listen) || 0;
       return {
         leaderboard: Array.isArray(lbRaw)
           ? lbRaw.map((r, i) => ({ ...r, rank: i + 1, tied: false }))
@@ -396,6 +488,12 @@
         comments: Array.isArray(comments) ? comments : [],
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
+        bookmarkPrompt: {
+          got_it: gotIt,
+          no_listen: noListen,
+          total: gotIt + noListen,
+          updatedAt: Number(bm?.updatedAt) || 0,
+        },
       };
     }
 
@@ -446,6 +544,7 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
       };
       return { ok: true };
     }
@@ -475,6 +574,7 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
       };
       render();
       showToast(successMsg);
@@ -485,6 +585,15 @@
       cntComments.textContent = state.comments.length;
       cntNoms.textContent = state.customNominations.length;
       cntSurvey.textContent = state.surveyNotes.length;
+
+      const bm = state.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 };
+      const bmTotal = Number(bm.total) || (Number(bm.got_it) || 0) + (Number(bm.no_listen) || 0);
+      const gotPct = bmTotal > 0 ? Math.round(((Number(bm.got_it) || 0) / bmTotal) * 100) : 0;
+      const noPct = bmTotal > 0 ? Math.round(((Number(bm.no_listen) || 0) / bmTotal) * 100) : 0;
+      if (bmGotItVal) bmGotItVal.innerHTML = `${Number(bm.got_it) || 0}<small>${gotPct}%</small>`;
+      if (bmNoListenVal) bmNoListenVal.innerHTML = `${Number(bm.no_listen) || 0}<small>${noPct}%</small>`;
+      if (bmTotalVal) bmTotalVal.textContent = String(bmTotal);
+      if (bmUpdatedAt) bmUpdatedAt.textContent = bm.updatedAt ? `最近点击：${fmtTime(bm.updatedAt)}` : "暂无点击";
 
       const kw = searchInput.value.trim().toLowerCase();
       contentList.innerHTML = "";
@@ -531,7 +640,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `点亮 ${row.unlockedSpecies}/10 物种 · ${row.unlockedStates}/54 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `点亮 ${row.unlockedSpecies}/10 物种 · ${row.unlockedStates}/55 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const renameBtn = document.createElement("button");

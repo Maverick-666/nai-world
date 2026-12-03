@@ -13,7 +13,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.5.0";
+} from "./community.js?v=2.5.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -109,7 +109,6 @@ const aboutPanelComments = document.getElementById("aboutPanelComments");
 const followPromptModal = document.getElementById("followPromptModal");
 const followYesLeftBtn = document.getElementById("followYesLeftBtn");
 const followYesRightBtn = document.getElementById("followYesRightBtn");
-const followRejectBtn = document.getElementById("followRejectBtn");
 
 const surveyForm = document.getElementById("surveyForm");
 const surveyNoteInput = document.getElementById("surveyNoteInput");
@@ -124,6 +123,13 @@ const modalTabs = Array.from(document.querySelectorAll(".modal-tab"));
 const panelNext = document.getElementById("panelNext");
 const panelRank = document.getElementById("panelRank");
 const panelDex = document.getElementById("panelDex");
+const panelLeaderboard = document.getElementById("panelLeaderboard");
+const footerLbBtn = document.getElementById("footerLbBtn");
+const dexQuickJoinBar = document.getElementById("dexQuickJoinBar");
+const dexQuickJoinText = document.getElementById("dexQuickJoinText");
+const dexQuickJoinBtn = document.getElementById("dexQuickJoinBtn");
+const lbQuickJoinWrap = document.getElementById("lbQuickJoinWrap");
+const lbQuickJoinBtn = document.getElementById("lbQuickJoinBtn");
 const commentsCountPill = document.getElementById("commentsCountPill");
 const commentForm = document.getElementById("commentForm");
 const commentAuthorInput = document.getElementById("commentAuthorInput");
@@ -140,7 +146,6 @@ const customNomTags = document.getElementById("customNomTags");
 const totalLikesPill = document.getElementById("totalLikesPill");
 const speciesRankList = document.getElementById("speciesRankList");
 const tabDexBadge = document.getElementById("tabDexBadge");
-const dexSubTabs = Array.from(document.querySelectorAll(".dex-subtab"));
 const dexMyView = document.getElementById("dexMyView");
 const dexLeaderboardView = document.getElementById("dexLeaderboardView");
 const dexLbCountPill = document.getElementById("dexLbCountPill");
@@ -160,17 +165,25 @@ const exportCertBtn = document.getElementById("exportCertBtn");
 const audio = new SoundEngine();
 const community = new CommunityStore();
 
+let didNudgeLbThisSession = false;
+
 function handleStateDiscovery(speciesId, stateKey) {
   const res = community.recordState(speciesId, stateKey);
   if (!res) return;
+  const prog = community.getDexProgress();
   if (res.justMastered) {
-    const prog = community.getDexProgress();
     audio.playSparkleChime(true);
     if (prog.complete) {
       showToast(`🏆 全站 ${prog.total}/${prog.total} 物种全态图鉴通关！快去领纪念卡`);
+    } else if (!community.hasJoinedLeaderboard() && !didNudgeLbThisSession) {
+      didNudgeLbThisSession = true;
+      showToast(`🏆 点亮 ${res.speciesEmoji} ${res.speciesName}！点底部「🏅 玩家榜」1 秒随机代号留名冲榜！`);
     } else {
       showToast(`🏆 图鉴点亮！${res.speciesEmoji} ${res.speciesName} 全部 ${res.totalCount} 种姿态已集齐！`);
     }
+  } else if (!community.hasJoinedLeaderboard() && !didNudgeLbThisSession && prog.unlockedStates >= 5) {
+    didNudgeLbThisSession = true;
+    showToast(`✨ 解锁「${res.stateLabel}」！已达 ${prog.unlockedStates} 态，去「🏅 玩家榜」1 秒上榜吧！`);
   } else {
     showToast(`✨ ${res.speciesEmoji} 解锁「${res.stateLabel}」(${res.unlockedCount}/${res.totalCount})`);
   }
@@ -998,23 +1011,6 @@ shareBtn.addEventListener("click", async () => {
   }
 });
 
-let activeDexSub = "my";
-
-function setDexSubTab(subId) {
-  activeDexSub = subId;
-  for (const btn of dexSubTabs) {
-    const active = btn.dataset.dexSub === subId;
-    btn.classList.toggle("is-active", active);
-    btn.setAttribute("aria-selected", active ? "true" : "false");
-  }
-  if (dexMyView) dexMyView.hidden = subId !== "my";
-  if (dexLeaderboardView) dexLeaderboardView.hidden = subId !== "rank";
-  if (subId === "rank") {
-    renderDexLeaderboard();
-    community.fetchLeaderboard();
-  }
-}
-
 function setModalTab(tabId) {
   activeModalTab = tabId;
   for (const btn of modalTabs) {
@@ -1025,7 +1021,9 @@ function setModalTab(tabId) {
   panelNext.hidden = tabId !== "next";
   panelRank.hidden = tabId !== "rank";
   panelDex.hidden = tabId !== "dex";
-  if (tabId === "dex" && activeDexSub === "rank") {
+  if (panelLeaderboard) panelLeaderboard.hidden = tabId !== "leaderboard";
+  if (tabId === "leaderboard") {
+    renderDexLeaderboard();
     community.fetchLeaderboard();
   }
 }
@@ -1035,6 +1033,19 @@ function renderDexLeaderboard() {
   const prog = community.getDexProgress();
   const me = community.leaderboardMe;
   const joined = community.hasJoinedLeaderboard();
+
+  if (dexQuickJoinBar) {
+    dexQuickJoinBar.hidden = joined;
+    if (!joined && dexQuickJoinText) {
+      dexQuickJoinText.textContent =
+        prog.unlockedStates > 0
+          ? `🏅 已解锁 ${prog.unlockedStates} 态！点一下随机奶系代号参与全网玩家排名`
+          : "🏅 还没登榜？点一下自动生成奶系代号参与全网玩家排名！";
+    }
+  }
+  if (lbQuickJoinWrap) {
+    lbQuickJoinWrap.hidden = joined;
+  }
 
   if (dexLbCountPill) {
     dexLbCountPill.textContent = community.leaderboardLoaded ? String(community.leaderboard.length) : "—";
@@ -1146,10 +1157,33 @@ function renderDexLeaderboard() {
   }
 }
 
-for (const subBtn of dexSubTabs) {
-  subBtn.addEventListener("click", () => {
-    setDexSubTab(subBtn.dataset.dexSub);
-  });
+async function quickJoinLeaderboardRandom(jumpToBoard = false) {
+  autoUnlockAudioOnFirstGesture();
+  const randName = generateRandomNaiName();
+  const res = await community.submitLeaderboard(randName);
+  if (res.ok) {
+    audio.playLikePop(6);
+    if (lbNameInput) lbNameInput.value = res.name;
+    if (jumpToBoard) {
+      setModalTab("leaderboard");
+      renderCommunityModal();
+    }
+    const rankHint = res.me
+      ? res.me.tied
+        ? `当前并列第 ${res.me.rank} 名！`
+        : `当前第 ${res.me.rank} 名！`
+      : "已同步最新战绩！";
+    showToast(`🏅 已用「${res.name}」1 秒上榜，${rankHint}`);
+  } else {
+    showToast("上榜同步失败，请稍后重试");
+  }
+}
+
+if (dexQuickJoinBtn) {
+  dexQuickJoinBtn.addEventListener("click", () => quickJoinLeaderboardRandom(true));
+}
+if (lbQuickJoinBtn) {
+  lbQuickJoinBtn.addEventListener("click", () => quickJoinLeaderboardRandom(false));
 }
 
 if (lbRandomBtn && lbNameInput) {
@@ -1628,7 +1662,7 @@ function closeAboutModal() {
   aboutModal.hidden = true;
 }
 
-const LS_FOLLOW_PROMPT_SEEN = "nai_world_follow_prompt_v1";
+const LS_FOLLOW_PROMPT_SEEN = "nai_world_bookmark_prompt_v2";
 
 function hasSeenFollowPrompt() {
   try {
@@ -1646,8 +1680,11 @@ function markFollowPromptSeen() {
   }
 }
 
-function completeFollowPrompt(toastText) {
+function completeFollowPrompt(choice, toastText) {
   markFollowPromptSeen();
+  if (choice) {
+    community.recordBookmarkPrompt(choice);
+  }
   if (followPromptModal) followPromptModal.hidden = true;
   if (toastText) showToast(toastText);
   syncCommunityUI();
@@ -1701,19 +1738,13 @@ if (aboutBtn) {
 if (followYesLeftBtn) {
   followYesLeftBtn.addEventListener("click", () => {
     audio.playLikePop(6);
-    completeFollowPrompt("谢谢奶家人必须支持！这就带你看看作者主页 💚");
+    completeFollowPrompt("got_it", "收到啦！记得收藏本页常来看看新物种 ⭐");
   });
 }
 if (followYesRightBtn) {
   followYesRightBtn.addEventListener("click", () => {
-    audio.playLikePop(7);
-    completeFollowPrompt("收到双手赞成！作者熬夜更有动力啦 💚");
-  });
-}
-if (followRejectBtn) {
-  followRejectBtn.addEventListener("click", () => {
-    audio.playLikePop(2);
-    completeFollowPrompt("呜呜作者擦干眼泪继续肝，还是欢迎进来逛逛 🥹");
+    audio.playLikePop(3);
+    completeFollowPrompt("no_listen", "哈哈不听不听也欢迎常来撸奶系生物 🙉💛");
   });
 }
 if (followPromptModal) {
@@ -1778,6 +1809,7 @@ function openCommunityModal(initialTab = "next") {
   communityModal.hidden = false;
   renderCommunityModal();
   community.refreshStats();
+  community.fetchLeaderboard();
 }
 
 function closeCommunityModal() {
@@ -1789,6 +1821,14 @@ communityBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   openCommunityModal("next");
 });
+
+if (footerLbBtn) {
+  footerLbBtn.addEventListener("click", () => {
+    if (crossQuest.active) return;
+    autoUnlockAudioOnFirstGesture();
+    openCommunityModal("leaderboard");
+  });
+}
 
 communityCloseBtn.addEventListener("click", closeCommunityModal);
 communityModal.addEventListener("click", (e) => {

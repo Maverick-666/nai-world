@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.5.0" />
+  <link rel="stylesheet" href="css/style.css?v=2.5.1" />
 </head>
 <body>
   <main class="app">
@@ -905,7 +905,9 @@
         <div class="footer-row footer-meta">
           <span class="visit-stat">全网已打开 <strong id="visitCount">—</strong> 次</span>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.2</button>
+          <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
+          <span class="footer-sep">·</span>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.5.1</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
@@ -922,11 +924,11 @@
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD COMMUNITY</div>
-          <h2 class="modal-title" id="communityModalTitle">下一只 · 人气榜 · 图鉴</h2>
+          <h2 class="modal-title" id="communityModalTitle">下一只 · 人气 · 图鉴 · 玩家榜</h2>
         </div>
         <div class="modal-header-actions">
           <button class="modal-version-btn" id="modalChangelogBtn" type="button" title="查看版本更新日志">
-            📋 v2.2 日志
+            📋 v2.5.1 日志
           </button>
           <button class="modal-close" id="communityCloseBtn" type="button" aria-label="关闭弹窗">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -945,7 +947,10 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          🏆 图鉴 <span class="tab-badge" id="tabDexBadge">0/9</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/10</span>
+        </button>
+        <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
+          🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
         </button>
       </div>
 
@@ -953,8 +958,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 新成员 <strong>🐶 奶狗</strong> 刚上线啦！飞盘骗狗超好玩</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="dog">马上去撸狗 →</button>
+            <span>🎉 票选冠军 <strong>🐧 双奶企鹅</strong> 刚上线啦！极光冰洞 + 搓雪球超好玩</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="penguin">去撸企鹅 →</button>
           </div>
           <div class="panel-intro">
             <span>下一只上线什么奶系生物，由你决定！</span>
@@ -985,28 +990,22 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>9 大生态物种全网实时点赞排行</span>
+            <span>10 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
         </section>
 
-        <!-- Tab 3: 全态生态收集图鉴 + 全网图鉴排行榜（位置 B） -->
+        <!-- Tab 3: 我的全态生态收集图鉴 -->
         <section class="tab-panel" id="panelDex" role="tabpanel" aria-labelledby="tabDex" hidden>
-          <div class="dex-subtabs" role="tablist" aria-label="图鉴视图切换">
-            <button class="dex-subtab is-active" id="dexSubMyBtn" data-dex-sub="my" type="button" role="tab" aria-selected="true">
-              📘 我的图鉴
-            </button>
-            <button class="dex-subtab" id="dexSubRankBtn" data-dex-sub="rank" type="button" role="tab" aria-selected="false">
-              🏅 全网图鉴榜 <span class="tab-badge" id="dexLbCountPill">0</span>
-            </button>
+          <div class="lb-quick-bar" id="dexQuickJoinBar">
+            <span id="dexQuickJoinText">🏅 还没登榜？点一下自动生成奶系代号参与全网图鉴排名！</span>
+            <button class="lb-quick-btn" id="dexQuickJoinBtn" type="button">🎲 1秒随机上榜</button>
           </div>
-
-          <!-- 子视图 1：我的全态收集图鉴 -->
           <div id="dexMyView">
             <div class="dex-banner">
               <div>
-                <strong id="dexStatusTitle">已点亮 0 / 9 个物种图鉴</strong>
+                <strong id="dexStatusTitle">已点亮 0 / 10 个物种图鉴</strong>
                 <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
               </div>
               <button class="cert-btn" id="exportCertBtn" type="button">
@@ -1015,16 +1014,23 @@
             </div>
             <div class="dex-grid" id="laughDexGrid"></div>
           </div>
+        </section>
 
-          <!-- 子视图 2：全网图鉴解锁排行榜（双指标同分并列 + 首次手动上榜后续自动同步） -->
-          <div id="dexLeaderboardView" hidden>
+        <!-- Tab 4: 🏅 全网玩家图鉴排行榜（一级入口直达） -->
+        <section class="tab-panel" id="panelLeaderboard" role="tabpanel" aria-labelledby="tabLeaderboard" hidden>
+          <div id="dexLeaderboardView">
             <div class="lb-me-card">
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">已点亮 0/9 物种 · 共 0/46 姿态/彩蛋</span>
+                  <span id="lbMeStats">已点亮 0/10 物种 · 共 0/55 姿态/彩蛋</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
+              </div>
+              <div class="lb-quick-cta" id="lbQuickJoinWrap">
+                <button class="lb-quick-hero-btn" id="lbQuickJoinBtn" type="button">
+                  🎲 不想起名？点我 1 秒随机奶系代号直接上榜！
+                </button>
               </div>
               <form class="lb-form" id="lbForm">
                 <input
@@ -1032,7 +1038,7 @@
                   id="lbNameInput"
                   type="text"
                   maxlength="8"
-                  placeholder="取个昵称上榜（最多 8 字）"
+                  placeholder="或者自己取个昵称（最多 8 字）"
                   autocomplete="off"
                   aria-label="图鉴排行榜昵称（最多 8 字）"
                 />
@@ -1043,12 +1049,12 @@
                   title="随机奶系代号（形容词+的+奶系物种）"
                   aria-label="随机生成奶系代号"
                 >
-                  🎲 随机
+                  🎲 换个名
                 </button>
                 <button class="lb-submit-btn" id="lbSubmitBtn" type="submit">立即上榜</button>
               </form>
               <div class="lb-hint">
-                <span>首次上榜后解锁新动作/彩蛋自动同步名次 · 物种数与姿态数全相同则并列 · 进度保存在当前浏览器</span>
+                <span>首次上榜后解锁新动作/彩蛋自动同步名次 · 物种数与姿态数全相同则并列 · 随时可改名</span>
               </div>
             </div>
 
@@ -1293,18 +1299,17 @@
     </div>
   </div>
 
-  <!-- 首次点击「关于作者 · 反馈」专属 Q 弹求关注小彩蛋弹窗（仅首次弹出） -->
+  <!-- 首次点击「关于作者 · 反馈」专属 Q 弹收藏提醒弹窗（仅首次弹出，点击记录进后台统计） -->
   <div class="modal-backdrop" id="followPromptModal" role="dialog" aria-modal="true" aria-labelledby="followPromptTitle" hidden>
     <div class="follow-prompt-card">
-      <button class="follow-reject-btn" id="followRejectBtn" type="button">残忍离开</button>
-      <div class="follow-prompt-emoji" aria-hidden="true">🥹💛</div>
+      <div class="follow-prompt-emoji" aria-hidden="true">⭐💛</div>
       <h2 class="follow-prompt-title" id="followPromptTitle">
-        作者熬夜开发新玩法不容易，奶家人能否施舍一个免费的关注？
+        奶之世界会持续更新的！别忘了收藏！
       </h2>
-      <p class="follow-prompt-sub">（点完就带你进「关于作者」，后面不会再打扰你啦～）</p>
+      <p class="follow-prompt-sub">（点完就带你进「关于作者 · 反馈」，后面不会再弹啦～）</p>
       <div class="follow-prompt-actions">
-        <button class="follow-yes-btn" id="followYesLeftBtn" type="button">必须支持</button>
-        <button class="follow-yes-btn" id="followYesRightBtn" type="button">双手赞成</button>
+        <button class="follow-yes-btn" id="followYesLeftBtn" type="button">收到！</button>
+        <button class="follow-no-btn" id="followYesRightBtn" type="button">不听不听</button>
       </div>
     </div>
   </div>
@@ -1379,6 +1384,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.5.0"></script>
+  <script type="module" src="js/main.js?v=2.5.1"></script>
 </body>
 </html>

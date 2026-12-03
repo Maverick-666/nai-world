@@ -1,5 +1,6 @@
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
 import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
+import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 
 const COMMENTS_KEY = "guestbook_comments";
 const CUSTOM_NOM_KEY = "custom_nominations";
@@ -41,7 +42,7 @@ async function readJsonSafe(kv, key, fallback) {
 }
 
 async function loadAllModerationData(kv) {
-  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw] = await Promise.all([
+  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw, bookmarkRaw] = await Promise.all([
     readLeaderboardRaw(kv),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readJsonSafe(kv, CUSTOM_NOM_KEY, {}),
@@ -49,6 +50,7 @@ async function loadAllModerationData(kv) {
       counts: { naiwa: 0, friend: 0, xhs: 0, douyin: 0, channels: 0, other: 0 },
       notes: [],
     }),
+    readBookmarkPromptStats(kv),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -73,12 +75,19 @@ async function loadAllModerationData(kv) {
       : [];
 
   const surveyNotes = Array.isArray(surveyRaw?.notes) ? surveyRaw.notes : [];
+  const bookmarkPrompt = {
+    got_it: Number(bookmarkRaw?.got_it) || 0,
+    no_listen: Number(bookmarkRaw?.no_listen) || 0,
+    total: (Number(bookmarkRaw?.got_it) || 0) + (Number(bookmarkRaw?.no_listen) || 0),
+    updatedAt: Number(bookmarkRaw?.updatedAt) || 0,
+  };
 
   return {
     leaderboard,
     comments,
     customNominations,
     surveyNotes,
+    bookmarkPrompt,
   };
 }
 

@@ -218,11 +218,21 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.5.0";
+export const APP_VERSION = "v2.5.1";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.5.1",
+    date: "2026.12.03",
+    title: "🏅 玩家排行榜升级一级曝光 + 1 秒随机上榜 · 轻量收藏更新提醒",
+    items: [
+      "「🏅 玩家榜」正式升级为社区广场一级主标签与底部直达入口，并新增「🎲 1 秒随机奶系代号上榜」零门槛按钮，告别繁琐起名流程",
+      "将「关于作者 · 反馈」首次点击弹窗升级为轻松有趣的「奶之世界会持续更新的！别忘了收藏！」两选项提醒（收到！ / 不听不听），零压力不绑架",
+      "同步接入后台点击分布统计并更新弹窗迎新横幅为 NO.10 双奶企鹅",
+    ],
+  },
   {
     version: "v2.5.0",
     date: "2026.12.03",
@@ -465,6 +475,7 @@ export const CHANGELOG = [
 const LS_LOCAL_STATS = "nai_world_local_stats_v1";
 const LS_LOCAL_COMMENTS = "nai_world_local_comments_v1";
 const LS_LOCAL_SURVEY = "nai_world_local_channel_survey_v1";
+const LS_LOCAL_BOOKMARK_PROMPT = "nai_world_local_bookmark_prompt_v1";
 const LS_LOCAL_LB = "nai_world_local_lb_v1";
 const LS_DEVICE_ID = "nai_world_device_id_v1";
 const LS_LB_NAME = "nai_world_lb_name_v1";
@@ -1200,6 +1211,30 @@ export class CommunityStore {
       // ignore
     }
     return { ok: true, likes: item.likes };
+  }
+
+  /** 记录「关于作者 · 反馈」首次收藏提醒弹窗按钮点击（"got_it" | "no_listen"） */
+  async recordBookmarkPrompt(choice) {
+    if (choice !== "got_it" && choice !== "no_listen") return { ok: false };
+    if (IS_LOCAL_STATIC) {
+      const local = safeReadJson(LS_LOCAL_BOOKMARK_PROMPT, { got_it: 0, no_listen: 0, updatedAt: 0 });
+      local[choice] = (Number(local[choice]) || 0) + 1;
+      local.updatedAt = Date.now();
+      safeWriteJson(LS_LOCAL_BOOKMARK_PROMPT, local);
+      return { ok: true, stats: local };
+    }
+    try {
+      const res = await fetch("/api/bookmark-prompt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice }),
+        keepalive: true,
+      });
+      if (res.ok) return await res.json();
+    } catch {
+      // ignore
+    }
+    return { ok: true };
   }
 
   /** 拉取「🧭 渠道来源调查」实时统计及自定义补充 */
