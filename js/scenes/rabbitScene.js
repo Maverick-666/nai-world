@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶兔三叶草花田生态场景（Oryctolagus nailongus · NO. 04）：
@@ -330,7 +331,7 @@ class NaiRabbit {
   }
 
   getScale(canvasW) {
-    const base = Math.min(1.12, Math.max(0.64, canvasW / 920));
+    const base = viewport.getEntityScale(canvasW, 0.48, 1.12);
     return base * (0.68 + (this.sizeLevel / 10) * 0.68);
   }
 
@@ -356,10 +357,11 @@ class NaiRabbit {
 
   hitTestBody(px, py, canvasW) {
     const s = this.getScale(canvasW);
+    const m = viewport.hitMult();
     const isLying = this.state === "petted" || this.state === "nightSleep";
     const c = this.getBodyCenter(s);
-    const rx = (isLying ? 96 : 68) * s;
-    const ry = (isLying ? 56 : 102) * s;
+    const rx = (isLying ? 96 : 68) * s * m;
+    const ry = (isLying ? 56 : 102) * s * m;
     const dx = (px - c.x) / rx;
     const dy = (py - c.y) / ry;
     return dx * dx + dy * dy <= 1.05;

@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶狗阳光庭院草坪生态场景（Canis nailongus · NO. 09）：
@@ -364,7 +365,7 @@ class DogEntity {
   }
 
   getDrawMetrics(canvasW) {
-    const baseScale = Math.min(1.16, Math.max(0.64, canvasW / 900));
+    const baseScale = viewport.getEntityScale(canvasW, 0.48, 1.16);
     const sizeMult = 0.78 + this.scaleParam * 0.048;
     const plumpMult = 0.88 + this.plumpParam * 0.028;
     const baseH = 200 * baseScale * sizeMult;
@@ -372,16 +373,17 @@ class DogEntity {
   }
 
   hitTest(px, py, canvasW) {
+    const m = viewport.hitMult();
     if (this.state === "house") {
       const dm = this.habitat.getDoghouseMetrics();
-      return Math.hypot(px - dm.cx, py - (dm.floorY - 26)) <= dm.w * 0.85 ? "house" : null;
+      return Math.hypot(px - dm.cx, py - (dm.floorY - 26)) <= dm.w * 0.85 * m ? "house" : null;
     }
     const { baseH } = this.getDrawMetrics(canvasW);
     const cy = this.y - baseH * 0.45 - this.jumpZ;
     const dx = px - this.x;
     const dy = py - cy;
-    const rx = baseH * 0.56;
-    const ry = baseH * 0.52;
+    const rx = baseH * 0.56 * m;
+    const ry = baseH * 0.52 * m;
     if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1.2) return null;
     if (dy > baseH * 0.1) return "belly";
     return "head";

@@ -1,3 +1,5 @@
+import { viewport } from "../viewport.js?v=2.5.0";
+
 /**
  * 奶蟹核心实体（Cancer nailongus）：
  * - 还原奶黄磨砂 3D 软胶质感 + 浅绿眼圈黑瞳孔 + 一字微笑
@@ -83,7 +85,7 @@ export class NaiCrab {
   }
 
   getScale(canvasW) {
-    const responsiveBase = Math.min(1.15, Math.max(0.62, canvasW / 940));
+    const responsiveBase = viewport.getEntityScale(canvasW, 0.48, 1.15);
     const userFactor = 0.66 + (this.sizeLevel / 10) * 0.72;
     return responsiveBase * userFactor;
   }
@@ -100,12 +102,13 @@ export class NaiCrab {
     return "idle";
   }
 
-  /** 判断指针是否落在蟹壳上 */
+  /** 判断指针是否落在蟹壳上（触屏自动放大热区） */
   hitTestBody(px, py, canvasW) {
     const s = this.getScale(canvasW);
+    const m = viewport.hitMult();
     const plump = this.getPlumpFactor();
-    const rx = 98 * s;
-    const ry = 66 * s * plump;
+    const rx = 98 * s * m;
+    const ry = 66 * s * plump * m;
     const dx = (px - this.x) / rx;
     const dy = (py - (this.y - 4 * s)) / ry;
     return dx * dx + dy * dy <= 1.0;

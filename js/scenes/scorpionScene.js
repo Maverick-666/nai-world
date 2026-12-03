@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶蝎金色大漠生态场景（Scorpio nailongus · NO. 05）：
@@ -498,7 +499,7 @@ class NaiScorpion {
   }
 
   getScale(canvasW) {
-    const base = Math.min(1.12, Math.max(0.64, canvasW / 920));
+    const base = viewport.getEntityScale(canvasW, 0.48, 1.12);
     return base * (0.68 + (this.sizeLevel / 10) * 0.68);
   }
 
@@ -520,19 +521,20 @@ class NaiScorpion {
     return { x: this.x, y: this.y - 84 * s };
   }
 
-  /** 分区命中检测：tail（头顶弯弧大尾针）| body（头部与钳身） */
+  /** 分区命中检测：tail（头顶弯弧大尾针）| body（头部与钳身），触屏自动放大热区 */
   hitTestPart(px, py, canvasW) {
     const s = this.getScale(canvasW);
+    const m = viewport.hitMult();
     const c = this.getBodyCenter(s);
     const lx = (px - c.x) * this.facingScale; // >0 为前脸与钳子, <0 为后背与毒尾
     const ly = py - c.y;
 
     // 头顶偏后方弯曲的高翘大毒尾热区
-    if (lx > -96 * s && lx < 16 * s && ly > -128 * s && ly < -26 * s) {
+    if (lx > -96 * s * m && lx < 16 * s * m && ly > -128 * s * m && ly < -26 * s) {
       return "tail";
     }
-    const dx = lx / (108 * s);
-    const dy = (ly - 8 * s) / (86 * s);
+    const dx = lx / (108 * s * m);
+    const dy = (ly - 8 * s) / (86 * s * m);
     if (dx * dx + dy * dy <= 1.05) {
       return "body";
     }
@@ -1193,7 +1195,7 @@ export class ScorpionScene {
         return;
       }
       const hit = this.scorpion.hitTestPart(p.x, p.y, canvasW);
-      const near = Math.hypot(p.x - this.scorpion.x, p.y - (this.scorpion.y - 60)) < 125 * this.scorpion.getScale(canvasW);
+      const near = Math.hypot(p.x - this.scorpion.x, p.y - (this.scorpion.y - 60 * this.scorpion.getScale(canvasW))) < 125 * this.scorpion.getScale(canvasW) * viewport.hitMult(input.isTouch);
       if (hit || near) {
         const gain = this.scorpion.pokeWithTweezers(p.x, p.y, canvasW);
         if (gain > 0) {

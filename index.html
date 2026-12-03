@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.4.1" />
+  <link rel="stylesheet" href="css/style.css?v=2.5.0" />
 </head>
 <body>
   <main class="app">
@@ -34,7 +34,8 @@
               <line x1="9" y1="8" x2="16" y2="8" />
               <line x1="9" y1="12" x2="14" y2="12" />
             </svg>
-            <span id="guidePillText">奶蟹档案 · 玩法</span>
+            <span id="guidePillText" class="guide-pill-full">奶蟹档案 · 玩法</span>
+            <span class="guide-pill-compact" aria-hidden="true">玩法</span>
           </button>
 
           <div class="popover info-popover guide-popover" id="infoPopover" role="dialog" aria-label="物种生态档案与玩法指南" hidden>
@@ -75,8 +76,26 @@
               <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
-            <span>榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/9</span>
+            <span class="community-pill-label">榜单 · 下一只</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/10</span>
+          </button>
+
+          <button
+            class="icon-fab landscape-toggle"
+            id="landscapeBtn"
+            type="button"
+            aria-label="切换手机横屏畅玩模式"
+            aria-pressed="false"
+            title="横屏畅玩模式"
+          >
+            <svg class="icon-landscape-enter" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="3" width="12" height="18" rx="2.4" transform="rotate(90 12 12)" />
+              <path d="M17.5 4.5A8 8 0 0 1 20.5 9" />
+              <path d="M20.5 5.5V9h-3.5" />
+            </svg>
+            <svg class="icon-landscape-exit" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
           </button>
 
           <button
@@ -1360,6 +1379,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.4.3"></script>
+  <script type="module" src="js/main.js?v=2.5.0"></script>
 </body>
 </html>

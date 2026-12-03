@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶鼠法式暖阳厨房墙角生态场景（Mus nailongus · NO. 06）：
@@ -352,7 +353,7 @@ class NaiMouse {
   }
 
   getScale(canvasW) {
-    const base = Math.min(1.12, Math.max(0.64, canvasW / 920));
+    const base = viewport.getEntityScale(canvasW, 0.48, 1.12);
     return base * (0.68 + (this.sizeLevel / 10) * 0.68);
   }
 
@@ -379,13 +380,14 @@ class NaiMouse {
 
   hitTestBody(px, py, canvasW) {
     const s = this.getScale(canvasW);
+    const m = viewport.hitMult();
     if (this.state === "hiding") {
       const hole = this.habitat.getMouseHoleMetrics();
-      return Math.hypot(px - hole.cx, py - (hole.floorY - hole.h * 0.35)) < hole.w * 0.85;
+      return Math.hypot(px - hole.cx, py - (hole.floorY - hole.h * 0.35)) < hole.w * 0.85 * m;
     }
     const c = this.getBodyCenter(s);
-    const dx = (px - c.x) / (78 * s);
-    const dy = (py - c.y) / (104 * s);
+    const dx = (px - c.x) / (78 * s * m);
+    const dy = (py - c.y) / (104 * s * m);
     return dx * dx + dy * dy <= 1.05;
   }
 

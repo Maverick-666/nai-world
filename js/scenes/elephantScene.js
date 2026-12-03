@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶象稀树草原水洼生态场景（Elephas nailongus · NO. 03）：
@@ -831,7 +832,7 @@ class NaiElephant {
   }
 
   getScale(canvasW) {
-    const base = Math.min(1.12, Math.max(0.62, canvasW / 930));
+    const base = viewport.getEntityScale(canvasW, 0.48, 1.12);
     return base * (0.68 + (this.sizeLevel / 10) * 0.68);
   }
 
@@ -864,16 +865,17 @@ class NaiElephant {
     };
   }
 
-  /** 检测点击区域：body | ear | butt */
+  /** 检测点击区域：body | ear | butt（触屏自动放大热区） */
   hitTestPart(px, py, canvasW) {
     const s = this.getScale(canvasW);
+    const m = viewport.hitMult();
     const plump = this.getPlumpFactor();
     const c = this.getBodyCenter(s);
     const lx = (px - c.x) * this.facingScale; // >0 为前头方向, <0 为后屁股方向
     const ly = py - c.y;
 
-    const dx = lx / (104 * s);
-    const dy = ly / (84 * s * plump);
+    const dx = lx / (104 * s * m);
+    const dy = ly / (84 * s * plump * m);
     if (dx * dx + dy * dy > 1.1) return null;
     if (lx < -32 * s) return "butt";
     if (lx > -18 * s && lx < 42 * s && ly < 22 * s) return "ear";

@@ -1,8 +1,9 @@
 import { SoundEngine } from "./audio.js?v=2.4.1";
+import { viewport } from "./viewport.js?v=2.5.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=2.4.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=2.4.0";
-import { CrossQuestManager } from "./crossQuest.js?v=2.4.0";
+import { HabitatHandController } from "./hands.js?v=2.5.0";
+import { CrossQuestManager } from "./crossQuest.js?v=2.5.0";
 import {
   CommunityStore,
   SPECIES_CATALOG,
@@ -12,17 +13,17 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.4.3";
-import { CrabScene } from "./scenes/crabScene.js?v=2.2.2";
-import { BirdScene } from "./scenes/birdScene.js?v=2.2.4";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.3.0";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.2.4";
-import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.2.4";
-import { MouseScene } from "./scenes/mouseScene.js?v=2.2.4";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.2";
-import { CatScene } from "./scenes/catScene.js?v=2.3.2";
-import { DogScene } from "./scenes/dogScene.js?v=2.2.4";
-import { PenguinScene } from "./scenes/penguinScene.js?v=2.4.3";
+} from "./community.js?v=2.5.0";
+import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
+import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
+import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
+import { RabbitScene } from "./scenes/rabbitScene.js?v=2.5.0";
+import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.5.0";
+import { MouseScene } from "./scenes/mouseScene.js?v=2.5.0";
+import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.5.0";
+import { CatScene } from "./scenes/catScene.js?v=2.5.0";
+import { DogScene } from "./scenes/dogScene.js?v=2.5.0";
+import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -30,6 +31,7 @@ const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
 
 const themeToggle = document.getElementById("themeToggle");
+const landscapeBtn = document.getElementById("landscapeBtn");
 const speciesDock = document.getElementById("speciesDock");
 const speciesDockTrack = document.getElementById("speciesDockTrack");
 const dockPrevBtn = document.getElementById("dockPrevBtn");
@@ -397,16 +399,56 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 2000);
 }
 
+let forcedLandscape = false;
+
+function isNativeMobileLandscape() {
+  return window.innerWidth > window.innerHeight && window.innerHeight <= 540;
+}
+
+function setForcedLandscape(next) {
+  forcedLandscape = Boolean(next);
+  document.documentElement.classList.toggle("is-forced-landscape", forcedLandscape);
+  document.body.classList.toggle("is-forced-landscape", forcedLandscape);
+  if (landscapeBtn) {
+    landscapeBtn.setAttribute("aria-pressed", forcedLandscape ? "true" : "false");
+    landscapeBtn.title = forcedLandscape ? "退出横屏模式" : "横屏畅玩模式";
+    landscapeBtn.setAttribute("aria-label", forcedLandscape ? "退出横屏模式" : "切换手机横屏畅玩模式");
+  }
+  closePopovers();
+  requestAnimationFrame(() => {
+    resizeCanvas();
+    setTimeout(resizeCanvas, 120);
+  });
+}
+
 function resizeCanvas() {
-  const rect = stageFrame.getBoundingClientRect();
+  // 若玩家在强制横屏期间实际把手机横了过来，自动解除 CSS 90° 旋转，无缝接管原生横屏！
+  if (forcedLandscape && window.innerWidth > window.innerHeight) {
+    forcedLandscape = false;
+    document.documentElement.classList.remove("is-forced-landscape");
+    document.body.classList.remove("is-forced-landscape");
+    if (landscapeBtn) {
+      landscapeBtn.setAttribute("aria-pressed", "false");
+      landscapeBtn.title = "横屏畅玩模式";
+    }
+  }
+
+  // clientWidth / clientHeight 始终返回未旋转布局框真实宽高（CSS rotate(90deg) 下依然精准！）
+  const layoutW = stageFrame.clientWidth || stageFrame.getBoundingClientRect().width;
+  const layoutH = stageFrame.clientHeight || stageFrame.getBoundingClientRect().height;
   const prevW = canvasW;
   const prevH = canvasH;
-  canvasW = Math.max(320, Math.round(rect.width));
-  canvasH = Math.max(240, Math.round(rect.height));
+  canvasW = Math.max(300, Math.round(layoutW));
+  canvasH = Math.max(200, Math.round(layoutH));
   dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   canvas.width = Math.round(canvasW * dpr);
   canvas.height = Math.round(canvasH * dpr);
+
+  viewport.update(canvasW, canvasH, dpr, {
+    isForcedLandscape: forcedLandscape,
+    isLandscapeImmersive: forcedLandscape || isNativeMobileLandscape(),
+  });
 
   for (const sc of Object.values(scenes)) {
     sc.onResize(prevW, prevH, canvasW, canvasH);
@@ -427,6 +469,38 @@ function getOrCreateScene(speciesId) {
 resizeCanvas();
 activeScene = getOrCreateScene(currentSpeciesId);
 window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", () => {
+  setTimeout(resizeCanvas, 160);
+});
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && screen.orientation?.unlock) {
+    try {
+      screen.orientation.unlock();
+    } catch {
+      // ignore
+    }
+  }
+  setTimeout(resizeCanvas, 120);
+});
+
+if (landscapeBtn) {
+  landscapeBtn.addEventListener("click", () => {
+    autoUnlockAudioOnFirstGesture();
+    if (forcedLandscape) {
+      setForcedLandscape(false);
+      showToast("已恢复竖屏模式");
+      return;
+    }
+    if (window.innerWidth > window.innerHeight) {
+      showToast("当前已是横屏沉浸视野 ✨");
+      return;
+    }
+    // 统一采用 0ms 瞬切 CSS 90° 横屏沉浸视图：
+    // 全面兼容 iOS Safari、安卓 Chrome、微信/抖音/小红书内置浏览器，且无视手机系统「竖屏锁定」！
+    setForcedLandscape(true);
+    showToast("已开启横屏畅玩模式 · 点右上角 ✕ 可退出");
+  });
+}
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
 function applySpeciesUI(speciesId, withFade = true) {
@@ -523,11 +597,15 @@ async function autoUnlockAudioOnFirstGesture() {
 }
 
 function getCanvasPoint(e) {
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: ((e.clientX - rect.left) / rect.width) * canvasW,
-    y: ((e.clientY - rect.top) / rect.height) * canvasH,
-  };
+  const isTouch = e.pointerType === "touch";
+  viewport.setTouch(isTouch);
+  return viewport.mapClientToCanvas(e.clientX, e.clientY, canvas, {
+    speciesId: currentSpeciesId,
+    tool: input.tool,
+    isTouch,
+    isQuest: crossQuest.active,
+    questPhase: crossQuest.phase,
+  });
 }
 
 function updateCursorMode() {
@@ -1340,8 +1418,8 @@ function renderCommunityModal() {
     })
     .join("");
 
-  // 3. v2.3 全态与彩蛋双轨收集图鉴（必须达成：全部常规动作 + 全部隐藏奇遇/破防/跨图联动彩蛋，才算正式点亮！）
-  const isEggKey = (k) => k === "prop" || k === "laugh" || k === "duo" || k === "duo_laugh";
+  // 3. v2.5 全态与彩蛋双轨收集图鉴（必须达成：全部常规动作 + 全部隐藏奇遇/破防/跨图联动彩蛋，才算正式点亮！）
+  const isEggKey = (k) => k === "prop" || k === "laugh" || k === "duo" || k === "duo_laugh" || k.startsWith("egg_");
   const prog = community.getDexProgress();
   let totalEggs = 0;
   let unlockedEggs = 0;
@@ -1385,9 +1463,10 @@ function renderCommunityModal() {
       .map((st) => {
         const done = spProg.unlockedSet.has(st.key);
         const isDuo = st.key === "duo" || st.key === "duo_laugh";
-        const icon = isDuo ? "🔗" : st.key === "prop" ? "✨" : "😈";
-        const secretTitle = isDuo ? "神秘跨图联动彩蛋" : st.key === "prop" ? "神秘奇遇彩蛋" : "神秘破防彩蛋";
-        return `<span class="dex-state-chip is-egg ${st.key === "prop" || isDuo ? "is-egg-adventure" : "is-egg-laugh"} ${
+        const isAdv = st.key === "prop" || st.key.startsWith("egg_");
+        const icon = isDuo ? "🔗" : isAdv ? "✨" : "😈";
+        const secretTitle = isDuo ? "神秘跨图联动彩蛋" : isAdv ? "神秘奇遇彩蛋" : "神秘破防彩蛋";
+        return `<span class="dex-state-chip is-egg ${isAdv || isDuo ? "is-egg-adventure" : "is-egg-laugh"} ${
           done ? "is-done" : ""
         }" title="${done ? st.clue : "隐藏彩蛋：在互动中自由探索触发条件！"}">${
           done ? `✓ ${icon} ${st.label}` : `🔒 ${icon} ${secretTitle}`
@@ -1587,7 +1666,7 @@ if (playEnvTip && playEnvTipClose) {
     if (!playEnvTipText) return;
     const isNarrow = window.innerWidth <= 760 || window.matchMedia("(pointer: coarse)").matches;
     playEnvTipText.innerHTML = isNarrow
-      ? "💻 建议用<strong>电脑版</strong>体验更舒展 · 🎧 适当<strong>打开声音</strong>更有灵魂"
+      ? "📱 点右上角<strong>「横屏」</strong>宽屏畅玩 · 🎧 适当<strong>打开声音</strong>更有灵魂"
       : "🎧 建议适当<strong>打开声音</strong>体验更佳（右上/下方可随时调节音量）";
   };
   if (dismissed) {
@@ -2032,6 +2111,7 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didSlideFlag) handleStateDiscovery("penguin", "slide");
       if (scene.didEatFlag) handleStateDiscovery("penguin", "eat");
       if (scene.didSnowballFlag) handleStateDiscovery("penguin", "snowball");
+      if (scene.didGiantSnowballFlag) handleStateDiscovery("penguin", "egg_snowball");
       if (scene.didFishFlag) handleStateDiscovery("penguin", "fish");
       break;
     }
@@ -2078,19 +2158,45 @@ try {
   // ignore
 }
 
-/** 绘制当前生境专属写实人手或场景副道具光标 */
+/** 绘制当前生境专属写实人手或场景副道具光标（统一接入 ViewportMetrics 等比缩放） */
 function drawCustomToolCursor(ctx) {
   const showPropCursor = input.active && (!input.isTouch || input.down);
+  // 多数老场景的副道具光标按 1.0 桌面基准像素绘制；此处统一绕 (input.x, input.y) 等比缩放到 viewport.cursorScale
+  // 已自行按画布宽等比缩放的场景（penguin / cat 逗猫棒 / crab 拔河态 / shrimp 抄网）直接传 canvasW 自行精准缩放
+  const wrapScale = (fn, selfScaled = false) => {
+    if (selfScaled) {
+      fn();
+      return;
+    }
+    const cs = viewport.cursorScale;
+    if (Math.abs(cs - 1) < 0.02) {
+      fn();
+      return;
+    }
+    ctx.save();
+    ctx.translate(input.x, input.y);
+    ctx.scale(cs, cs);
+    ctx.translate(-input.x, -input.y);
+    fn();
+    ctx.restore();
+  };
+
   if (input.tool === "secondary" && showPropCursor) {
-    activeScene.drawSecondaryCursor(ctx, input);
+    const selfScaled =
+      currentSpeciesId === "penguin" ||
+      currentSpeciesId === "cat" ||
+      (currentSpeciesId === "crab" && activeScene.crab?.state === "pinched");
+    wrapScale(() => activeScene.drawSecondaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
   if (input.tool === "tertiary" && showPropCursor && activeScene.drawTertiaryCursor) {
-    activeScene.drawTertiaryCursor(ctx, input);
+    const selfScaled = currentSpeciesId === "penguin" || currentSpeciesId === "shrimp";
+    wrapScale(() => activeScene.drawTertiaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
   if (input.tool === "quaternary" && showPropCursor && activeScene.drawQuaternaryCursor) {
-    activeScene.drawQuaternaryCursor(ctx, input);
+    const selfScaled = currentSpeciesId === "penguin";
+    wrapScale(() => activeScene.drawQuaternaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
 

@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 双奶企鹅南极冰原生态场景（Aptenodytes nailongus · NO. 10 · v2.4.1 精修版）：
@@ -377,7 +378,7 @@ class PenguinEntity {
   }
 
   getMetrics(canvasW) {
-    const baseScale = Math.min(1.10, Math.max(0.46, canvasW / 920));
+    const baseScale = viewport.getEntityScale(canvasW, 0.46, 1.10);
     const sizeMult = 0.78 + this.scaleParam * 0.046;
     const plumpMult = 0.88 + this.plumpParam * 0.028;
     const baseH = 196 * this.roleScale * baseScale * sizeMult;
@@ -400,9 +401,10 @@ class PenguinEntity {
   hitTest(px, py, canvasW) {
     if (!this.isInteractable()) return false;
     const { baseH } = this.getMetrics(canvasW);
+    const m = viewport.hitMult();
     const cy = this.y - baseH * 0.45 - this.jumpZ;
-    const rx = baseH * (this.state === "slide" ? 0.65 : 0.48);
-    const ry = baseH * (this.state === "slide" ? 0.36 : 0.50);
+    const rx = baseH * (this.state === "slide" ? 0.65 : 0.48) * m;
+    const ry = baseH * (this.state === "slide" ? 0.36 : 0.50) * m;
     const dx = (px - this.x) / rx;
     const dy = (py - cy) / ry;
     return dx * dx + dy * dy <= 1.3;
@@ -968,6 +970,7 @@ export class PenguinScene {
 
     this.didSlideFlag = false;
     this.didSnowballFlag = false;
+    this.didGiantSnowballFlag = false;
     this.didFishFlag = false;
     this.didPetFlag = false;
     this.didEatFlag = false;
@@ -1442,8 +1445,9 @@ export class PenguinScene {
                 this.spinGrab.direction = dir;
               }
               if (dir === this.spinGrab.direction) {
-                // 同一方向连续旋转 -> 蓄力条稳步飙升（约转满 3.5~4 圈触发螺旋升天！）
-                this.spinGrab.progress = Math.min(1, this.spinGrab.progress + Math.abs(dAng) / (Math.PI * 7.2));
+                // 同一方向连续旋转 -> 蓄力条稳步飙升（桌面约 3.6 圈，手机单拇指更丝滑约 2.8 圈触发螺旋升天！）
+                const radNeeded = Math.PI * (input.isTouch ? 5.6 : 7.2);
+                this.spinGrab.progress = Math.min(1, this.spinGrab.progress + Math.abs(dAng) / radNeeded);
                 this.spinGrab.idleDecay = 0;
                 if (this.spinGrab.progress >= 0.08) {
                   pg.state = "spinCharge";
@@ -1808,7 +1812,7 @@ export class PenguinScene {
         if (!pg.isInteractable()) continue;
         if (Math.hypot(pg.x - sb.x, pg.y - 38 - sb.y) < 76 * this._getSceneScale(canvasW)) {
           pg.startSnowballRollOff(sb.vx, sb.vy);
-          this.didSnowballFlag = true;
+          this.didGiantSnowballFlag = true;
           hit = true;
           break;
         }

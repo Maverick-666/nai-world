@@ -2401,7 +2401,7 @@ html[data-theme="night"] .dex-state-chip.is-egg {
   }
 
   .stage-frame {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 11;
     border-radius: 16px;
   }
 
@@ -3665,4 +3665,420 @@ html[data-theme="night"] .changelog-guide-banner {
     padding: 5px 9px 5px 11px;
     border-radius: 14px;
   }
+}
+
+
+/* =====================================================================
+ * v2.5.0 移动端系统架构重构：
+ * 1) 顶部极简短字 HUD（永不撞车）
+ * 2) 竖屏 16:11 宽视口防边缘裁切 + 舒适触控工具栏
+ * 3) 横屏沉浸畅玩模式（支持原生横置自动切换 + iOS/安卓一键横屏按钮）
+ * ===================================================================== */
+
+.guide-pill-compact {
+  display: none;
+}
+
+.landscape-toggle {
+  display: none;
+}
+
+.landscape-toggle .icon-landscape-exit {
+  display: none;
+}
+
+body.is-forced-landscape .landscape-toggle .icon-landscape-enter {
+  display: none;
+}
+
+body.is-forced-landscape .landscape-toggle .icon-landscape-exit {
+  display: block;
+}
+
+body.is-forced-landscape .landscape-toggle {
+  display: inline-flex;
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+  border-color: transparent;
+}
+
+/* 手机窄屏顶部极简减法：左「📖 玩法」、右「🏆 0/10 + 📱横屏 + 🌙」，留足安全留白 */
+@media (max-width: 640px) {
+  .guide-pill-full {
+    display: none;
+  }
+
+  .guide-pill-compact {
+    display: inline;
+  }
+
+  .guide-pill {
+    max-width: none;
+    height: 32px;
+    padding: 0 10px 0 9px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+
+  .community-pill-label {
+    display: none;
+  }
+
+  .community-pill {
+    height: 32px;
+    padding: 0 8px 0 9px;
+    gap: 5px;
+  }
+
+  .landscape-toggle {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+  }
+
+  .icon-fab {
+    width: 32px;
+    height: 32px;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+
+  .tool-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 920px) and (pointer: coarse) {
+  .landscape-toggle {
+    display: inline-flex;
+  }
+}
+
+/* 原生横置手机：自动进入满屏 16:10 沉浸画布 + 右侧精简竖向悬浮工具栏 */
+@media (max-height: 540px) and (orientation: landscape) {
+  .app {
+    padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+    min-height: 100dvh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .stage-shell {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+  }
+
+  .stage-frame {
+    height: 100%;
+    width: auto;
+    max-width: calc(100vw - 74px);
+    aspect-ratio: 16 / 10;
+    border-radius: 14px;
+    flex-shrink: 1;
+  }
+
+  .guide-pill-full {
+    display: none;
+  }
+
+  .guide-pill-compact {
+    display: inline;
+  }
+
+  .guide-pill {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11px;
+    max-width: none;
+  }
+
+  .community-pill-label {
+    display: none;
+  }
+
+  .community-pill {
+    height: 30px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .icon-fab,
+  .landscape-toggle {
+    width: 30px;
+    height: 30px;
+  }
+
+  .toolbar {
+    width: 54px;
+    max-height: 100%;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 6px 4px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--frame-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    overflow-y: auto;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+
+  .toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toolbar .species-dock-wrap {
+    width: auto;
+  }
+
+  .toolbar .species-dock {
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .toolbar #dockPrevBtn,
+  .toolbar #dockNextBtn,
+  .toolbar #speciesDockTrack,
+  .toolbar .dock-scroll-track,
+  .toolbar .toolbar-divider,
+  .toolbar #sizeBtn,
+  .toolbar #shareBtn,
+  .toolbar #fullscreenBtn {
+    display: none !important;
+  }
+
+  .toolbar .tool-group {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .toolbar .gallery-fab,
+  .toolbar .tool-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .toolbar .like-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .toolbar .like-btn .like-count {
+    font-size: 9px;
+    line-height: 1;
+  }
+
+  .toolbar .popover-anchor .popover {
+    right: calc(100% + 10px);
+    left: auto;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .footer,
+  .play-env-tip {
+    display: none !important;
+  }
+}
+
+/* iOS / 安卓一键「横屏畅玩」CSS 90° 强制横屏沉浸模式（无视系统全屏/方向锁限制） */
+html.is-forced-landscape,
+body.is-forced-landscape {
+  overflow: hidden !important;
+  height: 100dvh;
+  width: 100vw;
+  overscroll-behavior: none;
+}
+
+body.is-forced-landscape .app {
+  padding: 0 !important;
+  min-height: 100dvh;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  position: relative;
+}
+
+body.is-forced-landscape .stage-shell {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100vw;
+  max-width: none;
+  padding: 6px 8px;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  z-index: 40;
+  background: var(--bg);
+}
+
+body.is-forced-landscape .stage-frame {
+  height: 100%;
+  width: auto;
+  max-width: calc(100dvh - 76px);
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  flex-shrink: 1;
+}
+
+body.is-forced-landscape .guide-pill-full {
+  display: none;
+}
+
+body.is-forced-landscape .guide-pill-compact {
+  display: inline;
+}
+
+body.is-forced-landscape .guide-pill {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 11px;
+  max-width: none;
+}
+
+body.is-forced-landscape .community-pill-label {
+  display: none;
+}
+
+body.is-forced-landscape .community-pill {
+  height: 30px;
+  padding: 0 8px;
+  gap: 4px;
+}
+
+body.is-forced-landscape .icon-fab,
+body.is-forced-landscape .landscape-toggle {
+  width: 30px;
+  height: 30px;
+}
+
+body.is-forced-landscape .toolbar {
+  width: 54px;
+  max-height: 100%;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 6px 4px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--frame-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  overflow-y: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+body.is-forced-landscape .toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+body.is-forced-landscape .toolbar .species-dock-wrap {
+  width: auto;
+}
+
+body.is-forced-landscape .toolbar .species-dock {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.is-forced-landscape .toolbar #dockPrevBtn,
+body.is-forced-landscape .toolbar #dockNextBtn,
+body.is-forced-landscape .toolbar #speciesDockTrack,
+body.is-forced-landscape .toolbar .dock-scroll-track,
+body.is-forced-landscape .toolbar .toolbar-divider,
+body.is-forced-landscape .toolbar #sizeBtn,
+body.is-forced-landscape .toolbar #shareBtn,
+body.is-forced-landscape .toolbar #fullscreenBtn {
+  display: none !important;
+}
+
+body.is-forced-landscape .toolbar .tool-group {
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.is-forced-landscape .toolbar .gallery-fab,
+body.is-forced-landscape .toolbar .tool-btn {
+  width: 40px;
+  height: 40px;
+}
+
+body.is-forced-landscape .toolbar .like-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex-direction: column;
+  gap: 0;
+}
+
+body.is-forced-landscape .toolbar .like-btn .like-count {
+  font-size: 9px;
+  line-height: 1;
+}
+
+body.is-forced-landscape .toolbar .popover-anchor .popover {
+  right: calc(100% + 10px);
+  left: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
+body.is-forced-landscape .footer,
+body.is-forced-landscape .play-env-tip {
+  display: none !important;
+}
+
+/* 强制横屏模式下，弹窗与轻提示自动同步旋转 90°，玩家无需歪头 */
+body.is-forced-landscape .modal-backdrop {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  width: 100dvh;
+  height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  padding: 12px;
+  z-index: 65;
+}
+
+body.is-forced-landscape .modal-card {
+  max-height: calc(100vw - 24px);
+  width: min(560px, calc(100dvh - 28px));
+}
+
+body.is-forced-landscape .toast {
+  top: 50%;
+  left: 22px;
+  bottom: auto;
+  transform: translate(-50%, -50%) rotate(90deg);
+  z-index: 80;
+}
+
+body.is-forced-landscape .toast.is-visible {
+  transform: translate(-50%, -50%) rotate(90deg);
 }

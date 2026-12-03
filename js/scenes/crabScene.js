@@ -1,5 +1,6 @@
 import { BeachHabitat } from "./crabHabitat.js?v=2.1.3";
-import { NaiCrab } from "./crabEntity.js?v=2.1.3";
+import { NaiCrab } from "./crabEntity.js?v=2.5.0";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶蟹潮间带生态场景适配器（动态移动争夺木棍 + 屏幕振动 + 右上→左下全屏大海啸螺旋撞飞 + 3 秒后爬回）
@@ -169,10 +170,11 @@ export class CrabScene {
       const dL = Math.hypot(p.x - leftTip.x, p.y - leftTip.y);
       const dR = Math.hypot(p.x - rightTip.x, p.y - rightTip.y);
       const distToCrab = Math.hypot(p.x - this.crab.x, p.y - this.crab.y);
+      const hitM = viewport.hitMult(input.isTouch);
       if (
         this.crab.state !== "burrowed" &&
         this.crab.state !== "burrowing" &&
-        (dL < leftTip.r * 1.55 || dR < rightTip.r * 1.55 || distToCrab < 130 * this.crab.getScale(canvasW))
+        (dL < leftTip.r * 1.55 * hitM || dR < rightTip.r * 1.55 * hitM || distToCrab < 130 * this.crab.getScale(canvasW) * hitM)
       ) {
         this.crab.pinchSide = dL <= dR ? -1 : 1;
         this.crab.state = "pinched";
@@ -395,21 +397,22 @@ export class CrabScene {
 
     // 争夺木棍角力态：树枝尖端死死咬在奶蟹钳口里，另一端随玩家追随移动弯曲抖动！
     if (this.crab.state === "pinched") {
+      const cs = viewport.cursorScale;
       const tip = this.crab.getClawTip(this.crab.pinchSide, this._lastCanvasW || 960);
-      const handX = input.x + 56;
-      const handY = input.y + 52;
-      const vib = this.crab.tugTracking ? 4.5 + (this.crab.tugProgress || 0) * 5 : 1.5;
+      const handX = input.x + 56 * cs;
+      const handY = input.y + 52 * cs;
+      const vib = (this.crab.tugTracking ? 4.5 + (this.crab.tugProgress || 0) * 5 : 1.5) * cs;
       const midX = (tip.x + handX) * 0.5 + Math.sin(this.crab.time * 42) * vib;
-      const midY = (tip.y + handY) * 0.5 + 10 + Math.cos(this.crab.time * 38) * vib * 0.7;
+      const midY = (tip.y + handY) * 0.5 + 10 * cs + Math.cos(this.crab.time * 38) * vib * 0.7;
 
       ctx.save();
       // 树枝影
       ctx.strokeStyle = "rgba(72, 50, 24, 0.24)";
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 7 * cs;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(tip.x + 8, tip.y + 14);
-      ctx.quadraticCurveTo(midX + 8, midY + 14, handX + 8, handY + 14);
+      ctx.moveTo(tip.x + 8 * cs, tip.y + 14 * cs);
+      ctx.quadraticCurveTo(midX + 8 * cs, midY + 14 * cs, handX + 8 * cs, handY + 14 * cs);
       ctx.stroke();
 
       // 受力剧烈振颤的漂流木树枝
@@ -418,17 +421,17 @@ export class CrabScene {
       stickGrad.addColorStop(0.5, "#8E6942");
       stickGrad.addColorStop(1, "#664829");
       ctx.strokeStyle = stickGrad;
-      ctx.lineWidth = 6.8;
+      ctx.lineWidth = 6.8 * cs;
       ctx.beginPath();
       ctx.moveTo(tip.x, tip.y);
       ctx.quadraticCurveTo(midX, midY, handX, handY);
       ctx.stroke();
 
       ctx.strokeStyle = "rgba(244, 224, 190, 0.45)";
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.4 * cs;
       ctx.beginPath();
-      ctx.moveTo(tip.x + 2, tip.y);
-      ctx.quadraticCurveTo(midX, midY - 2, handX - 4, handY - 3);
+      ctx.moveTo(tip.x + 2 * cs, tip.y);
+      ctx.quadraticCurveTo(midX, midY - 2 * cs, handX - 4 * cs, handY - 3 * cs);
       ctx.stroke();
       ctx.restore();
       return;

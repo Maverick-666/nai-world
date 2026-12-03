@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶猫午后阳光飘窗生态场景（Felis nailongus · NO. 08 · 首届全网票选冠军）：
@@ -374,7 +375,7 @@ class CatEntity {
   }
 
   getDrawMetrics(canvasW) {
-    const baseScale = Math.min(1.16, Math.max(0.66, canvasW / 900));
+    const baseScale = viewport.getEntityScale(canvasW, 0.48, 1.16);
     const sizeMult = 0.78 + this.scaleParam * 0.048;
     const plumpMult = 0.88 + this.plumpParam * 0.028;
     const baseH = 192 * baseScale * sizeMult;
@@ -382,17 +383,18 @@ class CatEntity {
   }
 
   hitTest(px, py, canvasW) {
+    const m = viewport.hitMult();
     if (this.state === "box") {
       const bm = this.habitat.getBoxMetrics();
       const d = Math.hypot(px - bm.cx, py - (bm.rimY - 14));
-      return d <= bm.w * 0.62 ? "box" : null;
+      return d <= bm.w * 0.62 * m ? "box" : null;
     }
     const { baseH } = this.getDrawMetrics(canvasW);
     const cy = this.y - baseH * 0.44 - this.jumpZ;
     const dx = px - this.x;
     const dy = py - cy;
-    const rx = baseH * 0.56;
-    const ry = baseH * 0.5;
+    const rx = baseH * 0.56 * m;
+    const ry = baseH * 0.5 * m;
     if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) > 1.18) return null;
     if (dy > baseH * 0.08) return "belly";
     if (dx * -this.facing > baseH * 0.25 && dy < -baseH * 0.02) return "tail";
@@ -536,8 +538,8 @@ class CatEntity {
         this.exitBox(canvasW, canvasH, input.x, input.y);
       } else if (this.state !== "hiss") {
         this.ambushCooldown = Math.max(0, (this.ambushCooldown || 0) - dt);
-        const laserNearBox = Math.hypot(input.x - bm.hitX, input.y - bm.hitY) < bm.hitR * 1.72;
-        const catNearBox = Math.hypot(this.x - bm.entryX, this.y - bm.entryY) < Math.max(175, canvasW * 0.25);
+        const laserNearBox = Math.hypot(input.x - bm.hitX, input.y - bm.hitY) < bm.hitR * 1.72 * viewport.hitMult(input.isTouch);
+        const catNearBox = Math.hypot(this.x - bm.entryX, this.y - bm.entryY) < Math.max(150 * viewport.getPropScale(canvasW), canvasW * 0.27);
         if (laserNearBox && catNearBox && this.ambushCooldown <= 0) {
           this.enterBox(true);
           this.ambushTimer = 0.58;
@@ -553,7 +555,8 @@ class CatEntity {
         this.facing = clamped.x >= this.x ? 1 : -1;
 
         // 隐藏跨图彩蛋触发点：仅限红点激光笔，把激光红点引到木窗台最下沿边缘 -> 奶猫跃下窗台开启跨图追鼠！
-        if (input.y >= canvasH * 0.855) {
+        const sillThreshold = input.isTouch ? 0.81 : 0.855;
+        if (input.y >= canvasH * sillThreshold) {
           this.sillEdgeChaseTimer = (this.sillEdgeChaseTimer || 0) + dt * (input.down ? 2.4 : 1.0);
           this.facing = input.x >= this.x ? 1 : -1;
           this.targetX = clamped.x;
@@ -991,22 +994,23 @@ export class CatScene {
     this.habitat.drawForeground(ctx);
   }
 
-  /** 副工具 1：羽毛逗猫棒（竹木杆 + 物理软绳 + 彩色蓬松羽毛 + 金色小铃铛） */
+  /** 副工具 1：羽毛逗猫棒（竹木杆 + 物理软绳 + 彩色蓬松羽毛 + 金色小铃铛，统一等比缩放） */
   drawSecondaryCursor(ctx, input) {
+    const cs = viewport.cursorScale;
     const tipX = input.x;
     const tipY = input.y;
-    const handleX = tipX + 122;
-    const handleY = tipY + 116;
+    const handleX = tipX + 122 * cs;
+    const handleY = tipY + 116 * cs;
     const fx = this.wandTip.x;
     const fy = this.wandTip.y;
 
     ctx.save();
     // 软绳弧线
     ctx.strokeStyle = "rgba(255, 245, 224, 0.9)";
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.8 * cs;
     ctx.beginPath();
     ctx.moveTo(tipX, tipY);
-    ctx.quadraticCurveTo((tipX + fx) * 0.5, (tipY + fy) * 0.5 + 14, fx, fy);
+    ctx.quadraticCurveTo((tipX + fx) * 0.5, (tipY + fy) * 0.5 + 14 * cs, fx, fy);
     ctx.stroke();
 
     // 竹木棒身
@@ -1014,7 +1018,7 @@ export class CatScene {
     grad.addColorStop(0, "#E3B874");
     grad.addColorStop(1, "#9E6A30");
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5 * cs;
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(tipX, tipY);
@@ -1023,6 +1027,7 @@ export class CatScene {
 
     // 末端彩色羽毛丛 + 小铃铛
     ctx.translate(fx, fy);
+    ctx.scale(cs, cs);
     const sway = Math.max(-0.55, Math.min(0.55, -this.wandTip.vx * 0.002));
     ctx.rotate(sway);
 

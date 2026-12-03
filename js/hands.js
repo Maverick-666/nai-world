@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "./imgLoader.js";
+import { viewport } from "./viewport.js?v=2.5.0";
 
 /**
  * 7 大生境专属写实手部渲染与差异化入场物理引擎
@@ -317,7 +318,7 @@ export class HabitatHandController {
     const img = useCustom ? this.images[this.speciesId] : this.fallbackLoaded ? this.fallbackImg : null;
     if (!img) return;
 
-    const scale = Math.min(1.16, Math.max(0.38, canvasW / 920));
+    const scale = viewport.getPropScale(canvasW, 0.40, 1.16);
     const eased = easeOutCubic(this.progress);
     const remain = 1 - eased; // 1 = 刚在画框边缘起步，0 = 精准落掌
 

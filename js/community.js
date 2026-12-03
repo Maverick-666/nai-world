@@ -198,8 +198,9 @@ export const SPECIES_CATALOG = [
       { key: "pet", label: "绒手撸鹅", clue: "用极地绒手套轻抚企鹅歪头撒娇" },
       { key: "slide", label: "肚皮滑冰", clue: "推它打滑或丢银鱼看双鹅肚皮滑行" },
       { key: "eat", label: "干饭银鱼", clue: "丢银鱼上冰面或扔进冰洞潜水叼鱼" },
-      { key: "snowball", label: "企鹅雪球", clue: "切雪球在左侧雪坡按住蓄力搓大雪球把企鹅滚成球！" },
+      { key: "snowball", label: "雪球打滑", clue: "切雪球在冰面扔雪球砸企鹅看它滑出去" },
       { key: "fish", label: "极地冰钓", clue: "切小冰钓竿甩进冰洞提竿钓惊喜" },
+      { key: "egg_snowball", label: "雪坡大雪球", clue: "隐藏奇遇彩蛋：在左侧雪坡蓄力搓出大雪球，顺坡滚落把奶企鹅滚成企鹅大雪球！" },
       { key: "prop", label: "极光大丰收", clue: "隐藏奇遇彩蛋：极光夜与喂饱双企鹅之间的神秘共振…" },
       { key: "laugh", label: "冰面陀螺笑", clue: "捏住企鹅画圈螺旋升天，从天而降精准砸中同伴触发爆笑" },
     ],
@@ -217,11 +218,24 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.4.3";
+export const APP_VERSION = "v2.5.0";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.5.0",
+    date: "2026.12.03",
+    badge: "移动端重构",
+    title: "📱 移动端系统架构升级 · 一键横屏沉浸畅玩 · 全站统一等比缩放与触屏防遮挡",
+    items: [
+      "全新推出「📱 手机横屏畅玩」沉浸模式：横置手机自动切入 16:10 宽屏画布 + 右侧精简竖排工具条，也可直接点右上角横屏按钮一键开启（全面兼容安卓全屏与 iOS Safari 90° 沉浸视图！）",
+      "竖屏画布由 4:3 升级为 16:11 宽视口，完整释放左右两侧纸箱、冰洞、狗屋与雪坡交互空间；手机顶部极简减法为「📖 玩法」「🏆 图鉴」「📱」「🌙」，彻底告别按钮重叠与挤压",
+      "落地全站统一响应式核心底座 ViewportMetrics：全部 10 大生境的角色、专属手部、道具光标与跨图联动全面按屏等比缩放；触屏自动放大 1.38× 交互热区，并在使用激光笔、逗猫棒、UV 手电、抄网、镊子、树枝等精准道具时自动上移至指尖上方，手指再也不挡视线",
+      "同步优化手机单拇指操作手感（如奶猫窗台边沿激光判定、双奶企鹅画圈蓄力阈值等），全面护航后续所有新物种的移动体验",
+      "🐧 双奶企鹅图鉴同步扩容：将雪球常规互动与隐藏奇遇彻底拆分为独立收集项（新增 1 枚神秘奇遇彩蛋，照例不剧透解法），相关改版图鉴项已重置为未达成，等你亲自点亮！",
+    ],
+  },
   {
     version: "v2.4.3",
     date: "2026.12.03",
@@ -639,14 +653,18 @@ export class CommunityStore {
     const savedStateDex = safeReadJson(LS_STATE_DEX, {});
     const LS_DEX_MIG_V23 = "nai_world_dex_mig_v2_3";
     const LS_DEX_MIG_V243 = "nai_world_dex_mig_v2_4_3";
+    const LS_DEX_MIG_V250 = "nai_world_dex_mig_v2_5_0";
     let didMigV23 = false;
     let didMigV243 = false;
+    let didMigV250 = false;
     try {
       didMigV23 = localStorage.getItem(LS_DEX_MIG_V23) === "1";
       didMigV243 = localStorage.getItem(LS_DEX_MIG_V243) === "1";
+      didMigV250 = localStorage.getItem(LS_DEX_MIG_V250) === "1";
     } catch {
       didMigV23 = false;
       didMigV243 = false;
+      didMigV250 = false;
     }
     if (!didMigV23) {
       // v2.3 图鉴改版迁移：奶猫爆笑已改为跨图大追捕终局专属，旧版 cat.laugh 重置为未达成
@@ -674,7 +692,12 @@ export class CommunityStore {
         this.stateDex.penguin.delete(resetKey);
       }
     }
-    if (!didMigV23 || !didMigV243) {
+    if (!didMigV250 && this.stateDex.penguin) {
+      // v2.5.0 图鉴改版迁移：雪球常规砸击（snowball）与雪坡大雪球奇遇彩蛋（egg_snowball）拆分为独立项，重置为未达成
+      this.stateDex.penguin.delete("snowball");
+      this.stateDex.penguin.delete("egg_snowball");
+    }
+    if (!didMigV23 || !didMigV243 || !didMigV250) {
       const serialized = {};
       for (const [k, set] of Object.entries(this.stateDex)) {
         serialized[k] = Array.from(set);
@@ -683,6 +706,7 @@ export class CommunityStore {
       try {
         if (!didMigV23) localStorage.setItem(LS_DEX_MIG_V23, "1");
         if (!didMigV243) localStorage.setItem(LS_DEX_MIG_V243, "1");
+        if (!didMigV250) localStorage.setItem(LS_DEX_MIG_V250, "1");
       } catch {
         // ignore
       }

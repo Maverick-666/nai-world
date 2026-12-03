@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "./imgLoader.js";
+import { viewport } from "./viewport.js?v=2.5.0";
 
 /**
  * NAI 跨生境联动剧场引擎（CrossQuestManager）
@@ -361,7 +362,7 @@ export class CrossQuestManager {
   }
 
   _getSceneScale(canvasW) {
-    return Math.min(1.08, Math.max(0.40, canvasW / 960));
+    return viewport.getEntityScale(canvasW, 0.42, 1.10);
   }
 
   _getDesertRockMetrics() {
@@ -382,13 +383,14 @@ export class CrossQuestManager {
   }
 
   _getArrowRects(w, h) {
-    const s = Math.max(0.62, Math.min(1.12, w / 920));
+    const s = viewport.getPropScale(w, 0.56, 1.12);
+    const hitM = viewport.hitMult();
     const aw = 74 * s;
     const ah = 74 * s;
     return {
-      left: { x: 42 * s, y: h * 0.50, r: aw * 0.58, dir: "left", scale: s },
-      right: { x: w - 42 * s, y: h * 0.50, r: aw * 0.58, dir: "right", scale: s },
-      down: { x: w * 0.50, y: h - 46 * s, r: ah * 0.58, dir: "down", scale: s },
+      left: { x: 42 * s, y: h * 0.50, r: aw * 0.58 * hitM, dir: "left", scale: s },
+      right: { x: w - 42 * s, y: h * 0.50, r: aw * 0.58 * hitM, dir: "right", scale: s },
+      down: { x: w * 0.50, y: h - 46 * s, r: ah * 0.58 * hitM, dir: "down", scale: s },
     };
   }
 

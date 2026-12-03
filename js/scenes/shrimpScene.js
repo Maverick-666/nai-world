@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶虾阳光水草造景缸生态场景（Caridea nailongus · NO. 07）：
@@ -395,7 +396,7 @@ class NaiShrimp {
   }
 
   getScale(canvasW) {
-    const base = Math.min(1.08, Math.max(0.62, canvasW / 940));
+    const base = viewport.getEntityScale(canvasW, 0.48, 1.08);
     return base * (0.68 + (this.sizeLevel / 10) * 0.68) * this.sizeMult;
   }
 
@@ -416,8 +417,9 @@ class NaiShrimp {
   hitTestBody(px, py, canvasW) {
     if (this.state === "caught" || this.state === "away" || this.state === "droppingIn") return false;
     const s = this.getScale(canvasW);
-    const rx = (this.state === "swimming" ? 96 : 82) * s;
-    const ry = (this.state === "swimming" ? 56 : 82) * s;
+    const m = viewport.hitMult();
+    const rx = (this.state === "swimming" ? 96 : 82) * s * m;
+    const ry = (this.state === "swimming" ? 56 : 82) * s * m;
     const dx = (px - this.x) / rx;
     const dy = (py - this.y) / ry;
     return dx * dx + dy * dy <= 1.05;
@@ -1101,7 +1103,7 @@ export class ShrimpScene {
       for (const sh of this.shrimps) {
         if (sh.state === "caught" || sh.state === "away" || sh.state === "droppingIn") continue;
         const d = Math.hypot(p.x - sh.x, p.y - sh.y);
-        if (!anyCaughtAlready && sh.isCorneredByNet(p.x, p.y, canvasW, canvasH) && d < 102 * sh.getScale(canvasW)) {
+        if (!anyCaughtAlready && sh.isCorneredByNet(p.x, p.y, canvasW, canvasH) && d < 102 * sh.getScale(canvasW) * viewport.hitMult(input.isTouch)) {
           sh.startNetCapture(p.x, p.y);
           sh.netCatchReady = true;
           break;
@@ -1205,10 +1207,11 @@ export class ShrimpScene {
     this._drawTopDownAquariumNet(ctx, input.x, input.y, input.down, false);
   }
 
-  /** 从画面顶端竖直伸入水中的加大版绿纱水族大捞网 */
+  /** 从画面顶端竖直伸入水中的加大版绿纱水族大捞网（按 ViewportMetrics 等比缩放） */
   _drawTopDownAquariumNet(ctx, x, y, activeScoop = false, frontVeilOnly = false) {
-    const netW = 112;
-    const netH = 84;
+    const cs = viewport.cursorScale;
+    const netW = 112 * cs;
+    const netH = 84 * cs;
     const tilt = activeScoop ? 0.06 : -0.04;
 
     ctx.save();

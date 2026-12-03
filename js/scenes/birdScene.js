@@ -1,4 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
+import { viewport } from "../viewport.js?v=2.5.0";
 
 /**
  * 奶鸟森林青苔生态场景（Avia nailongus）：
@@ -697,7 +698,7 @@ class NaiBird {
   }
 
   getScale(canvasW) {
-    const base = Math.min(1.14, Math.max(0.64, canvasW / 920));
+    const base = viewport.getEntityScale(canvasW, 0.48, 1.14);
     return base * (0.68 + (this.sizeLevel / 10) * 0.68);
   }
 
@@ -716,10 +717,11 @@ class NaiBird {
 
   hitTestBody(px, py, canvasW) {
     const s = this.getScale(canvasW);
+    const m = viewport.hitMult();
     const plump = this.getPlumpFactor();
     const c = this.getBodyCenter(s);
-    const dx = (px - c.x) / (76 * s);
-    const dy = (py - c.y) / (58 * s * plump);
+    const dx = (px - c.x) / (76 * s * m);
+    const dy = (py - c.y) / (58 * s * plump * m);
     return dx * dx + dy * dy <= 1.05;
   }
 
