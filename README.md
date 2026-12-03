@@ -5,14 +5,16 @@
 <h1 align="center">🌿 NAI 生态观察箱 · Nai-World Habitat</h1>
 
 <p align="center">
-  <strong>9 大实拍微缩生态 × 3D 奶系生物互动网页</strong><br/>
-  零框架纯原生 HTML5 Canvas + Web Audio 合成引擎 + Cloudflare Pages Functions &amp; KV
+  <strong>11 大实拍微缩生态 × 3D 奶系生物互动网页（自然生境 + 远古奶物 · 61 态全收集）</strong><br/>
+  零框架纯原生 HTML5 Canvas + Web Audio 合成引擎 + 移动端一键横屏沉浸体验 + Cloudflare Pages Functions &amp; KV
 </p>
 
 <p align="center">
   <a href="https://nai-world.pages.dev"><strong>🌐 在线试玩 / Live Demo (nai-world.pages.dev)</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://v.douyin.com/TGj7Pf3QKao/"><strong>🎵 抖音 / Douyin</strong></a>
+  <a href="https://v.douyin.com/FKZpMd31kTQ/"><strong>🎵 抖音 @奶界话事人</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://xhslink.cn/o/4RsLpNlzUfh"><strong>📕 小红书 @奶界话事人</strong></a>
 </p>
 
 ---
@@ -22,38 +24,48 @@
 | 🐱 奶猫 · 午后阳光飘窗（首届票选冠军） | 🦐 奶虾 · 阳光水草双虾缸 |
 | :---: | :---: |
 | ![奶猫钻纸箱](docs/screenshots/cat-window.webp) | ![奶虾双虾缸](docs/screenshots/shrimp-tank.webp) |
-| **🦂 奶蝎 · 月光 UV 荧光** | **🗳️ 下一只投票 · 人气榜 · 破功图鉴** |
+| **🦂 奶蝎 · 月光 UV 荧光** | **🗳️ 下一只投票 · 人气榜 · 全态图鉴** |
 | ![奶蝎UV荧光](docs/screenshots/scorpion-uv.webp) | ![观察员广场](docs/screenshots/community-poll.webp) |
 
 ---
 
-## 🐾 已收录 9 大奶系物种 · 9 Interactive Species
+## 🐾 已收录 11 大奶系物种 · 11 Interactive Species（共 61 态）
 
-每个物种均拥有独立实拍级微缩生境、专属互动道具、白昼/月光夜色、Web Audio 实时环境白噪音，以及「90% 治愈 → 10% 破功大笑」隐藏彩蛋：
+每个物种均拥有独立实拍级微缩生境、专属写实互动道具、白昼/月光（极光/星夜）双底图、Web Audio 实时环境白噪音，以及**不剧透的双轨隐藏彩蛋（互动奇遇彩蛋 + 破防爆笑彩蛋）**——欢迎去抖音 / 小红书 **@奶界话事人** 评论区交流攻略！
+
+### 🦖 远古奶物 · Prehistoric Nai（全新栏目）
 
 | # | 物种 | 生态微景观 | 核心互动玩法 | 直达链接 |
 | :-: | :--- | :--- | :--- | :--- |
-| 01 | **🦀 奶蟹** (`Nai-Crab`) | 潮间带沙滩 | 写实人手轻抚、小树枝逗钳、刨沙钻洞、吐泡泡 | [去撸奶蟹](https://nai-world.pages.dev/?species=crab) |
-| 02 | **🐤 奶鸟** (`Nai-Bird`) | 森林青苔倒木 | 撒金黄小米啄食、托举翻肚皮、扑棱短翅、林间鸟鸣 | [去撸奶鸟](https://nai-world.pages.dev/?species=bird) |
-| 03 | **🐘 奶象** (`Nai-Elephant`) | 东非草原水洼 | 喂香蕉、长鼻吸水喷出彩虹水花、微震泥土步伐 | [去撸奶象](https://nai-world.pages.dev/?species=elephant) |
-| 04 | **🐰 奶兔** (`Nai-Rabbit`) | 暖阳三叶草花田 | 摸软萌长耳、递大胡萝卜咔嚓啃食、三叶草地轻跳 | [去撸奶兔](https://nai-world.pages.dev/?species=rabbit) |
-| 05 | **🦂 奶蝎** (`Nai-Scorpion`) | 撒哈拉暖金大漠 | **双道具**：UV 紫外手电（月夜激发生物青蓝荧光）+ 镊子喂烤面包虫 | [去撸奶蝎](https://nai-world.pages.dev/?species=scorpion) |
-| 06 | **🐭 奶鼠** (`Nai-Mouse`) | 法式暖阳厨房 | **双道具**：放瑞士大奶酪引它出洞抱啃 + 摇猫铃铛吓到弹飞钻洞 | [去撸奶鼠](https://nai-world.pages.dev/?species=mouse) |
-| 07 | **🦐 奶虾** (`Nai-Shrimp`) | 阳光水草双虾缸 | **首次双虾同缸**：沉底绿藻片引发大小双虾抢饭 + 小捞网追捕弹射 | [去撸奶虾](https://nai-world.pages.dev/?species=shrimp) |
-| 08 | **🐱 奶猫** (`Nai-Cat`) | 午后阳光飘窗 | **首届票选冠军**：摸头咕噜呼噜、钻右侧纸箱露头 + 羽毛逗猫棒 + 红点激光笔 | [去撸奶猫](https://nai-world.pages.dev/?species=cat) |
-| 09 | **🐶 奶狗** (`Nai-Dog`) | 阳光庭院草坪 | **最新上线**：钻小红顶木狗屋探头 + 夏夜复古串灯 + 飞盘抛接/假扔骗狗 + 啃大骨头 | [去撸奶狗](https://nai-world.pages.dev/?species=dog) |
+| 11 | **🦖 奶翼龙** (`Nai-Pterosaur`) | 白垩纪火山海崖 | **最新上线**：轻抚圆肚皮举翼求抱、手抛放飞御风滑翔、半空抛远古小鱼俯冲叼食、史前大芭蕉扇托举热气流 / 迎面猛吹 | [去撸奶翼龙](https://nai-world.pages.dev/?species=pterosaur) |
+
+### 🌿 自然生境 · Nature Habitats
+
+| # | 物种 | 生态微景观 | 核心互动玩法 | 直达链接 |
+| :-: | :--- | :--- | :--- | :--- |
+| 01 | **🦀 奶蟹** (`Nai-Crab`) | 潮间带沙滩 | 写实人手轻抚、小树枝逗钳拔河、刨沙钻洞、吐泡泡 | [去撸奶蟹](https://nai-world.pages.dev/?species=crab) |
+| 02 | **🐤 奶鸟** (`Nai-Bird`) | 森林青苔倒木 | 撒金黄小米啄食、轻抚趴窝、扑棱短翅、林间鸟鸣 | [去撸奶鸟](https://nai-world.pages.dev/?species=bird) |
+| 03 | **🐘 奶象** (`Nai-Elephant`) | 东非草原水洼 | 喂香蕉、长鼻吸水喷水花、微震泥土步伐与甩鼻鸣叫 | [去撸奶象](https://nai-world.pages.dev/?species=elephant) |
+| 04 | **🐰 奶兔** (`Nai-Rabbit`) | 暖阳三叶草花田 | 摸软萌长耳趴窝、递大胡萝卜咔嚓啃食、三叶草地轻跳 | [去撸奶兔](https://nai-world.pages.dev/?species=rabbit) |
+| 05 | **🦂 奶蝎** (`Nai-Scorpion`) | 撒哈拉暖金大漠 | **多道具**：UV 紫外手电（激发生物青蓝荧光）+ 烤面包虫 + 爬虫空镊子与大石穴互动 | [去撸奶蝎](https://nai-world.pages.dev/?species=scorpion) |
+| 06 | **🐭 奶鼠** (`Nai-Mouse`) | 法式暖阳厨房 | **双道具**：放瑞士大奶酪引它出洞抱啃 + 摇猫铃铛吓得钻洞 | [去撸奶鼠](https://nai-world.pages.dev/?species=mouse) |
+| 07 | **🦐 奶虾** (`Nai-Shrimp`) | 阳光水草双虾缸 | **双虾同缸**：沉底绿藻片引发大小双虾抢饭 + 顶部大抄网极限闪避追捕 | [去撸奶虾](https://nai-world.pages.dev/?species=shrimp) |
+| 08 | **🐱 奶猫** (`Nai-Cat`) | 午后阳光飘窗 | **首届票选冠军**：摸头呼噜露肚、钻右侧快递纸箱探头 + 羽毛逗猫棒 + 红点激光笔 | [去撸奶猫](https://nai-world.pages.dev/?species=cat) |
+| 09 | **🐶 奶狗** (`Nai-Dog`) | 阳光庭院草坪 | 摸头揣手坐、钻小红顶木狗屋探头 + 炫彩飞盘抛接 + 抱大骨头狂啃 | [去撸奶狗](https://nai-world.pages.dev/?species=dog) |
+| 10 | **🐧 双奶企鹅** (`Nai-Penguin`) | 南极浮冰极光原 | **满编 4 道具**：极地绒手套撸鹅滑冰 + 冰鲜银小鱼 + 实心雪球 + 极地小冰钓竿与实拍极光夜 | [去撸双奶企鹅](https://nai-world.pages.dev/?species=penguin) |
 
 ---
 
 ## 🎯 核心特性 · Features
 
-- **✋ 7 大生境专属实拍手部与差异化入场动画**：海滩编织绳裸腕、森林帆布袖左下轻滑、草原复古皮表右侧拍背、花田奶油针织轻抚、沙漠探险薄手套右上试探、法式厨房条纹袖低位潜入、水草缸顶部沾水指尖破水入缸并自带实时水波涟漪。
-- **❤️ 单物种全网实时点赞与人气榜**：基于 Cloudflare Pages Functions + Workers KV，每个物种独立累计点赞，可实时查看全网最受欢迎的奶系生物。
-- **🗳️ 独立「下一只」互动投票广场**：票选下一只上线的奶系物种（奶猫 / 奶狗 / 奶龟 / 奶猪 / 奶章鱼 / 奶企鹅 / 奶熊猫 / 奶鸭），并支持玩家自由填写自定义提名与一键 +1 附议。
-- **🏆 7/7 破功图鉴 & 观察员纪念卡导出**：记录你在每个生态箱里触发的 4 秒破功大笑，一键导出专属高清 PNG 观察员纪念卡。
-- **📸 生态拍立得拍照**：内置快门闪光与咔嚓音效，自动为当前生态瞬间生成带编号与日期的拍立得 PNG。
-- **🎧 零依赖 Web Audio 合成引擎**：纯代码实时合成海浪、林风、草原夜虫、水底过滤气泡、啃胡萝卜/奶酪、猫铃铛等几十种自然拟声。
-- **🪶 极简零构建前端架构**：纯 Vanilla ES Modules + HTML5 Canvas + CSS Variables，无打包工具依赖，整站资源仅 ~3 MB。
+- **🧭 全馆物种图册双展厅 & 滚轮 Dock**：支持「全部物种 / 🦖 远古奶物 / 🌿 自然生境」栏目切换、底部滚轮与滑动 Dock、按前 1 小时爱心增量实时排位及 24h 新物种 `NEW` 标记。
+- **✋ 11 大生境专属写实手部与差异化入场动画**：覆盖裸手、帆布袖、探险薄手套、水草缸沾水指尖（自带水波涟漪）、毛绒极地冬日手套等，各生境独立入场方向与按压手感。
+- **📱 移动端系统级适配 & 一键横屏沉浸畅玩**：全站统一响应式核心 `ViewportMetrics`（等比缩放 + 触屏 1.38× 热区加成 + 精准道具指尖防遮挡偏移），支持自动/一键切换 90° 强制横屏沉浸视图（全面兼容 iOS Safari 与微信/抖音/小红书内置浏览器）。
+- **🔗 跨生境隐藏联动剧场**：打破单个观察箱边界，隐藏跨图联动事件等你亲自发掘！
+- **🏆 11 物种 · 61 态全收集图鉴、全网玩家榜 & 纪念卡导出**：集齐常规姿态与隐藏双轨彩蛋正式点亮物种，支持「🎲 1 秒随机奶系代号上榜」冲击全网玩家榜，并一键导出双排高清 PNG 观察员纪念卡。
+- **❤️ 实时点赞人气榜 & 🗳️ 独立「下一只」投票广场**：基于 Cloudflare Pages Functions + Workers KV，实时票选下一只上线物种（奶水豚 / 奶狐狸 / 奶龟 / 奶猪 / 奶章鱼 / 奶海豹 / 奶熊猫 / 奶鸭），支持自定义提名与附议。
+- **📸 生态拍立得拍照 & 🎧 Web Audio 合成引擎**：内置快门闪光拍立得导出；纯代码合成几十种环境白噪音与拟声特效（海浪、高空海风、林风鸟鸣、水花、啃食、流星和弦等）。
+- **🪶 极简零构建前端架构**：纯 Vanilla ES Modules + HTML5 Canvas + CSS Variables，无打包工具依赖，全站 11 大生态资源按需懒加载（全量资源约 ~6.2 MB）。
 
 ---
 
@@ -94,16 +106,22 @@ npx wrangler pages deploy . --project-name=nai-world
 
 ```text
 nai-world/
-├── index.html                 # 主页面与「下一只 · 榜单 · 图鉴」独立广场 UI
-├── css/style.css              # 7 生态自适应主题 + 白昼/月光夜色样式
+├── index.html                 # 主页面、物种图册双展厅与观察员广场 UI
+├── admin.html                 # 加密作者内容与数据管理后台 (/admin)
+├── css/style.css              # 11 生态自适应主题、昼夜样式与移动端横屏沉浸布局
 ├── js/
-│   ├── main.js                # 主循环、工具栏、拍照导出与广场状态联动
-│   ├── audio.js               # 多生态 Web Audio 实时白噪音与交互拟声引擎
-│   ├── easterEgg.js           # 通用 4 秒魔性破功大笑演出引擎
-│   ├── community.js           # 全网统计（打开次数/点赞/投票）与 7/7 纪念卡生成
-│   └── scenes/                # 7 大物种实拍微缩场景与实体物理状态机
-├── functions/api/             # Cloudflare Pages Functions (stats / visit / like / vote)
-├── assets/                    # 压缩 WebP 3D 手办多姿态贴图、实拍背景与音频
+│   ├── main.js                # 主循环、工具栏、图册/广场联动与拍立得导出
+│   ├── viewport.js            # 全站统一响应式核心（缩放 / 触屏热区 / 指尖防遮挡 / 强制横屏映射）
+│   ├── hands.js               # 11 大生境专属写实手部渲染与入场物理引擎
+│   ├── audio.js               # 多生态 Web Audio 实时白噪音、交互拟声与音效管理
+│   ├── easterEgg.js           # 物种专属原地破功大笑演出引擎
+│   ├── propEasterEgg.js       # 生态互动奇遇特效演出管理器
+│   ├── crossQuest.js          # 跨生境隐藏联动剧场引擎
+│   ├── community.js           # 全网统计（访问/点赞/投票/玩家榜）与 61 态图鉴纪念卡生成
+│   └── scenes/                # 11 大物种实拍微缩场景与实体物理状态机
+├── functions/api/             # Cloudflare Pages Functions (stats/visit/like/vote/leaderboard/comments/survey/admin)
+├── assets/                    # 压缩 WebP 3D 手办多姿态贴图、实拍昼夜背景与音频
+├── docs/                      # 产品规划、版本路线图与项目截图
 └── wrangler.jsonc             # Cloudflare Pages & KV 绑定配置
 ```
 
@@ -112,5 +130,7 @@ nai-world/
 ## 🙌 鸣谢 & 联系 · Credits
 
 - 交互设计灵感致敬极简治愈微景观互动网页（`pet-the-cat` 等）。
-- 欢迎来抖音交流玩法与创意：[抖音主页](https://v.douyin.com/TGj7Pf3QKao/)。
+- 欢迎来交流隐藏彩蛋攻略、催更或投稿新物种脑洞：
+  - 🎵 抖音：**@奶界话事人**（[抖音主页](https://v.douyin.com/FKZpMd31kTQ/)）
+  - 📕 小红书：**@奶界话事人**（[小红书主页](https://xhslink.cn/o/4RsLpNlzUfh)）
 - 如果这个项目让你会心一笑，欢迎点个 **⭐ Star** 支持开源！

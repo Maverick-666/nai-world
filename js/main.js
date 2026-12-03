@@ -1906,7 +1906,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_6_seen";
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_6_0_live_seen";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
