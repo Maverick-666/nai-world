@@ -361,7 +361,7 @@ export class CrossQuestManager {
   }
 
   _getSceneScale(canvasW) {
-    return Math.min(1.08, Math.max(0.58, canvasW / 960));
+    return Math.min(1.08, Math.max(0.40, canvasW / 960));
   }
 
   _getDesertRockMetrics() {
@@ -382,13 +382,13 @@ export class CrossQuestManager {
   }
 
   _getArrowRects(w, h) {
-    const s = Math.max(0.76, Math.min(1.12, w / 920));
-    const aw = 78 * s;
-    const ah = 78 * s;
+    const s = Math.max(0.62, Math.min(1.12, w / 920));
+    const aw = 74 * s;
+    const ah = 74 * s;
     return {
-      left: { x: 46 * s, y: h * 0.50, r: aw * 0.56, dir: "left" },
-      right: { x: w - 46 * s, y: h * 0.50, r: aw * 0.56, dir: "right" },
-      down: { x: w * 0.50, y: h - 52 * s, r: ah * 0.56, dir: "down" },
+      left: { x: 42 * s, y: h * 0.50, r: aw * 0.58, dir: "left", scale: s },
+      right: { x: w - 42 * s, y: h * 0.50, r: aw * 0.58, dir: "right", scale: s },
+      down: { x: w * 0.50, y: h - 46 * s, r: ah * 0.58, dir: "down", scale: s },
     };
   }
 
@@ -559,9 +559,10 @@ export class CrossQuestManager {
       this.rock.dy = Math.min(20, targetY - rm.cy);
       this.rock.rot = Math.max(-0.35, Math.min(0.35, this.rock.dx * 0.0022));
 
-      // 只要抬起/拖离原位超过 85px，松手前就能直接甩飞扔掉（手机触屏超爽不费劲！）
+      // 只要抬起/拖离原位超过按屏缩放阈值，松手前就能直接甩飞扔掉（手机触屏超爽不费劲！）
+      const s = this._getSceneScale(canvasW);
       const liftDist = Math.hypot(this.rock.dx, this.rock.dy);
-      if (liftDist > 125) {
+      if (liftDist > Math.max(58, 120 * s)) {
         this._tossDesertRock();
       }
     }
@@ -572,7 +573,7 @@ export class CrossQuestManager {
     this.pointer.down = false;
     if (this.phase === "desert_find" && this.rock.state === "dragging") {
       const liftDist = Math.hypot(this.rock.dx, this.rock.dy);
-      if (liftDist > 42) {
+      if (liftDist > 28) {
         this._tossDesertRock();
       } else {
         // 拖得太短放回原地轻震
@@ -1011,11 +1012,11 @@ export class CrossQuestManager {
     ctx.restore();
   }
 
-  _drawGuidingArrow(ctx, x, y, dir, emphasized = true) {
-    const bob = emphasized ? Math.sin(this.time * 7.2) * 9 : 0;
+  _drawGuidingArrow(ctx, x, y, dir, emphasized = true, sizeScale = 1) {
+    const bob = emphasized ? Math.sin(this.time * 7.2) * 9 * sizeScale : 0;
     const ox = dir === "left" ? -bob : dir === "right" ? bob : 0;
     const oy = dir === "down" ? bob : 0;
-    const scale = emphasized ? 1.06 + Math.sin(this.time * 7.2) * 0.06 : 0.84;
+    const scale = (emphasized ? 1.06 + Math.sin(this.time * 7.2) * 0.06 : 0.84) * sizeScale;
 
     ctx.save();
     ctx.translate(x + ox, y + oy);
@@ -1062,34 +1063,35 @@ export class CrossQuestManager {
     ctx.restore();
   }
 
-  _drawDesertHandCursor(ctx) {
+  _drawDesertHandCursor(ctx, s = 1) {
     const img = this.imgs["hand-scorpion"];
     if (!img || !img._loaded || !img.naturalWidth) return;
     const x = this.pointer.x;
     const y = this.pointer.y;
-    const dw = 152;
+    // 按画布等比缩放，并将锚点精准对齐到左下角指尖（u=0.18, v=0.86），抓石头稳准贴合绝不错位！
+    const dw = 235 * s;
     const dh = dw / (img.naturalWidth / img.naturalHeight);
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(this.rock.state === "dragging" ? -0.18 : 0.04);
-    ctx.drawImage(img, -dw * 0.36, -dh * 0.2, dw, dh);
+    ctx.rotate(this.rock.state === "dragging" ? -0.14 : 0.03);
+    ctx.drawImage(img, -dw * 0.18, -dh * 0.86, dw, dh);
     ctx.restore();
   }
 
-  _drawBallHandCursor(ctx) {
+  _drawBallHandCursor(ctx, s = 1) {
     const x = this.pointer.x;
     const y = this.pointer.y;
-    // 绘制 1:1 亮黄网球跟随光标 + 瞄准小虚线圈
+    // 按画布等比缩放绘制 1:1 亮黄网球跟随光标 + 瞄准小虚线圈
     ctx.save();
     ctx.strokeStyle = "rgba(255, 245, 130, 0.82)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = Math.max(1.5, 2 * s);
+    ctx.setLineDash([5 * s, 4 * s]);
     ctx.beginPath();
-    ctx.arc(x, y, 28, 0, Math.PI * 2);
+    ctx.arc(x, y, 28 * s, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    this._drawSprite(ctx, "tennis", x, y, 42, 1, Math.sin(this.time * 4) * 0.15, 0.5);
+    this._drawSprite(ctx, "tennis", x, y, 44 * s, 1, Math.sin(this.time * 4) * 0.15, 0.5);
   }
 
   draw(ctx, w, h, isNight = false) {
@@ -1180,11 +1182,11 @@ export class CrossQuestManager {
       const arrows = this._getArrowRects(w, h);
       if (this.phase === "kitchen_choose_left") {
         // 先左边粗大红框引导，下方先淡化备用
-        this._drawGuidingArrow(ctx, arrows.left.x, arrows.left.y, "left", true);
-        this._drawGuidingArrow(ctx, arrows.down.x, arrows.down.y, "down", false);
+        this._drawGuidingArrow(ctx, arrows.left.x, arrows.left.y, "left", true, arrows.left.scale);
+        this._drawGuidingArrow(ctx, arrows.down.x, arrows.down.y, "down", false, arrows.down.scale);
       } else if (this.phase === "kitchen_choose_down") {
         // 从沙漠回来后，只剩下方粗大红框引导！
-        this._drawGuidingArrow(ctx, arrows.down.x, arrows.down.y, "down", true);
+        this._drawGuidingArrow(ctx, arrows.down.x, arrows.down.y, "down", true, arrows.down.scale);
       }
     } else if (this.currentMap === "desert") {
       // 沙漠地图：无奶蝎，只有石头底下阴影 + 发光大石块（可手拖扔掉）+ 空荡荡乌鸦冷场
@@ -1265,13 +1267,13 @@ export class CrossQuestManager {
 
         if (this.phaseTimer >= 1.45) {
           const arrows = this._getArrowRects(w, h);
-          this._drawGuidingArrow(ctx, arrows.right.x, arrows.right.y, "right", true);
+          this._drawGuidingArrow(ctx, arrows.right.x, arrows.right.y, "right", true, arrows.right.scale);
         }
       }
 
-      // 沙漠手套手光标（仅在找石头阶段）
+      // 沙漠手套手光标（仅在找石头阶段，按屏幕比例缩放并精准贴合指尖）
       if (this.phase === "desert_find" && this.pointer.active) {
-        this._drawDesertHandCursor(ctx);
+        this._drawDesertHandCursor(ctx, s);
       }
     } else if (this.currentMap === "yard") {
       const dm = this._getYardDoghouseMetrics();
@@ -1374,7 +1376,7 @@ export class CrossQuestManager {
         ctx.restore();
 
         if (this.pointer.active) {
-          this._drawBallHandCursor(ctx);
+          this._drawBallHandCursor(ctx, s);
         }
       }
     }

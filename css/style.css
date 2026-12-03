@@ -3399,7 +3399,12 @@ html[data-theme="night"] .lb-score-species {
   display: none !important;
 }
 
-/* 追捕模式期间：严格锁定常规场景工具与物种切换，防误触/防状态错乱 */
+/* 追捕模式期间：彻底隐藏顶部档案与榜单（防手机窄屏重叠！），并严格锁定底部常规工具与物种切换 */
+body.is-quest-mode .guide-anchor,
+body.is-quest-mode #communityBtn {
+  display: none !important;
+}
+
 body.is-quest-mode .species-dock-wrap,
 body.is-quest-mode #toolPrimary,
 body.is-quest-mode #toolSecondary,
@@ -3407,9 +3412,8 @@ body.is-quest-mode #toolTertiary,
 body.is-quest-mode #toolQuaternary,
 body.is-quest-mode #sizeBtn,
 body.is-quest-mode #likeBtn,
-body.is-quest-mode #communityBtn,
-body.is-quest-mode #infoBtn,
-body.is-quest-mode .footer {
+body.is-quest-mode .footer,
+body.is-quest-mode .play-env-tip {
   pointer-events: none !important;
   opacity: 0.34 !important;
   filter: grayscale(0.45);
@@ -3597,4 +3601,62 @@ html[data-theme="night"] .changelog-guide-banner {
 .follow-yes-btn:active {
   transform: translateY(3px) scale(0.94, 0.88);
   box-shadow: 0 1px 0 #237a33;
+}
+
+
+/* v2.3.2 游玩体验轻提示条（建议电脑端 + 适当打开声音） */
+.play-env-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(92vw, 660px);
+  padding: 5px 11px 5px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 11.6px;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(48, 36, 20, 0.05);
+}
+
+.play-env-tip[hidden] {
+  display: none !important;
+}
+
+.play-env-tip strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.play-env-tip-close {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.play-env-tip-close:hover {
+  color: var(--ink);
+  background: rgba(120, 100, 72, 0.12);
+}
+
+@media (max-width: 640px) {
+  .quest-exit-pill {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 11.6px;
+  }
+
+  .play-env-tip {
+    font-size: 11px;
+    padding: 5px 9px 5px 11px;
+    border-radius: 14px;
+  }
 }

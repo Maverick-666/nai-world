@@ -197,11 +197,22 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.3.1";
+export const APP_VERSION = "v2.3.2";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.3.2",
+    date: "2026.12.03",
+    title: "📱 移动端急救修复 · 按钮零重叠 · 道具等比缩放 · 激光与手部精准对齐",
+    items: [
+      "修复手机端追捕模式下顶部「退出追捕」与档案/榜单按钮重叠的问题，追捕期间顶部自动精简仅保留退出键与昼夜键",
+      "修复手机端红点激光笔引导奶猫进纸箱后松手倒计时冻结、难以触发隐藏成就的问题，并优化纸箱吸附手感",
+      "修复手机端追捕模式沙漠手套与石头锚点错位及尺寸偏大的问题，全站手部、引导箭头与追捕道具全面按屏等比缩放",
+      "新增可一键关闭的轻提示条，提醒手机端玩家推荐使用电脑版体验更舒展，并建议适当打开声音感受完整演出",
+    ],
+  },
   {
     version: "v2.3.1",
     date: "2026.12.03",

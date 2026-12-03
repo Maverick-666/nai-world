@@ -299,7 +299,7 @@ export class HabitatHandController {
     const img = useCustom ? this.images[this.speciesId] : this.fallbackLoaded ? this.fallbackImg : null;
     if (!img) return;
 
-    const scale = Math.min(1.16, Math.max(0.46, canvasW / 920));
+    const scale = Math.min(1.16, Math.max(0.38, canvasW / 920));
     const eased = easeOutCubic(this.progress);
     const remain = 1 - eased; // 1 = 刚在画框边缘起步，0 = 精准落掌
 

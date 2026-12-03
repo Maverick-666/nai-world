@@ -106,13 +106,14 @@ class WindowHabitat {
 
   /** 限制奶猫在温暖原木飘窗与米白羊羔绒垫平面活动（避开左侧猫抓柱与右侧纸箱实心区域） */
   clampToSill(x, y, canvasW, canvasH, margin = 74) {
+    const safeMargin = Math.min(margin, canvasW * 0.14);
     const uv = this.canvasToUV(x, y);
-    let u = Math.max(0.16, Math.min(0.69, uv.u));
+    let u = Math.max(0.16, Math.min(0.71, uv.u));
     let v = Math.max(0.62, Math.min(0.89, uv.v));
     const p = this.uvToCanvas(u, v);
     return {
-      x: Math.max(margin, Math.min(canvasW - margin, p.x)),
-      y: Math.max(canvasH * 0.6, Math.min(canvasH - 26, p.y)),
+      x: Math.max(safeMargin, Math.min(canvasW - safeMargin, p.x)),
+      y: Math.max(canvasH * 0.6, Math.min(canvasH - 22, p.y)),
     };
   }
 
@@ -526,26 +527,22 @@ class CatEntity {
       const bm = this.habitat.getBoxMetrics();
 
       if (this.state === "box") {
-        // 如果正处于纸箱埋伏倒计时，晃动纸箱蓄力，倒计时一到立刻闪电跃出飞扑激光红点！
+        // 如果已在埋伏中，持续更新目标红点位置（倒计时在下方状态机自动推进，手机松手也不会冻住！）
         if ((this.ambushTimer || 0) > 0) {
-          this.ambushTimer -= dt;
-          this.habitat.boxShake = 0.85;
-          if (this.ambushTimer <= 0) {
-            this.exitBox(canvasW, canvasH, input.x, input.y);
-            this.triggerPounce(input.x, input.y, canvasW, canvasH, true);
-            this.boxAmbushReady = true;
-            this.ambushCooldown = 4.5;
-          }
+          this.ambushTargetX = input.x;
+          this.ambushTargetY = input.y;
           return;
         }
         this.exitBox(canvasW, canvasH, input.x, input.y);
       } else if (this.state !== "hiss") {
         this.ambushCooldown = Math.max(0, (this.ambushCooldown || 0) - dt);
-        const laserNearBox = Math.hypot(input.x - bm.hitX, input.y - bm.hitY) < bm.hitR * 1.4;
-        const catNearBox = Math.hypot(this.x - bm.entryX, this.y - bm.entryY) < 175;
+        const laserNearBox = Math.hypot(input.x - bm.hitX, input.y - bm.hitY) < bm.hitR * 1.72;
+        const catNearBox = Math.hypot(this.x - bm.entryX, this.y - bm.entryY) < Math.max(175, canvasW * 0.25);
         if (laserNearBox && catNearBox && this.ambushCooldown <= 0) {
           this.enterBox(true);
-          this.ambushTimer = 0.65;
+          this.ambushTimer = 0.58;
+          this.ambushTargetX = input.x;
+          this.ambushTargetY = input.y;
           this.habitat.boxShake = 1.0;
           this.audio.playCatMeow(true);
           return;
@@ -591,11 +588,11 @@ class CatEntity {
         }
         this.lastLaserAngle = ang;
 
-        if (dist < 62 && this.pounceCooldown <= 0 && input.speed < 280) {
+        if (!laserNearBox && dist < 62 && this.pounceCooldown <= 0 && input.speed < 280) {
           this.triggerPounce(clamped.x, clamped.y, canvasW, canvasH, false);
-        } else if (dist > 26 && this.state !== "pounce") {
-          this.targetX = clamped.x;
-          this.targetY = clamped.y;
+        } else if (dist > 22 && this.state !== "pounce") {
+          this.targetX = laserNearBox ? bm.entryX : clamped.x;
+          this.targetY = laserNearBox ? bm.entryY : clamped.y;
           this.state = "walk";
         }
       }
@@ -604,9 +601,21 @@ class CatEntity {
       this.sillEdgeChaseTimer = 0;
     }
 
-    // 各状态机推进
+    // 各状态机推进（纸箱埋伏倒计时独立推进，手机松手后依然丝滑跃出触发成就！）
     if (this.state === "box") {
       this.stateTimer += dt;
+      if ((this.ambushTimer || 0) > 0) {
+        this.ambushTimer -= dt;
+        this.habitat.boxShake = 0.85;
+        if (this.ambushTimer <= 0) {
+          const tx = this.ambushTargetX ?? canvasW * 0.56;
+          const ty = this.ambushTargetY ?? canvasH * 0.72;
+          this.exitBox(canvasW, canvasH, tx, ty);
+          this.triggerPounce(tx, ty, canvasW, canvasH, true);
+          this.boxAmbushReady = true;
+          this.ambushCooldown = 4.2;
+        }
+      }
       return;
     }
 

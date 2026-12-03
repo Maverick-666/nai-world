@@ -92,6 +92,9 @@ const galleryGrid = document.getElementById("galleryGrid");
 
 const aboutBtn = document.getElementById("aboutBtn");
 const aboutDot = document.getElementById("aboutDot");
+const playEnvTip = document.getElementById("playEnvTip");
+const playEnvTipText = document.getElementById("playEnvTipText");
+const playEnvTipClose = document.getElementById("playEnvTipClose");
 const aboutModal = document.getElementById("aboutModal");
 const aboutCloseBtn = document.getElementById("aboutCloseBtn");
 const aboutTabs = Array.from(document.querySelectorAll(".about-tab"));
@@ -1568,6 +1571,37 @@ function completeFollowPrompt(toastText) {
   if (toastText) showToast(toastText);
   syncCommunityUI();
   openAboutModal("profile");
+}
+
+if (playEnvTip && playEnvTipClose) {
+  const SS_ENV_TIP_DISMISSED = "nai_world_env_tip_closed_v1";
+  let dismissed = false;
+  try {
+    dismissed = sessionStorage.getItem(SS_ENV_TIP_DISMISSED) === "1";
+  } catch {
+    dismissed = false;
+  }
+  const syncEnvTipText = () => {
+    if (!playEnvTipText) return;
+    const isNarrow = window.innerWidth <= 760 || window.matchMedia("(pointer: coarse)").matches;
+    playEnvTipText.innerHTML = isNarrow
+      ? "💻 建议用<strong>电脑版</strong>体验更舒展 · 🎧 适当<strong>打开声音</strong>更有灵魂"
+      : "🎧 建议适当<strong>打开声音</strong>体验更佳（右上/下方可随时调节音量）";
+  };
+  if (dismissed) {
+    playEnvTip.hidden = true;
+  } else {
+    syncEnvTipText();
+    window.addEventListener("resize", syncEnvTipText, { passive: true });
+  }
+  playEnvTipClose.addEventListener("click", () => {
+    playEnvTip.hidden = true;
+    try {
+      sessionStorage.setItem(SS_ENV_TIP_DISMISSED, "1");
+    } catch {
+      // ignore
+    }
+  });
 }
 
 if (aboutBtn) {
