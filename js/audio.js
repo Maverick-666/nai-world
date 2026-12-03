@@ -1836,7 +1836,7 @@ export class SoundEngine {
     this.preloadAudioClip("assets/audio/quest-mouse-alert.mp3");
     this.preloadAudioClip("assets/audio/quest-tomato-hit.mp3?v=2.3.1");
     this.preloadAudioClip("assets/audio/quest-mouse-flee.mp3");
-    this.preloadAudioClip("assets/audio/quest-rock-toss.mp3");
+    this.preloadAudioClip("assets/audio/quest-rock-toss.mp3?v=2.6.2");
     this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
   }
 
@@ -1897,7 +1897,7 @@ export class SoundEngine {
 
   /** 猫鼠联动：沙漠掀开石头发现空空如也的乌鸦冷场音效（1.32s，跳过 0.08s 前导） */
   playQuestRockToss() {
-    this.playAudioClip("assets/audio/quest-rock-toss.mp3", 0.80, 0.08, true);
+    this.playAudioClip("assets/audio/quest-rock-toss.mp3?v=2.6.2", 0.82, 0, true);
   }
 
   /** 猫鼠联动：网球砸中狗窝奶鼠惨叫（1.11s） */

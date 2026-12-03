@@ -1,9 +1,9 @@
-import { SoundEngine } from "./audio.js?v=2.6.1";
+import { SoundEngine } from "./audio.js?v=2.6.2";
 import { viewport } from "./viewport.js?v=2.6.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=2.6.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
 import { HabitatHandController } from "./hands.js?v=2.6.0";
-import { CrossQuestManager } from "./crossQuest.js?v=2.6.1";
+import { CrossQuestManager } from "./crossQuest.js?v=2.6.2";
 import {
   CommunityStore,
   SPECIES_CATALOG,
