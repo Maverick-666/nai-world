@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.3.2" />
+  <link rel="stylesheet" href="css/style.css?v=2.4.0" />
 </head>
 <body>
   <main class="app">
@@ -491,6 +491,43 @@
             </svg>
             <span class="species-check" aria-hidden="true"></span>
           </button>
+
+          <!-- 物种 10：双奶企鹅（南极浮冰极光原） -->
+          <button
+            class="species-btn"
+            id="speciesPenguin"
+            data-species="penguin"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="切换到双奶企鹅（南极浮冰极光原）"
+            title="NO.10 双奶企鹅 · 南极浮冰极光原"
+          >
+            <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+              <defs>
+                <linearGradient id="spPenguinBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3a8ee6" />
+                  <stop offset="56%" stop-color="#8fd4f8" />
+                  <stop offset="100%" stop-color="#d8f3ff" />
+                </linearGradient>
+                <radialGradient id="spPenguinBody" cx="44%" cy="35%" r="68%">
+                  <stop offset="0%" stop-color="#ffeb76" />
+                  <stop offset="68%" stop-color="#f6c43e" />
+                  <stop offset="100%" stop-color="#766a58" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spPenguinBg)" />
+              <ellipse cx="20" cy="24" rx="10.2" ry="12.2" fill="url(#spPenguinBody)" />
+              <path d="M10.8 18.5 Q20 9.5 29.2 18.5 Q27 12.2 20 11.4 Q13 12.2 10.8 18.5 Z" fill="#635a4e" />
+              <ellipse cx="19.8" cy="27.2" rx="6.6" ry="7.4" fill="#fff3d6" />
+              <circle cx="16.2" cy="17.8" r="2.5" fill="#9fc77e" />
+              <circle cx="16.2" cy="17.8" r="1.4" fill="#10130f" />
+              <circle cx="23.6" cy="17.8" r="2.5" fill="#9fc77e" />
+              <circle cx="23.6" cy="17.8" r="1.4" fill="#10130f" />
+              <ellipse cx="19.6" cy="20.2" rx="2.6" ry="1.3" fill="#f2b62c" stroke="#3c2a12" stroke-width="0.6" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           </div>
 
             <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
@@ -597,6 +634,11 @@
               <ellipse cx="12" cy="11.4" rx="5.2" ry="2.2" />
               <path d="M4 17.5c2.2 1.2 5 1.8 8 1.8" opacity="0.6" />
             </svg>
+            <!-- 双奶企鹅副工具 1：冰鲜银小鱼图标 -->
+            <svg class="icon-tool-penguin" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12c2.8-3.8 7.5-5.2 12-2.6L21 7v10l-6-2.4c-4.5 2.6-9.2 1.2-12-2.6Z" />
+              <circle cx="8" cy="11.4" r="1.1" fill="currentColor" stroke="none" />
+            </svg>
           </button>
 
           <!-- 可选第三工具槽（双道具物种专属：奶蝎镊子 / 奶鼠猫铃铛 / 奶虾迷你小捞网） -->
@@ -643,9 +685,14 @@
             <svg class="icon-tertiary-dog" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c.28 0 .5.22.5.5a2.5 2.5 0 1 0 5 0c0-.81-.7-1.8 0-2.5Z" />
             </svg>
+            <!-- 双奶企鹅第三工具：实心雪球 -->
+            <svg class="icon-tertiary-penguin" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" />
+              <path d="M12 7v10M7.7 9.5l8.6 5M16.3 9.5l-8.6 5" stroke-width="1.35" opacity="0.72" />
+            </svg>
           </button>
 
-          <!-- 可选第四工具槽（奶蝎专属不锈钢空长镊子：空旷处触碰反抗 / 石穴边吓进洞） -->
+          <!-- 可选第四工具槽（奶蝎不锈钢空长镊子 / 双奶企鹅极地小冰钓竿） -->
           <button
             class="tool-btn"
             id="toolQuaternary"
@@ -653,13 +700,19 @@
             role="radio"
             aria-checked="false"
             aria-label="专属第四互动工具"
-            title="爬宠长镊子"
+            title="专属工具"
             hidden
           >
             <svg class="icon-quaternary-scorpion" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 4 6.5 14.2" />
               <path d="M20 4 10.5 18.2" />
               <path d="M5 15.2 7.2 13.8M9.4 19.2 11.2 17.5" stroke-width="2" />
+            </svg>
+            <!-- 双奶企鹅第四工具：极地小冰钓竿 -->
+            <svg class="icon-quaternary-penguin" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20 15 6c1.5-1.8 3.5-1.5 3.8.5" />
+              <path d="M18.8 6.5V16" stroke-dasharray="2 1.5" />
+              <circle cx="18.8" cy="17.8" r="2.2" fill="#e63946" stroke="currentColor" />
             </svg>
           </button>
 
@@ -1261,13 +1314,13 @@
     </div>
   </div>
 
-  <!-- v2.3 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- v2.4 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD · MAJOR UPDATE</div>
-          <h2 class="modal-title" id="announceModalTitle">✨ v2.3 首对跨图联动剧场 · 猫鼠大追捕</h2>
+          <h2 class="modal-title" id="announceModalTitle">🐧 v2.4 全网呼声冠军「双奶企鹅」登场！</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1278,28 +1331,28 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">v2.3 全新跨图玩法</span>
-          <p class="announce-lead">打破单个生态箱边界！首个串联多张地图的隐藏互动微电影彩蛋重磅上线，等你亲自去奶猫飘窗探索触发！（想讨论解法欢迎去抖音 / 小红书 @奶界话事人 帖子交流，也记得收藏本页常来看看～）</p>
+          <span class="announce-badge">v2.4 新物种 NO.10</span>
+          <p class="announce-lead">南极浮冰极光原正式开馆！一大一小两只圆滚滚奶企鹅携 4 大写实道具登场，等你来搓雪球、冰洞钓鱼、探索极光夜秘密！（隐藏彩蛋不剧透，欢迎去抖音 / 小红书 @奶界话事人 讨论解法，记得收藏本页常来看看～）</p>
         </div>
 
         <ul class="announce-list">
           <li>
-            <strong>🐱×🐭 首对跨图联动隐藏彩蛋（无剧透探索！）</strong>
-            <span>奶猫与奶鼠的图鉴同步新增隐藏联动彩蛋，通关即可双双点亮！奶猫专属雷霆大笑现已整合至该联动结局（改版后的图鉴项默认未达成，等你亲自解锁）。</span>
+            <strong>🐧 双奶企鹅 · 南极晴雪 & 实拍极光极夜</strong>
+            <span>自带白天晴雪冰原与夜晚绚丽极光双底图！配备极地绒手套、冰鲜银小鱼、可搓大的实心雪球与极地小冰钓竿 4 大满编道具，并附直观「🐟 饱腹进度条」。</span>
           </li>
           <li>
-            <strong>🏅 全网图鉴解锁排行榜</strong>
-            <span>在「榜单 · 下一只 → 🏆 图鉴」内新增「全网图鉴榜」，支持双指标同分并列、8 字自由昵称与奶系随机代号，快来冲击全网第一！</span>
+            <strong>🐱×🐭 首对跨图联动隐藏彩蛋同步热映中</strong>
+            <span>全馆正式迈入 10 物种 · 54 态新时代！图鉴榜与 24h NEW 标记同步生效，快来点亮双奶企鹅冲榜吧！</span>
           </li>
           <li>
-            <strong>🐘 奶象喷水真实音效 & 全场景丝滑优化</strong>
-            <span>奶象吸水喷水接入专属真实喷水音效，同时清理了全场景旧小物空气墙，互动更加顺畅！</span>
+            <strong>📱 手机端兼容性优化 & 游玩建议</strong>
+            <span>已完成移动端追捕按钮零重叠、道具等比缩放等精修；电脑端打开声音体验依然最爽哦！</span>
           </li>
         </ul>
 
         <div class="announce-actions">
-          <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看完整更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">立刻探索 v2.3 ✨</button>
+          <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看更新日志</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去撸双奶企鹅 🐧</button>
         </div>
       </div>
     </div>
@@ -1307,6 +1360,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.3.2"></script>
+  <script type="module" src="js/main.js?v=2.4.0"></script>
 </body>
 </html>

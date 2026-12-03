@@ -184,24 +184,55 @@ export const SPECIES_CATALOG = [
       { key: "laugh", label: "假扔破防", clue: "按住飞盘来回晃动假扔骗狗破防" },
     ],
   },
+  {
+    id: "penguin",
+    series: "nature",
+    releasedAt: "2026-12-03T11:00:00+08:00",
+    name: "双奶企鹅",
+    en: "Nai-Penguin",
+    emoji: "🐧",
+    habitat: "南极浮冰极光原",
+    hint: "绒手撸鹅、肚皮滑冰保龄、投喂银鱼潜水、搓大雪球、极地冰钓与双鹅极光奇遇",
+    shareHook: "全网高呼声 NO.10 双奶企鹅上线啦！南极极光夜、肚皮滑冰、滚大雪球还能冰洞钓鱼 🐧❄️",
+    states: [
+      { key: "pet", label: "绒手撸鹅", clue: "用极地绒手套轻抚企鹅歪头撒娇" },
+      { key: "slide", label: "肚皮滑冰", clue: "推它打滑或丢银鱼看双鹅肚皮滑行" },
+      { key: "eat", label: "干饭银鱼", clue: "丢银鱼上冰面或扔进冰洞潜水叼鱼" },
+      { key: "snowball", label: "企鹅雪球", clue: "切雪球按住冰面搓大雪球把企鹅滚成球！" },
+      { key: "fish", label: "极地冰钓", clue: "切小冰钓竿甩进冰洞提竿钓惊喜" },
+      { key: "prop", label: "极光大丰收", clue: "隐藏奇遇彩蛋：极光夜与喂饱双企鹅之间的神秘共振…" },
+      { key: "laugh", label: "冰面陀螺笑", clue: "冰面逗急触发双企鹅打滑陀螺爆笑" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
   { id: "capybara", name: "奶水豚", emoji: "🦫", vibe: "温泉顶橘子 · 佛系淡定泡汤" },
   { id: "fox", name: "奶狐狸", emoji: "🦊", vibe: "秋林大蓬尾 · 追落叶藏树洞" },
-  { id: "turtle", name: "奶龟", emoji: "🐢", vibe: "溪石晒背 · 缩壳弹弹弹" },
+  { id: "turtle", name: "奶龟", emoji: "🐢", vibe: "溪石晒背 · 缩壳弹弹弹（预告：龟兔赛跑！）" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
   { id: "octopus", name: "奶章鱼", emoji: "🐙", vibe: "珊瑚礁喷墨 · 八爪吸玻璃" },
-  { id: "penguin", name: "奶企鹅", emoji: "🐧", vibe: "南极冰川 · 肚皮滑雪抓小鱼" },
+  { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
   { id: "panda", name: "奶熊猫", emoji: "🐼", vibe: "竹林滚圆 · 咔嚓啃嫩竹笋" },
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.3.2";
+export const APP_VERSION = "v2.4";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.4",
+    date: "2026.12.03",
+    badge: "新物种上线",
+    title: "🐧 全网呼声冠军 NO.10「双奶企鹅」登场 · 南极极光浮冰 · 4 道具全实拍级互动",
+    items: [
+      "全新极地生境「南极浮冰极光原」实拍上线：自带晴雪冰原与绚丽绿紫极光极夜双实拍底图，迎来一大一小形影不离的群居「双奶企鹅」（带 24h 永久机制 NEW 标记！）",
+      "满编 4 槽全写实 3D 道具：极地绒手套（冰面轻推保龄球连锁滑行）、冰鲜银小鱼（肚皮冲刺抢鱼 + 冰洞潜水叼鱼）、实心雪球（按住搓大雪球把企鹅滚成 3D 企鹅大雪球）、极地小冰钓竿（双企鹅排排站盯浮标提竿钓惊喜！）",
+      "新增直观「🐟 饱腹进度条」与双奶企鹅专属隐藏奇遇及冰面打滑爆笑彩蛋（照例不剧透解法，欢迎在抖音/小红书 @奶界话事人 讨论攻略！），全馆正式迈入 10 物种 · 54 态新时代",
+    ],
+  },
   {
     version: "v2.3.2",
     date: "2026.12.03",

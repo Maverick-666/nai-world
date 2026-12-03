@@ -294,9 +294,9 @@ export class SoundEngine {
       this.oceanGain.gain.setTargetAtTime(Math.max(0.0001, vol), now, 0.14);
       this.forestGain.gain.setTargetAtTime(0.0001, now, 0.18);
       this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
-    } else if (this.habitat === "bird" || this.habitat === "rabbit" || this.habitat === "cat" || this.habitat === "dog") {
-      const breezeFreq = (this.habitat === "cat" ? 460 : this.habitat === "dog" ? 600 : this.habitat === "rabbit" ? 640 : 560) + phaseMetric * 340;
-      const breezeVol = (this.habitat === "cat" ? 0.048 : 0.068 + phaseMetric * 0.045) * nightScale * this.duckFactor;
+    } else if (this.habitat === "bird" || this.habitat === "rabbit" || this.habitat === "cat" || this.habitat === "dog" || this.habitat === "penguin") {
+      const breezeFreq = (this.habitat === "penguin" ? 720 : this.habitat === "cat" ? 460 : this.habitat === "dog" ? 600 : this.habitat === "rabbit" ? 640 : 560) + phaseMetric * 340;
+      const breezeVol = (this.habitat === "penguin" ? 0.062 : this.habitat === "cat" ? 0.048 : 0.068 + phaseMetric * 0.045) * nightScale * this.duckFactor;
       this.forestFilter.frequency.setTargetAtTime(breezeFreq * (this.isNight ? 0.72 : 1.0), now, 0.22);
       this.forestGain.gain.setTargetAtTime(Math.max(0.0001, breezeVol), now, 0.18);
       this.oceanGain.gain.setTargetAtTime(0.0001, now, 0.18);
@@ -1890,5 +1890,88 @@ export class SoundEngine {
   /** 猫鼠联动大结局：奶猫制服奶鼠后的专属雷霆大笑（4.0s） */
   playQuestFinaleLaugh() {
     this.playAudioClip("assets/audio/nailong-laugh.mp3", 0.52, 0.12, true);
+  }
+
+  /** 双奶企鹅：呆萌嘎咕叫声 */
+  playPenguinChirp(happy = true) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    const base = happy ? 520 + Math.random() * 90 : 390 + Math.random() * 60;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(happy ? base * 1.38 : base * 0.78, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(happy ? base * 1.12 : base * 0.65, now + 0.17);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  /** 双奶企鹅：冰面肚皮滑行嗖嗖声 */
+  playIceSlide() {
+    if (!this.ctx || !this.enabled || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1650, now);
+    bp.frequency.exponentialRampToValueAtTime(880, now + 0.34);
+    bp.Q.value = 1.6;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.12, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.38);
+  }
+
+  /** 双奶企鹅：冰窟窿扑通入水/破水声 */
+  playWaterSplash() {
+    if (!this.ctx || !this.enabled || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = "bandpass";
+    lp.frequency.setValueAtTime(920, now);
+    lp.frequency.exponentialRampToValueAtTime(340, now + 0.28);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.19, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.34);
+  }
+
+  /** 双奶企鹅：雪球砸中/雪壳炸开蓬松闷响 */
+  playSnowPoof(big = false) {
+    if (!this.ctx || !this.enabled || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(big ? 620 : 960, now);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(big ? 0.22 : 0.13, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (big ? 0.28 : 0.18));
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.3);
   }
 }

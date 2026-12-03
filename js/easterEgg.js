@@ -23,6 +23,14 @@ const SPECIES_LAUGH_CONFIG = {
   },
   cat: { src: "assets/images/cat-laugh.webp", heightRatio: 0.41, maxH: 235, yShift: 24 },
   dog: { src: "assets/images/dog-laugh.webp", heightRatio: 0.43, maxH: 245, yShift: 24 },
+  penguin: {
+    src: "assets/images/penguin-laugh.webp",
+    heightRatio: 0.44,
+    maxH: 248,
+    yShift: 26,
+    twin: true,
+    iceSpin: true,
+  },
 };
 
 export class NailongEasterEgg {
@@ -278,15 +286,17 @@ export class NailongEasterEgg {
     const cy = Math.max(145, Math.min(canvasH - 52, this.originY + cfg.yShift));
     const targetH = Math.min(canvasH * cfg.heightRatio, cfg.maxH);
 
-    // 1. 奶虾专属彩蛋：大虾和小虾原地一起同步破功狂笑！
+    // 1. 双胞胎物种彩蛋（双奶虾 / 双奶企鹅）：一大一小原地一起同步破功狂笑！
+    const slideShift = cfg.iceSpin ? Math.sin(t * 7.5) * Math.min(48, canvasW * 0.06) : 0;
+    const spinFlip = cfg.iceSpin ? (Math.cos(t * 7.5) >= 0 ? 1 : -1) : 1;
     if (useSpecies && cfg.twin) {
-      const babyX = cx + (cx > canvasW * 0.52 ? -targetH * 0.78 : targetH * 0.78);
-      const babyY = Math.max(135, Math.min(canvasH - 65, cy - 16));
-      this._drawLaughCreature(ctx, sprite, babyX, babyY, targetH * 0.64, t, 0.42, -1, true);
+      const babyX = cx - slideShift * 0.8 + (cx > canvasW * 0.52 ? -targetH * 0.72 : targetH * 0.72);
+      const babyY = Math.max(135, Math.min(canvasH - 58, cy + (cfg.floating ? -16 : 10)));
+      this._drawLaughCreature(ctx, sprite, babyX, babyY, targetH * 0.72, t, 0.42, -spinFlip, Boolean(cfg.floating));
     }
 
-    // 2. 主角物种原地弹性变脸狂笑
-    this._drawLaughCreature(ctx, sprite, cx, cy, targetH, t, 0, 1, Boolean(cfg.floating));
+    // 2. 主角物种原地弹性变脸狂笑（奶企鹅在冰面打滑陀螺转圈狂笑！）
+    this._drawLaughCreature(ctx, sprite, cx + slideShift, cy, targetH, t, 0, spinFlip, Boolean(cfg.floating));
 
     // 3. 奶虾专属水中笑出泡泡雨
     if (cfg.floating && this.bubbles.length > 0) {

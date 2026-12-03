@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=2.3.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.2.0";
-import { HabitatPropShow } from "./propEasterEgg.js?v=2.2.0";
-import { HabitatHandController } from "./hands.js?v=2.2.0";
-import { CrossQuestManager } from "./crossQuest.js?v=2.3.0";
+import { SoundEngine } from "./audio.js?v=2.4.0";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.4.0";
+import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
+import { HabitatHandController } from "./hands.js?v=2.4.0";
+import { CrossQuestManager } from "./crossQuest.js?v=2.4.0";
 import {
   CommunityStore,
   SPECIES_CATALOG,
@@ -12,7 +12,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.3.0";
+} from "./community.js?v=2.4.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.2.2";
 import { BirdScene } from "./scenes/birdScene.js?v=2.2.4";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.3.0";
@@ -20,8 +20,9 @@ import { RabbitScene } from "./scenes/rabbitScene.js?v=2.2.4";
 import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.2.4";
 import { MouseScene } from "./scenes/mouseScene.js?v=2.2.4";
 import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.2";
-import { CatScene } from "./scenes/catScene.js?v=2.3.0";
+import { CatScene } from "./scenes/catScene.js?v=2.3.2";
 import { DogScene } from "./scenes/dogScene.js?v=2.2.4";
+import { PenguinScene } from "./scenes/penguinScene.js?v=2.4.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -164,7 +165,7 @@ function handleStateDiscovery(speciesId, stateKey) {
     const prog = community.getDexProgress();
     audio.playSparkleChime(true);
     if (prog.complete) {
-      showToast(`🏆 全站 9/9 物种全态图鉴通关！快去领纪念卡`);
+      showToast(`🏆 全站 ${prog.total}/${prog.total} 物种全态图鉴通关！快去领纪念卡`);
     } else {
       showToast(`🏆 图鉴点亮！${res.speciesEmoji} ${res.speciesName} 全部 ${res.totalCount} 种姿态已集齐！`);
     }
@@ -249,6 +250,7 @@ const SCENE_FACTORIES = {
   shrimp: () => new ShrimpScene(audio),
   cat: () => new CatScene(audio),
   dog: () => new DogScene(audio),
+  penguin: () => new PenguinScene(audio),
 };
 const scenes = {};
 
@@ -1725,7 +1727,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_3_seen";
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_4_seen";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
@@ -1739,6 +1741,10 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
+  if (!crossQuest.active && currentSpeciesId !== "penguin" && SCENE_FACTORIES.penguin) {
+    hasUserInteracted = true;
+    applySpeciesUI("penguin", true);
+  }
 });
 announceOpenLogBtn.addEventListener("click", () => {
   dismissAnnounceModal();
@@ -2019,6 +2025,14 @@ function pollSpeciesStates(speciesId, scene) {
       else if (st === "catch" || st === "return") handleStateDiscovery("dog", "frisbee");
       else if (st === "bone") handleStateDiscovery("dog", "bone");
       else if (st === "house") handleStateDiscovery("dog", "house");
+      break;
+    }
+    case "penguin": {
+      if (scene.didPetFlag) handleStateDiscovery("penguin", "pet");
+      if (scene.didSlideFlag) handleStateDiscovery("penguin", "slide");
+      if (scene.didEatFlag) handleStateDiscovery("penguin", "eat");
+      if (scene.didSnowballFlag) handleStateDiscovery("penguin", "snowball");
+      if (scene.didFishFlag) handleStateDiscovery("penguin", "fish");
       break;
     }
     default:

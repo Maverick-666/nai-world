@@ -170,6 +170,24 @@ const HAND_RIGS = {
     shadowOffX: 10,
     shadowOffY: 13,
   },
+  penguin: {
+    src: "assets/images/hand-penguin.webp",
+    baseWidth: 420,
+    hotX: 0.14,
+    hotY: 0.25,
+    // 从右下角暖呼呼米白毛绒冬日手套温柔伸入撸企鹅/推滑冰
+    entryDx: 160,
+    entryDy: 132,
+    entryRot: 0.16,
+    enterSpeed: 12.6,
+    exitSpeed: 14.5,
+    pressDropY: 13,
+    tiltScale: 0.0046,
+    tiltSign: 1,
+    arcLift: 14,
+    shadowOffX: 9,
+    shadowOffY: 12,
+  },
 };
 
 function easeOutCubic(t) {

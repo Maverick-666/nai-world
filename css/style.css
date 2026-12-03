@@ -751,12 +751,15 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-shrimp,
 .icon-tool-cat,
 .icon-tool-dog,
+.icon-tool-penguin,
 .icon-tertiary-scorpion,
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
 .icon-tertiary-cat,
 .icon-tertiary-dog,
-.icon-quaternary-scorpion {
+.icon-tertiary-penguin,
+.icon-quaternary-scorpion,
+.icon-quaternary-penguin {
   display: none;
 }
 
@@ -769,12 +772,15 @@ html[data-habitat="mouse"] .icon-tool-mouse,
 html[data-habitat="shrimp"] .icon-tool-shrimp,
 html[data-habitat="cat"] .icon-tool-cat,
 html[data-habitat="dog"] .icon-tool-dog,
+html[data-habitat="penguin"] .icon-tool-penguin,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
 html[data-habitat="cat"] .icon-tertiary-cat,
 html[data-habitat="dog"] .icon-tertiary-dog,
-html[data-habitat="scorpion"] .icon-quaternary-scorpion {
+html[data-habitat="penguin"] .icon-tertiary-penguin,
+html[data-habitat="scorpion"] .icon-quaternary-scorpion,
+html[data-habitat="penguin"] .icon-quaternary-penguin {
   display: block;
 }
 

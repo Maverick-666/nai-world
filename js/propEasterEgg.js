@@ -396,6 +396,37 @@ export class HabitatPropShow {
         break;
       }
 
+      case "penguin": {
+        // 极光冰洞大丰收：细腻极光微粒与碧蓝光环（主角由 PenguinScene 渲染 3D 合体图）
+        this.duration = 5.2;
+        for (let i = 0; i < 2; i++) {
+          this.rings.push({
+            x: ox,
+            y: oy,
+            r: 12,
+            maxR: 165 + i * 55,
+            color: i === 0 ? "rgba(104, 255, 206, 0.78)" : "rgba(164, 128, 255, 0.58)",
+            age: -i * 0.22,
+            life: 1.5,
+          });
+        }
+        this._burstParticles(ox, oy - 20, 28, ["#6CF7B8", "#9D7BFF", "#8AEFFF", "#FFFFFF"]);
+        for (let i = 0; i < 14; i++) {
+          this.particles.push({
+            x: ox + (Math.random() - 0.5) * 180,
+            y: oy - 25 - Math.random() * 75,
+            vx: (Math.random() - 0.5) * 26,
+            vy: -(28 + Math.random() * 32),
+            age: -i * 0.16,
+            life: 1.8,
+            color: i % 3 === 0 ? "#6CF7B8" : i % 3 === 1 ? "#B899FF" : "#A6F6FF",
+            r: 3.6,
+            text: i % 2 === 0 ? "✦" : "❄",
+          });
+        }
+        break;
+      }
+
       default:
         break;
     }

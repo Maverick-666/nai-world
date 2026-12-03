@@ -1,5 +1,5 @@
-export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog"];
-export const MAX_TOTAL_STATES = 47;
+export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog", "penguin"];
+export const MAX_TOTAL_STATES = 54;
 
 export const CANDIDATE_IDS = [
   "capybara",
@@ -7,7 +7,7 @@ export const CANDIDATE_IDS = [
   "turtle",
   "pig",
   "octopus",
-  "penguin",
+  "seal",
   "panda",
   "duck",
 ];

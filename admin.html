@@ -326,7 +326,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=2.3.1";
+    import { generateRandomNaiName } from "./js/community.js?v=2.4.0";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -531,7 +531,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `点亮 ${row.unlockedSpecies}/9 物种 · ${row.unlockedStates}/47 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `点亮 ${row.unlockedSpecies}/10 物种 · ${row.unlockedStates}/54 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const renameBtn = document.createElement("button");
