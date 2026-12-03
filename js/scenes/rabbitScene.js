@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.5.0";
+import { viewport } from "../viewport.js?v=2.6.0";
 
 /**
  * 奶兔三叶草花田生态场景（Oryctolagus nailongus · NO. 04）：

@@ -134,6 +134,7 @@ export class SoundEngine {
     }
 
     // 1. 海滩海浪通道
+    this.noiseBuffer = noiseBuf;
     const oceanSrc = this.ctx.createBufferSource();
     oceanSrc.buffer = noiseBuf;
     oceanSrc.loop = true;
@@ -272,6 +273,9 @@ export class SoundEngine {
     } else if (habitat === "penguin") {
       this.preloadAudioClip("assets/audio/crab-scream.mp3");
       this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
+    } else if (habitat === "pterosaur") {
+      this.preloadAudioClip("assets/audio/crab-scream.mp3");
+      this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
     }
   }
 
@@ -296,6 +300,17 @@ export class SoundEngine {
       this.oceanFilter.frequency.setTargetAtTime(freq, now, 0.15);
       this.oceanGain.gain.setTargetAtTime(Math.max(0.0001, vol), now, 0.14);
       this.forestGain.gain.setTargetAtTime(0.0001, now, 0.18);
+      this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
+    } else if (this.habitat === "pterosaur") {
+      // 白垩纪火山海崖：高空海风 + 远处柔和拍岸海浪
+      const waveFreq = (260 + phaseMetric * 320) * (this.isNight ? 0.76 : 1.0);
+      const waveVol = (0.075 + phaseMetric * 0.055) * nightScale * this.duckFactor;
+      const windFreq = (520 + phaseMetric * 420) * (this.isNight ? 0.78 : 1.0);
+      const windVol = (0.055 + phaseMetric * 0.045) * nightScale * this.duckFactor;
+      this.oceanFilter.frequency.setTargetAtTime(waveFreq, now, 0.18);
+      this.oceanGain.gain.setTargetAtTime(Math.max(0.0001, waveVol), now, 0.18);
+      this.forestFilter.frequency.setTargetAtTime(windFreq, now, 0.2);
+      this.forestGain.gain.setTargetAtTime(Math.max(0.0001, windVol), now, 0.2);
       this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
     } else if (this.habitat === "bird" || this.habitat === "rabbit" || this.habitat === "cat" || this.habitat === "dog" || this.habitat === "penguin") {
       const breezeFreq = (this.habitat === "penguin" ? 720 : this.habitat === "cat" ? 460 : this.habitat === "dog" ? 600 : this.habitat === "rabbit" ? 640 : 560) + phaseMetric * 340;
@@ -1976,5 +1991,117 @@ export class SoundEngine {
     g.connect(this.masterGain);
     src.start(now);
     src.stop(now + 0.3);
+  }
+
+  /** 奶翼龙：软萌史前奶叫（求抱 / 吃鱼 / 失速慌张） */
+  playPteroChirp(mood = "happy") {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    osc2.type = "sine";
+
+    if (mood === "panic") {
+      const base = 640 + Math.random() * 120;
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.48, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.56, now + 0.24);
+      osc2.frequency.setValueAtTime(base * 1.5, now);
+      osc2.frequency.exponentialRampToValueAtTime(base * 0.8, now + 0.24);
+    } else if (mood === "gulp") {
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(480, now + 0.15);
+      osc2.frequency.setValueAtTime(510, now);
+      osc2.frequency.exponentialRampToValueAtTime(840, now + 0.14);
+    } else {
+      const base = 470 + Math.random() * 90;
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.36, now + 0.1);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.16, now + 0.22);
+      osc2.frequency.setValueAtTime(base * 2, now);
+      osc2.frequency.exponentialRampToValueAtTime(base * 2.4, now + 0.18);
+    }
+
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(mood === "panic" ? 0.16 : 0.13, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+
+    osc.connect(g);
+    osc2.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.26);
+    osc2.stop(now + 0.26);
+  }
+
+  /** 奶翼龙：大芭蕉扇呼呼造风 / 迎面强风声 */
+  playFanWhoosh(strong = false) {
+    if (!this.ctx || !this.enabled || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(strong ? 680 : 440, now);
+    bp.frequency.exponentialRampToValueAtTime(strong ? 1480 : 960, now + 0.12);
+    bp.frequency.exponentialRampToValueAtTime(strong ? 520 : 340, now + 0.3);
+    bp.Q.value = strong ? 1.4 : 1.05;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(strong ? 0.22 : 0.14, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.34);
+  }
+
+  /** 奶翼龙：星夜穿越星光气流圈清脆升阶竖琴音 */
+  playRingChime(step = 0) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const roots = [523.25, 659.25, 783.99, 1046.5];
+    const f0 = roots[Math.min(roots.length - 1, Math.max(0, step))];
+    [1, 1.5, 2].forEach((mult, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = idx === 0 ? "sine" : "triangle";
+      const t = now + idx * 0.045;
+      osc.frequency.setValueAtTime(f0 * mult, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.16 : 0.09, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.68);
+    });
+  }
+
+  /** 奶翼龙：白垩纪流星伴翼奇遇梦幻和弦与流星划空音 */
+  playMeteorShow() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    notes.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = i % 2 === 0 ? "sine" : "triangle";
+      const t = now + i * 0.11;
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.008, t + 1.4);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 1.75);
+    });
   }
 }

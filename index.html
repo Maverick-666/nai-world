@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.5.1" />
+  <link rel="stylesheet" href="css/style.css?v=2.6.0" />
 </head>
 <body>
   <main class="app">
@@ -77,7 +77,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/10</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/11</span>
           </button>
 
           <button
@@ -547,6 +547,44 @@
             </svg>
             <span class="species-check" aria-hidden="true"></span>
           </button>
+
+          <!-- 物种 11：奶翼龙（远古奶物 · 白垩纪火山海崖） -->
+          <button
+            class="species-btn"
+            id="speciesPterosaur"
+            data-species="pterosaur"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="切换到奶翼龙（白垩纪火山海崖）"
+            title="NO.11 奶翼龙 · 远古奶物 · 白垩纪火山海崖"
+          >
+            <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+              <defs>
+                <linearGradient id="spPteroBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2c88ef" />
+                  <stop offset="64%" stop-color="#69c6f8" />
+                  <stop offset="100%" stop-color="#c48a4f" />
+                </linearGradient>
+                <radialGradient id="spPteroBody" cx="44%" cy="38%" r="66%">
+                  <stop offset="0%" stop-color="#ffe77a" />
+                  <stop offset="72%" stop-color="#f7be38" />
+                  <stop offset="100%" stop-color="#df9a20" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spPteroBg)" />
+              <!-- 展开双翼 -->
+              <path d="M5 19 Q11 12 18 19 L14 25 Q9 22 5 19 Z" fill="#fce4a8" stroke="#e4a428" stroke-width="0.9" />
+              <path d="M35 17 Q29 11 22 19 L27 25 Q31 22 35 17 Z" fill="#fce4a8" stroke="#e4a428" stroke-width="0.9" />
+              <!-- 尖头冠 + 喙 + 圆滚滚肚腩 -->
+              <ellipse cx="20.5" cy="24.5" rx="7.6" ry="8.4" fill="url(#spPteroBody)" />
+              <ellipse cx="20.5" cy="26.2" rx="5.2" ry="6.0" fill="#fff1cc" />
+              <path d="M12.5 16.5 L20.5 13.5 L26.5 9.2 L23.5 16.5 Z" fill="#f8c33c" stroke="#c88516" stroke-width="0.6" stroke-linejoin="round" />
+              <circle cx="19.2" cy="15.2" r="2.3" fill="#9bc97b" />
+              <circle cx="19.2" cy="15.2" r="1.25" fill="#10130f" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           </div>
 
             <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
@@ -658,6 +696,12 @@
               <path d="M3 12c2.8-3.8 7.5-5.2 12-2.6L21 7v10l-6-2.4c-4.5 2.6-9.2 1.2-12-2.6Z" />
               <circle cx="8" cy="11.4" r="1.1" fill="currentColor" stroke="none" />
             </svg>
+            <!-- 奶翼龙副工具 1：远古小银鱼图标 -->
+            <svg class="icon-tool-pterosaur" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.5 13c2.8-3.8 7.5-5.2 12.2-2.4L21 7.5v10l-6.3-2.6C10 17.5 5.3 16.5 2.5 13Z" />
+              <path d="M9 8.6 10.6 5.5 12.5 8.1 14.3 6 15 8.8" stroke-width="1.4" />
+              <circle cx="7.4" cy="12.2" r="1.1" fill="currentColor" stroke="none" />
+            </svg>
           </button>
 
           <!-- 可选第三工具槽（双道具物种专属：奶蝎镊子 / 奶鼠猫铃铛 / 奶虾迷你小捞网） -->
@@ -708,6 +752,12 @@
             <svg class="icon-tertiary-penguin" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="8" />
               <path d="M12 7v10M7.7 9.5l8.6 5M16.3 9.5l-8.6 5" stroke-width="1.35" opacity="0.72" />
+            </svg>
+            <!-- 奶翼龙第三工具：史前大芭蕉扇 -->
+            <svg class="icon-tertiary-pterosaur" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 15.8c3.6-2.8 4.4-8 1.2-11.2C14 1.4 8.8 2.2 6 5.8c-2.8 3.6-1.8 8.2 1.8 10.6 2.5 1.7 5.8 1.2 8.2-.6Z" />
+              <path d="M15.8 15.8 20.5 20.8" stroke-width="2.1" />
+              <path d="M14.5 14.5 8 7.5M14.5 14.5 12.2 4.5M14.5 14.5 5.6 11.8" stroke-width="1.2" opacity="0.72" />
             </svg>
           </button>
 
@@ -947,7 +997,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/10</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/11</span>
         </button>
         <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
           🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
@@ -958,8 +1008,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 票选冠军 <strong>🐧 双奶企鹅</strong> 刚上线啦！极光冰洞 + 搓雪球超好玩</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="penguin">去撸企鹅 →</button>
+            <span>🎉 全新「远古奶物」<strong>🦖 奶翼龙</strong> 刚上线啦！火山海崖滑翔叼鱼超带感</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="pterosaur">去撸奶翼龙 →</button>
           </div>
           <div class="panel-intro">
             <span>下一只上线什么奶系生物，由你决定！</span>
@@ -990,7 +1040,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>10 大生态物种全网实时点赞排行</span>
+            <span>11 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -1005,7 +1055,7 @@
           <div id="dexMyView">
             <div class="dex-banner">
               <div>
-                <strong id="dexStatusTitle">已点亮 0 / 10 个物种图鉴</strong>
+                <strong id="dexStatusTitle">已点亮 0 / 11 个物种图鉴</strong>
                 <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
               </div>
               <button class="cert-btn" id="exportCertBtn" type="button">
@@ -1023,7 +1073,7 @@
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">已点亮 0/10 物种 · 共 0/55 姿态/彩蛋</span>
+                  <span id="lbMeStats">已点亮 0/11 物种 · 共 0/61 姿态/彩蛋</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
@@ -1081,10 +1131,22 @@
         </button>
       </header>
 
+      <div class="gallery-series-tabs" id="gallerySeriesTabs" role="tablist" aria-label="物种图册栏目筛选">
+        <button class="gallery-series-tab is-active" type="button" role="tab" aria-selected="true" data-gallery-series="all">
+          🧭 全部物种
+        </button>
+        <button class="gallery-series-tab" type="button" role="tab" aria-selected="false" data-gallery-series="ancient">
+          🦖 远古奶物
+        </button>
+        <button class="gallery-series-tab" type="button" role="tab" aria-selected="false" data-gallery-series="nature">
+          🌿 自然生境
+        </button>
+      </div>
+
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
-          <span class="panel-pill" id="galleryCountPill">已收录 9 种</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 11 种</span>
         </div>
         <div class="gallery-grid" id="galleryGrid"></div>
       </div>
@@ -1338,13 +1400,13 @@
     </div>
   </div>
 
-  <!-- v2.4 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- v2.6 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD · MAJOR UPDATE</div>
-          <h2 class="modal-title" id="announceModalTitle">🐧 v2.4 全网呼声冠军「双奶企鹅」登场！</h2>
+          <h2 class="modal-title" id="announceModalTitle">🦖 v2.6 「远古奶物」开馆 · NO.11 奶翼龙登场！</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1355,28 +1417,28 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">v2.4 新物种 NO.10</span>
-          <p class="announce-lead">南极浮冰极光原正式开馆！一大一小两只圆滚滚奶企鹅携 4 大写实道具登场，等你来搓雪球、冰洞钓鱼、探索极光夜秘密！（隐藏彩蛋不剧透，欢迎去抖音 / 小红书 @奶界话事人 讨论解法，记得收藏本页常来看看～）</p>
+          <span class="announce-badge">v2.6 远古奶物 NO.11</span>
+          <p class="announce-lead">物种图册正式开启全新「🦖 远古奶物」栏目！白垩纪火山海崖迎来首位圆肚腩天空霸主「奶翼龙」——来试试手抛御风滑翔、空中俯冲叼鱼和史前大芭蕉扇吧！（隐藏彩蛋照例不剧透，欢迎去抖音 / 小红书 @奶界话事人 讨论攻略！）</p>
         </div>
 
         <ul class="announce-list">
           <li>
-            <strong>🐧 双奶企鹅 · 南极晴雪 & 实拍极光极夜</strong>
-            <span>自带白天晴雪冰原与夜晚绚丽极光双底图！配备极地绒手套、冰鲜银小鱼、可搓大的实心雪球与极地小冰钓竿 4 大满编道具，并附直观「🐟 饱腹进度条」。</span>
+            <strong>🦖 奶翼龙 · 白垩纪火山海崖 & 满月星夜</strong>
+            <span>立体分层海崖与干草巨巢实景开馆！配备互动手掌、远古小银鱼与史前大芭蕉扇，还有高空上升热气流与吃撑反差物理等你体验。</span>
           </li>
           <li>
-            <strong>🐱×🐭 首对跨图联动隐藏彩蛋同步热映中</strong>
-            <span>全馆正式迈入 10 物种 · 54 态新时代！图鉴榜与 24h NEW 标记同步生效，快来点亮双奶企鹅冲榜吧！</span>
+            <strong>🧭 物种图册全新「远古奶物」栏目</strong>
+            <span>全馆迈入 11 物种 · 61 态新时代！图册现已清晰划分「远古奶物」与「自然生境」双展厅，玩家榜 1 秒随机上榜同步热映中！</span>
           </li>
           <li>
-            <strong>📱 手机端兼容性优化 & 游玩建议</strong>
-            <span>已完成移动端追捕按钮零重叠、道具等比缩放等精修；电脑端打开声音体验依然最爽哦！</span>
+            <strong>📱 移动端一键横屏畅玩全适配</strong>
+            <span>支持手机横屏沉浸视图与触屏指尖防遮挡，电脑端打开声音依然最过瘾哦！</span>
           </li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去撸双奶企鹅 🐧</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去撸奶翼龙 🦖</button>
         </div>
       </div>
     </div>
@@ -1384,6 +1446,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.5.1"></script>
+  <script type="module" src="js/main.js?v=2.6.2"></script>
 </body>
 </html>

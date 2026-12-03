@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "./imgLoader.js";
-import { viewport } from "./viewport.js?v=2.5.0";
+import { viewport } from "./viewport.js?v=2.6.0";
 
 /**
  * 7 大生境专属写实手部渲染与差异化入场物理引擎
@@ -188,6 +188,24 @@ const HAND_RIGS = {
     arcLift: 14,
     shadowOffX: 9,
     shadowOffY: 12,
+  },
+  pterosaur: {
+    src: "assets/images/hand-crab.webp",
+    baseWidth: 390,
+    hotX: 0.14,
+    hotY: 0.24,
+    // 白垩纪阳光海崖自然裸手，轻快伸入挠肚皮或托起抛飞
+    entryDx: 148,
+    entryDy: 124,
+    entryRot: 0.16,
+    enterSpeed: 14.0,
+    exitSpeed: 15.5,
+    pressDropY: 12,
+    tiltScale: 0.0048,
+    tiltSign: 1,
+    arcLift: 14,
+    shadowOffX: 10,
+    shadowOffY: 13,
   },
 };
 

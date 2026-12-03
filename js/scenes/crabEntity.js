@@ -1,4 +1,4 @@
-import { viewport } from "../viewport.js?v=2.5.0";
+import { viewport } from "../viewport.js?v=2.6.0";
 
 /**
  * 奶蟹核心实体（Cancer nailongus）：

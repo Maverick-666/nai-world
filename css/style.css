@@ -752,12 +752,14 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-cat,
 .icon-tool-dog,
 .icon-tool-penguin,
+.icon-tool-pterosaur,
 .icon-tertiary-scorpion,
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
 .icon-tertiary-cat,
 .icon-tertiary-dog,
 .icon-tertiary-penguin,
+.icon-tertiary-pterosaur,
 .icon-quaternary-scorpion,
 .icon-quaternary-penguin {
   display: none;
@@ -773,12 +775,14 @@ html[data-habitat="shrimp"] .icon-tool-shrimp,
 html[data-habitat="cat"] .icon-tool-cat,
 html[data-habitat="dog"] .icon-tool-dog,
 html[data-habitat="penguin"] .icon-tool-penguin,
+html[data-habitat="pterosaur"] .icon-tool-pterosaur,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
 html[data-habitat="cat"] .icon-tertiary-cat,
 html[data-habitat="dog"] .icon-tertiary-dog,
 html[data-habitat="penguin"] .icon-tertiary-penguin,
+html[data-habitat="pterosaur"] .icon-tertiary-pterosaur,
 html[data-habitat="scorpion"] .icon-quaternary-scorpion,
 html[data-habitat="penguin"] .icon-quaternary-penguin {
   display: block;
@@ -2706,6 +2710,61 @@ html[data-theme="night"] .dex-state-chip.is-egg {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
   gap: 11px;
+}
+
+.gallery-grid.is-grouped {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gallery-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gallery-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--frame-border);
+}
+
+.gallery-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.gallery-section-sub {
+  font-size: 11.2px;
+  color: var(--ink-muted);
+}
+
+.gallery-section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 11px;
+}
+
+.gallery-card.is-ancient {
+  border-color: rgba(217, 134, 24, 0.36);
+  background: linear-gradient(155deg, rgba(255, 206, 98, 0.14), var(--surface) 62%);
+}
+
+.gallery-badge.is-ancient {
+  background: rgba(217, 134, 24, 0.18);
+  color: #b45b09;
+}
+
+html[data-theme="night"] .gallery-badge.is-ancient {
+  color: #ffc864;
 }
 
 .gallery-card {

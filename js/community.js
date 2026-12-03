@@ -205,6 +205,25 @@ export const SPECIES_CATALOG = [
       { key: "laugh", label: "冰面陀螺笑", clue: "捏住企鹅画圈螺旋升天，从天而降精准砸中同伴触发爆笑" },
     ],
   },
+  {
+    id: "pterosaur",
+    series: "ancient",
+    releasedAt: "2026-12-03T19:30:00+08:00",
+    name: "奶翼龙",
+    en: "Nai-Pterosaur",
+    emoji: "🦖",
+    habitat: "白垩纪火山海崖",
+    hint: "摸肚求抱、抛飞御风滑翔、空中俯冲叼鱼、芭蕉扇热气流/逆风吹飞与星夜奇遇",
+    shareHook: "远古奶物首位霸主 NO.11 奶翼龙登场！白垩纪火山海崖滑翔叼鱼，吃撑起飞直接翻车 🦖🌋",
+    states: [
+      { key: "hug", label: "举翼求抱", clue: "用手掌轻抚圆肚皮看它高举双翼撒娇" },
+      { key: "glide", label: "御风滑翔", clue: "轻盈态抛向空中或用芭蕉扇托举盘旋滑翔" },
+      { key: "dive", label: "俯冲叼鱼", clue: "半空抛投远古小鱼，看它展翼俯冲凌空叼食" },
+      { key: "blowaway", label: "逆风翻伞", clue: "用史前大芭蕉扇迎面持续猛吹，直到它顶不住螺旋吹飞" },
+      { key: "egg_meteor", label: "流星伴翼", clue: "隐藏奇遇彩蛋：白垩纪星夜高空与轻盈滑翔之间的神秘共振…" },
+      { key: "laugh", label: "超重坠机", clue: "吃撑后强行送上高空失速坠入干草巢触发破防爆笑" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
@@ -218,11 +237,23 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.5.1";
+export const APP_VERSION = "v2.6.0";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.6.0",
+    date: "2026.12.03",
+    badge: "远古奶物开启",
+    title: "🦖 全新「远古奶物」栏目开启 · NO.11「奶翼龙」携白垩纪火山海崖登场！",
+    items: [
+      "物种图册正式新增「🦖 远古奶物」专属栏目，迎来首位史前天空霸主 NO.11「奶翼龙」（带 24h 永久机制 NEW 标记！），全馆迈入 11 物种 · 61 态新时代",
+      "首创白垩纪火山海崖立体分层场景（晴空活火山 & 满月璀璨星夜双实拍底图）：可轻抚大肚腩看它举翼求抱、手抛放飞御风滑翔、半空抛投远古小鱼触发凌空俯冲叼食",
+      "全新物理道具「史前大芭蕉扇」上线：既可在下方扇出上升热气流托举盘旋，也可迎面猛吹触发翼膜翻伞螺旋吹飞（经典灵魂尖叫音效回归！）",
+      "内藏奶翼龙专属星夜高空奇遇与吃撑失速爆笑彩蛋（照例不剧透解法，欢迎在抖音/小红书 @奶界话事人 评论区交流攻略！）",
+    ],
+  },
   {
     version: "v2.5.1",
     date: "2026.12.03",
@@ -1669,23 +1700,29 @@ export class CommunityStore {
     g.fillText(isComplete ? "全图鉴通关" : "已点亮物种", 0, 30);
     g.restore();
 
-    // 9 枚图鉴印章卡片网格（自适应 SPECIES_CATALOG 数量）
+    // 图鉴印章卡片网格（自适应 SPECIES_CATALOG 数量，超过 8 只自动切换双排高可读排版）
     const count = SPECIES_CATALOG.length;
-    const gap = 12;
-    const cardW = Math.floor((W - 108 - gap * (count - 1)) / count);
-    const cardH = 190;
-    const startX = (W - (cardW * count + gap * (count - 1))) / 2;
-    const startY = 238;
+    const rows = count > 8 ? 2 : 1;
+    const perRow = Math.ceil(count / rows);
+    const gapX = rows === 2 ? 14 : 12;
+    const gapY = 14;
+    const cardW = Math.floor((W - 108 - gapX * (perRow - 1)) / perRow);
+    const cardH = rows === 2 ? 104 : 190;
+    const startY = rows === 2 ? 228 : 238;
 
     SPECIES_CATALOG.forEach((sp, i) => {
-      const x = startX + i * (cardW + gap);
-      const y = startY;
+      const r = rows === 2 ? Math.floor(i / perRow) : 0;
+      const cIdx = rows === 2 ? i % perRow : i;
+      const colsInThisRow = rows === 2 && r === 1 ? count - perRow : perRow;
+      const rowStartX = (W - (cardW * colsInThisRow + gapX * (colsInThisRow - 1))) / 2;
+      const x = rowStartX + cIdx * (cardW + gapX);
+      const y = startY + r * (cardH + gapY);
       const spProg = this.getSpeciesStateProgress(sp.id);
       const unlocked = spProg.mastered;
 
       g.save();
       g.beginPath();
-      g.roundRect(x, y, cardW, cardH, 18);
+      g.roundRect(x, y, cardW, cardH, rows === 2 ? 15 : 18);
       g.fillStyle = unlocked ? "#FFFFFF" : "rgba(116, 86, 52, 0.06)";
       g.fill();
       g.lineWidth = unlocked ? 2.5 : 1.5;
@@ -1693,18 +1730,18 @@ export class CommunityStore {
       g.stroke();
 
       g.textAlign = "center";
-      g.font = "44px serif";
+      g.font = rows === 2 ? "32px serif" : "44px serif";
       g.globalAlpha = unlocked ? 1 : spProg.unlocked > 0 ? 0.62 : 0.28;
-      g.fillText(unlocked || spProg.unlocked > 0 ? sp.emoji : "❔", x + cardW / 2, y + 84);
+      g.fillText(unlocked || spProg.unlocked > 0 ? sp.emoji : "❔", x + cardW / 2, y + (rows === 2 ? 42 : 84));
       g.globalAlpha = 1;
 
       g.fillStyle = unlocked ? "#3E2C1B" : "#9C8A76";
-      g.font = '700 19px "PingFang SC", sans-serif';
-      g.fillText(sp.name, x + cardW / 2, y + 128);
+      g.font = rows === 2 ? '700 16px "PingFang SC", sans-serif' : '700 19px "PingFang SC", sans-serif';
+      g.fillText(sp.name, x + cardW / 2, y + (rows === 2 ? 70 : 128));
 
       g.fillStyle = unlocked ? "#C88A16" : "#8F7B66";
-      g.font = '600 13px "PingFang SC", sans-serif';
-      g.fillText(unlocked ? "✓ 已点亮" : `${spProg.unlocked}/${spProg.total} 态`, x + cardW / 2, y + 158);
+      g.font = rows === 2 ? '600 12px "PingFang SC", sans-serif' : '600 13px "PingFang SC", sans-serif';
+      g.fillText(unlocked ? "✓ 已点亮" : `${spProg.unlocked}/${spProg.total} 态`, x + cardW / 2, y + (rows === 2 ? 92 : 158));
       g.restore();
     });
 

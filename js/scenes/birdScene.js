@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.5.0";
+import { viewport } from "../viewport.js?v=2.6.0";
 
 /**
  * 奶鸟森林青苔生态场景（Avia nailongus）：

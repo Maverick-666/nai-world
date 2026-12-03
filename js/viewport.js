@@ -30,6 +30,7 @@ const PRECISION_TOOLS = new Set([
   "shrimp:tertiary",    // 顶部大抄网
   "crab:secondary",     // 拔河小树枝
   "mouse:tertiary",     // 猫咪金铃铛
+  "pterosaur:tertiary", // 史前大芭蕉扇
 ]);
 
 const DROP_THROW_TOOLS = new Set([
@@ -43,6 +44,7 @@ const DROP_THROW_TOOLS = new Set([
   "dog:tertiary",       // 大骨头
   "penguin:secondary",  // 银小鱼
   "penguin:tertiary",   // 实心雪球
+  "pterosaur:secondary",// 远古小银鱼
 ]);
 
 class ViewportMetrics {

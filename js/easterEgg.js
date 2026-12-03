@@ -31,6 +31,12 @@ const SPECIES_LAUGH_CONFIG = {
     twin: true,
     iceSpin: true,
   },
+  pterosaur: {
+    src: "assets/images/ptero-laugh.webp",
+    heightRatio: 0.46,
+    maxH: 256,
+    yShift: 24,
+  },
 };
 
 export class NailongEasterEgg {

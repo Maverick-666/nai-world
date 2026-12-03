@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.5.0";
+import { viewport } from "../viewport.js?v=2.6.0";
 
 /**
  * 奶鼠法式暖阳厨房墙角生态场景（Mus nailongus · NO. 06）：

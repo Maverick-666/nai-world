@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=2.4.1";
-import { viewport } from "./viewport.js?v=2.5.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.4.0";
+import { SoundEngine } from "./audio.js?v=2.6.1";
+import { viewport } from "./viewport.js?v=2.6.0";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.6.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=2.5.0";
+import { HabitatHandController } from "./hands.js?v=2.6.0";
 import { CrossQuestManager } from "./crossQuest.js?v=2.5.0";
 import {
   CommunityStore,
@@ -13,7 +13,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.5.1";
+} from "./community.js?v=2.6.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -24,6 +24,7 @@ import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.5.0";
 import { CatScene } from "./scenes/catScene.js?v=2.5.0";
 import { DogScene } from "./scenes/dogScene.js?v=2.5.0";
 import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
+import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -89,6 +90,7 @@ const changelogList = document.getElementById("changelogList");
 
 const galleryModal = document.getElementById("galleryModal");
 const galleryCloseBtn = document.getElementById("galleryCloseBtn");
+const gallerySeriesTabs = Array.from(document.querySelectorAll("#gallerySeriesTabs [data-gallery-series]"));
 const galleryOrderNote = document.getElementById("galleryOrderNote");
 const galleryCountPill = document.getElementById("galleryCountPill");
 const galleryGrid = document.getElementById("galleryGrid");
@@ -266,6 +268,7 @@ const SCENE_FACTORIES = {
   cat: () => new CatScene(audio),
   dog: () => new DogScene(audio),
   penguin: () => new PenguinScene(audio),
+  pterosaur: () => new PterosaurScene(audio),
 };
 const scenes = {};
 
@@ -1534,57 +1537,114 @@ function renderCommunityModal() {
   renderDexLeaderboard();
 }
 
-// === 🧭 全馆物种图册（图鉴画册风 · 按每小时增量热度排序） ===
+// === 🧭 全馆物种图册（图鉴画册风 · 远古奶物 & 自然生境双展厅） ===
+let activeGallerySeries = "all";
+
+const GALLERY_SERIES_META = [
+  { id: "ancient", title: "🦖 远古奶物", sub: "史前生态展厅 · 白垩纪天空与远古宇宙" },
+  { id: "nature", title: "🌿 自然生境", sub: "按前 1 小时爱心增量实时排位" },
+];
+
+function renderGalleryCardHTML(s, rankIdx) {
+  const spProg = community.getSpeciesStateProgress(s.id);
+  const pct = Math.round((spProg.unlocked / spProg.total) * 100);
+  const likes = community.getSpeciesLikeCount(s.id);
+  const delta = Number(community.hourlyDeltas?.[s.id]) || 0;
+  const isCur = s.id === currentSpeciesId;
+  const isFresh = isSpeciesNew(s);
+  const isAncient = s.series === "ancient";
+
+  const badges = [];
+  if (isAncient) badges.push(`<span class="gallery-badge is-ancient">远古奶物</span>`);
+  if (isFresh) badges.push(`<span class="gallery-badge is-new">NEW</span>`);
+  else if (rankIdx >= 0 && rankIdx < 3) badges.push(`<span class="gallery-badge is-hot">#${rankIdx + 1}</span>`);
+  if (delta > 0) badges.push(`<span class="gallery-badge is-hot">+${formatCount(delta)}/h</span>`);
+  if (spProg.mastered) badges.push(`<span class="gallery-badge is-mastered">🏆 已点亮</span>`);
+
+  return `
+    <button class="gallery-card ${isCur ? "is-current" : ""} ${spProg.mastered ? "is-mastered" : ""} ${isAncient ? "is-ancient" : ""}" type="button" data-jump-species="${s.id}">
+      <div class="gallery-card-top">
+        <span class="gallery-card-avatar" aria-hidden="true">${s.emoji}</span>
+        <div class="gallery-card-badges">${badges.join("")}</div>
+      </div>
+      <div class="gallery-card-title">${s.name} <small>${s.en}</small></div>
+      <div class="gallery-card-habitat">${s.habitat}</div>
+      <div class="dex-card-progress"><div class="dex-card-progress-fill" style="width:${pct}%"></div></div>
+      <div class="gallery-card-foot">
+        <span class="gallery-card-likes">♥ ${formatCount(likes)}</span>
+        <span>图鉴 ${spProg.unlocked}/${spProg.total}${isCur ? " · 观察中" : ""}</span>
+      </div>
+    </button>
+  `;
+}
+
 function renderGalleryModal() {
   if (!galleryGrid) return;
   const order = community.getDisplayOrder();
   const orderedLive = order
     .map((id) => SPECIES_CATALOG.find((s) => s.id === id))
     .filter(Boolean);
+  const rankMap = new Map(orderedLive.map((s, idx) => [s.id, idx]));
+
+  for (const tab of gallerySeriesTabs) {
+    const active = tab.dataset.gallerySeries === activeGallerySeries;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+  }
+
+  const filtered =
+    activeGallerySeries === "all"
+      ? orderedLive
+      : orderedLive.filter((s) => (s.series || "nature") === activeGallerySeries);
 
   if (galleryCountPill) {
-    galleryCountPill.textContent = `已收录 ${orderedLive.length} 种`;
+    galleryCountPill.textContent =
+      activeGallerySeries === "all"
+        ? `已收录 ${orderedLive.length} 种`
+        : `本栏目 ${filtered.length} 种`;
   }
 
   if (galleryOrderNote) {
-    galleryOrderNote.textContent =
-      community.hourlyUpdatedAt > 0
-        ? "按前 1 小时爱心增量实时排位 · 24h 新物种享 NEW 标记"
-        : "按全站人气与每小时增量排位 · 点卡片直达观察箱";
+    if (activeGallerySeries === "ancient") {
+      galleryOrderNote.textContent = "🦖 远古奶物展厅 · 史前奶系宇宙正式开启，点卡片直达观察箱";
+    } else {
+      galleryOrderNote.textContent =
+        community.hourlyUpdatedAt > 0
+          ? "按前 1 小时爱心增量实时排位 · 24h 新物种享 NEW 标记"
+          : "按全站人气与每小时增量排位 · 点卡片直达观察箱";
+    }
   }
 
-  galleryGrid.innerHTML = orderedLive
-    .map((s, idx) => {
-      const spProg = community.getSpeciesStateProgress(s.id);
-      const pct = Math.round((spProg.unlocked / spProg.total) * 100);
-      const likes = community.getSpeciesLikeCount(s.id);
-      const delta = Number(community.hourlyDeltas?.[s.id]) || 0;
-      const isCur = s.id === currentSpeciesId;
-      const isFresh = isSpeciesNew(s);
-
-      const badges = [];
-      if (isFresh) badges.push(`<span class="gallery-badge is-new">NEW</span>`);
-      else if (idx < 3) badges.push(`<span class="gallery-badge is-hot">#${idx + 1}</span>`);
-      if (delta > 0) badges.push(`<span class="gallery-badge is-hot">+${formatCount(delta)}/h</span>`);
-      if (spProg.mastered) badges.push(`<span class="gallery-badge is-mastered">🏆 已点亮</span>`);
-
+  if (activeGallerySeries === "all") {
+    galleryGrid.classList.add("is-grouped");
+    galleryGrid.innerHTML = GALLERY_SERIES_META.map((sec) => {
+      const list = orderedLive.filter((s) => (s.series || "nature") === sec.id);
+      if (list.length === 0) return "";
       return `
-        <button class="gallery-card ${isCur ? "is-current" : ""} ${spProg.mastered ? "is-mastered" : ""}" type="button" data-jump-species="${s.id}">
-          <div class="gallery-card-top">
-            <span class="gallery-card-avatar" aria-hidden="true">${s.emoji}</span>
-            <div class="gallery-card-badges">${badges.join("")}</div>
+        <section class="gallery-section" data-series-section="${sec.id}">
+          <div class="gallery-section-head">
+            <span class="gallery-section-title">${sec.title} <span class="panel-pill">${list.length} 种</span></span>
+            <span class="gallery-section-sub">${sec.sub}</span>
           </div>
-          <div class="gallery-card-title">${s.name} <small>${s.en}</small></div>
-          <div class="gallery-card-habitat">${s.habitat}</div>
-          <div class="dex-card-progress"><div class="dex-card-progress-fill" style="width:${pct}%"></div></div>
-          <div class="gallery-card-foot">
-            <span class="gallery-card-likes">♥ ${formatCount(likes)}</span>
-            <span>图鉴 ${spProg.unlocked}/${spProg.total}${isCur ? " · 观察中" : ""}</span>
+          <div class="gallery-section-grid">
+            ${list.map((s) => renderGalleryCardHTML(s, rankMap.get(s.id) ?? -1)).join("")}
           </div>
-        </button>
+        </section>
       `;
-    })
-    .join("");
+    }).join("");
+  } else {
+    galleryGrid.classList.remove("is-grouped");
+    galleryGrid.innerHTML = filtered
+      .map((s) => renderGalleryCardHTML(s, rankMap.get(s.id) ?? -1))
+      .join("");
+  }
+}
+
+for (const tab of gallerySeriesTabs) {
+  tab.addEventListener("click", () => {
+    activeGallerySeries = tab.dataset.gallerySeries || "all";
+    renderGalleryModal();
+  });
 }
 
 function openGalleryModal() {
@@ -1846,7 +1906,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_4_seen";
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_6_seen";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
@@ -1860,9 +1920,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!crossQuest.active && currentSpeciesId !== "penguin" && SCENE_FACTORIES.penguin) {
+  if (!crossQuest.active && currentSpeciesId !== "pterosaur" && SCENE_FACTORIES.pterosaur) {
     hasUserInteracted = true;
-    applySpeciesUI("penguin", true);
+    applySpeciesUI("pterosaur", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -2155,6 +2215,14 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didFishFlag) handleStateDiscovery("penguin", "fish");
       break;
     }
+    case "pterosaur": {
+      if (scene.didHugFlag) handleStateDiscovery("pterosaur", "hug");
+      if (scene.didGlideFlag) handleStateDiscovery("pterosaur", "glide");
+      if (scene.didDiveFlag) handleStateDiscovery("pterosaur", "dive");
+      if (scene.didBlowAwayFlag) handleStateDiscovery("pterosaur", "blowaway");
+      if (scene.didMeteorEggFlag) handleStateDiscovery("pterosaur", "egg_meteor");
+      break;
+    }
     default:
       break;
   }
@@ -2224,13 +2292,14 @@ function drawCustomToolCursor(ctx) {
   if (input.tool === "secondary" && showPropCursor) {
     const selfScaled =
       currentSpeciesId === "penguin" ||
+      currentSpeciesId === "pterosaur" ||
       currentSpeciesId === "cat" ||
       (currentSpeciesId === "crab" && activeScene.crab?.state === "pinched");
     wrapScale(() => activeScene.drawSecondaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
   if (input.tool === "tertiary" && showPropCursor && activeScene.drawTertiaryCursor) {
-    const selfScaled = currentSpeciesId === "penguin" || currentSpeciesId === "shrimp";
+    const selfScaled = currentSpeciesId === "penguin" || currentSpeciesId === "pterosaur" || currentSpeciesId === "shrimp";
     wrapScale(() => activeScene.drawTertiaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
