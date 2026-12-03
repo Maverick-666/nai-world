@@ -269,6 +269,9 @@ export class SoundEngine {
       this.preloadAudioClip("assets/audio/elephant-spray.mp3");
     } else if (habitat === "cat") {
       this.preloadQuestAudio();
+    } else if (habitat === "penguin") {
+      this.preloadAudioClip("assets/audio/crab-scream.mp3");
+      this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
     }
   }
 

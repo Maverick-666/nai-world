@@ -1,16 +1,16 @@
 import { loadImageWithRetry } from "../imgLoader.js";
 
 /**
- * 双奶企鹅南极冰原生态场景（Aptenodytes nailongus · NO. 10）：
- * - 实拍微缩南极浮冰：左侧晶蓝缓坡雪道 + 中央光滑反光浮冰面 + 右侧清澈圆形冰窟窿
- * - 日夜双实拍底图无缝渐变：白天晴雪冰原（glacier-day.webp）↔ 夜晚绚丽绿紫极光极夜（glacier-night.webp）
- * - 一大一小双奶企鹅群居物理：低摩擦冰面肚皮滑行（碰撞触发保龄球连锁打滑！）、扎进冰洞潜水叼鱼、滚进 3D 大雪球！
- * - 满编 4 道具全实拍级贴图（零五毛自绘特效）：
- *   1. ✋ 极地绒手套 (primary)：摸头撒娇 / 冰面轻推打滑保龄
- *   2. 🐟 冰鲜银小鱼 (secondary)：丢冰面双鹅肚皮滑行抢鱼 / 丢冰洞潜水叼鱼 / 悬空逗鹅
- *   3. ❄️ 实心雪球 (tertiary)：轻点砸雪花 / 按住冰面搓大雪球滚出 3D「企鹅大雪球」
- *   4. 🎣 极地小冰钓竿 (quaternary)：甩竿进冰洞钓出银鱼或破皮靴，双鹅凑洞口排排站盯浮标
- * - 直观「喂饱进度条」+ 方向 A 极光夜隐藏奇遇：双企鹅合作从极光冰洞顶出 3D 发光极光大冰鱼！
+ * 双奶企鹅南极冰原生态场景（Aptenodytes nailongus · NO. 10 · v2.4.1 精修版）：
+ * - 实拍微缩南极浮冰（glacier-day.webp ↔ glacier-night.webp 绚丽极光夜），全冰面宽广活动（含冰洞右上/右下及四周！）
+ * - 一大一小双奶企鹅群居物理：
+ *   1. ✋ 极地绒手套：轻抚撒娇；捏住企鹅朝同一方向持续画圈旋转 → 蓄满「🌀 陀螺蓄力进度条」触发螺旋升天（配奶鼠惨叫音效）再砸回冰面双鹅爆笑！
+ *   2. 🐟 冰鲜银小鱼：丢冰面双鹅肚皮滑行抢鱼 / 丢冰洞潜水叼鱼
+ *   3. ❄️ 实心雪球：
+ *      - 轻点：第一人称从屏幕底部抛投清晰弧线砸倒企鹅 → 超长低摩擦冰面滑行！
+ *      - 按住左侧山坡/冰面蓄力大雪球：滚下撞中直接变成 3D「企鹅大雪球」旋转滚出屏幕（配奶蟹尖叫音效），5 秒后从屏幕右下角丝滑滑回！
+ *   4. 🎣 极地小冰钓竿：40% 概率钓起冷幽默湿皮靴；钓起大银鱼先从冰洞高抛飞出优美弧线落地，再看双企鹅冲刺开吃！
+ * - 直观「🐟 饱腹进度条」+ 方向 A 极光夜奇遇：双企鹅钻入冰洞 → 从冰洞水面真冒出来 → 纵身跳上冰面高举发光极光大冰鱼！
  */
 
 function createSeededRandom(seed = 1010) {
@@ -85,7 +85,7 @@ class GlacierHabitat {
     const rx = this.drawRect.w * 0.132;
     const ry = this.drawRect.h * 0.072;
     const rimLeft = this.uvToCanvas(0.652, 0.742);
-    const rimFront = this.uvToCanvas(0.705, 0.805);
+    const rimFront = this.uvToCanvas(0.76, 0.835);
     return {
       cx: center.x,
       cy: center.y,
@@ -105,16 +105,37 @@ class GlacierHabitat {
     return dx * dx + dy * dy <= 1;
   }
 
-  /** 限制企鹅在左侧冰坡底至中央平整浮冰面活动（手机/电脑自适应边距，避开直接走入冰洞） */
-  clampToIce(x, y, canvasW, canvasH, margin = 56) {
-    const safeM = Math.min(margin, canvasW * 0.12);
+  /**
+   * 宽广全冰面活动空间（v2.4.1 大幅扩容）：
+   * 覆盖左坡脚到最右侧（u: 0.10..0.93, v: 0.56..0.94），完整开放冰洞右上角、右下角与前侧冰面，
+   * 仅柔和避开冰洞正中央的水面椭圆，不让企鹅平地走在水面上。
+   */
+  clampToIce(x, y, canvasW, canvasH, margin = 42) {
+    const safeM = Math.min(margin, canvasW * 0.08);
     const uv = this.canvasToUV(x, y);
-    const u = Math.max(0.13, Math.min(0.66, uv.u));
-    const v = Math.max(0.60, Math.min(0.91, uv.v));
+    let u = Math.max(0.10, Math.min(0.93, uv.u));
+    let v = Math.max(0.56, Math.min(0.94, uv.v));
+
+    // 仅避开冰洞内圈水面椭圆（u=0.805, v=0.728），让右上(v<0.65)和右下(v>0.81)完全可走！
+    const hu = 0.805;
+    const hv = 0.728;
+    const hrx = 0.118;
+    const hry = 0.062;
+    const du = (u - hu) / hrx;
+    const dv = (v - hv) / hry;
+    const d2 = du * du + dv * dv;
+    if (d2 < 1.0) {
+      const dist = Math.sqrt(d2) || 0.001;
+      u = hu + (du / dist) * hrx * 1.06;
+      v = hv + (dv / dist) * hry * 1.06;
+      u = Math.max(0.10, Math.min(0.93, u));
+      v = Math.max(0.56, Math.min(0.94, v));
+    }
+
     const p = this.uvToCanvas(u, v);
     return {
       x: Math.max(safeM, Math.min(canvasW - safeM, p.x)),
-      y: Math.max(canvasH * 0.58, Math.min(canvasH - 20, p.y)),
+      y: Math.max(canvasH * 0.54, Math.min(canvasH - 18, p.y)),
     };
   }
 
@@ -123,8 +144,8 @@ class GlacierHabitat {
   }
 
   pushIceTrail(x, y) {
-    this.iceTrails.push({ x, y, age: 0, life: 0.55 });
-    if (this.iceTrails.length > 36) this.iceTrails.shift();
+    this.iceTrails.push({ x, y, age: 0, life: 0.78 });
+    if (this.iceTrails.length > 52) this.iceTrails.shift();
   }
 
   spawnParticles(x, y, count = 8, mode = "snow") {
@@ -156,7 +177,7 @@ class GlacierHabitat {
         vy: text ? -(32 + Math.random() * 32) : Math.sin(ang) * spd - 35,
         r: 2.8 + Math.random() * 4.2,
         age: 0,
-        life: text ? 1.05 : 0.52 + Math.random() * 0.38,
+        life: text ? 1.05 : 0.55 + Math.random() * 0.38,
         color,
         text,
         gravity,
@@ -190,7 +211,7 @@ class GlacierHabitat {
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const rp = this.ripples[i];
       rp.age += dt;
-      rp.r += ((rp.maxR - rp.r) * dt * 4.2);
+      rp.r += (rp.maxR - rp.r) * dt * 4.2;
       if (rp.age >= rp.life) this.ripples.splice(i, 1);
     }
 
@@ -228,10 +249,10 @@ class GlacierHabitat {
     if (this.iceTrails.length > 0) {
       ctx.save();
       for (const tr of this.iceTrails) {
-        const a = Math.max(0, 1 - tr.age / tr.life) * 0.42;
+        const a = Math.max(0, 1 - tr.age / tr.life) * 0.52;
         ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
         ctx.beginPath();
-        ctx.ellipse(tr.x, tr.y, 9, 2.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(tr.x, tr.y, 11, 3.2, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -262,7 +283,6 @@ class GlacierHabitat {
   }
 
   drawForeground(ctx, w, h) {
-    // 柔和小雪花飘落
     ctx.save();
     for (const f of this.snowflakes) {
       const x = f.u * w;
@@ -275,7 +295,6 @@ class GlacierHabitat {
       ctx.fill();
     }
 
-    // 互动粒子（雪屑 / 水花 / 极光星尘 / 表情符号）
     for (const p of this.particles) {
       const a = Math.max(0, 1 - p.age / p.life);
       ctx.globalAlpha = a;
@@ -315,7 +334,8 @@ class PenguinEntity {
     this.scaleParam = 5;
     this.plumpParam = 5;
 
-    // idle | waddle | slide | happy | eat | diveIn | underwater | diveOut | snowball | tease | watchHole
+    // idle | waddle | slide | happy | eat | diveIn | underwater | diveOut
+    // snowballRollOff | snowballGone | slideReturn | spinCharge | spinAscend | spinGone | spinFall | watchHole
     this.state = "idle";
     this.stateTimer = 0;
     this.phase = Math.random() * Math.PI * 2;
@@ -324,8 +344,11 @@ class PenguinEntity {
     this.jumpVz = 0;
     this.squash = 1;
     this.rollAngle = 0;
+    this.spinPhase = 0;
+    this.spinProgress = 0; // 0..1 旋转蓄力进度
     this.pendingHoleDive = false;
     this.soundCd = 0;
+    this.onSpinReturnLaugh = null;
   }
 
   getMetrics(canvasW) {
@@ -336,45 +359,74 @@ class PenguinEntity {
     return { baseScale, sizeMult, plumpMult, baseH };
   }
 
-  hitTest(px, py, canvasW) {
-    if (this.state === "underwater" || this.state === "diveIn" || this.state === "diveOut") return false;
-    const { baseH } = this.getMetrics(canvasW);
-    const cy = this.y - baseH * 0.45 - this.jumpZ;
-    const rx = baseH * (this.state === "slide" ? 0.62 : 0.44);
-    const ry = baseH * (this.state === "slide" ? 0.34 : 0.48);
-    const dx = (px - this.x) / rx;
-    const dy = (py - cy) / ry;
-    return dx * dx + dy * dy <= 1.25;
+  isInteractable() {
+    return ![
+      "underwater",
+      "diveIn",
+      "diveOut",
+      "snowballRollOff",
+      "snowballGone",
+      "spinAscend",
+      "spinGone",
+      "spinFall",
+    ].includes(this.state);
   }
 
-  startSlide(vx, vy, playSound = true) {
+  hitTest(px, py, canvasW) {
+    if (!this.isInteractable()) return false;
+    const { baseH } = this.getMetrics(canvasW);
+    const cy = this.y - baseH * 0.45 - this.jumpZ;
+    const rx = baseH * (this.state === "slide" ? 0.65 : 0.48);
+    const ry = baseH * (this.state === "slide" ? 0.36 : 0.50);
+    const dx = (px - this.x) / rx;
+    const dy = (py - cy) / ry;
+    return dx * dx + dy * dy <= 1.3;
+  }
+
+  /** 低摩擦超远冰面滑行（v2.4.1 大幅延长滑行距离与留痕！） */
+  startSlide(vx, vy, playSound = true, duration = 2.15) {
     this.state = "slide";
-    this.stateTimer = 1.25;
+    this.stateTimer = duration;
     this.vx = vx;
     this.vy = vy;
     if (Math.abs(vx) > 8) this.facing = vx >= 0 ? 1 : -1;
-    this.squash = 1.12;
+    this.squash = 1.15;
     if (playSound && this.soundCd <= 0) {
       if (this.audio?.playIceSlide) this.audio.playIceSlide();
-      this.soundCd = 0.45;
+      this.soundCd = 0.42;
     }
   }
 
-  startSnowballRoll(vx, vy) {
-    this.state = "snowball";
-    this.stateTimer = 2.5;
-    this.vx = vx;
-    this.vy = vy;
+  /** 山坡大雪球撞中：直接变 3D 企鹅大雪球旋转滚出屏幕 + 奶蟹同款惨叫，5 秒后从右下角滑回！ */
+  startSnowballRollOff(vx, vy) {
+    this.state = "snowballRollOff";
+    this.stateTimer = 0;
+    const dir = vx >= 0 ? 1 : -1;
+    this.vx = dir * Math.max(300, Math.abs(vx));
+    this.vy = Math.max(-55, Math.min(75, vy));
     this.rollAngle = 0;
-    this.squash = 1.15;
-    this.habitat.spawnParticles(this.x, this.y - 36, 14, "snow");
+    this.squash = 1.16;
+    this.habitat.spawnParticles(this.x, this.y - 36, 18, "snow");
     if (this.audio?.playSnowPoof) this.audio.playSnowPoof(true);
-    if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(false);
+    if (this.audio?.playCrabScream) this.audio.playCrabScream();
+  }
+
+  /** 捏住同方向高速旋转蓄满 → 螺旋升天！（奶鼠惨叫音效） */
+  startSpiralAscend(onReturnLaugh) {
+    this.state = "spinAscend";
+    this.stateTimer = 0;
+    this.spinProgress = 1;
+    this.vx = 0;
+    this.vy = 0;
+    this.jumpZ = 0;
+    this.onSpinReturnLaugh = onReturnLaugh;
+    this.habitat.spawnParticles(this.x, this.y - 24, 22, "snow");
+    if (this.audio?.playQuestBallBonk) this.audio.playQuestBallBonk();
   }
 
   startEat(onAteCallback = null) {
     this.state = "eat";
-    this.stateTimer = 1.55;
+    this.stateTimer = 1.5;
     this.vx = 0;
     this.vy = 0;
     this.jumpVz = 140;
@@ -392,7 +444,7 @@ class PenguinEntity {
     this.diveStartY = this.y;
     this.diveHoleX = hole.cx;
     this.diveHoleY = hole.cy;
-    this.facing = 1;
+    this.facing = hole.cx >= this.x ? 1 : -1;
     if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(true);
   }
 
@@ -402,15 +454,136 @@ class PenguinEntity {
     this.squash += (1 - this.squash) * Math.min(1, dt * 10);
 
     if (this.jumpZ > 0 || this.jumpVz !== 0) {
-      this.jumpZ += this.jumpVz * dt;
-      this.jumpVz -= 780 * dt;
-      if (this.jumpZ <= 0) {
-        this.jumpZ = 0;
-        this.jumpVz = 0;
-        this.squash = 0.88;
+      if (this.state !== "spinAscend" && this.state !== "spinFall") {
+        this.jumpZ += this.jumpVz * dt;
+        this.jumpVz -= 780 * dt;
+        if (this.jumpZ <= 0) {
+          this.jumpZ = 0;
+          this.jumpVz = 0;
+          this.squash = 0.88;
+        }
       }
     }
 
+    // === 螺旋升天三段式：极速旋转冲出屏幕顶部 → 消失 1.8s → 从天而降砸回冰面触发爆笑 ===
+    if (this.state === "spinAscend") {
+      this.stateTimer += dt;
+      this.spinPhase += dt * (28 + this.stateTimer * 26);
+      this.jumpZ += (440 + this.stateTimer * 920) * dt;
+      this.x += Math.sin(this.spinPhase * 0.45) * 32 * dt;
+      if (Math.random() < dt * 26) {
+        this.habitat.spawnParticles(this.x, this.y - this.jumpZ, 1, "snow");
+      }
+      if (this.y - this.jumpZ < -180) {
+        this.state = "spinGone";
+        this.stateTimer = 1.65;
+        this.spinProgress = 0;
+      }
+      return;
+    }
+
+    if (this.state === "spinGone") {
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0) {
+        const land = this.habitat.clampToIce(canvasW * 0.46, canvasH * 0.78, canvasW, canvasH);
+        this.x = land.x;
+        this.y = land.y;
+        this.jumpZ = canvasH + 120;
+        this.state = "spinFall";
+        this.stateTimer = 0;
+      }
+      return;
+    }
+
+    if (this.state === "spinFall") {
+      this.stateTimer += dt;
+      this.spinPhase += dt * 18;
+      this.jumpZ -= (680 + this.stateTimer * 820) * dt;
+      if (this.jumpZ <= 0) {
+        this.jumpZ = 0;
+        this.squash = 0.78;
+        this.state = "idle";
+        this.habitat.spawnParticles(this.x, this.y - 12, 20, "snow");
+        if (this.audio?.playSnowPoof) this.audio.playSnowPoof(true);
+        const cb = this.onSpinReturnLaugh;
+        this.onSpinReturnLaugh = null;
+        if (cb) cb(this.x, this.y - 45);
+      }
+      return;
+    }
+
+    if (this.state === "spinCharge") {
+      // 原地旋转加速中（由 PenguinScene 根据手指画圈持续充能，松手后迅速衰减恢复）
+      this.spinPhase += dt * (8 + this.spinProgress * 26);
+      if (this.spinProgress > 0.25 && Math.random() < dt * 14) {
+        this.habitat.spawnParticles(this.x, this.y - 10, 1, "snow");
+      }
+      return;
+    }
+
+    // === 大雪球撞中：旋转滚出屏幕 → 消失 5 秒 → 从屏幕右下角丝滑滑回冰面！===
+    if (this.state === "snowballRollOff") {
+      this.stateTimer += dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.rollAngle += (this.vx >= 0 ? 1 : -1) * dt * 8.2;
+      if (Math.random() < dt * 20) {
+        this.habitat.pushIceTrail(this.x, this.y + 4);
+        this.habitat.spawnParticles(this.x, this.y - 14, 1, "snow");
+      }
+      if (this.x > canvasW + 140 || this.x < -140) {
+        this.state = "snowballGone";
+        this.stateTimer = 5.0; // 严格 5 秒后从屏幕右下角滑进来！
+      }
+      return;
+    }
+
+    if (this.state === "snowballGone") {
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0) {
+        // 从屏幕右下角丝滑俯冲滑回冰面！
+        this.x = canvasW + 76;
+        this.y = canvasH * 0.87;
+        this.facing = -1;
+        this.state = "slideReturn";
+        this.stateTimer = 1.45;
+        this.vx = -Math.max(360, canvasW * 0.44);
+        this.vy = -42;
+        this.squash = 1.12;
+        if (this.audio?.playIceSlide) this.audio.playIceSlide();
+      }
+      return;
+    }
+
+    if (this.state === "slideReturn") {
+      this.stateTimer -= dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      const fric = Math.pow(0.32, dt);
+      this.vx *= fric;
+      this.vy *= fric;
+      if (Math.random() < dt * 20) {
+        this.habitat.pushIceTrail(this.x, this.y + 2);
+      }
+      if (this.x < canvasW - 56) {
+        const c = this.habitat.clampToIce(this.x, this.y, canvasW, canvasH);
+        this.x = c.x;
+        this.y = c.y;
+      }
+      if (this.stateTimer <= 0 || Math.hypot(this.vx, this.vy) < 30) {
+        const c = this.habitat.clampToIce(this.x, this.y, canvasW, canvasH);
+        this.x = c.x;
+        this.y = c.y;
+        this.vx = 0;
+        this.vy = 0;
+        this.state = "idle";
+        this.jumpVz = 135;
+        if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(true);
+      }
+      return;
+    }
+
+    // === 冰洞跳水 & 破水而出 ===
     if (this.state === "diveIn") {
       this.stateTimer -= dt;
       const t = Math.min(1, 1 - this.stateTimer / 0.46);
@@ -473,49 +646,24 @@ class PenguinEntity {
       return;
     }
 
-    if (this.state === "snowball") {
-      this.stateTimer -= dt;
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
-      const fric = Math.pow(0.28, dt);
-      this.vx *= fric;
-      this.vy *= fric;
-      this.rollAngle += this.vx * dt * 0.015;
-      const c = this.habitat.clampToIce(this.x, this.y, canvasW, canvasH);
-      if (Math.abs(c.x - this.x) > 1) this.vx *= -0.55;
-      if (Math.abs(c.y - this.y) > 1) this.vy *= -0.55;
-      this.x = c.x;
-      this.y = c.y;
-      if (Math.hypot(this.vx, this.vy) > 40 && Math.random() < dt * 14) {
-        this.habitat.pushIceTrail(this.x, this.y + 4);
-      }
-      if (this.stateTimer <= 0) {
-        this.habitat.spawnParticles(this.x, this.y - 48, 18, "snow");
-        if (this.audio?.playSnowPoof) this.audio.playSnowPoof(false);
-        this.state = "idle";
-        this.jumpVz = 165;
-        this.squash = 1.15;
-      }
-      return;
-    }
-
+    // === 超丝滑长距离冰面滑行 ===
     if (this.state === "slide") {
       this.stateTimer -= dt;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
-      const fric = Math.pow(0.22, dt);
+      const fric = Math.pow(0.42, dt);
       this.vx *= fric;
       this.vy *= fric;
       const c = this.habitat.clampToIce(this.x, this.y, canvasW, canvasH);
-      if (Math.abs(c.x - this.x) > 1) this.vx *= -0.45;
-      if (Math.abs(c.y - this.y) > 1) this.vy *= -0.45;
+      if (Math.abs(c.x - this.x) > 1.5) this.vx *= -0.58;
+      if (Math.abs(c.y - this.y) > 1.5) this.vy *= -0.58;
       this.x = c.x;
       this.y = c.y;
       const spd = Math.hypot(this.vx, this.vy);
-      if (spd > 36 && Math.random() < dt * 18) {
+      if (spd > 28 && Math.random() < dt * 22) {
         this.habitat.pushIceTrail(this.x, this.y + 2);
       }
-      if (this.stateTimer <= 0 || spd < 22) {
+      if (this.stateTimer <= 0 || spd < 18) {
         this.vx = 0;
         this.vy = 0;
         this.state = "idle";
@@ -532,23 +680,12 @@ class PenguinEntity {
       return;
     }
 
-    if (this.state === "tease") {
-      this.stateTimer -= dt;
-      if (this.jumpZ <= 0.5 && Math.random() < dt * 3.8) {
-        this.jumpVz = 185;
-      }
-      if (this.stateTimer <= 0) {
-        this.state = "idle";
-      }
-      return;
-    }
-
     if (this.state === "waddle" || this.state === "watchHole") {
       const dx = this.targetX - this.x;
       const dy = this.targetY - this.y;
       const d = Math.hypot(dx, dy);
       if (d > 10) {
-        const spd = this.pendingHoleDive ? 180 : 108;
+        const spd = this.pendingHoleDive ? 180 : 112;
         this.facing = dx >= 0 ? 1 : -1;
         this.x += (dx / d) * Math.min(d, spd * dt);
         this.y += (dy / d) * Math.min(d, spd * dt);
@@ -558,21 +695,21 @@ class PenguinEntity {
         if (this.pendingHoleDive) {
           this.startHoleDive(hole);
         } else if (this.state === "watchHole") {
-          this.facing = 1; // 面向右侧冰洞紧盯浮标！
+          this.facing = hole.cx >= this.x ? 1 : -1;
         } else {
           this.state = "idle";
-          this.strollTimer = 2.4 + Math.random() * 3.2;
+          this.strollTimer = 2.4 + Math.random() * 3.0;
         }
       }
       return;
     }
 
-    // 自然呆萌摇摆巡逻
+    // 自然巡逻：充分利用扩大后的全冰面（含冰洞右上角与右下角！）
     this.strollTimer -= dt;
     if (this.strollTimer <= 0) {
-      this.strollTimer = 3.2 + Math.random() * 3.5;
-      const u = 0.19 + Math.random() * 0.42;
-      const v = 0.64 + Math.random() * 0.22;
+      this.strollTimer = 2.8 + Math.random() * 3.2;
+      const u = 0.14 + Math.random() * 0.75;
+      const v = 0.59 + Math.random() * 0.31;
       const p = this.habitat.clampToIce(
         this.habitat.uvToCanvas(u, v).x,
         this.habitat.uvToCanvas(u, v).y,
@@ -586,13 +723,18 @@ class PenguinEntity {
   }
 
   draw(ctx, canvasW, isNight) {
-    if (this.state === "underwater") return;
+    if (this.state === "underwater" || this.state === "snowballGone" || this.state === "spinGone") return;
 
     let pose = "idle";
-    if (this.state === "slide" || this.state === "diveIn" || this.state === "diveOut") pose = "slide";
-    else if (this.state === "happy") pose = "happy";
-    else if (this.state === "eat") pose = "eat";
-    else if (this.state === "snowball") pose = "snowball";
+    if (this.state === "slide" || this.state === "slideReturn" || this.state === "diveIn" || this.state === "diveOut") {
+      pose = "slide";
+    } else if (this.state === "happy") {
+      pose = "happy";
+    } else if (this.state === "eat") {
+      pose = "eat";
+    } else if (this.state === "snowballRollOff") {
+      pose = "snowball";
+    }
 
     const img = this.loaded[pose] ? this.sprites[pose] : this.sprites.idle;
     if (!img || !img.naturalWidth) return;
@@ -600,12 +742,19 @@ class PenguinEntity {
     const { plumpMult, baseH } = this.getMetrics(canvasW);
     let drawH = baseH;
     if (pose === "slide") drawH = baseH * 0.62;
-    else if (pose === "snowball") drawH = baseH * 1.06;
+    else if (pose === "snowball") drawH = baseH * 1.12;
 
     const drawW = drawH * (img.naturalWidth / img.naturalHeight);
-    // penguin-slide 原图朝右 (+1)；其余姿态原图略朝左 (-1)
     const naturalFacing = pose === "slide" ? 1 : -1;
-    const flipX = pose === "snowball" ? 1 : this.facing === naturalFacing ? 1 : -1;
+    let flipX = pose === "snowball" ? 1 : this.facing === naturalFacing ? 1 : -1;
+    let spinSquashX = 1;
+
+    // 陀螺旋转蓄力 & 螺旋升天视觉：高速水平翻转拉伸旋转 + 冰面漩涡圈！
+    if (this.state === "spinCharge" || this.state === "spinAscend" || this.state === "spinFall") {
+      const cosVal = Math.cos(this.spinPhase);
+      flipX = cosVal >= 0 ? 1 : -1;
+      spinSquashX = 0.35 + Math.abs(cosVal) * 0.72;
+    }
 
     const waddleRock =
       this.state === "waddle"
@@ -614,15 +763,17 @@ class PenguinEntity {
           ? Math.sin(this.phase * 1.8) * 0.055
           : this.state === "eat"
             ? Math.sin(this.phase * 2.6) * 0.04
-            : this.state === "snowball"
+            : this.state === "snowballRollOff"
               ? this.rollAngle
-              : Math.sin(this.phase * 0.6) * 0.016;
+              : this.state === "spinCharge" || this.state === "spinAscend"
+                ? Math.sin(this.spinPhase * 0.5) * 0.14
+                : Math.sin(this.phase * 0.6) * 0.016;
     const waddleBob = this.state === "waddle" ? Math.abs(Math.sin(this.phase * 2.1)) * 5 : 0;
     const breath = 1 + Math.sin(this.phase * 0.6) * 0.016;
 
     ctx.save();
     // 冰面接触投影
-    const shScale = Math.max(0.38, 1 - this.jumpZ / 220);
+    const shScale = Math.max(0.18, 1 - this.jumpZ / 360);
     const sg = ctx.createRadialGradient(this.x, this.y + 4, 6, this.x, this.y + 4, drawW * 0.44 * shScale);
     sg.addColorStop(0, isNight ? "rgba(8, 22, 46, 0.50)" : "rgba(38, 86, 134, 0.30)");
     sg.addColorStop(1, "rgba(38, 86, 134, 0)");
@@ -631,12 +782,54 @@ class PenguinEntity {
     ctx.ellipse(this.x, this.y + 4, drawW * 0.44 * shScale, drawW * 0.14 * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // 陀螺蓄力 / 螺旋升天脚下高速旋转气流环
+    if ((this.state === "spinCharge" && this.spinProgress > 0.06) || this.state === "spinAscend") {
+      ctx.save();
+      ctx.strokeStyle = isNight ? "rgba(130, 248, 255, 0.72)" : "rgba(70, 178, 236, 0.68)";
+      ctx.lineWidth = 2.2;
+      const ringR = drawW * (0.45 + this.spinProgress * 0.35);
+      ctx.beginPath();
+      ctx.ellipse(this.x, this.y - this.jumpZ * 0.3, ringR, ringR * 0.3, 0, this.spinPhase, this.spinPhase + Math.PI * 1.35);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.translate(this.x, this.y - this.jumpZ - waddleBob);
     ctx.rotate(waddleRock);
-    ctx.scale(flipX * plumpMult * (2 - this.squash), this.squash * breath);
-    const anchorY = pose === "snowball" ? 0.88 : pose === "slide" ? 0.86 : 0.94;
+    ctx.scale(flipX * spinSquashX * plumpMult * (2 - this.squash), this.squash * breath);
+    const anchorY = pose === "snowball" ? 0.56 : pose === "slide" ? 0.86 : 0.94;
     ctx.drawImage(img, -drawW * 0.5, -drawH * anchorY, drawW, drawH);
     ctx.restore();
+
+    // 旋转蓄力进度条（紧跟旋转中的企鹅头顶，超直观！）
+    if (this.state === "spinCharge" && this.spinProgress > 0.04) {
+      const barW = Math.max(72, Math.min(116, drawW * 0.95));
+      const barH = 10;
+      const bx = this.x - barW * 0.5;
+      const by = this.y - drawH - 22;
+      ctx.save();
+      ctx.fillStyle = "rgba(22, 34, 52, 0.76)";
+      ctx.beginPath();
+      ctx.roundRect(bx - 3, by - 3, barW + 6, barH + 6, 8);
+      ctx.fill();
+      const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
+      grad.addColorStop(0, "#5cd6ff");
+      grad.addColorStop(0.6, "#ffd449");
+      grad.addColorStop(1, "#ff5b4d");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, Math.max(6, barW * this.spinProgress), barH, 5);
+      ctx.fill();
+      ctx.font = "800 10.5px 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff9e6";
+      ctx.strokeStyle = "rgba(20, 32, 48, 0.8)";
+      ctx.lineWidth = 3;
+      const lbl = `🌀 旋转加速 ${Math.round(this.spinProgress * 100)}%`;
+      ctx.strokeText(lbl, this.x, by - 7);
+      ctx.fillText(lbl, this.x, by - 7);
+      ctx.restore();
+    }
   }
 }
 
@@ -676,35 +869,42 @@ export class PenguinScene {
       new PenguinEntity("small", 0.76, this.sprites, this.loaded, audio, this.habitat),
     ];
 
-    // 地面/空中真实 3D 银小鱼列表
-    this.fishes = [];
-    // 滚雪球蓄力与飞行状态
-    this.snowballCharge = { active: false, x: 0, y: 0, startX: 0, startY: 0, power: 0, holdTime: 0 };
-    this.snowballs = [];
-    // 冰钓状态机：idle | casting | waiting | biting | reeling
-    this.fishing = {
-      state: "idle",
-      timer: 0,
-      bobberX: 0,
-      bobberY: 0,
-      catchItem: null, // "fish" | "boot"
+    // 手捏同方向旋转蓄力追踪器
+    this.spinGrab = {
+      active: false,
+      penguin: null,
+      lastAngle: null,
+      direction: 0, // +1 顺时针 / -1 逆时针
+      progress: 0,
+      idleDecay: 0,
     };
-    // 钓上来的冷幽默破皮靴展示
+
+    // 地面/空中真实 3D 银小鱼列表（支持冰钓空中高抛弧线！）
+    this.fishes = [];
+    // 滚雪球蓄力与底部抛投/山坡滚落队列
+    this.snowballCharge = { active: false, x: 0, y: 0, power: 0, holdTime: 0 };
+    this.snowballs = [];
+    // 冰钓状态机
+    this.fishing = { state: "idle", timer: 0, bobberX: 0, bobberY: 0 };
+    // 冷幽默破皮靴展示
     this.boots = [];
 
-    // 直观「喂饱进度条」+ 方向 A 极光奇遇演出
+    // 直观「🐟 饱腹进度条」+ 方向 A 极光冰洞三段式出场（潜入 → 冰洞冒头 → 跃上冰面！）
     this.fullness = 0;
     this.maxFullness = 4;
     this.fullnessBarFade = 0;
     this.auroraShow = {
       active: false,
-      phase: "idle", // "dive" | "reveal"
+      phase: "idle", // "dive" | "emerge" | "hopToIce" | "showcase"
       timer: 0,
-      originX: 0,
-      originY: 0,
+      sx: 0,
+      sy: 0,
+      ex: 0,
+      ey: 0,
+      x: 0,
+      y: 0,
     };
 
-    // 图鉴状态标记（供 main.js pollSpeciesStates 轻量捕捉）
     this.didSlideFlag = false;
     this.didSnowballFlag = false;
     this.didFishFlag = false;
@@ -722,16 +922,16 @@ export class PenguinScene {
       tag: "NAI FIELD GUIDE · NO. 10",
       desc: "南极浮冰上形影不离的一大一小两只圆滚滚奶企鹅！脚底打滑爱用圆肚皮当雪橇，一见银鱼就全员冲刺，还会挤在冰窟窿边排队看你冰钓。",
       tips: [
-        { label: "✋ 极地绒手套：", text: "轻抚脑门歪头贴翅撒娇；快速轻推它们会在冰面打滑漂移，撞到同伴还会连锁滑倒！" },
+        { label: "✋ 极地绒手套：", text: "轻抚脑门歪头贴翅撒娇；捏住企鹅朝同一方向画圈旋转，转快了会有神奇大场面！" },
         { label: "🐟 冰鲜银小鱼：", text: "丢到冰面看双鹅趴肚皮高速冲刺抢鱼，丢进右侧冰洞还能一头扎进水里潜水叼鱼！" },
-        { label: "❄️ 实心雪球：", text: "轻点扔雪球砸头抖雪花；按住冰面来回搓大雪球松手滚过去，能把企鹅整只裹进 3D 大雪球！" },
-        { label: "🎣 极地小冰钓竿：", text: "轻点右侧冰洞甩竿，双企鹅会排排站盯浮标——浮标下沉时快点提竿，说不定会钓起神奇东西！" },
+        { label: "❄️ 实心雪球：", text: "轻点从屏幕底部甩雪球砸倒滑冰；在山坡或冰面按住蓄力搓大雪球松手滚下，可以把企鹅滚成大雪球！" },
+        { label: "🎣 极地小冰钓竿：", text: "轻点右侧冰洞甩竿，双企鹅排排站盯浮标——浮标下沉提竿，说不定钓出大银鱼或湿漉漉破皮靴！" },
       ],
       warn: "",
       secondaryToolLabel: "冰鲜银小鱼投喂模式",
-      secondaryToolTitle: "冰鲜银小鱼（丢冰面滑行抢鱼 / 丢冰洞潜水 / 悬空逗鹅）",
-      tertiaryToolLabel: "实心雪球滚球模式",
-      tertiaryToolTitle: "实心雪球（轻点砸雪 / 按住冰面搓大雪球裹企鹅！）",
+      secondaryToolTitle: "冰鲜银小鱼（丢冰面滑行抢鱼 / 丢冰洞潜水）",
+      tertiaryToolLabel: "实心雪球抛投/滚球模式",
+      tertiaryToolTitle: "实心雪球（轻点底部抛砸 / 山坡冰面按住蓄力大雪球！）",
       quaternaryToolLabel: "极地小冰钓竿模式",
       quaternaryToolTitle: "极地小冰钓竿（点冰洞甩竿钓鱼 / 浮标下沉提竿）",
       sizeTitle: "双奶企鹅体格",
@@ -740,7 +940,7 @@ export class PenguinScene {
       dayTag: "南极晴雪",
       nightTag: "极光极夜",
       photoCaption: "南极浮冰上形影不离的双奶企鹅",
-      photoLaughCaption: "冰面打滑 · 双企鹅陀螺爆笑名场面",
+      photoLaughCaption: "螺旋升天回冰面 · 双企鹅陀螺爆笑名场面",
     };
   }
 
@@ -749,7 +949,7 @@ export class PenguinScene {
     this._lastCanvasH = canvasH;
     this.habitat.update(0.016, canvasW, canvasH);
     const p1 = this.habitat.clampToIce(canvasW * 0.34, canvasH * 0.76, canvasW, canvasH);
-    const p2 = this.habitat.clampToIce(canvasW * 0.50, canvasH * 0.80, canvasW, canvasH);
+    const p2 = this.habitat.clampToIce(canvasW * 0.54, canvasH * 0.80, canvasW, canvasH);
     this.penguins[0].x = p1.x;
     this.penguins[0].y = p1.y;
     this.penguins[0].targetX = p1.x;
@@ -771,9 +971,11 @@ export class PenguinScene {
         pg.x = (pg.x / prevW) * newW;
         pg.y = (pg.y / prevH) * newH;
       }
-      const c = this.habitat.clampToIce(pg.x, pg.y, newW, newH);
-      pg.x = c.x;
-      pg.y = c.y;
+      if (pg.isInteractable()) {
+        const c = this.habitat.clampToIce(pg.x, pg.y, newW, newH);
+        pg.x = c.x;
+        pg.y = c.y;
+      }
     }
   }
 
@@ -798,6 +1000,7 @@ export class PenguinScene {
 
   onToolChange(tool) {
     this.snowballCharge.active = false;
+    this._releaseSpinGrab();
     if (tool !== "quaternary" && this.fishing.state !== "idle") {
       this.fishing.state = "idle";
       for (const pg of this.penguins) {
@@ -823,12 +1026,23 @@ export class PenguinScene {
     return Math.min(1.08, Math.max(0.46, canvasW / 960));
   }
 
+  _releaseSpinGrab() {
+    if (this.spinGrab.penguin && this.spinGrab.penguin.state === "spinCharge") {
+      this.spinGrab.penguin.state = "idle";
+      this.spinGrab.penguin.spinProgress = 0;
+    }
+    this.spinGrab.active = false;
+    this.spinGrab.penguin = null;
+    this.spinGrab.lastAngle = null;
+    this.spinGrab.direction = 0;
+    this.spinGrab.progress = 0;
+  }
+
   _handlePenguinAte(pg, canvasW, canvasH, propShow) {
     this.didEatFlag = true;
     this.fullness = Math.min(this.maxFullness, this.fullness + 1);
     this.fullnessBarFade = 1;
 
-    // 方向 A 极光奇遇：极光夜 + 喂饱进度条满 4/4 → 双企鹅钻进极光冰洞合作顶出 3D 发光极光大冰鱼！
     if (this.lastIsNight && this.fullness >= this.maxFullness && !this.auroraShow.active) {
       this._triggerAuroraFinale(canvasW, canvasH, propShow);
     }
@@ -836,17 +1050,28 @@ export class PenguinScene {
 
   _triggerAuroraFinale(canvasW, canvasH, propShow) {
     const hole = this.habitat.getIceHoleMetrics();
+    const land = this.habitat.clampToIce(canvasW * 0.48, canvasH * 0.80, canvasW, canvasH);
     this.auroraShow = {
       active: true,
       phase: "dive",
       timer: 0,
-      originX: hole.cx,
-      originY: hole.cy,
+      sx: hole.cx,
+      sy: hole.cy,
+      ex: land.x,
+      ey: land.y,
+      x: hole.cx,
+      y: hole.cy,
     };
     this.fishing.state = "idle";
     this.fishes = [];
+    this._releaseSpinGrab();
     for (const pg of this.penguins) {
-      pg.startHoleDive(hole);
+      if (pg.isInteractable()) {
+        pg.startHoleDive(hole);
+      } else {
+        pg.state = "underwater";
+        pg.stateTimer = 2.0;
+      }
     }
     this.habitat.spawnParticles(hole.cx, hole.cy - 20, 22, "aurora");
     if (propShow) {
@@ -856,18 +1081,16 @@ export class PenguinScene {
     }
   }
 
-  _spawnFishDrop(tx, ty, canvasW, canvasH) {
+  _spawnFishDrop(tx, ty, canvasW, canvasH, fromHoleArc = false) {
     const hole = this.habitat.getIceHoleMetrics();
-    const inHole = this.habitat.isPointInIceHole(tx, ty, 1.25);
-    if (inHole) {
+    if (!fromHoleArc && this.habitat.isPointInIceHole(tx, ty, 1.22)) {
       this.habitat.spawnRipple(hole.cx, hole.cy, hole.rx * 0.86);
       this.habitat.spawnParticles(hole.cx, hole.cy, 12, "splash");
       if (this.audio?.playWaterSplash) this.audio.playWaterSplash();
-      // 派最近的一只空闲企鹅奔向冰洞边跳水捞鱼！
       const candidate =
         this.penguins.find((p) => p.state === "idle" || p.state === "waddle" || p.state === "watchHole") ||
-        this.penguins[0];
-      if (candidate && candidate.state !== "underwater" && candidate.state !== "diveIn") {
+        this.penguins.find((p) => p.isInteractable());
+      if (candidate) {
         candidate.pendingHoleDive = true;
         candidate.targetX = hole.rimLeftX;
         candidate.targetY = hole.rimLeftY;
@@ -876,64 +1099,108 @@ export class PenguinScene {
       return;
     }
 
-    const land = this.habitat.clampToIce(tx, ty, canvasW, canvasH, 48);
-    this.fishes.push({
-      x: land.x,
-      y: land.y,
-      vx: (Math.random() - 0.5) * 120,
-      vy: (Math.random() - 0.5) * 35,
-      rot: (Math.random() - 0.5) * 0.4,
-      jumpZ: 42,
-      jumpVz: 110,
-      age: 0,
-    });
+    const land = this.habitat.clampToIce(tx, ty, canvasW, canvasH, 42);
+    if (fromHoleArc) {
+      // 冰钓钓出的大银鱼：先从冰洞优美高抛飞到冰面（0.82s），落地弹一下后再让双企鹅滑过去吃！
+      this.fishes.push({
+        kind: "arc",
+        sx: hole.cx,
+        sy: hole.cy,
+        ex: land.x,
+        ey: land.y,
+        x: hole.cx,
+        y: hole.cy,
+        vx: 0,
+        vy: 0,
+        flightT: 0,
+        flightDur: 0.82,
+        rot: 0,
+        jumpZ: 0,
+        jumpVz: 0,
+        eatDelay: 0.92,
+        chased: false,
+        age: 0,
+      });
+    } else {
+      this.fishes.push({
+        kind: "drop",
+        x: land.x,
+        y: land.y,
+        vx: (Math.random() - 0.5) * 110,
+        vy: (Math.random() - 0.5) * 35,
+        rot: (Math.random() - 0.5) * 0.35,
+        jumpZ: 48,
+        jumpVz: 115,
+        eatDelay: 0.32,
+        chased: false,
+        age: 0,
+      });
+      if (this.audio?.playLikePop) this.audio.playLikePop(3);
+      this._dispatchPenguinsToFish(land.x, land.y);
+    }
     if (this.fishes.length > 5) this.fishes.shift();
-    if (this.audio?.playLikePop) this.audio.playLikePop(3);
+  }
 
-    // 触发双企鹅肚皮滑行冲刺抢鱼！
+  _dispatchPenguinsToFish(fx, fy) {
     for (const pg of this.penguins) {
       if (pg.state === "idle" || pg.state === "waddle" || pg.state === "watchHole") {
-        const dx = land.x - pg.x;
-        const dy = land.y - pg.y;
+        const dx = fx - pg.x;
+        const dy = fy - pg.y;
         const d = Math.hypot(dx, dy) || 1;
-        const spd = Math.min(340, Math.max(195, d * 1.45));
-        pg.startSlide((dx / d) * spd, (dy / d) * spd, pg.id === "big");
+        const spd = Math.min(390, Math.max(230, d * 1.65));
+        pg.startSlide((dx / d) * spd, (dy / d) * spd, pg.id === "big", 1.85);
         this.didSlideFlag = true;
       }
     }
   }
 
-  _launchSnowball(sx, sy, tx, ty, power, canvasW, canvasH) {
-    const dx = tx - sx;
-    const dy = ty - sy;
-    const d = Math.hypot(dx, dy);
-    let vx, vy;
-    const isBig = power >= 0.42;
-    if (d < 36) {
-      // 点击直接砸向最近企鹅（移动端超友好！）
-      const targetPg = this.penguins[0];
-      const pdx = targetPg.x - sx;
-      const pdy = targetPg.y - 30 - sy;
-      const pd = Math.hypot(pdx, pdy) || 1;
-      vx = (pdx / pd) * (isBig ? 340 : 420);
-      vy = (pdy / pd) * (isBig ? 220 : 280);
-    } else {
-      const spd = isBig ? 350 : 430;
-      vx = (dx / d) * spd;
-      vy = (dy / d) * spd;
-    }
+  /** 第一人称底部抛出轻雪球（清晰弧线飞行 0.72s，跟飞盘手感一致！） */
+  _throwSmallSnowballFromBottom(tx, ty, canvasW, canvasH) {
+    const sx = canvasW * 0.5;
+    const sy = canvasH - 18;
+    const ex = Math.max(36, Math.min(canvasW - 36, tx));
+    const ey = Math.max(canvasH * 0.42, Math.min(canvasH - 22, ty));
     this.snowballs.push({
+      mode: "throwArc",
+      sx,
+      sy,
+      ex,
+      ey,
       x: sx,
       y: sy,
-      vx,
-      vy,
-      isBig,
-      scale: isBig ? 1.15 + power * 0.65 : 0.72,
+      flightT: 0,
+      flightDur: 0.72, // 放慢到清晰可见：底部出手 → 空中抛物线 → 啪叽砸倒滑冰！
+      scale: 0.92,
       rot: 0,
       age: 0,
-      life: 1.85,
     });
-    if (this.audio?.playSnowPoof) this.audio.playSnowPoof(isBig);
+    if (this.audio?.playFrisbeeThrow) this.audio.playFrisbeeThrow();
+    else if (this.audio?.playSnowPoof) this.audio.playSnowPoof(false);
+  }
+
+  /** 山坡/冰面蓄力大雪球：滚向企鹅，撞中直接裹成 3D 企鹅大雪球旋转滚出屏幕！ */
+  _rollGiantSnowball(sx, sy, power, canvasW, canvasH) {
+    const targetPg = this.penguins
+      .filter((p) => p.isInteractable())
+      .sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy))[0];
+    const tx = targetPg ? targetPg.x : canvasW * 0.6;
+    const ty = targetPg ? targetPg.y - 16 : canvasH * 0.76;
+    const dx = tx - sx;
+    const dy = ty - sy;
+    const d = Math.hypot(dx, dy) || 1;
+    const spd = Math.max(210, Math.min(280, canvasW * 0.28)); // 清晰可见的滚落节奏！
+    this.snowballs.push({
+      mode: "giantRoll",
+      x: sx,
+      y: sy,
+      vx: (dx / d) * spd,
+      vy: (dy / d) * spd,
+      scale: 1.32 + power * 0.55,
+      rot: 0,
+      age: 0,
+      life: 4.5,
+    });
+    if (this.audio?.playSnowPoof) this.audio.playSnowPoof(true);
   }
 
   _handleFishingTap(canvasW, canvasH, propShow) {
@@ -947,10 +1214,9 @@ export class PenguinScene {
       this.habitat.spawnParticles(hole.cx, hole.cy, 8, "splash");
       if (this.audio?.playWaterSplash) this.audio.playWaterSplash();
 
-      // 两只企鹅立刻凑到冰窟窿边排排站盯浮标！
       const spots = [
         this.habitat.clampToIce(hole.rimLeftX - 8, hole.rimLeftY - 12, canvasW, canvasH),
-        this.habitat.clampToIce(hole.rimLeftX - 58, hole.rimLeftY + 34, canvasW, canvasH),
+        this.habitat.clampToIce(hole.rimFrontX + 12, hole.rimFrontY + 8, canvasW, canvasH),
       ];
       this.penguins.forEach((pg, idx) => {
         if (pg.state === "idle" || pg.state === "waddle") {
@@ -975,10 +1241,10 @@ export class PenguinScene {
     this.habitat.spawnParticles(hole.cx, hole.cy, 16, "splash");
     if (this.audio?.playWaterSplash) this.audio.playWaterSplash();
 
-    // 78% 钓起新鲜大银鱼（两只立刻滑过去狂吃 + 加饱腹条！），22% 钓起冷幽默破皮靴！
-    const gotBoot = Math.random() < 0.22 && !(this.lastIsNight && this.fullness >= this.maxFullness - 1);
+    // 提高钓中破皮靴概率至 40%（极光夜临门一脚 3/4 时保底出鱼防卡关！）
+    const gotBoot = Math.random() < 0.40 && !(this.lastIsNight && this.fullness >= this.maxFullness - 1);
     if (gotBoot) {
-      const land = this.habitat.clampToIce(hole.rimLeftX - 42, hole.rimLeftY + 18, canvasW, canvasH);
+      const land = this.habitat.clampToIce(hole.rimLeftX - 58, hole.rimLeftY + 14, canvasW, canvasH);
       this.boots.push({
         sx: hole.cx,
         sy: hole.cy,
@@ -988,7 +1254,7 @@ export class PenguinScene {
         y: hole.cy,
         t: 0,
         age: 0,
-        life: 3.4,
+        life: 3.6,
       });
       for (const pg of this.penguins) {
         if (pg.state === "watchHole" || pg.state === "idle") {
@@ -999,8 +1265,14 @@ export class PenguinScene {
       }
       if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(false);
     } else {
-      const land = this.habitat.clampToIce(hole.rimLeftX - 46, hole.rimLeftY + 14, canvasW, canvasH);
-      this._spawnFishDrop(land.x, land.y, canvasW, canvasH);
+      // 钓起大银鱼：高抛飞到冰面中左侧，让玩家清晰看到鱼在空中飞完再开吃！
+      const land = this.habitat.clampToIce(
+        canvasW * (0.34 + Math.random() * 0.16),
+        canvasH * (0.72 + Math.random() * 0.12),
+        canvasW,
+        canvasH
+      );
+      this._spawnFishDrop(land.x, land.y, canvasW, canvasH, true);
     }
   }
 
@@ -1008,19 +1280,15 @@ export class PenguinScene {
     if (easterEgg.active || this.auroraShow.active) return;
 
     if (input.tool === "secondary") {
-      // 点击冰面/冰洞直接投喂写实 3D 银小鱼
-      this._spawnFishDrop(p.x, p.y, canvasW, canvasH);
+      this._spawnFishDrop(p.x, p.y, canvasW, canvasH, false);
       return;
     }
 
     if (input.tool === "tertiary") {
-      // 开始按住冰面搓雪球（松手短按 = 轻扔小雪球；按住搓动 = 滚大雪球裹企鹅！）
       this.snowballCharge = {
         active: true,
         x: p.x,
         y: p.y,
-        startX: p.x,
-        startY: p.y,
         power: 0,
         holdTime: 0,
       };
@@ -1032,20 +1300,25 @@ export class PenguinScene {
       return;
     }
 
-    // 工具 1：极地绒手套点击企鹅 -> 撒娇或轻戳打滑
+    // 工具 1：极地绒手套按住企鹅 -> 轻点撒娇；持续按住绕同方向画圈旋转 -> 陀螺蓄力螺旋升天！
     for (const pg of this.penguins) {
       if (pg.hitTest(p.x, p.y, canvasW)) {
-        if (pg.state === "snowball") {
-          pg.stateTimer = 0.05;
-          return;
-        }
         pg.state = "happy";
-        pg.stateTimer = 1.1;
+        pg.stateTimer = 1.05;
         pg.squash = 0.88;
         this.didPetFlag = true;
-        this.habitat.spawnParticles(pg.x, pg.y - 58, 6, "happy");
+        this.habitat.spawnParticles(pg.x, pg.y - 58, 5, "happy");
         if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(true);
-        easterEgg.addProvocation(12, pg.x, pg.y - 40);
+
+        // 开始捏住企鹅准备检测同方向旋转！
+        this.spinGrab = {
+          active: true,
+          penguin: pg,
+          lastAngle: Math.atan2(p.y - (pg.y - 56), p.x - pg.x),
+          direction: 0,
+          progress: 0,
+          idleDecay: 0,
+        };
         return;
       }
     }
@@ -1057,27 +1330,63 @@ export class PenguinScene {
     if (input.tool === "tertiary" && this.snowballCharge.active && input.down) {
       this.snowballCharge.x = p.x;
       this.snowballCharge.y = p.y;
-      // 搓动距离加速雪球膨胀！
       this.snowballCharge.power = Math.min(1, this.snowballCharge.power + dist * 0.0042);
       return;
     }
 
     if (input.tool === "primary" && input.down) {
-      for (const pg of this.penguins) {
-        if (pg.hitTest(p.x, p.y, canvasW)) {
-          if (input.speed > 420 && pg.state !== "slide" && pg.state !== "snowball") {
-            // 冰面快速轻推 -> 企鹅脚滑整只肚皮漂移滑出去！
-            const vx = Math.max(-420, Math.min(420, (p.x - input.lastX) * 24));
-            const vy = Math.max(-180, Math.min(180, (p.y - input.lastY) * 18));
-            pg.startSlide(vx || pg.facing * 260, vy);
-            this.didSlideFlag = true;
-            easterEgg.addProvocation(24, pg.x, pg.y - 40);
-          } else if (pg.state !== "slide" && pg.state !== "snowball") {
-            pg.state = "happy";
-            pg.stateTimer = 0.75;
-            this.didPetFlag = true;
-            if (Math.random() < 0.08) this.habitat.spawnParticles(pg.x, pg.y - 62, 2, "happy");
+      // 正在捏住企鹅画圈旋转蓄力！
+      if (this.spinGrab.active && this.spinGrab.penguin && this.spinGrab.penguin.isInteractable()) {
+        const pg = this.spinGrab.penguin;
+        const cy = pg.y - 56 * this._getSceneScale(canvasW);
+        const rad = Math.hypot(p.x - pg.x, p.y - cy);
+        if (rad > 10) {
+          const ang = Math.atan2(p.y - cy, p.x - pg.x);
+          if (this.spinGrab.lastAngle !== null) {
+            let dAng = ang - this.spinGrab.lastAngle;
+            while (dAng > Math.PI) dAng -= Math.PI * 2;
+            while (dAng < -Math.PI) dAng += Math.PI * 2;
+            if (Math.abs(dAng) > 0.03 && Math.abs(dAng) < 1.35) {
+              const dir = dAng > 0 ? 1 : -1;
+              if (this.spinGrab.direction === 0) {
+                this.spinGrab.direction = dir;
+              }
+              if (dir === this.spinGrab.direction) {
+                // 同一方向连续旋转 -> 蓄力条稳步飙升（约转满 3.5~4 圈触发螺旋升天！）
+                this.spinGrab.progress = Math.min(1, this.spinGrab.progress + Math.abs(dAng) / (Math.PI * 7.2));
+                this.spinGrab.idleDecay = 0;
+                if (this.spinGrab.progress >= 0.08) {
+                  pg.state = "spinCharge";
+                  pg.spinProgress = this.spinGrab.progress;
+                }
+                if (this.spinGrab.progress >= 1) {
+                  // 蓄力满 100% -> 螺旋升天！落地后触发双企鹅破防爆笑！
+                  this.spinGrab.active = false;
+                  this.spinGrab.penguin = null;
+                  pg.startSpiralAscend((lx, ly) => {
+                    easterEgg.trigger(lx, ly);
+                  });
+                }
+              } else {
+                // 反向转会迅速减速卸力（严格遵循“往同一个方向旋转”！）
+                this.spinGrab.progress = Math.max(0, this.spinGrab.progress - Math.abs(dAng) * 0.25);
+                pg.spinProgress = this.spinGrab.progress;
+                if (this.spinGrab.progress < 0.05) this.spinGrab.direction = dir;
+              }
+            }
           }
+          this.spinGrab.lastAngle = ang;
+        }
+        return;
+      }
+
+      // 普通轻抚摸头（不触发爆笑，温和治愈）
+      for (const pg of this.penguins) {
+        if (pg.hitTest(p.x, p.y, canvasW) && pg.state !== "slide" && pg.state !== "spinCharge") {
+          pg.state = "happy";
+          pg.stateTimer = 0.75;
+          this.didPetFlag = true;
+          if (Math.random() < 0.08) this.habitat.spawnParticles(pg.x, pg.y - 62, 2, "happy");
         }
       }
     }
@@ -1086,8 +1395,10 @@ export class PenguinScene {
   onKeyAction(canvasW, easterEgg) {
     if (easterEgg.active || this.auroraShow.active) return;
     const pg = this.penguins[0];
-    pg.startSlide(pg.facing * 280, 0);
-    this.didSlideFlag = true;
+    if (pg.isInteractable()) {
+      pg.startSlide(pg.facing * 380, 0);
+      this.didSlideFlag = true;
+    }
   }
 
   update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow) {
@@ -1101,13 +1412,13 @@ export class PenguinScene {
       this.fullnessBarFade = Math.min(1, this.fullnessBarFade + dt * 4);
     }
 
-    // 已经喂满 4/4 后再切到极光极夜时，极光渐亮完成立刻自动触发极光冰洞大丰收！
+    // 已经喂满 4/4 后切到极光极夜时自动触发极光冰洞大丰收！
     if (isNight && this.habitat.nightMix > 0.72 && this.fullness >= this.maxFullness && !this.auroraShow.active && !easterEgg.active) {
       this._triggerAuroraFinale(canvasW, canvasH, propShow);
       return;
     }
 
-    // 方向 A 极光奇遇演出推进
+    // === 方向 A 极光冰洞大丰收三段式演出：钻冰洞 → 冰洞水面真冒出来 → 纵身跳上冰面展示 ===
     if (this.auroraShow.active) {
       this.auroraShow.timer += dt;
       if (this.auroraShow.phase === "dive") {
@@ -1115,26 +1426,56 @@ export class PenguinScene {
           pg.update(dt, canvasW, canvasH, hole, null);
         }
         if (this.auroraShow.timer >= 1.15) {
-          this.auroraShow.phase = "reveal";
+          this.auroraShow.phase = "emerge";
           this.auroraShow.timer = 0;
-          this.habitat.spawnRipple(hole.cx, hole.cy, hole.rx * 1.15, "rgba(118, 255, 212, 0.92)");
-          this.habitat.spawnParticles(hole.cx, hole.cy - 30, 28, "aurora");
+          this.auroraShow.x = hole.cx;
+          this.auroraShow.y = hole.cy;
+          this.habitat.spawnRipple(hole.cx, hole.cy, hole.rx * 1.2, "rgba(118, 255, 212, 0.94)");
+          this.habitat.spawnParticles(hole.cx, hole.cy, 24, "splash");
+          this.habitat.spawnParticles(hole.cx, hole.cy - 20, 20, "aurora");
           if (this.audio?.playWaterSplash) this.audio.playWaterSplash();
         }
-      } else {
+      } else if (this.auroraShow.phase === "emerge") {
+        this.auroraShow.x = hole.cx;
+        this.auroraShow.y = hole.cy;
+        if (this.auroraShow.timer >= 0.78) {
+          this.auroraShow.phase = "hopToIce";
+          this.auroraShow.timer = 0;
+          this.auroraShow.sx = hole.cx;
+          this.auroraShow.sy = hole.cy;
+          const land = this.habitat.clampToIce(canvasW * 0.48, canvasH * 0.80, canvasW, canvasH);
+          this.auroraShow.ex = land.x;
+          this.auroraShow.ey = land.y;
+          this.habitat.spawnParticles(hole.cx, hole.cy, 16, "splash");
+          if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(true);
+        }
+      } else if (this.auroraShow.phase === "hopToIce") {
+        const t = Math.min(1, this.auroraShow.timer / 0.62);
+        const ease = 1 - Math.pow(1 - t, 2.2);
+        this.auroraShow.x = this.auroraShow.sx + (this.auroraShow.ex - this.auroraShow.sx) * ease;
+        this.auroraShow.y = this.auroraShow.sy + (this.auroraShow.ey - this.auroraShow.sy) * ease - Math.sin(t * Math.PI) * 115;
+        if (t >= 1) {
+          this.auroraShow.phase = "showcase";
+          this.auroraShow.timer = 0;
+          this.auroraShow.x = this.auroraShow.ex;
+          this.auroraShow.y = this.auroraShow.ey;
+          this.habitat.spawnParticles(this.auroraShow.x, this.auroraShow.y - 14, 24, "aurora");
+          if (this.audio?.playSnowPoof) this.audio.playSnowPoof(false);
+        }
+      } else if (this.auroraShow.phase === "showcase") {
         if (Math.random() < dt * 7) {
           this.habitat.spawnParticles(
-            hole.cx + (Math.random() - 0.5) * 140,
-            hole.cy - 80 - Math.random() * 80,
+            this.auroraShow.x + (Math.random() - 0.5) * 150,
+            this.auroraShow.y - 90 - Math.random() * 80,
             1,
             "aurora"
           );
         }
-        if (this.auroraShow.timer >= 4.4) {
+        if (this.auroraShow.timer >= 3.4) {
           this.auroraShow.active = false;
-          this.fullness = 0; // 重置饱腹条以便下次重玩
-          const l1 = this.habitat.clampToIce(canvasW * 0.36, canvasH * 0.76, canvasW, canvasH);
-          const l2 = this.habitat.clampToIce(canvasW * 0.52, canvasH * 0.80, canvasW, canvasH);
+          this.fullness = 0;
+          const l1 = this.habitat.clampToIce(this.auroraShow.x - 45, this.auroraShow.y, canvasW, canvasH);
+          const l2 = this.habitat.clampToIce(this.auroraShow.x + 52, this.auroraShow.y + 8, canvasW, canvasH);
           this.penguins[0].state = "happy";
           this.penguins[0].stateTimer = 1.2;
           this.penguins[0].x = l1.x;
@@ -1150,45 +1491,48 @@ export class PenguinScene {
 
     if (easterEgg.active) return;
 
-    // 悬空高举小鱼逗双企鹅 → 蹦跳够不到 & 积累破防大笑！
-    if (input.tool === "secondary" && input.active && input.down && input.y < canvasH * 0.52) {
-      for (const pg of this.penguins) {
-        if (pg.state === "idle" || pg.state === "waddle" || pg.state === "tease") {
-          pg.state = "tease";
-          pg.stateTimer = 0.25;
-          pg.facing = input.x >= pg.x ? 1 : -1;
+    // 捏住旋转蓄力松手检测与静置衰减
+    if (this.spinGrab.active) {
+      if (!input.down || input.tool !== "primary") {
+        this._releaseSpinGrab();
+      } else {
+        this.spinGrab.idleDecay += dt;
+        if (this.spinGrab.idleDecay > 0.25 && this.spinGrab.progress > 0) {
+          this.spinGrab.progress = Math.max(0, this.spinGrab.progress - dt * 0.45);
+          if (this.spinGrab.penguin) this.spinGrab.penguin.spinProgress = this.spinGrab.progress;
         }
       }
-      easterEgg.addProvocation(dt * 38, this.penguins[0].x, this.penguins[0].y - 50);
     }
 
-    // 搓雪球按住蓄力 & 松手发射
+    // 搓雪球按住蓄力 & 松手决策（短按 < 0.35s = 底部清晰抛砸滑冰；长按/山坡搓大 = 滚下大雪球滚出屏幕！）
     if (this.snowballCharge.active) {
       if (input.down && input.tool === "tertiary") {
         this.snowballCharge.holdTime += dt;
-        this.snowballCharge.power = Math.min(1, this.snowballCharge.power + dt * 0.52);
-        if (this.snowballCharge.power > 0.2 && Math.random() < dt * 10) {
-          this.habitat.spawnParticles(this.snowballCharge.x, this.snowballCharge.y, 1, "snow");
+        if (this.snowballCharge.holdTime >= 0.22) {
+          this.snowballCharge.power = Math.min(1, this.snowballCharge.power + dt * 0.62);
+          if (Math.random() < dt * 10) {
+            this.habitat.spawnParticles(this.snowballCharge.x, this.snowballCharge.y, 1, "snow");
+          }
         }
       } else {
-        // 松手发射！自动瞄向距离最近的一只企鹅或按拖动方向滚出
-        const nearest = this.penguins.reduce((best, cur) =>
-          Math.hypot(cur.x - this.snowballCharge.x, cur.y - this.snowballCharge.y) <
-          Math.hypot(best.x - this.snowballCharge.x, best.y - this.snowballCharge.y)
-            ? cur
-            : best
-        );
-        const targetX = this.snowballCharge.power >= 0.35 ? nearest.x : this.snowballCharge.x;
-        const targetY = this.snowballCharge.power >= 0.35 ? nearest.y - 25 : this.snowballCharge.y;
-        this._launchSnowball(
-          this.snowballCharge.x,
-          this.snowballCharge.y,
-          targetX,
-          targetY,
-          this.snowballCharge.power,
-          canvasW,
-          canvasH
-        );
+        if (this.snowballCharge.holdTime >= 0.36 || this.snowballCharge.power >= 0.32) {
+          // 大雪球滚下！
+          this._rollGiantSnowball(
+            this.snowballCharge.x,
+            this.snowballCharge.y,
+            this.snowballCharge.power,
+            canvasW,
+            canvasH
+          );
+        } else {
+          // 轻点：第一人称底部抛出雪球，慢速清晰抛物线飞向目标！
+          this._throwSmallSnowballFromBottom(
+            this.snowballCharge.x,
+            this.snowballCharge.y,
+            canvasW,
+            canvasH
+          );
+        }
         this.snowballCharge.active = false;
       }
     }
@@ -1198,7 +1542,7 @@ export class PenguinScene {
       this.fishing.timer -= dt;
       if (this.fishing.timer <= 0) {
         this.fishing.state = "biting";
-        this.fishing.timer = 1.85; // 1.85s 内点屏幕秒提竿，超时也会自动帮提防手机卡顿
+        this.fishing.timer = 1.85;
         this.habitat.spawnRipple(hole.cx, hole.cy, hole.rx * 0.88);
         if (this.audio?.playLikePop) this.audio.playLikePop(5);
       }
@@ -1212,10 +1556,39 @@ export class PenguinScene {
       }
     }
 
-    // 更新冰面银鱼与企鹅吃鱼检测
+    // 更新冰面/空中银鱼（冰钓出的鱼飞完弧线落地后再派企鹅冲刺吃，绝不秒吃！）
     for (let i = this.fishes.length - 1; i >= 0; i--) {
       const f = this.fishes[i];
       f.age += dt;
+      f.eatDelay = Math.max(0, (f.eatDelay || 0) - dt);
+
+      if (f.kind === "arc") {
+        f.flightT += dt;
+        const t = Math.min(1, f.flightT / f.flightDur);
+        const arcH = Math.max(125, canvasH * 0.28);
+        f.x = f.sx + (f.ex - f.sx) * t;
+        f.y = f.sy + (f.ey - f.sy) * t;
+        f.jumpZ = Math.sin(t * Math.PI) * arcH;
+        f.rot = -0.35 + t * Math.PI * 1.85;
+        if (t >= 1) {
+          f.kind = "drop";
+          f.x = f.ex;
+          f.y = f.ey;
+          f.jumpZ = 0;
+          f.jumpVz = 95; // 落地轻轻弹一下！
+          f.vx = -65;
+          f.vy = 12;
+          f.rot = 0;
+          this.habitat.spawnParticles(f.x, f.y, 7, "snow");
+          if (this.audio?.playLikePop) this.audio.playLikePop(3);
+          if (!f.chased) {
+            f.chased = true;
+            this._dispatchPenguinsToFish(f.x, f.y);
+          }
+        }
+        continue;
+      }
+
       if (f.jumpZ > 0 || f.jumpVz !== 0) {
         f.jumpZ += f.jumpVz * dt;
         f.jumpVz -= 680 * dt;
@@ -1228,47 +1601,85 @@ export class PenguinScene {
       f.y += f.vy * dt;
       f.vx *= Math.pow(0.18, dt);
       f.vy *= Math.pow(0.18, dt);
-      const c = this.habitat.clampToIce(f.x, f.y, canvasW, canvasH, 42);
+      const c = this.habitat.clampToIce(f.x, f.y, canvasW, canvasH, 40);
       f.x = c.x;
       f.y = c.y;
 
-      let eaten = false;
-      for (const pg of this.penguins) {
-        if (pg.state === "underwater" || pg.state === "diveIn" || pg.state === "snowball") continue;
-        if (Math.hypot(pg.x - f.x, pg.y - f.y) < 58 * this._getSceneScale(canvasW)) {
-          pg.startEat((p) => this._handlePenguinAte(p, canvasW, canvasH, propShow));
-          eaten = true;
-          break;
+      if (f.eatDelay <= 0) {
+        let eaten = false;
+        for (const pg of this.penguins) {
+          if (!pg.isInteractable()) continue;
+          if (Math.hypot(pg.x - f.x, pg.y - f.y) < 56 * this._getSceneScale(canvasW)) {
+            pg.startEat((p) => this._handlePenguinAte(p, canvasW, canvasH, propShow));
+            eaten = true;
+            break;
+          }
+        }
+        if (eaten) {
+          this.fishes.splice(i, 1);
+          continue;
         }
       }
-      if (eaten || f.age > 14) this.fishes.splice(i, 1);
+      if (f.age > 14) this.fishes.splice(i, 1);
     }
 
-    // 更新滚动/飞行雪球并碰撞包裹企鹅成 3D 大雪球！
+    // 更新雪球（底部抛投弧线清晰砸倒长距离滑行 vs 山坡大雪球滚出屏幕！）
     for (let i = this.snowballs.length - 1; i >= 0; i--) {
       const sb = this.snowballs[i];
       sb.age += dt;
+      if (sb.mode === "throwArc") {
+        sb.flightT += dt;
+        const t = Math.min(1, sb.flightT / sb.flightDur);
+        const arcH = Math.max(110, canvasH * 0.24);
+        sb.x = sb.sx + (sb.ex - sb.sx) * t;
+        sb.y = sb.sy + (sb.ey - sb.sy) * t - Math.sin(t * Math.PI) * arcH;
+        sb.groundY = sb.sy + (sb.ey - sb.sy) * t;
+        sb.scale = 1.25 - t * 0.45; // 近大远小真实透视！
+        sb.rot += dt * 9;
+        if (t >= 1) {
+          // 落地/砸中判定！
+          this.habitat.spawnParticles(sb.ex, sb.ey, 14, "snow");
+          if (this.audio?.playSnowPoof) this.audio.playSnowPoof(false);
+          let hitPg = null;
+          for (const pg of this.penguins) {
+            if (!pg.isInteractable()) continue;
+            if (Math.hypot(pg.x - sb.ex, pg.y - 42 - sb.ey) < 88 * this._getSceneScale(canvasW)) {
+              hitPg = pg;
+              break;
+            }
+          }
+          if (hitPg) {
+            const dir = hitPg.x >= canvasW * 0.5 ? -1 : 1;
+            const slideVx = (sb.ex - sb.sx >= 0 ? 1 : -1) * 440 || dir * 440;
+            const slideVy = (Math.random() - 0.5) * 90;
+            hitPg.startSlide(slideVx, slideVy, true, 2.35);
+            this.didSlideFlag = true;
+            this.didSnowballFlag = true;
+            if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(false);
+          }
+          this.snowballs.splice(i, 1);
+        }
+        continue;
+      }
+
+      // giantRoll：山坡/冰面大雪球滚落 -> 撞中直接变成 3D 企鹅大雪球滚出屏幕！
       sb.x += sb.vx * dt;
       sb.y += sb.vy * dt;
-      sb.rot += sb.vx * dt * 0.025;
+      sb.rot += (sb.vx >= 0 ? 1 : -1) * dt * 6.5;
+      if (Math.random() < dt * 14) {
+        this.habitat.pushIceTrail(sb.x, sb.y + 8);
+      }
       let hit = false;
       for (const pg of this.penguins) {
-        if (pg.state === "underwater" || pg.state === "diveIn" || pg.state === "snowball") continue;
-        if (Math.hypot(pg.x - sb.x, pg.y - 36 - sb.y) < 62 * this._getSceneScale(canvasW)) {
-          if (sb.isBig) {
-            pg.startSnowballRoll(sb.vx * 0.58, sb.vy * 0.45);
-            this.didSnowballFlag = true;
-          } else {
-            this.habitat.spawnParticles(pg.x, pg.y - 68, 12, "snow");
-            pg.startSlide(sb.vx * 0.45, sb.vy * 0.25);
-            this.didSnowballFlag = true;
-            if (this.audio?.playSnowPoof) this.audio.playSnowPoof(false);
-          }
+        if (!pg.isInteractable()) continue;
+        if (Math.hypot(pg.x - sb.x, pg.y - 38 - sb.y) < 72 * this._getSceneScale(canvasW)) {
+          pg.startSnowballRollOff(sb.vx, sb.vy);
+          this.didSnowballFlag = true;
           hit = true;
           break;
         }
       }
-      if (hit || sb.age >= sb.life || sb.x < -80 || sb.x > canvasW + 80) {
+      if (hit || sb.age >= sb.life || sb.x < -120 || sb.x > canvasW + 120) {
         this.snowballs.splice(i, 1);
       }
     }
@@ -1277,9 +1688,9 @@ export class PenguinScene {
     for (let i = this.boots.length - 1; i >= 0; i--) {
       const b = this.boots[i];
       b.age += dt;
-      b.t = Math.min(1, b.age / 0.52);
+      b.t = Math.min(1, b.age / 0.62);
       b.x = b.sx + (b.ex - b.sx) * b.t;
-      b.y = b.sy + (b.ey - b.sy) * b.t - Math.sin(b.t * Math.PI) * 95;
+      b.y = b.sy + (b.ey - b.sy) * b.t - Math.sin(b.t * Math.PI) * 110;
       if (b.age >= b.life) this.boots.splice(i, 1);
     }
 
@@ -1289,18 +1700,18 @@ export class PenguinScene {
     }
     const [a, b] = this.penguins;
     if (
-      a.state !== "underwater" &&
-      b.state !== "underwater" &&
-      Math.hypot(a.x - b.x, a.y - b.y) < 56 * this._getSceneScale(canvasW)
+      a.isInteractable() &&
+      b.isInteractable() &&
+      Math.hypot(a.x - b.x, a.y - b.y) < 58 * this._getSceneScale(canvasW)
     ) {
-      if ((a.state === "slide" || a.state === "snowball") && b.state !== "slide" && b.state !== "snowball") {
-        b.startSlide(a.vx * 0.78 || 180, a.vy * 0.5);
+      if (a.state === "slide" && b.state !== "slide") {
+        b.startSlide(a.vx * 0.85 || 280, a.vy * 0.55, true, 2.0);
         this.didSlideFlag = true;
-        this.habitat.spawnParticles(b.x, b.y - 24, 6, "snow");
-      } else if ((b.state === "slide" || b.state === "snowball") && a.state !== "slide" && a.state !== "snowball") {
-        a.startSlide(b.vx * 0.78 || -180, b.vy * 0.5);
+        this.habitat.spawnParticles(b.x, b.y - 24, 8, "snow");
+      } else if (b.state === "slide" && a.state !== "slide") {
+        a.startSlide(b.vx * 0.85 || -280, b.vy * 0.55, true, 2.0);
         this.didSlideFlag = true;
-        this.habitat.spawnParticles(a.x, a.y - 24, 6, "snow");
+        this.habitat.spawnParticles(a.x, a.y - 24, 8, "snow");
       }
     }
   }
@@ -1313,45 +1724,58 @@ export class PenguinScene {
     const s = this._getSceneScale(w);
     const hole = this.habitat.getIceHoleMetrics();
 
-    // 1. 方向 A 极光奇遇名场面：双企鹅合作从冰洞顶出 3D 发光极光大冰鱼！
-    if (this.auroraShow.active && this.auroraShow.phase === "reveal") {
+    // 1. 方向 A 极光奇遇名场面：严格先从冰洞水面里冒出来（冰洞裁剪），再纵身跳到冰面上展示！
+    if (this.auroraShow.active && this.auroraShow.phase !== "dive") {
       const img = this.sprites.auroraFinale;
       if (img && this.loaded.auroraFinale && img.naturalWidth) {
-        const riseT = Math.min(1, this.auroraShow.timer / 0.55);
-        const easeOut = 1 - Math.pow(1 - riseT, 3);
-        const bob = Math.sin(this.habitat.time * 4.5) * 6;
-        const drawH = Math.min(h * 0.54, 290 * s);
+        const drawH = Math.min(h * 0.52, 284 * s);
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
-        const fx = w * 0.56;
-        const fy = h * 0.78 + (1 - easeOut) * 140 + bob;
 
-        // 柔和极光背光光晕
-        ctx.save();
-        const gg = ctx.createRadialGradient(fx, fy - drawH * 0.52, 16, fx, fy - drawH * 0.52, drawW * 0.72);
-        gg.addColorStop(0, "rgba(116, 255, 224, 0.42)");
-        gg.addColorStop(0.55, "rgba(154, 118, 255, 0.18)");
-        gg.addColorStop(1, "rgba(116, 255, 224, 0)");
-        ctx.fillStyle = gg;
-        ctx.beginPath();
-        ctx.arc(fx, fy - drawH * 0.52, drawW * 0.72, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.drawImage(img, fx - drawW * 0.5, fy - drawH * 0.92, drawW, drawH);
-        ctx.restore();
+        if (this.auroraShow.phase === "emerge") {
+          const riseT = Math.min(1, this.auroraShow.timer / 0.65);
+          const easeOut = 1 - Math.pow(1 - riseT, 2.6);
+          const fx = hole.cx;
+          const fy = hole.cy + hole.ry * 0.45 + (1 - easeOut) * drawH * 0.92;
+          ctx.save();
+          // 精准裁切在冰洞水面之上，真实演出「从冰洞水下冒出来」！
+          ctx.beginPath();
+          ctx.rect(0, 0, w, hole.cy + hole.ry * 0.52);
+          ctx.clip();
+          ctx.drawImage(img, fx - drawW * 0.5, fy - drawH * 0.92, drawW, drawH);
+          ctx.restore();
+        } else {
+          const fx = this.auroraShow.x;
+          const fy = this.auroraShow.y;
+          const bob = this.auroraShow.phase === "showcase" ? Math.sin(this.habitat.time * 4.5) * 6 : 0;
+          ctx.save();
+          // 柔和极光背光与接地阴影
+          const gg = ctx.createRadialGradient(fx, fy - drawH * 0.52, 16, fx, fy - drawH * 0.52, drawW * 0.72);
+          gg.addColorStop(0, "rgba(116, 255, 224, 0.42)");
+          gg.addColorStop(0.55, "rgba(154, 118, 255, 0.18)");
+          gg.addColorStop(1, "rgba(116, 255, 224, 0)");
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(fx, fy - drawH * 0.52, drawW * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(img, fx - drawW * 0.5, fy - drawH * 0.92 + bob, drawW, drawH);
+          ctx.restore();
+        }
       }
       return;
     }
 
-    // 2. 冰面实拍银鱼
+    // 2. 冰面与空中飞跃的实拍银鱼
     if (this.loaded.fish) {
       const fw = 76 * s;
       const fh = fw * (this.sprites.fish.naturalHeight / this.sprites.fish.naturalWidth);
       for (const f of this.fishes) {
         ctx.save();
+        const shScale = Math.max(0.35, 1 - (f.jumpZ || 0) / 240);
         ctx.fillStyle = "rgba(32, 74, 116, 0.28)";
         ctx.beginPath();
-        ctx.ellipse(f.x, f.y + 4, fw * 0.42, fh * 0.35, 0, 0, Math.PI * 2);
+        ctx.ellipse(f.x, f.y + 4, fw * 0.42 * shScale, fh * 0.35 * shScale, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.translate(f.x, f.y - f.jumpZ);
+        ctx.translate(f.x, f.y - (f.jumpZ || 0));
         ctx.rotate(f.rot);
         ctx.drawImage(this.sprites.fish, -fw * 0.5, -fh * 0.5, fw, fh);
         ctx.restore();
@@ -1360,7 +1784,7 @@ export class PenguinScene {
 
     // 3. 冷幽默破皮靴
     if (this.loaded.boot) {
-      const bw = 72 * s;
+      const bw = 74 * s;
       const bh = bw * (this.sprites.boot.naturalHeight / this.sprites.boot.naturalWidth);
       for (const b of this.boots) {
         const a = b.age > b.life - 0.6 ? Math.max(0, (b.life - b.age) / 0.6) : 1;
@@ -1384,7 +1808,6 @@ export class PenguinScene {
       ctx.quadraticCurveTo(bx + 24 * s, by - 75 * s, bx, by);
       ctx.stroke();
 
-      // 红白浮标
       ctx.fillStyle = "#e63946";
       ctx.beginPath();
       ctx.arc(bx, by - 4, 6.5 * s, Math.PI, 0);
@@ -1406,17 +1829,23 @@ export class PenguinScene {
       ctx.restore();
     }
 
-    // 5. 按 Y 深度排序绘制一大一小两只奶企鹅（近遮远自然纵深）
+    // 5. 按 Y 深度排序绘制一大一小两只奶企鹅
     const ordered = [...this.penguins].sort((a, b) => a.y - b.y);
     for (const pg of ordered) {
       pg.draw(ctx, w, this.lastIsNight);
     }
 
-    // 6. 滚出/飞行中的 3D 实拍雪球
+    // 6. 抛投中 / 滚落中的 3D 实拍雪球（带柔和地面阴影更立体！）
     if (this.loaded.propSnowball) {
       for (const sb of this.snowballs) {
         const sw = 54 * s * sb.scale;
         ctx.save();
+        if (sb.mode === "throwArc") {
+          ctx.fillStyle = "rgba(32, 72, 112, 0.22)";
+          ctx.beginPath();
+          ctx.ellipse(sb.x, sb.groundY, sw * 0.34, sw * 0.12, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.translate(sb.x, sb.y);
         ctx.rotate(sb.rot);
         ctx.drawImage(this.sprites.propSnowball, -sw * 0.5, -sw * 0.5, sw, sw);
@@ -1424,9 +1853,9 @@ export class PenguinScene {
       }
     }
 
-    // 7. 正在冰面按住搓大的 3D 雪球预览
-    if (this.snowballCharge.active && this.loaded.propSnowball) {
-      const sw = (44 + this.snowballCharge.power * 58) * s;
+    // 7. 山坡/冰面按住蓄力搓大的 3D 雪球预览（带蓄力提示环）
+    if (this.snowballCharge.active && this.snowballCharge.holdTime >= 0.16 && this.loaded.propSnowball) {
+      const sw = (46 + this.snowballCharge.power * 64) * s;
       ctx.save();
       ctx.translate(this.snowballCharge.x, this.snowballCharge.y);
       ctx.rotate(this.snowballCharge.power * 6);
@@ -1438,7 +1867,7 @@ export class PenguinScene {
   drawForeground(ctx, w, h) {
     this.habitat.drawForeground(ctx, w, h);
 
-    // 直观「🐟 喂饱进度条」（仅在喂食后浮现，置于底部居中上方，手机/电脑绝不遮挡顶部按钮！）
+    // 直观「🐟 饱腹进度条」
     if (this.fullness > 0 && !this.auroraShow.active) {
       const s = this._getSceneScale(w);
       const pillW = Math.min(w * 0.62, 186 * Math.max(0.84, s));
@@ -1457,7 +1886,6 @@ export class PenguinScene {
       ctx.fill();
       ctx.stroke();
 
-      // 标签 + 进度槽
       ctx.font = `700 11.5px "PingFang SC", sans-serif`;
       ctx.fillStyle = this.lastIsNight ? "#eaf7ff" : "#2b4258";
       ctx.textAlign = "left";
@@ -1501,7 +1929,7 @@ export class PenguinScene {
   }
 
   drawTertiaryCursor(ctx, input) {
-    if (this.snowballCharge.active || !this.loaded.propSnowball) return;
+    if ((this.snowballCharge.active && this.snowballCharge.holdTime >= 0.16) || !this.loaded.propSnowball) return;
     const s = this._getSceneScale(this._lastCanvasW);
     const sw = 48 * s;
     ctx.save();
@@ -1518,7 +1946,6 @@ export class PenguinScene {
     ctx.save();
     ctx.translate(input.x, input.y);
     ctx.rotate(this.fishing.state === "biting" ? -0.14 : 0);
-    // 锚点对准浮标/竿尖，方便手机电脑一眼瞄准冰窟窿！
     ctx.drawImage(this.sprites.rod, -rw * 0.82, -rh * 0.35, rw, rh);
     ctx.restore();
   }

@@ -1,4 +1,4 @@
-import { SoundEngine } from "./audio.js?v=2.4.0";
+import { SoundEngine } from "./audio.js?v=2.4.1";
 import { NailongEasterEgg } from "./easterEgg.js?v=2.4.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
 import { HabitatHandController } from "./hands.js?v=2.4.0";
@@ -12,7 +12,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.4.0";
+} from "./community.js?v=2.4.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.2.2";
 import { BirdScene } from "./scenes/birdScene.js?v=2.2.4";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.3.0";
@@ -22,7 +22,7 @@ import { MouseScene } from "./scenes/mouseScene.js?v=2.2.4";
 import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.2";
 import { CatScene } from "./scenes/catScene.js?v=2.3.2";
 import { DogScene } from "./scenes/dogScene.js?v=2.2.4";
-import { PenguinScene } from "./scenes/penguinScene.js?v=2.4.0";
+import { PenguinScene } from "./scenes/penguinScene.js?v=2.4.1";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");

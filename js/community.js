@@ -217,11 +217,22 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.4";
+export const APP_VERSION = "v2.4.1";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.4.1",
+    date: "2026.12.03",
+    title: "🐧 双奶企鹅物理手感与演出大精修 · 陀螺蓄力 · 底部抛雪球 · 冰面扩容",
+    items: [
+      "重做奶企鹅爆笑触发节奏，不再轻易误触，升级为更具操作感的蓄力互动演出并接入专属喜剧音效",
+      "优化雪球抛投物理与节奏：轻点改由底部第一人称清晰弧线抛砸、大幅延长冰面低摩擦滑行距离；山坡/冰面蓄力大雪球滚下后呈现完整旋转滚离与 5 秒滑回演出（接入定制尖叫音效）",
+      "大幅拓宽双奶企鹅冰面活动区域，完整开放冰洞右上角与右下角周围冰面",
+      "优化冰钓体验：提高钓起湿皮靴的冷幽默概率，钓出的大银鱼现先在空中高抛飞落冰面再由企鹅滑行开吃；同步优化极光奇遇为从冰洞水面真实冒出并跳上冰面",
+    ],
+  },
   {
     version: "v2.4",
     date: "2026.12.03",
