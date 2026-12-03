@@ -522,34 +522,14 @@ class CatEntity {
       }
     }
 
-    // 工具 3：红点激光笔疯狂追逐、纸箱埋伏「箱中刺客」与绕晕破功！
+    // 工具 3：红点激光笔疯狂追逐与绕晕哈气（已移除旧版纸箱激光彩蛋，保留跨图追鼠触发点）
     if (input.tool === "tertiary" && input.active && (!input.isTouch || input.down)) {
       this.idleSeconds = 0;
       this.habitat.pushLaserTrail(input.x, input.y);
-      const bm = this.habitat.getBoxMetrics();
 
       if (this.state === "box") {
-        // 如果已在埋伏中，持续更新目标红点位置（倒计时在下方状态机自动推进，手机松手也不会冻住！）
-        if ((this.ambushTimer || 0) > 0) {
-          this.ambushTargetX = input.x;
-          this.ambushTargetY = input.y;
-          return;
-        }
         this.exitBox(canvasW, canvasH, input.x, input.y);
       } else if (this.state !== "hiss") {
-        this.ambushCooldown = Math.max(0, (this.ambushCooldown || 0) - dt);
-        const laserNearBox = Math.hypot(input.x - bm.hitX, input.y - bm.hitY) < bm.hitR * 1.72 * viewport.hitMult(input.isTouch);
-        const catNearBox = Math.hypot(this.x - bm.entryX, this.y - bm.entryY) < Math.max(150 * viewport.getPropScale(canvasW), canvasW * 0.27);
-        if (laserNearBox && catNearBox && this.ambushCooldown <= 0) {
-          this.enterBox(true);
-          this.ambushTimer = 0.58;
-          this.ambushTargetX = input.x;
-          this.ambushTargetY = input.y;
-          this.habitat.boxShake = 1.0;
-          this.audio.playCatMeow(true);
-          return;
-        }
-
         const clamped = this.habitat.clampToSill(input.x, input.y, canvasW, canvasH);
         const dist = Math.hypot(clamped.x - this.x, clamped.y - this.y);
         this.facing = clamped.x >= this.x ? 1 : -1;
@@ -591,11 +571,11 @@ class CatEntity {
         }
         this.lastLaserAngle = ang;
 
-        if (!laserNearBox && dist < 62 && this.pounceCooldown <= 0 && input.speed < 280) {
+        if (dist < 62 && this.pounceCooldown <= 0 && input.speed < 280) {
           this.triggerPounce(clamped.x, clamped.y, canvasW, canvasH, false);
         } else if (dist > 22 && this.state !== "pounce") {
-          this.targetX = laserNearBox ? bm.entryX : clamped.x;
-          this.targetY = laserNearBox ? bm.entryY : clamped.y;
+          this.targetX = clamped.x;
+          this.targetY = clamped.y;
           this.state = "walk";
         }
       }
@@ -604,21 +584,9 @@ class CatEntity {
       this.sillEdgeChaseTimer = 0;
     }
 
-    // 各状态机推进（纸箱埋伏倒计时独立推进，手机松手后依然丝滑跃出触发成就！）
+    // 各状态机推进
     if (this.state === "box") {
       this.stateTimer += dt;
-      if ((this.ambushTimer || 0) > 0) {
-        this.ambushTimer -= dt;
-        this.habitat.boxShake = 0.85;
-        if (this.ambushTimer <= 0) {
-          const tx = this.ambushTargetX ?? canvasW * 0.56;
-          const ty = this.ambushTargetY ?? canvasH * 0.72;
-          this.exitBox(canvasW, canvasH, tx, ty);
-          this.triggerPounce(tx, ty, canvasW, canvasH, true);
-          this.boxAmbushReady = true;
-          this.ambushCooldown = 4.2;
-        }
-      }
       return;
     }
 
@@ -792,13 +760,13 @@ export class CatScene {
         { label: "✋ 轻抚撸猫：", text: "摸头背瞬间化成猫面包发出低频咕噜呼噜声；挠圆肚皮会四脚朝天撒娇，挠太猛触发飞机耳炸毛！" },
         { label: "📦 纸箱引力：", text: "点击右侧牛皮纸箱（或发呆一会），奶猫会钻进去只露圆脑袋和两只小爪偷看！" },
         { label: "🪶 羽毛逗猫棒：", text: "在空中晃动彩色羽毛，引诱奶猫猛虎扑跃！" },
-        { label: "🔴 红点激光笔：", text: "指哪追哪疯狂冲刺；在它身边快速画圈绕晕它，直接触发 4 秒奶龙破功大笑！" },
+        { label: "🔴 红点激光笔：", text: "指哪追哪疯狂冲刺；在它身边快速画圈绕晕它还会气到哈气炸毛！" },
       ],
       warn: "",
       secondaryToolLabel: "羽毛逗猫棒模式",
       secondaryToolTitle: "羽毛逗猫棒（晃动引猫猛扑）",
       tertiaryToolLabel: "红外线激光笔模式",
-      tertiaryToolTitle: "红点激光笔（指哪追哪/绕晕破功）",
+      tertiaryToolTitle: "红点激光笔（指哪追哪/绕晕哈气）",
       sizeTitle: "奶猫体格",
       scaleLabel: "体型",
       plumpLabel: "圆润",
@@ -976,10 +944,6 @@ export class CatScene {
     this.wandTip.y += this.wandTip.vy * dt;
 
     this.cat.update(dt, input, canvasW, canvasH, easterEgg, this.wandTip);
-    if (this.cat.boxAmbushReady) {
-      this.cat.boxAmbushReady = false;
-      propShow?.trigger("cat", this.cat.x, this.cat.y, canvasW, canvasH, { force: true });
-    }
   }
 
   drawBackground(ctx, canvasW, canvasH) {

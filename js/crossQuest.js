@@ -36,6 +36,7 @@ export class CrossQuestManager {
     this.shake = 0;
     this.particles = [];
     this.crows = [];
+    this.desertSecondCrowPlayed = false;
     this.floatTexts = [];
 
     // 通用角色与道具状态（均按画布归一化坐标或像素同步更新）
@@ -298,6 +299,8 @@ export class CrossQuestManager {
         startGrabX: 0, startGrabY: 0,
       };
     } else if (phase === "desert_empty") {
+      // 乌鸦冷场音效连播两遍（单遍约 1.28s：第 1 遍 0.0s、第 2 遍 1.42s），第 2 遍结束后（2.85s）再亮出右侧红箭头！
+      this.desertSecondCrowPlayed = false;
       if (this.audio?.playQuestRockToss) this.audio.playQuestRockToss();
       // 3 只经典冷幽默乌鸦剪影飞过空荡大漠
       this.crows = [
@@ -455,7 +458,7 @@ export class CrossQuestManager {
       if (Math.hypot(this.pointer.x - arrows.left.x, this.pointer.y - arrows.left.y) <= arrows.left.r * 1.15) {
         return true;
       }
-    } else if (this.phase === "desert_empty" && this.phaseTimer >= 1.45) {
+    } else if (this.phase === "desert_empty" && this.phaseTimer >= 2.85) {
       if (Math.hypot(this.pointer.x - arrows.right.x, this.pointer.y - arrows.right.y) <= arrows.right.r * 1.15) {
         return true;
       }
@@ -521,8 +524,8 @@ export class CrossQuestManager {
       return;
     }
 
-    // 3. 沙漠空空如也阶段：等乌鸦冷场音效完整播完（1.45s）后再点亮粗大红框【右侧箭头】回厨房
-    if (this.phase === "desert_empty" && this.phaseTimer >= 1.45) {
+    // 3. 沙漠空空如也阶段：等两遍乌鸦冷场音效完整播完（2.85s）后再点亮粗大红框【右侧箭头】回厨房
+    if (this.phase === "desert_empty" && this.phaseTimer >= 2.85) {
       if (Math.hypot(p.x - arrows.right.x, p.y - arrows.right.y) <= arrows.right.r * 1.3) {
         if (this.audio?.playLikePop) this.audio.playLikePop(4);
         this._beginTransition("right", "kitchen", "kitchen_choose_down");
@@ -815,6 +818,14 @@ export class CrossQuestManager {
     }
 
     if (this.phase === "desert_empty") {
+      if (!this.desertSecondCrowPlayed && this.phaseTimer >= 1.42) {
+        this.desertSecondCrowPlayed = true;
+        if (this.audio?.playQuestRockToss) this.audio.playQuestRockToss();
+        this.crows.push(
+          { x: canvasW + 30, y: canvasH * 0.20, vx: -255, phase: 0.9, scale: 0.96 },
+          { x: canvasW + 145, y: canvasH * 0.26, vx: -240, phase: 2.6, scale: 0.86 }
+        );
+      }
       for (const crow of this.crows) {
         crow.x += crow.vx * dt;
         crow.y += Math.sin(this.time * 7 + crow.phase) * 28 * dt;
@@ -1267,7 +1278,7 @@ export class CrossQuestManager {
         ctx.fillText("……空空如也", rm.cx, rm.cy - 18 * s);
         ctx.restore();
 
-        if (this.phaseTimer >= 1.45) {
+        if (this.phaseTimer >= 2.85) {
           const arrows = this._getArrowRects(w, h);
           this._drawGuidingArrow(ctx, arrows.right.x, arrows.right.y, "right", true, arrows.right.scale);
         }

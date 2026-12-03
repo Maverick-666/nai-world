@@ -155,13 +155,12 @@ export const SPECIES_CATALOG = [
     en: "Nai-Cat",
     emoji: "🐱",
     habitat: "午后阳光飘窗",
-    hint: "摸头呼噜、钻快递纸箱、追逗猫棒/激光扑跃、箱中刺客与转晕爆笑",
-    shareHook: "全网票选冠军 3D 奶猫！用激光笔把红点晃到纸箱门口还会触发箱中刺客飞扑 🐱",
+    hint: "摸头呼噜、钻快递纸箱、追逗猫棒/激光扑跃与跨图神秘联动",
+    shareHook: "全网票选冠军 3D 奶猫！在飘窗摸头呼噜、钻纸箱还能用红点激光笔逗它满窗台飞扑 🐱",
     states: [
       { key: "pet", label: "呼噜露肚", clue: "轻抚脑袋打呼噜或翻肚皮卖萌" },
       { key: "box", label: "纸箱探头", clue: "点击右侧敞开快递纸箱钻洞露头" },
       { key: "pounce", label: "猛虎扑跃", clue: "用羽毛逗猫棒或红点激光逗它飞扑" },
-      { key: "prop", label: "箱中刺客", clue: "线索：用红点激光笔把奶猫一路引到右侧纸箱门口…" },
       { key: "duo_laugh", label: "猫鼠大追捕 · 雷霆笑", clue: "跨图联动彩蛋：激光笔引奶猫跃下窗台，一路追捕制服奶鼠触发雷霆大笑！" },
     ],
   },
@@ -237,11 +236,20 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.6.0";
+export const APP_VERSION = "v2.6.1";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.6.1",
+    date: "2026.12.03",
+    title: "✂️ 精简奶猫冗余彩蛋 · 跨图追捕冷场演出节奏精修",
+    items: [
+      "精简移除奶猫体验欠佳的纸箱激光触发项，保留日常纸箱探头与跨图隐藏联动核心亮点，全馆同步校准为 11 物种 · 60 态",
+      "优化跨图联动剧场中段冷场喜剧节奏，音效与转场提示衔接更到位",
+    ],
+  },
   {
     version: "v2.6.0",
     date: "2026.12.03",
@@ -696,17 +704,21 @@ export class CommunityStore {
     const LS_DEX_MIG_V23 = "nai_world_dex_mig_v2_3";
     const LS_DEX_MIG_V243 = "nai_world_dex_mig_v2_4_3";
     const LS_DEX_MIG_V250 = "nai_world_dex_mig_v2_5_0";
+    const LS_DEX_MIG_V261 = "nai_world_dex_mig_v2_6_1";
     let didMigV23 = false;
     let didMigV243 = false;
     let didMigV250 = false;
+    let didMigV261 = false;
     try {
       didMigV23 = localStorage.getItem(LS_DEX_MIG_V23) === "1";
       didMigV243 = localStorage.getItem(LS_DEX_MIG_V243) === "1";
       didMigV250 = localStorage.getItem(LS_DEX_MIG_V250) === "1";
+      didMigV261 = localStorage.getItem(LS_DEX_MIG_V261) === "1";
     } catch {
       didMigV23 = false;
       didMigV243 = false;
       didMigV250 = false;
+      didMigV261 = false;
     }
     if (!didMigV23) {
       // v2.3 图鉴改版迁移：奶猫爆笑已改为跨图大追捕终局专属，旧版 cat.laugh 重置为未达成
@@ -739,7 +751,7 @@ export class CommunityStore {
       this.stateDex.penguin.delete("snowball");
       this.stateDex.penguin.delete("egg_snowball");
     }
-    if (!didMigV23 || !didMigV243 || !didMigV250) {
+    if (!didMigV23 || !didMigV243 || !didMigV250 || !didMigV261) {
       const serialized = {};
       for (const [k, set] of Object.entries(this.stateDex)) {
         serialized[k] = Array.from(set);
@@ -749,6 +761,7 @@ export class CommunityStore {
         if (!didMigV23) localStorage.setItem(LS_DEX_MIG_V23, "1");
         if (!didMigV243) localStorage.setItem(LS_DEX_MIG_V243, "1");
         if (!didMigV250) localStorage.setItem(LS_DEX_MIG_V250, "1");
+        if (!didMigV261) localStorage.setItem(LS_DEX_MIG_V261, "1");
       } catch {
         // ignore
       }

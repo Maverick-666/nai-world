@@ -3,7 +3,7 @@ import { viewport } from "./viewport.js?v=2.6.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=2.6.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
 import { HabitatHandController } from "./hands.js?v=2.6.0";
-import { CrossQuestManager } from "./crossQuest.js?v=2.5.0";
+import { CrossQuestManager } from "./crossQuest.js?v=2.6.1";
 import {
   CommunityStore,
   SPECIES_CATALOG,
@@ -13,7 +13,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.6.0";
+} from "./community.js?v=2.6.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -21,7 +21,7 @@ import { RabbitScene } from "./scenes/rabbitScene.js?v=2.5.0";
 import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.5.0";
 import { MouseScene } from "./scenes/mouseScene.js?v=2.5.0";
 import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.5.0";
-import { CatScene } from "./scenes/catScene.js?v=2.5.0";
+import { CatScene } from "./scenes/catScene.js?v=2.6.1";
 import { DogScene } from "./scenes/dogScene.js?v=2.5.0";
 import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
