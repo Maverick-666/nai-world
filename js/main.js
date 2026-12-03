@@ -12,7 +12,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.4.1";
+} from "./community.js?v=2.4.3";
 import { CrabScene } from "./scenes/crabScene.js?v=2.2.2";
 import { BirdScene } from "./scenes/birdScene.js?v=2.2.4";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.3.0";
@@ -22,7 +22,7 @@ import { MouseScene } from "./scenes/mouseScene.js?v=2.2.4";
 import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.2.2";
 import { CatScene } from "./scenes/catScene.js?v=2.3.2";
 import { DogScene } from "./scenes/dogScene.js?v=2.2.4";
-import { PenguinScene } from "./scenes/penguinScene.js?v=2.4.1";
+import { PenguinScene } from "./scenes/penguinScene.js?v=2.4.3";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -2055,6 +2055,15 @@ community.init();
 syncVolumeUI();
 if (changelogBtn) changelogBtn.textContent = `更新日志 ${APP_VERSION}`;
 if (modalChangelogBtn) modalChangelogBtn.textContent = `📋 ${APP_VERSION} 日志`;
+
+// 灰度内测环境自动识别微标（仅在 preview.nai-world.pages.dev 显示，正式生产完全零痕迹）
+if (window.location.hostname.startsWith("preview.")) {
+  const pill = document.createElement("div");
+  pill.textContent = `🧪 灰度内测预览 · ${APP_VERSION}（非正式服）`;
+  pill.style.cssText =
+    "position:fixed;bottom:10px;left:10px;z-index:99;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,0.9);color:#fff;font-size:11px;font-weight:700;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.22);";
+  document.body.appendChild(pill);
+}
 
 // 重大版本公告：每个浏览器仅在大版本主动弹出一次，随时可在底部更新日志重看
 try {

@@ -198,10 +198,10 @@ export const SPECIES_CATALOG = [
       { key: "pet", label: "绒手撸鹅", clue: "用极地绒手套轻抚企鹅歪头撒娇" },
       { key: "slide", label: "肚皮滑冰", clue: "推它打滑或丢银鱼看双鹅肚皮滑行" },
       { key: "eat", label: "干饭银鱼", clue: "丢银鱼上冰面或扔进冰洞潜水叼鱼" },
-      { key: "snowball", label: "企鹅雪球", clue: "切雪球按住冰面搓大雪球把企鹅滚成球！" },
+      { key: "snowball", label: "企鹅雪球", clue: "切雪球在左侧雪坡按住蓄力搓大雪球把企鹅滚成球！" },
       { key: "fish", label: "极地冰钓", clue: "切小冰钓竿甩进冰洞提竿钓惊喜" },
       { key: "prop", label: "极光大丰收", clue: "隐藏奇遇彩蛋：极光夜与喂饱双企鹅之间的神秘共振…" },
-      { key: "laugh", label: "冰面陀螺笑", clue: "冰面逗急触发双企鹅打滑陀螺爆笑" },
+      { key: "laugh", label: "冰面陀螺笑", clue: "捏住企鹅画圈螺旋升天，从天而降精准砸中同伴触发爆笑" },
     ],
   },
 ];
@@ -217,11 +217,22 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.4.1";
+export const APP_VERSION = "v2.4.3";
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.4.3",
+    date: "2026.12.03",
+    title: "🐧 双奶企鹅物理全面精修 · 冰钓复古自行车彩蛋 · 改版图鉴重置",
+    items: [
+      "修复螺旋升天坠落判定与双企鹅巡逻站位：两只奶企鹅日常保持自然间距，升天严格原位垂直回落；全场景冷幽默懵逼问号大幅加粗放大，演出更有喜感",
+      "雪球物理严格真实化：仅限左侧可见雪坡区域可按住蓄力搓大雪球，且坡顶蓄力与坡脚蓄力的重力滚落速度差异明显；平冰区域轻点直接从底部抛出轻雪球",
+      "饱腹进度条严格仅计入冰钓收获的大银鱼；极地冰钓惊喜池全新加入「🚲 复古自行车」，提竿奇遇更爆笑",
+      "同步执行图鉴改版规范：本次玩法机制调整涉及的双奶企鹅图鉴项已统一重置为未达成，欢迎重新探索点亮！",
+    ],
+  },
   {
     version: "v2.4.1",
     date: "2026.12.03",
@@ -627,15 +638,25 @@ export class CommunityStore {
     this.laughDex = new Set(Array.isArray(savedLaughs) ? savedLaughs : []);
     const savedStateDex = safeReadJson(LS_STATE_DEX, {});
     const LS_DEX_MIG_V23 = "nai_world_dex_mig_v2_3";
+    const LS_DEX_MIG_V243 = "nai_world_dex_mig_v2_4_3";
     let didMigV23 = false;
+    let didMigV243 = false;
     try {
       didMigV23 = localStorage.getItem(LS_DEX_MIG_V23) === "1";
+      didMigV243 = localStorage.getItem(LS_DEX_MIG_V243) === "1";
     } catch {
       didMigV23 = false;
+      didMigV243 = false;
     }
     if (!didMigV23) {
       // v2.3 图鉴改版迁移：奶猫爆笑已改为跨图大追捕终局专属，旧版 cat.laugh 重置为未达成
       this.laughDex.delete("cat");
+    }
+    if (!didMigV243) {
+      // v2.4.3 图鉴改版迁移：双奶企鹅陀螺升天爆笑/雪坡雪球/冰钓/极光奇遇玩法均已重做，旧版进度统一重置为未达成
+      this.laughDex.delete("penguin");
+    }
+    if (!didMigV23 || !didMigV243) {
       safeWriteJson(LS_LAUGH_DEX, Array.from(this.laughDex));
     }
     this.stateDex = {};
@@ -648,14 +669,20 @@ export class CommunityStore {
       if (this.laughDex.has(sp.id) && validKeys.has("laugh")) set.add("laugh");
       this.stateDex[sp.id] = set;
     }
-    if (!didMigV23) {
+    if (!didMigV243 && this.stateDex.penguin) {
+      for (const resetKey of ["laugh", "snowball", "fish", "prop"]) {
+        this.stateDex.penguin.delete(resetKey);
+      }
+    }
+    if (!didMigV23 || !didMigV243) {
       const serialized = {};
       for (const [k, set] of Object.entries(this.stateDex)) {
         serialized[k] = Array.from(set);
       }
       safeWriteJson(LS_STATE_DEX, serialized);
       try {
-        localStorage.setItem(LS_DEX_MIG_V23, "1");
+        if (!didMigV23) localStorage.setItem(LS_DEX_MIG_V23, "1");
+        if (!didMigV243) localStorage.setItem(LS_DEX_MIG_V243, "1");
       } catch {
         // ignore
       }
