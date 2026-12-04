@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.6.0";
+import { viewport } from "../viewport.js?v=2.7.0";
 
 /**
  * 奶狗阳光庭院草坪生态场景（Canis nailongus · NO. 09）：

@@ -276,6 +276,9 @@ export class SoundEngine {
     } else if (habitat === "pterosaur") {
       this.preloadAudioClip("assets/audio/crab-scream.mp3");
       this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
+    } else if (habitat === "turtle") {
+      this.preloadAudioClip("assets/audio/quest-mouse-flee.mp3");
+      this.preloadAudioClip("assets/audio/nailong-laugh.mp3");
     }
   }
 
@@ -312,6 +315,24 @@ export class SoundEngine {
       this.forestFilter.frequency.setTargetAtTime(windFreq, now, 0.2);
       this.forestGain.gain.setTargetAtTime(Math.max(0.0001, windVol), now, 0.2);
       this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
+    } else if (this.habitat === "turtle") {
+      // 阳光林间溪流：潺潺浅水声 + 柔和林风（夜晚附虫鸣）
+      const streamFreq = (320 + phaseMetric * 220) * (this.isNight ? 0.8 : 1.0);
+      const streamVol = (0.072 + phaseMetric * 0.036) * nightScale * this.duckFactor;
+      const windFreq = (540 + phaseMetric * 240) * (this.isNight ? 0.74 : 1.0);
+      const windVol = (0.048 + phaseMetric * 0.028) * nightScale * this.duckFactor;
+      this.oceanFilter.frequency.setTargetAtTime(streamFreq, now, 0.2);
+      this.oceanGain.gain.setTargetAtTime(Math.max(0.0001, streamVol), now, 0.2);
+      this.forestFilter.frequency.setTargetAtTime(windFreq, now, 0.2);
+      this.forestGain.gain.setTargetAtTime(Math.max(0.0001, windVol), now, 0.2);
+      this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
+      if (this.duckFactor > 0.5 && this.isNight) {
+        this.forestAmbienceTimer -= dt;
+        if (this.forestAmbienceTimer <= 0) {
+          this._playDistantCricket();
+          this.forestAmbienceTimer = 3.0 + Math.random() * 3.8;
+        }
+      }
     } else if (this.habitat === "bird" || this.habitat === "rabbit" || this.habitat === "cat" || this.habitat === "dog" || this.habitat === "penguin") {
       const breezeFreq = (this.habitat === "penguin" ? 720 : this.habitat === "cat" ? 460 : this.habitat === "dog" ? 600 : this.habitat === "rabbit" ? 640 : 560) + phaseMetric * 340;
       const breezeVol = (this.habitat === "penguin" ? 0.062 : this.habitat === "cat" ? 0.048 : 0.068 + phaseMetric * 0.045) * nightScale * this.duckFactor;
@@ -2102,6 +2123,131 @@ export class SoundEngine {
       g.connect(this.masterGain);
       osc.start(t);
       osc.stop(t + 1.75);
+    });
+  }
+
+  /** 奶龟：空心龟壳咔哒缩壳 / 青石冰壶撞击反弹声 */
+  playShellClack(hard = false) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    const f0 = hard ? 310 + Math.random() * 60 : 420 + Math.random() * 70;
+    osc.frequency.setValueAtTime(f0, now);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 0.42, now + (hard ? 0.14 : 0.09));
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(hard ? 0.24 : 0.16, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (hard ? 0.16 : 0.11));
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  /** 龟兔赛跑：高仿真金属滚珠裁判开赛哨声（哔——！） */
+  playRaceWhistle(short = false) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const dur = short ? 0.28 : 0.62;
+
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const g = this.ctx.createGain();
+
+    osc1.type = "sine";
+    osc2.type = "triangle";
+    osc1.frequency.setValueAtTime(2860, now);
+    osc1.frequency.linearRampToValueAtTime(2980, now + 0.08);
+    osc1.frequency.linearRampToValueAtTime(2820, now + dur);
+
+    osc2.frequency.setValueAtTime(3040, now);
+    osc2.frequency.linearRampToValueAtTime(3140, now + 0.08);
+    osc2.frequency.linearRampToValueAtTime(2960, now + dur);
+
+    // 滚珠颤音调制（34Hz）
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(34, now);
+    lfoGain.gain.setValueAtTime(0.055, now);
+
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.18, now + 0.022);
+    g.gain.setValueAtTime(0.16, now + dur - 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(g.gain);
+    osc1.connect(g);
+    osc2.connect(g);
+    g.connect(this.masterGain);
+
+    osc1.start(now);
+    osc2.start(now);
+    lfo.start(now);
+    osc1.stop(now + dur + 0.02);
+    osc2.stop(now + dur + 0.02);
+    lfo.stop(now + dur + 0.02);
+  }
+
+  /** 龟兔赛跑：猛点 🦶 / ⏪ 冲刺小短腿哒哒声 */
+  playRaceStep(reverse = false) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = reverse ? "sawtooth" : "triangle";
+    const base = reverse ? 520 + Math.random() * 110 : 280 + Math.random() * 70;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(reverse ? base * 1.45 : base * 0.62, now + 0.065);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(reverse ? 0.11 : 0.12, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.085);
+  }
+
+  /** 龟兔赛跑 Day 2：头号玩家倒车穿屏空间传送音效（咻——叮！） */
+  playWarpPortal() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(1480, now + 0.24);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.46);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.22, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.52);
+    setTimeout(() => this.playSparkleChime(true), 160);
+  }
+
+  /** 龟兔赛跑：冲线夺冠欢呼号角 */
+  playRaceVictory() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      const t = now + idx * 0.09;
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.16, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (idx === 3 ? 0.72 : 0.24));
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.76);
     });
   }
 }

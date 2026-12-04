@@ -379,6 +379,24 @@
         </div>
       </section>
 
+      <!-- 神秘彩蛋迷雾刮刮卡线索热度看板 -->
+      <section class="kpi-card" aria-label="神秘彩蛋线索刮卡统计">
+        <div class="kpi-head">
+          <span>🔮 神秘彩蛋「迷雾刮刮卡」线索热度（诊断卡关点）</span>
+          <span class="kpi-sub" id="clueUpdatedAt">暂无刮卡</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box is-amber">
+            <span class="kpi-box-label">🌫️ 累计刮开线索</span>
+            <span class="kpi-box-val" id="clueTotalVal">0</span>
+          </div>
+          <div class="kpi-box" style="grid-column: span 2;">
+            <span class="kpi-box-label">🔥 最常求助彩蛋 TOP 3</span>
+            <span class="kpi-box-val" id="clueTopVal" style="font-size:13px;font-weight:700;line-height:1.4;">暂无数据</span>
+          </div>
+        </div>
+      </section>
+
       <div class="tabs" role="tablist">
         <button class="tab is-active" data-tab="leaderboard" type="button">
           🏅 图鉴榜 <span class="count" id="cntLb">0</span>
@@ -443,6 +461,9 @@
     const bmNoListenVal = document.getElementById("bmNoListenVal");
     const bmTotalVal = document.getElementById("bmTotalVal");
     const bmUpdatedAt = document.getElementById("bmUpdatedAt");
+    const clueTotalVal = document.getElementById("clueTotalVal");
+    const clueTopVal = document.getElementById("clueTopVal");
+    const clueUpdatedAt = document.getElementById("clueUpdatedAt");
 
     let adminPwd = "";
     let activeTab = "leaderboard";
@@ -452,6 +473,7 @@
       customNominations: [],
       surveyNotes: [],
       bookmarkPrompt: { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
+      clueStats: { counts: {}, total: 0, updatedAt: 0 },
     };
     let toastTimer = null;
 
@@ -479,6 +501,7 @@
       const stats = safe("nai_world_local_stats_v1", {});
       const survey = safe("nai_world_local_channel_survey_v1", { notes: [] });
       const bm = safe("nai_world_local_bookmark_prompt_v1", { got_it: 0, no_listen: 0, updatedAt: 0 });
+      const cs = safe("nai_world_local_clue_stats_v1", { counts: {}, total: 0, updatedAt: 0 });
       const gotIt = Number(bm?.got_it) || 0;
       const noListen = Number(bm?.no_listen) || 0;
       return {
@@ -493,6 +516,11 @@
           no_listen: noListen,
           total: gotIt + noListen,
           updatedAt: Number(bm?.updatedAt) || 0,
+        },
+        clueStats: {
+          counts: cs?.counts || {},
+          total: Number(cs?.total) || 0,
+          updatedAt: Number(cs?.updatedAt) || 0,
         },
       };
     }
@@ -545,6 +573,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
+        clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
       };
       return { ok: true };
     }
@@ -575,6 +604,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
+        clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
       };
       render();
       showToast(successMsg);
@@ -594,6 +624,19 @@
       if (bmNoListenVal) bmNoListenVal.innerHTML = `${Number(bm.no_listen) || 0}<small>${noPct}%</small>`;
       if (bmTotalVal) bmTotalVal.textContent = String(bmTotal);
       if (bmUpdatedAt) bmUpdatedAt.textContent = bm.updatedAt ? `最近点击：${fmtTime(bm.updatedAt)}` : "暂无点击";
+
+      const cs = state.clueStats || { counts: {}, total: 0, updatedAt: 0 };
+      if (clueTotalVal) clueTotalVal.textContent = String(Number(cs.total) || 0);
+      if (clueUpdatedAt) clueUpdatedAt.textContent = cs.updatedAt ? `最近刮卡：${fmtTime(cs.updatedAt)}` : "暂无刮卡";
+      if (clueTopVal) {
+        const entries = Object.entries(cs.counts || {})
+          .filter(([, v]) => Number(v) > 0)
+          .sort((a, b) => Number(b[1]) - Number(a[1]))
+          .slice(0, 3);
+        clueTopVal.textContent = entries.length
+          ? entries.map(([k, v], idx) => `#${idx + 1} ${k} (${v}次)`).join(" · ")
+          : "暂无数据";
+      }
 
       const kw = searchInput.value.trim().toLowerCase();
       contentList.innerHTML = "";
@@ -640,7 +683,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `点亮 ${row.unlockedSpecies}/11 物种 · ${row.unlockedStates}/60 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `点亮 ${row.unlockedSpecies}/12 物种 · ${row.unlockedStates}/66 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const renameBtn = document.createElement("button");

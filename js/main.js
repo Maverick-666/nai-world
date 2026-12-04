@@ -1,19 +1,22 @@
-import { SoundEngine } from "./audio.js?v=2.6.2";
-import { viewport } from "./viewport.js?v=2.6.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.6.0";
+import { SoundEngine } from "./audio.js?v=2.7.0";
+import { viewport } from "./viewport.js?v=2.7.0";
+import { NailongEasterEgg } from "./easterEgg.js?v=2.7.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=2.6.0";
-import { CrossQuestManager } from "./crossQuest.js?v=2.6.2";
+import { HabitatHandController } from "./hands.js?v=2.7.0";
+import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
+import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import {
   CommunityStore,
   SPECIES_CATALOG,
   CHANGELOG,
   APP_VERSION,
   LIVE_URL,
+  EGG_RIDDLES,
+  isEggStateKey,
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.6.1";
+} from "./community.js?v=2.7.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -25,6 +28,7 @@ import { CatScene } from "./scenes/catScene.js?v=2.6.1";
 import { DogScene } from "./scenes/dogScene.js?v=2.5.0";
 import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
+import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -47,6 +51,12 @@ const toolTertiaryBtn = document.getElementById("toolTertiary");
 const toolQuaternaryBtn = document.getElementById("toolQuaternary");
 const toolQuestBallBtn = document.getElementById("toolQuestBall");
 const questExitBtn = document.getElementById("questExitBtn");
+const raceControls = document.getElementById("raceControls");
+const raceStepBtn = document.getElementById("raceStepBtn");
+const raceStepIcon = document.getElementById("raceStepIcon");
+const raceCarrotBtn = document.getElementById("raceCarrotBtn");
+const raceEnergyRing = document.getElementById("raceEnergyRing");
+const raceRetryBtn = document.getElementById("raceRetryBtn");
 const sizeBtn = document.getElementById("sizeBtn");
 const sizePopover = document.getElementById("sizePopover");
 const sizePopoverTitle = document.getElementById("sizePopoverTitle");
@@ -65,6 +75,15 @@ const announceConfirmBtn = document.getElementById("announceConfirmBtn");
 const announceOpenLogBtn = document.getElementById("announceOpenLogBtn");
 const infoBtn = document.getElementById("infoBtn");
 const guidePillText = document.getElementById("guidePillText");
+const secretClueBtn = document.getElementById("secretClueBtn");
+const secretClueFull = document.getElementById("secretClueFull");
+const secretClueCompact = document.getElementById("secretClueCompact");
+const clueModal = document.getElementById("clueModal");
+const clueCloseBtn = document.getElementById("clueCloseBtn");
+const clueModalKicker = document.getElementById("clueModalKicker");
+const clueModalTitle = document.getElementById("clueModalTitle");
+const clueIntroBanner = document.getElementById("clueIntroBanner");
+const clueCardList = document.getElementById("clueCardList");
 const infoPopover = document.getElementById("infoPopover");
 const fieldTagEl = document.getElementById("fieldTag");
 const speciesTitleEl = document.getElementById("speciesTitle");
@@ -206,6 +225,8 @@ const crossQuest = new CrossQuestManager(audio, {
       questExitBtn.hidden = !st.active;
       questExitBtn.classList.toggle("is-complete", Boolean(st.finaleCompleted));
       questExitBtn.textContent = st.finaleCompleted ? "完成 · 返回奶猫 ✨" : "✕ 退出追捕";
+      questExitBtn.setAttribute("aria-label", st.finaleCompleted ? "完成追捕返回奶猫玩法" : "退出追捕返回奶猫玩法");
+      questExitBtn.title = st.finaleCompleted ? "返回奶猫日常玩法" : "退出追捕模式，返回奶猫日常玩法";
     }
     if (toolQuestBallBtn) {
       toolQuestBallBtn.hidden = !(st.active && st.ballToolActive);
@@ -215,6 +236,7 @@ const crossQuest = new CrossQuestManager(audio, {
       if (!communityModal.hidden) closeCommunityModal();
       if (!galleryModal.hidden) closeGalleryModal();
       if (!aboutModal.hidden) closeAboutModal();
+      if (clueModal && !clueModal.hidden) closeClueModal();
       if (followPromptModal && !followPromptModal.hidden) followPromptModal.hidden = true;
       if (!changelogModal.hidden) changelogModal.hidden = true;
     }
@@ -243,10 +265,128 @@ const crossQuest = new CrossQuestManager(audio, {
   },
 });
 
+const RACE_RING_CIRCUMFERENCE = 2 * Math.PI * 26; // r=26 => ~163.36
+
+const raceQuest = new RaceQuestManager(audio, {
+  onStateChange: (st) => {
+    const anyActive = Boolean(st.active || crossQuest.active);
+    document.body.classList.toggle("is-quest-mode", anyActive);
+    if (questExitBtn && !crossQuest.active) {
+      questExitBtn.hidden = !st.active;
+      questExitBtn.classList.toggle("is-complete", Boolean(st.finaleCompleted || st.day1Completed));
+      questExitBtn.textContent = st.finaleCompleted
+        ? "完成 · 返回奶龟 ✨"
+        : st.day1Completed
+          ? "返回溪边 →"
+          : "✕ 退出赛跑";
+      questExitBtn.setAttribute(
+        "aria-label",
+        st.finaleCompleted ? "完成龟兔赛跑返回奶龟玩法" : "退出龟兔赛跑返回奶龟玩法"
+      );
+      questExitBtn.title = st.finaleCompleted ? "返回奶龟日常玩法" : "退出赛跑剧场，返回奶龟日常玩法";
+    }
+    if (raceControls) {
+      const showControls = Boolean(st.active && (st.phase === "racing" || st.phase === "lose"));
+      raceControls.hidden = !showControls;
+      const isRacing = st.phase === "racing";
+      if (raceStepBtn) {
+        raceStepBtn.hidden = !isRacing;
+        raceStepBtn.classList.toggle("is-reverse", Boolean(st.reverseMode));
+        raceStepBtn.setAttribute("aria-label", st.reverseMode ? "倒车冲刺" : "前进");
+        raceStepBtn.title = st.reverseMode ? "⏪ 猛点全速倒车！" : "🦶 猛点前进攒能量！";
+      }
+      if (raceStepIcon) {
+        raceStepIcon.textContent = st.reverseMode ? "⏪" : "🦶";
+      }
+      if (raceCarrotBtn) {
+        raceCarrotBtn.hidden = !isRacing;
+        raceCarrotBtn.disabled = !st.carrotReady;
+        raceCarrotBtn.classList.toggle("is-ready", Boolean(st.carrotReady));
+      }
+      if (raceEnergyRing) {
+        const pct = Math.max(0, Math.min(100, Number(st.energy) || 0)) / 100;
+        raceEnergyRing.style.strokeDasharray = `${RACE_RING_CIRCUMFERENCE.toFixed(2)}`;
+        raceEnergyRing.style.strokeDashoffset = `${(RACE_RING_CIRCUMFERENCE * (1 - pct)).toFixed(2)}`;
+      }
+      if (raceRetryBtn) {
+        raceRetryBtn.hidden = !st.canRetry;
+      }
+    }
+    if (st.active) {
+      closePopovers();
+      if (!communityModal.hidden) closeCommunityModal();
+      if (!galleryModal.hidden) closeGalleryModal();
+      if (!aboutModal.hidden) closeAboutModal();
+      if (clueModal && !clueModal.hidden) closeClueModal();
+      if (followPromptModal && !followPromptModal.hidden) followPromptModal.hidden = true;
+      if (!changelogModal.hidden) changelogModal.hidden = true;
+    }
+  },
+  onDay1Complete: () => {
+    scenes.turtle?.onRaceFinished(1, true);
+    showToast("🏆 第一天获胜！马上返回溪边看看树丛里的奶兔吧～");
+  },
+  onDay2Complete: () => {
+    const rTurtle = community.recordState("turtle", "duo_race");
+    const rRabbit = community.recordState("rabbit", "duo_race");
+    scenes.turtle?.onRaceFinished(2, true);
+    audio.playSparkleChime(true);
+    syncSecretCluePill();
+    if (rTurtle?.justMastered || rRabbit?.justMastered) {
+      showToast("🏆 逆向穿屏大成功！🐢 奶龟 & 🐰 奶兔跨图神级彩蛋双双点亮并集齐图鉴！");
+    } else if (rTurtle || rRabbit) {
+      showToast("🏆 龟兔赛跑通关！🐢 奶龟 & 🐰 奶兔跨图隐藏彩蛋已双双点亮！");
+    } else {
+      showToast("👑 逆向穿屏大逆转！可随时咔嚓留念或点右上角返回奶龟");
+    }
+  },
+  onExit: (info) => {
+    applySpeciesUI("turtle", true);
+    scenes.turtle?.onRaceFinished(info?.day || 1, Boolean(info?.won));
+    updateCursorMode();
+  },
+});
+
+function isAnyQuestActive() {
+  return Boolean(crossQuest.active || raceQuest.active);
+}
+
 if (questExitBtn) {
   questExitBtn.addEventListener("click", () => {
     autoUnlockAudioOnFirstGesture();
-    crossQuest.abort();
+    if (raceQuest.active) {
+      raceQuest.exitRace(false);
+    } else if (crossQuest.active) {
+      crossQuest.abort();
+    }
+  });
+}
+
+if (raceStepBtn) {
+  raceStepBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    autoUnlockAudioOnFirstGesture();
+    raceStepBtn.classList.add("is-pressed");
+    setTimeout(() => raceStepBtn.classList.remove("is-pressed"), 90);
+    raceQuest.triggerStepAction(canvasW, canvasH);
+  });
+}
+
+if (raceCarrotBtn) {
+  raceCarrotBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    autoUnlockAudioOnFirstGesture();
+    raceQuest.triggerCarrotToss(canvasW, canvasH);
+  });
+}
+
+if (raceRetryBtn) {
+  raceRetryBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    autoUnlockAudioOnFirstGesture();
+    raceQuest.retryCurrentDay(canvasW, canvasH);
   });
 }
 
@@ -269,6 +409,7 @@ const SCENE_FACTORIES = {
   dog: () => new DogScene(audio),
   penguin: () => new PenguinScene(audio),
   pterosaur: () => new PterosaurScene(audio),
+  turtle: () => new TurtleScene(audio),
 };
 const scenes = {};
 
@@ -529,6 +670,10 @@ function applySpeciesUI(speciesId, withFade = true) {
   activeScene.setNightMode(isNight);
   easterEgg.reset();
   propShow.reset();
+  if (speciesId === "turtle") {
+    // 玩家进入奶龟生态时即刻预加载《龟兔赛跑》赛道底图与贴图，触发联动零延迟！
+    raceQuest.preloadAssets();
+  }
 
   if (withFade) {
     sceneTransitionAlpha = 0.52;
@@ -583,6 +728,7 @@ function applySpeciesUI(speciesId, withFade = true) {
 
   setTool("primary");
   syncLikeButtonUI();
+  syncSecretCluePill();
   if (!communityModal.hidden) {
     renderCommunityModal();
   }
@@ -619,12 +765,16 @@ function getCanvasPoint(e) {
     speciesId: currentSpeciesId,
     tool: input.tool,
     isTouch,
-    isQuest: crossQuest.active,
-    questPhase: crossQuest.phase,
+    isQuest: isAnyQuestActive(),
+    questPhase: crossQuest.active ? crossQuest.phase : raceQuest.phase,
   });
 }
 
 function updateCursorMode() {
+  if (raceQuest.active) {
+    stageFrame.removeAttribute("data-cursor");
+    return;
+  }
   if (crossQuest.active) {
     if (input.isTouch) {
       stageFrame.removeAttribute("data-cursor");
@@ -671,6 +821,12 @@ canvas.addEventListener("pointerdown", (e) => {
   input.lastY = p.y;
   input.speed = 0;
 
+  if (raceQuest.active) {
+    raceQuest.onPointerDown(p, canvasW, canvasH);
+    updateCursorMode();
+    return;
+  }
+
   if (crossQuest.active) {
     crossQuest.onPointerDown(p, canvasW, canvasH);
     updateCursorMode();
@@ -699,6 +855,12 @@ canvas.addEventListener("pointermove", (e) => {
   input.x = p.x;
   input.y = p.y;
 
+  if (raceQuest.active) {
+    raceQuest.onPointerMove(p, canvasW, canvasH);
+    updateCursorMode();
+    return;
+  }
+
   if (crossQuest.active) {
     crossQuest.onPointerMove(p, canvasW, canvasH);
     updateCursorMode();
@@ -714,6 +876,9 @@ function handlePointerUp() {
   input.speed = 0;
   if (input.isTouch) {
     input.active = false;
+  }
+  if (raceQuest.active) {
+    raceQuest.onPointerUp();
   }
   if (crossQuest.active) {
     crossQuest.onPointerUp();
@@ -731,7 +896,7 @@ canvas.addEventListener("pointerleave", () => {
 });
 
 stageFrame.addEventListener("keydown", (e) => {
-  if (crossQuest.active) return;
+  if (isAnyQuestActive()) return;
   if (e.code === "Space" || e.code === "Enter") {
     e.preventDefault();
     autoUnlockAudioOnFirstGesture();
@@ -742,7 +907,7 @@ stageFrame.addEventListener("keydown", (e) => {
 /** 物种切换绑定 */
 for (const btn of speciesBtns) {
   btn.addEventListener("click", () => {
-    if (crossQuest.active) return;
+    if (isAnyQuestActive()) return;
     hasUserInteracted = true;
     autoUnlockAudioOnFirstGesture();
     const target = btn.dataset.species;
@@ -753,7 +918,7 @@ for (const btn of speciesBtns) {
 }
 
 function setTool(tool) {
-  if (crossQuest.active) return;
+  if (isAnyQuestActive()) return;
   input.tool = tool;
   toolPrimaryBtn.classList.toggle("is-active", tool === "primary");
   toolPrimaryBtn.setAttribute("aria-checked", tool === "primary" ? "true" : "false");
@@ -840,7 +1005,7 @@ volumeMuteBtn.addEventListener("click", async () => {
 });
 
 sizeBtn.addEventListener("click", (e) => {
-  if (crossQuest.active) return;
+  if (isAnyQuestActive()) return;
   e.stopPropagation();
   const willOpen = sizePopover.hidden;
   closePopovers();
@@ -851,7 +1016,7 @@ sizeBtn.addEventListener("click", (e) => {
 });
 
 infoBtn.addEventListener("click", (e) => {
-  if (crossQuest.active) return;
+  if (isAnyQuestActive()) return;
   e.stopPropagation();
   infoBtn.classList.remove("is-hinting");
   const willOpen = infoPopover.hidden;
@@ -918,15 +1083,17 @@ photoBtn.addEventListener("click", () => {
   const textY = pad + canvas.height + footerH * 0.56;
   og.fillStyle = isNight ? "#98D0C8" : currentSpeciesId === "bird" ? "#6C993C" : "#D49E24";
   og.font = `700 ${Math.round(13 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-  og.fillText(crossQuest.active ? "NAI · CROSS-HABITAT QUEST" : m.tag, pad, textY - 8 * dpr);
+  og.fillText(isAnyQuestActive() ? "NAI · CROSS-HABITAT QUEST" : m.tag, pad, textY - 8 * dpr);
 
   og.fillStyle = isNight ? "#E2EFFD" : "#3E3224";
   og.font = `600 ${Math.round(15 * dpr)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
-  const photoTitle = crossQuest.active
-    ? "猫鼠跨图大追捕 · 隐藏联动名场面"
-    : easterEgg.active
-      ? m.photoLaughCaption
-      : m.photoCaption;
+  const photoTitle = raceQuest.active
+    ? `龟兔跨图赛跑 · 第${raceQuest.day === 2 ? "二" : "一"}天名场面`
+    : crossQuest.active
+      ? "猫鼠跨图大追捕 · 隐藏联动名场面"
+      : easterEgg.active
+        ? m.photoLaughCaption
+        : m.photoCaption;
   og.fillText(photoTitle, pad, textY + 14 * dpr);
 
   const now = new Date();
@@ -940,7 +1107,12 @@ photoBtn.addEventListener("click", () => {
   og.fillText(`${isNight ? m.nightTag : m.dayTag} · ${stamp}`, out.width - pad, textY + 13 * dpr);
 
   const link = document.createElement("a");
-  link.download = `${crossQuest.active ? "nai-cat-mouse-chase" : `nai-${currentSpeciesId}`}-${Date.now()}.png`;
+  const photoSlug = raceQuest.active
+    ? `nai-turtle-rabbit-race-day${raceQuest.day}`
+    : crossQuest.active
+      ? "nai-cat-mouse-chase"
+      : `nai-${currentSpeciesId}`;
+  link.download = `${photoSlug}-${Date.now()}.png`;
   link.href = out.toDataURL("image/png");
   link.click();
   showToast("已保存生态观察照片");
@@ -969,7 +1141,7 @@ function spawnFloatingHeart() {
 }
 
 likeBtn.addEventListener("click", () => {
-  if (crossQuest.active) return;
+  if (isAnyQuestActive()) return;
   autoUnlockAudioOnFirstGesture();
   const res = community.likeSpecies(currentSpeciesId);
   if (!res.ok) {
@@ -1456,7 +1628,7 @@ function renderCommunityModal() {
     .join("");
 
   // 3. v2.5 全态与彩蛋双轨收集图鉴（必须达成：全部常规动作 + 全部隐藏奇遇/破防/跨图联动彩蛋，才算正式点亮！）
-  const isEggKey = (k) => k === "prop" || k === "laugh" || k === "duo" || k === "duo_laugh" || k.startsWith("egg_");
+  const isEggKey = isEggStateKey;
   const prog = community.getDexProgress();
   let totalEggs = 0;
   let unlockedEggs = 0;
@@ -1502,11 +1674,13 @@ function renderCommunityModal() {
         const isDuo = st.key === "duo" || st.key === "duo_laugh";
         const isAdv = st.key === "prop" || st.key.startsWith("egg_");
         const icon = isDuo ? "🔗" : isAdv ? "✨" : "😈";
-        const secretTitle = isDuo ? "神秘跨图联动彩蛋" : isAdv ? "神秘奇遇彩蛋" : "神秘破防彩蛋";
+        const secretTitle = isDuo ? "神秘跨图联动" : isAdv ? "神秘奇遇彩蛋" : "神秘破防彩蛋";
         return `<span class="dex-state-chip is-egg ${isAdv || isDuo ? "is-egg-adventure" : "is-egg-laugh"} ${
-          done ? "is-done" : ""
-        }" title="${done ? st.clue : "隐藏彩蛋：在互动中自由探索触发条件！"}">${
-          done ? `✓ ${icon} ${st.label}` : `🔒 ${icon} ${secretTitle}`
+          done ? "is-done" : "is-clickable"
+        }" ${done ? "" : `data-clue-species="${s.id}" data-clue-key="${st.key}"`} title="${
+          done ? st.clue : "点击打开「迷雾刮刮卡」刮开不剧透谜语线索！"
+        }">${
+          done ? `✓ ${icon} ${st.label}` : `🔒 ${icon} ${secretTitle} · 刮线索`
         }</span>`;
       })
       .join("");
@@ -1535,6 +1709,337 @@ function renderCommunityModal() {
   }).join("");
 
   renderDexLeaderboard();
+  syncSecretCluePill();
+}
+
+// === 🔮 主屏幕「隐藏联动 / 神秘彩蛋」浮标 & 迷雾刮刮卡谜语线索 ===
+function syncSecretCluePill() {
+  if (!secretClueBtn || !secretClueFull || !secretClueCompact) return;
+  const sp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId);
+  if (!sp) {
+    secretClueBtn.hidden = true;
+    return;
+  }
+  const spProg = community.getSpeciesStateProgress(sp.id);
+  const eggStates = (sp.states || []).filter((st) => isEggStateKey(st.key));
+  if (eggStates.length === 0) {
+    secretClueBtn.hidden = true;
+    return;
+  }
+  secretClueBtn.hidden = false;
+  const unlockedCount = eggStates.filter((st) => spProg.unlockedSet.has(st.key)).length;
+  const allDone = unlockedCount >= eggStates.length;
+  const hasLockedCross = eggStates.some((st) => {
+    const meta = EGG_RIDDLES[`${sp.id}:${st.key}`];
+    return Boolean(meta?.isCross) && !spProg.unlockedSet.has(st.key);
+  });
+
+  secretClueBtn.classList.toggle("is-cross-locked", hasLockedCross);
+  secretClueBtn.classList.toggle("is-complete", allDone);
+
+  if (hasLockedCross) {
+    secretClueFull.textContent = "🔗 隐藏联动 🔒";
+    secretClueCompact.textContent = "🔗 联动 🔒";
+    secretClueBtn.title = "发现未解锁跨图隐藏剧场！点开刮开迷雾线索";
+  } else if (allDone) {
+    secretClueFull.textContent = "✨ 彩蛋全解";
+    secretClueCompact.textContent = "✨ 全解";
+    secretClueBtn.title = "本物种全部隐藏彩蛋均已解锁！点击回顾";
+  } else {
+    secretClueFull.textContent = `🔮 神秘彩蛋 ${unlockedCount}/${eggStates.length}`;
+    secretClueCompact.textContent = `🔮 ${unlockedCount}/${eggStates.length}`;
+    secretClueBtn.title = "还有未解锁的神秘彩蛋！点开刮开迷雾获取谜语线索";
+  }
+}
+
+function mountScratchCanvas(canvasEl, onProgress, onReveal) {
+  const rect = canvasEl.getBoundingClientRect();
+  const w = Math.max(220, Math.round(rect.width || 460));
+  const h = Math.max(80, Math.round(rect.height || 86));
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  canvasEl.width = w * ratio;
+  canvasEl.height = h * ratio;
+  const c = canvasEl.getContext("2d");
+  c.scale(ratio, ratio);
+
+  // 绘制柔和高级的星空迷雾涂层
+  const grad = c.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, "#4b3b72");
+  grad.addColorStop(0.5, "#60458c");
+  grad.addColorStop(1, "#3f4f7d");
+  c.fillStyle = grad;
+  c.fillRect(0, 0, w, h);
+
+  // 点缀微光星尘
+  for (let i = 0; i < 38; i++) {
+    const sx = ((i * 73) % 97) / 97 * w;
+    const sy = ((i * 41) % 89) / 89 * h;
+    const r = (i % 3) * 0.7 + 0.9;
+    c.fillStyle = i % 2 === 0 ? "rgba(255, 240, 178, 0.52)" : "rgba(182, 232, 255, 0.48)";
+    c.beginPath();
+    c.arc(sx, sy, r, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // 居中柔和交互引导文字
+  c.font = '700 13px "PingFang SC", -apple-system, sans-serif';
+  c.fillStyle = "rgba(255, 248, 224, 0.92)";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText("🌫️ 按住来回搓擦迷雾 · 刮开谜语线索", w * 0.5, h * 0.5);
+
+  const cols = 24;
+  const rows = 8;
+  const totalCells = cols * rows;
+  const cleared = new Uint8Array(totalCells);
+  let clearedCount = 0;
+  let revealed = false;
+  let scratching = false;
+  let lastPt = null;
+
+  const getLocalPos = (e) => {
+    const r = canvasEl.getBoundingClientRect();
+    if (!r.width || !r.height) return { x: w * 0.5, y: h * 0.5 };
+    if (viewport.isForcedLandscape) {
+      return {
+        x: ((e.clientY - r.top) / r.height) * w,
+        y: ((r.right - e.clientX) / r.width) * h,
+      };
+    }
+    return {
+      x: ((e.clientX - r.left) / r.width) * w,
+      y: ((e.clientY - r.top) / r.height) * h,
+    };
+  };
+
+  const eraseAt = (x, y) => {
+    if (revealed) return;
+    const brushR = 23;
+    c.save();
+    c.globalCompositeOperation = "destination-out";
+    const rg = c.createRadialGradient(x, y, brushR * 0.35, x, y, brushR);
+    rg.addColorStop(0, "rgba(0, 0, 0, 1)");
+    rg.addColorStop(1, "rgba(0, 0, 0, 0)");
+    c.fillStyle = rg;
+    c.beginPath();
+    c.arc(x, y, brushR, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
+    const minCol = Math.max(0, Math.floor(((x - brushR * 0.85) / w) * cols));
+    const maxCol = Math.min(cols - 1, Math.floor(((x + brushR * 0.85) / w) * cols));
+    const minRow = Math.max(0, Math.floor(((y - brushR * 0.85) / h) * rows));
+    const maxRow = Math.min(rows - 1, Math.floor(((y + brushR * 0.85) / h) * rows));
+    for (let rr = minRow; rr <= maxRow; rr++) {
+      for (let cc = minCol; cc <= maxCol; cc++) {
+        const idx = rr * cols + cc;
+        if (!cleared[idx]) {
+          cleared[idx] = 1;
+          clearedCount += 1;
+        }
+      }
+    }
+
+    const pct = Math.min(100, Math.round((clearedCount / totalCells) * 100));
+    onProgress(pct);
+    if (pct >= 36 && !revealed) {
+      revealed = true;
+      canvasEl.classList.add("is-revealed");
+      onReveal();
+    }
+  };
+
+  canvasEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    autoUnlockAudioOnFirstGesture();
+    scratching = true;
+    try {
+      canvasEl.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    const pt = getLocalPos(e);
+    lastPt = pt;
+    eraseAt(pt.x, pt.y);
+  });
+
+  canvasEl.addEventListener("pointermove", (e) => {
+    if (!scratching || revealed) return;
+    e.preventDefault();
+    const pt = getLocalPos(e);
+    if (lastPt) {
+      const dist = Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y);
+      const steps = Math.max(1, Math.ceil(dist / 10));
+      for (let i = 1; i <= steps; i++) {
+        const k = i / steps;
+        eraseAt(lastPt.x + (pt.x - lastPt.x) * k, lastPt.y + (pt.y - lastPt.y) * k);
+      }
+    } else {
+      eraseAt(pt.x, pt.y);
+    }
+    lastPt = pt;
+  });
+
+  const endScratch = () => {
+    scratching = false;
+    lastPt = null;
+  };
+  canvasEl.addEventListener("pointerup", endScratch);
+  canvasEl.addEventListener("pointercancel", endScratch);
+}
+
+function openClueModal(speciesId = currentSpeciesId) {
+  if (!clueModal || !clueCardList) return;
+  const sp = SPECIES_CATALOG.find((s) => s.id === speciesId) || SPECIES_CATALOG[0];
+  if (!sp) return;
+
+  hasUserInteracted = true;
+  closePopovers();
+
+  const spProg = community.getSpeciesStateProgress(sp.id);
+  const eggStates = (sp.states || [])
+    .filter((st) => isEggStateKey(st.key))
+    .sort((a, b) => {
+      const ca = EGG_RIDDLES[`${sp.id}:${a.key}`]?.isCross ? 1 : 0;
+      const cb = EGG_RIDDLES[`${sp.id}:${b.key}`]?.isCross ? 1 : 0;
+      return cb - ca;
+    });
+
+  const unlockedCount = eggStates.filter((st) => spProg.unlockedSet.has(st.key)).length;
+  const hasLockedCross = eggStates.some((st) => EGG_RIDDLES[`${sp.id}:${st.key}`]?.isCross && !spProg.unlockedSet.has(st.key));
+
+  if (clueModalKicker) {
+    clueModalKicker.textContent = hasLockedCross ? "CROSS-HABITAT SECRET · 隐藏联动" : "SECRET EGGS · MYSTERY CLUES";
+  }
+  if (clueModalTitle) {
+    clueModalTitle.textContent = `${sp.emoji} ${sp.name} · 神秘彩蛋 (${unlockedCount}/${eggStates.length})`;
+  }
+  if (clueIntroBanner) {
+    clueIntroBanner.innerHTML =
+      unlockedCount >= eggStates.length
+        ? `<span>🏆 太强了！<strong>${sp.name}</strong> 的全部隐藏彩蛋都已被你亲手解开啦！</span>`
+        : hasLockedCross
+          ? `<span>🔗 发现<strong>未解锁的跨图隐藏剧场</strong>！用鼠标或手指搓擦下方迷雾卡，刮开不剧透的谜语线索～</span>`
+          : `<span>🌫️ 用鼠标或手指在下方星空迷雾上轻轻搓擦，刮开一句不剧透的谜语线索！</span>`;
+  }
+
+  clueCardList.innerHTML = eggStates
+    .map((st, idx) => {
+      const done = spProg.unlockedSet.has(st.key);
+      const meta = EGG_RIDDLES[`${sp.id}:${st.key}`] || { riddle: st.clue || "在互动中多多尝试不同道具与昼夜组合…" };
+      const isCross = Boolean(meta.isCross);
+      const isAdv = st.key === "prop" || st.key.startsWith("egg_");
+      const icon = isCross ? "🔗" : isAdv ? "✨" : "😈";
+      const lockedTitle = isCross
+        ? meta.crossTitle || "跨图隐藏剧场"
+        : isAdv
+          ? "神秘奇遇彩蛋"
+          : "神秘破防彩蛋";
+      const alreadyScratched = community.hasScratchedClue(sp.id, st.key);
+
+      if (done) {
+        return `
+          <article class="clue-card is-unlocked ${isCross ? "is-cross" : ""}">
+            <div class="clue-card-head">
+              <span class="clue-card-title">${icon} ${st.label}</span>
+              <span class="clue-status-tag is-done">✓ 已解锁</span>
+            </div>
+            <div class="clue-scratch-box">
+              <p class="clue-riddle-text">${st.clue}</p>
+            </div>
+          </article>
+        `;
+      }
+
+      const jumpBtnHtml = meta.jumpSpecies
+        ? `<button class="clue-jump-btn" type="button" data-clue-jump="${meta.jumpSpecies}" ${
+            alreadyScratched ? "" : "hidden"
+          }>${meta.jumpLabel || "直达探索 →"}</button>`
+        : "";
+
+      return `
+        <article class="clue-card ${isCross ? "is-cross" : ""}" data-clue-card-idx="${idx}">
+          <div class="clue-card-head">
+            <span class="clue-card-title">${icon} ${lockedTitle}</span>
+            <span class="clue-status-tag is-locked">🔒 尚未解锁</span>
+          </div>
+          <div class="clue-scratch-box">
+            <p class="clue-riddle-text">🔮 谜语线索：${meta.riddle}</p>
+            ${alreadyScratched ? "" : `<canvas class="clue-scratch-canvas" data-scratch-species="${sp.id}" data-scratch-key="${st.key}"></canvas>`}
+          </div>
+          <div class="clue-card-foot">
+            <span class="clue-progress-hint" data-progress-for="${idx}">${
+              alreadyScratched ? "✨ 迷雾已刮开 · 去观察箱亲手试试吧！" : "👆 按住迷雾来回搓擦即可显现线索"
+            }</span>
+            ${jumpBtnHtml}
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  clueModal.hidden = false;
+
+  // 在弹窗渲染出实际宽度后初始化每张未刮开的星空迷雾 Canvas
+  requestAnimationFrame(() => {
+    const canvases = clueCardList.querySelectorAll(".clue-scratch-canvas");
+    canvases.forEach((cvs) => {
+      const card = cvs.closest(".clue-card");
+      const idx = card?.dataset.clueCardIdx;
+      const hintEl = clueCardList.querySelector(`[data-progress-for="${idx}"]`);
+      const jumpBtn = card?.querySelector("[data-clue-jump]");
+      const spId = cvs.dataset.scratchSpecies;
+      const stKey = cvs.dataset.scratchKey;
+      mountScratchCanvas(
+        cvs,
+        (pct) => {
+          if (hintEl && pct > 0 && pct < 36) {
+            hintEl.textContent = `🌫️ 已擦开 ${Math.min(99, Math.round((pct / 36) * 100))}%… 再搓两下！`;
+          }
+        },
+        () => {
+          audio.playSparkleChime(false);
+          if (hintEl) hintEl.textContent = "✨ 迷雾已刮开 · 去观察箱亲手试试吧！";
+          if (jumpBtn) jumpBtn.hidden = false;
+          community.recordClueReveal(spId, stKey);
+        }
+      );
+    });
+  });
+}
+
+function closeClueModal() {
+  if (clueModal) clueModal.hidden = true;
+}
+
+if (secretClueBtn) {
+  secretClueBtn.addEventListener("click", () => {
+    if (isAnyQuestActive()) return;
+    autoUnlockAudioOnFirstGesture();
+    openClueModal(currentSpeciesId);
+  });
+}
+if (clueCloseBtn) {
+  clueCloseBtn.addEventListener("click", closeClueModal);
+}
+if (clueModal) {
+  clueModal.addEventListener("click", (e) => {
+    if (e.target === clueModal) closeClueModal();
+  });
+}
+if (clueCardList) {
+  clueCardList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-clue-jump]");
+    if (!btn) return;
+    const target = btn.dataset.clueJump;
+    if (target && SCENE_FACTORIES[target]) {
+      hasUserInteracted = true;
+      closeClueModal();
+      if (target !== currentSpeciesId) {
+        applySpeciesUI(target, true);
+      }
+    }
+  });
 }
 
 // === 🧭 全馆物种图册（图鉴画册风 · 远古奶物 & 自然生境双展厅） ===
@@ -1661,7 +2166,7 @@ function closeGalleryModal() {
 
 if (galleryBtn) {
   galleryBtn.addEventListener("click", () => {
-    if (crossQuest.active) return;
+    if (isAnyQuestActive()) return;
     autoUnlockAudioOnFirstGesture();
     openGalleryModal();
   });
@@ -1784,7 +2289,7 @@ if (playEnvTip && playEnvTipClose) {
 
 if (aboutBtn) {
   aboutBtn.addEventListener("click", () => {
-    if (crossQuest.active) return;
+    if (isAnyQuestActive()) return;
     autoUnlockAudioOnFirstGesture();
     if (!hasSeenFollowPrompt() && followPromptModal) {
       hasUserInteracted = true;
@@ -1844,7 +2349,7 @@ function syncCommunityUI() {
     hasAppliedServerDockOrder = true;
     const order = community.getDisplayOrder();
     applyDockOrder(order);
-    if (!requestedSpecies && !hasUserInteracted && !crossQuest.active && order[0] && SCENE_FACTORIES[order[0]] && order[0] !== currentSpeciesId) {
+    if (!requestedSpecies && !hasUserInteracted && !isAnyQuestActive() && order[0] && SCENE_FACTORIES[order[0]] && order[0] !== currentSpeciesId) {
       applySpeciesUI(order[0], false);
     }
   }
@@ -1877,14 +2382,14 @@ function closeCommunityModal() {
 }
 
 communityBtn.addEventListener("click", () => {
-  if (crossQuest.active) return;
+  if (isAnyQuestActive()) return;
   autoUnlockAudioOnFirstGesture();
   openCommunityModal("next");
 });
 
 if (footerLbBtn) {
   footerLbBtn.addEventListener("click", () => {
-    if (crossQuest.active) return;
+    if (isAnyQuestActive()) return;
     autoUnlockAudioOnFirstGesture();
     openCommunityModal("leaderboard");
   });
@@ -1896,8 +2401,30 @@ communityModal.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (raceQuest.active) {
+    const tag = e.target?.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") {
+      if (e.code === "Space" || e.code === "ArrowRight" || e.code === "ArrowLeft") {
+        e.preventDefault();
+        autoUnlockAudioOnFirstGesture();
+        if (raceStepBtn) {
+          raceStepBtn.classList.add("is-pressed");
+          setTimeout(() => raceStepBtn.classList.remove("is-pressed"), 90);
+        }
+        raceQuest.triggerStepAction(canvasW, canvasH);
+        return;
+      }
+      if (e.code === "KeyE" || e.code === "Enter") {
+        e.preventDefault();
+        autoUnlockAudioOnFirstGesture();
+        raceQuest.triggerCarrotToss(canvasW, canvasH);
+        return;
+      }
+    }
+  }
   if (e.key === "Escape") {
     if (!announceModal.hidden) dismissAnnounceModal();
+    else if (clueModal && !clueModal.hidden) closeClueModal();
     else if (followPromptModal && !followPromptModal.hidden) completeFollowPrompt("");
     else if (!aboutModal.hidden) closeAboutModal();
     else if (!galleryModal.hidden) closeGalleryModal();
@@ -1906,7 +2433,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_6_0_live_seen";
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_7_0_seen";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
@@ -1920,9 +2447,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!crossQuest.active && currentSpeciesId !== "pterosaur" && SCENE_FACTORIES.pterosaur) {
+  if (!isAnyQuestActive() && currentSpeciesId !== "turtle" && SCENE_FACTORIES.turtle) {
     hasUserInteracted = true;
-    applySpeciesUI("pterosaur", true);
+    applySpeciesUI("turtle", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -2017,7 +2544,7 @@ function openChangelogModal() {
 }
 
 changelogBtn.addEventListener("click", () => {
-  if (crossQuest.active) return;
+  if (isAnyQuestActive()) return;
   openChangelogModal();
 });
 modalChangelogBtn.addEventListener("click", () => {
@@ -2115,6 +2642,16 @@ customNomTags.addEventListener("click", (e) => {
 });
 
 function handleModalJumpClick(e) {
+  const clueChip = e.target.closest("[data-clue-species]");
+  if (clueChip) {
+    e.stopPropagation();
+    const spId = clueChip.dataset.clueSpecies;
+    if (spId) {
+      closeCommunityModal();
+      openClueModal(spId);
+    }
+    return;
+  }
   const btn = e.target.closest("[data-jump-species]");
   if (!btn) return;
   const target = btn.dataset.jumpSpecies;
@@ -2223,6 +2760,12 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didMeteorEggFlag) handleStateDiscovery("pterosaur", "egg_meteor");
       break;
     }
+    case "turtle": {
+      if (scene.didPetFlag) handleStateDiscovery("turtle", "pet");
+      if (scene.didShellFlag) handleStateDiscovery("turtle", "shell");
+      if (scene.didEatFlag) handleStateDiscovery("turtle", "eat");
+      break;
+    }
     default:
       break;
   }
@@ -2257,7 +2800,7 @@ if (window.location.hostname.startsWith("preview.")) {
 try {
   if (!localStorage.getItem(LS_ANNOUNCE_V2)) {
     setTimeout(() => {
-      if (!crossQuest.active && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
+      if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
         announceModal.hidden = false;
       }
     }, 520);
@@ -2293,6 +2836,7 @@ function drawCustomToolCursor(ctx) {
     const selfScaled =
       currentSpeciesId === "penguin" ||
       currentSpeciesId === "pterosaur" ||
+      currentSpeciesId === "turtle" ||
       currentSpeciesId === "cat" ||
       (currentSpeciesId === "crab" && activeScene.crab?.state === "pinched");
     wrapScale(() => activeScene.drawSecondaryCursor(ctx, input, canvasW, canvasH), selfScaled);
@@ -2320,6 +2864,25 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
+  if (raceQuest.active) {
+    raceQuest.update(dt, canvasW, canvasH);
+    if (stageLoading.hidden !== true) {
+      stageLoading.hidden = true;
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const rShake = raceQuest.getCameraShake();
+    if (rShake.x !== 0 || rShake.y !== 0) {
+      ctx.translate(rShake.x, rShake.y);
+    }
+    raceQuest.draw(ctx, canvasW, canvasH);
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+    return;
+  }
+
   if (crossQuest.active) {
     crossQuest.update(dt, canvasW, canvasH);
     if (stageLoading.hidden !== true) {
@@ -2343,6 +2906,16 @@ function loop(now) {
   handController.update(dt, input, showHand);
 
   activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
+
+  // 检查奶龟草丛探头奶兔触发「🐢×🐰 龟兔赛跑」两日跨图联动剧场！
+  if (currentSpeciesId === "turtle" && activeScene?.raceQuestReady) {
+    const raceInfo = activeScene.raceQuestReady;
+    activeScene.raceQuestReady = null;
+    closePopovers();
+    raceQuest.startRace(raceInfo.day, canvasW, canvasH);
+    requestAnimationFrame(loop);
+    return;
+  }
 
   // 检查奶猫激光笔引至窗台下沿触发「猫鼠跨图大追捕」联动剧场！
   if (currentSpeciesId === "cat" && activeScene?.cat?.catMouseChaseReady) {

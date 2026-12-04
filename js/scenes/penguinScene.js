@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.6.0";
+import { viewport } from "../viewport.js?v=2.7.0";
 
 /**
  * 双奶企鹅南极冰原生态场景（Aptenodytes nailongus · NO. 10 · v2.4.1 精修版）：

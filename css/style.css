@@ -342,12 +342,15 @@ body {
   touch-action: none;
 }
 
-/* 左上角显眼且克制的「物种档案 · 玩法」胶囊按钮 */
+/* 左上角显眼且克制的「物种档案 · 玩法」+「🔗 隐藏联动 / 🔮 神秘彩蛋」胶囊组合 */
 .guide-anchor {
   position: absolute;
   top: 14px;
   left: 14px;
   z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .guide-pill {
@@ -753,6 +756,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-dog,
 .icon-tool-penguin,
 .icon-tool-pterosaur,
+.icon-tool-turtle,
 .icon-tertiary-scorpion,
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
@@ -776,6 +780,7 @@ html[data-habitat="cat"] .icon-tool-cat,
 html[data-habitat="dog"] .icon-tool-dog,
 html[data-habitat="penguin"] .icon-tool-penguin,
 html[data-habitat="pterosaur"] .icon-tool-pterosaur,
+html[data-habitat="turtle"] .icon-tool-turtle,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
@@ -3760,8 +3765,236 @@ html[data-theme="night"] .changelog-guide-banner {
  * 3) 横屏沉浸畅玩模式（支持原生横置自动切换 + iOS/安卓一键横屏按钮）
  * ===================================================================== */
 
-.guide-pill-compact {
+.guide-pill-compact,
+.clue-pill-compact {
   display: none;
+}
+
+/* 主屏幕「🔗 隐藏联动 / 🔮 神秘彩蛋」轻量浮标胶囊 */
+.clue-pill {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 112, 238, 0.36);
+  background: var(--fab-bg);
+  color: var(--fab-ink);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: inherit;
+  font-size: 12.2px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.clue-pill:hover {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.clue-pill:active {
+  transform: scale(0.96);
+}
+
+.clue-pill.is-cross-locked {
+  border-color: rgba(242, 166, 36, 0.78);
+  background: linear-gradient(135deg, rgba(255, 245, 212, 0.94), rgba(255, 224, 152, 0.92));
+  color: #6a3d00;
+  animation: clueGlow 2.4s ease-in-out infinite;
+}
+
+html[data-theme="night"] .clue-pill.is-cross-locked {
+  background: linear-gradient(135deg, rgba(72, 48, 18, 0.92), rgba(112, 68, 16, 0.9));
+  color: #ffe394;
+}
+
+.clue-pill.is-complete {
+  border-color: rgba(46, 178, 126, 0.45);
+  color: #167a54;
+}
+
+html[data-theme="night"] .clue-pill.is-complete {
+  color: #79f2be;
+}
+
+@keyframes clueGlow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(226, 148, 22, 0.24), 0 0 0 0 rgba(245, 178, 44, 0.42); }
+  50% { box-shadow: 0 4px 16px rgba(226, 148, 22, 0.36), 0 0 0 5px rgba(245, 178, 44, 0); }
+}
+
+/* 🔮 神秘彩蛋 · 迷雾刮刮卡弹窗 */
+.clue-modal {
+  max-width: 560px;
+}
+
+.clue-intro-banner {
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(132, 92, 232, 0.11), rgba(242, 174, 48, 0.12));
+  border: 1px solid rgba(154, 118, 230, 0.24);
+  font-size: 12.2px;
+  line-height: 1.5;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.clue-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.clue-card {
+  border-radius: 16px;
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.clue-card.is-cross {
+  border-color: rgba(235, 162, 32, 0.55);
+  background: linear-gradient(155deg, rgba(255, 226, 148, 0.16), var(--surface) 60%);
+}
+
+.clue-card.is-unlocked {
+  border-color: rgba(54, 186, 132, 0.48);
+  background: linear-gradient(155deg, rgba(98, 226, 168, 0.12), var(--surface) 62%);
+}
+
+.clue-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.clue-card-title {
+  font-size: 13.8px;
+  font-weight: 800;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clue-status-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2.5px 8.5px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.12);
+  color: var(--ink-muted);
+}
+
+.clue-status-tag.is-locked {
+  background: rgba(234, 92, 68, 0.13);
+  color: #c73c26;
+}
+
+html[data-theme="night"] .clue-status-tag.is-locked {
+  color: #ff9c8a;
+}
+
+.clue-status-tag.is-done {
+  background: rgba(46, 182, 125, 0.16);
+  color: #167a54;
+}
+
+html[data-theme="night"] .clue-status-tag.is-done {
+  color: #7ef2c2;
+}
+
+.clue-scratch-box {
+  position: relative;
+  border-radius: 13px;
+  overflow: hidden;
+  min-height: 82px;
+  border: 1px dashed rgba(146, 114, 218, 0.42);
+  background: linear-gradient(135deg, rgba(255, 248, 228, 0.9), rgba(244, 238, 255, 0.92));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 16px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-theme="night"] .clue-scratch-box {
+  background: linear-gradient(135deg, rgba(30, 34, 58, 0.95), rgba(44, 34, 64, 0.95));
+}
+
+.clue-riddle-text {
+  font-size: 13px;
+  line-height: 1.58;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  margin: 0;
+}
+
+.clue-scratch-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.45s ease;
+}
+
+.clue-scratch-canvas:active {
+  cursor: grabbing;
+}
+
+.clue-scratch-canvas.is-revealed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.clue-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.4px;
+  color: var(--ink-muted);
+}
+
+.clue-jump-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11.8px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #f3a826, #e67e22);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.clue-jump-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.dex-state-chip.is-egg.is-clickable {
+  cursor: pointer;
+  text-decoration: underline dotted rgba(160, 120, 40, 0.55);
+  text-underline-offset: 2px;
+}
+
+.dex-state-chip.is-egg.is-clickable:hover {
+  filter: brightness(1.06);
+  transform: translateY(-0.5px);
 }
 
 .landscape-toggle {
@@ -3789,12 +4022,20 @@ body.is-forced-landscape .landscape-toggle {
 
 /* 手机窄屏顶部极简减法：左「📖 玩法」、右「🏆 0/10 + 📱横屏 + 🌙」，留足安全留白 */
 @media (max-width: 640px) {
-  .guide-pill-full {
+  .guide-pill-full,
+  .clue-pill-full {
     display: none;
   }
 
-  .guide-pill-compact {
+  .guide-pill-compact,
+  .clue-pill-compact {
     display: inline;
+  }
+
+  .clue-pill {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 11.2px;
   }
 
   .guide-pill {
@@ -4269,4 +4510,238 @@ html[data-theme="night"] .lb-quick-bar {
     align-items: stretch;
     text-align: center;
   }
+}
+
+/* ===== v2.7.0 《🐢×🐰 龟兔赛跑》底部极简触控条 ===== */
+.race-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.race-controls[hidden] {
+  display: none !important;
+}
+
+.race-step-btn,
+.race-carrot-btn,
+.race-retry-btn {
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.race-step-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #fff3b0 0%, #f5ba2e 60%, #db8f12 100%);
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 7px 20px rgba(34, 24, 6, 0.36), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, box-shadow 0.16s ease, background 0.25s ease;
+}
+
+.race-step-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.race-step-btn:active,
+.race-step-btn.is-pressed {
+  transform: scale(0.88);
+  box-shadow: 0 3px 10px rgba(34, 24, 6, 0.32);
+}
+
+.race-step-icon {
+  font-size: 32px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(60, 32, 0, 0.28));
+}
+
+/* Day 2 隐藏《头号玩家》倒车模式：炫彩青蓝霓虹光环！ */
+.race-step-btn.is-reverse {
+  background: linear-gradient(145deg, #a8fbff 0%, #26d6ff 55%, #0082d6 100%);
+  border-color: #ffffff;
+  box-shadow: 0 0 24px rgba(64, 232, 255, 0.85), 0 8px 20px rgba(0, 38, 84, 0.44);
+  animation: raceReversePulse 0.95s ease-in-out infinite;
+}
+
+@keyframes raceReversePulse {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(64, 232, 255, 0.72), 0 7px 18px rgba(0, 38, 84, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(126, 248, 255, 1), 0 9px 24px rgba(0, 38, 84, 0.48);
+  }
+}
+
+.race-carrot-btn {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: rgba(28, 36, 48, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 6px 16px rgba(16, 22, 32, 0.34);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, opacity 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.race-carrot-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.78;
+}
+
+.race-carrot-btn.is-ready {
+  background: linear-gradient(145deg, #fff1c2 0%, #ff9b36 100%);
+  border-color: #ffffff;
+  opacity: 1;
+  box-shadow: 0 0 20px rgba(255, 168, 52, 0.85), 0 7px 18px rgba(64, 28, 4, 0.38);
+  animation: raceCarrotReady 0.85s ease-in-out infinite;
+}
+
+.race-carrot-btn.is-ready:active {
+  transform: scale(0.88);
+}
+
+@keyframes raceCarrotReady {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+.race-energy-ring {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.race-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 4;
+}
+
+.race-ring-fill {
+  fill: none;
+  stroke: #ffbe3b;
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  stroke-dasharray: 163.36;
+  stroke-dashoffset: 163.36;
+  transition: stroke-dashoffset 0.12s ease;
+}
+
+.race-carrot-btn.is-ready .race-ring-fill {
+  stroke: #ffffff;
+}
+
+.race-carrot-icon {
+  font-size: 26px;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.race-carrot-btn:disabled .race-carrot-icon {
+  filter: grayscale(0.55) opacity(0.68);
+}
+
+.race-retry-btn {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffe27a 0%, #f5ab24 100%);
+  border: 2.5px solid #ffffff;
+  color: #352106;
+  font-size: 14.5px;
+  font-weight: 800;
+  box-shadow: 0 7px 20px rgba(34, 20, 4, 0.38);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.race-retry-btn:hover {
+  transform: translateY(-1px) scale(1.03);
+  filter: brightness(1.04);
+}
+
+.race-retry-btn:active {
+  transform: scale(0.94);
+}
+
+.race-retry-btn[hidden],
+.race-step-btn[hidden],
+.race-carrot-btn[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .race-controls {
+    bottom: 8px;
+    gap: 14px;
+  }
+
+  .race-step-btn {
+    width: 58px;
+    height: 58px;
+  }
+
+  .race-step-icon {
+    font-size: 27px;
+  }
+
+  .race-carrot-btn {
+    width: 52px;
+    height: 52px;
+  }
+
+  .race-carrot-icon {
+    font-size: 22px;
+  }
+}
+
+body.is-forced-landscape .race-controls {
+  bottom: 8px;
+  gap: 14px;
+}
+
+body.is-forced-landscape .race-step-btn {
+  width: 54px;
+  height: 54px;
+}
+
+body.is-forced-landscape .race-step-icon {
+  font-size: 25px;
+}
+
+body.is-forced-landscape .race-carrot-btn {
+  width: 48px;
+  height: 48px;
+}
+
+body.is-forced-landscape .race-carrot-icon {
+  font-size: 21px;
 }

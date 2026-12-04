@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.6.0";
+import { viewport } from "../viewport.js?v=2.7.0";
 
 /**
  * 奶猫午后阳光飘窗生态场景（Felis nailongus · NO. 08 · 首届全网票选冠军）：

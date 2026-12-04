@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "./imgLoader.js";
-import { viewport } from "./viewport.js?v=2.6.0";
+import { viewport } from "./viewport.js?v=2.7.0";
 
 /**
  * NAI 跨生境联动剧场引擎（CrossQuestManager）

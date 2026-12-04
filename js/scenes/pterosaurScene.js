@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.6.0";
+import { viewport } from "../viewport.js?v=2.7.0";
 
 /**
  * 远古奶物 · NO. 11「🦖 奶翼龙」白垩纪火山海崖生态场景（Pteranodon nailongus · v2.6.0）

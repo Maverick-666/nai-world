@@ -45,6 +45,7 @@ const DROP_THROW_TOOLS = new Set([
   "penguin:secondary",  // 银小鱼
   "penguin:tertiary",   // 实心雪球
   "pterosaur:secondary",// 远古小银鱼
+  "turtle:secondary",   // 脆嫩生菜叶
 ]);
 
 class ViewportMetrics {

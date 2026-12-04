@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.6.0";
+import { viewport } from "../viewport.js?v=2.7.0";
 
 /**
  * 奶虾阳光水草造景缸生态场景（Caridea nailongus · NO. 07）：

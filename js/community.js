@@ -90,6 +90,7 @@ export const SPECIES_CATALOG = [
       { key: "shy", label: "害羞缩团", clue: "轻戳胖身子看它害羞捂长耳" },
       { key: "prop", label: "月兔星河", clue: "线索：切到月光夜色，请它吃完一根大胡萝卜" },
       { key: "laugh", label: "破防爆笑", clue: "拿胡萝卜悬空狂逗触发爆笑" },
+      { key: "duo_race", label: "龟兔赛跑 · 逆向破局", clue: "跨图联动彩蛋：前往「🐢 奶龟」溪石触发两日龟兔赛跑并完成逆向穿屏大逆转！" },
     ],
   },
   {
@@ -223,12 +224,29 @@ export const SPECIES_CATALOG = [
       { key: "laugh", label: "超重坠机", clue: "吃撑后强行送上高空失速坠入干草巢触发破防爆笑" },
     ],
   },
+  {
+    id: "turtle",
+    series: "nature",
+    releasedAt: "2026-12-04T12:00:00+08:00",
+    name: "奶龟",
+    en: "Nai-Tortoise",
+    emoji: "🐢",
+    habitat: "林间溪石浅滩",
+    hint: "摸头直立揣肚、受惊缩壳弹弹弹、慢悠啃脆生菜、翻壳爆笑与跨图神秘赛跑",
+    shareHook: "新物种 NO.12 🐢 奶龟上线！直立揣圆肚皮超萌，还能触发两日神反转《龟兔赛跑》跨图剧场 🐢🏁",
+    states: [
+      { key: "pet", label: "直立揣肚", clue: "用手掌温柔轻抚圆头/龟壳看它站起揣肚皮" },
+      { key: "shell", label: "缩壳弹弹", clue: "轻戳受惊缩进圆壳，再横向一推在青石上弹弹弹" },
+      { key: "eat", label: "慢悠啃菜", clue: "切脆嫩生菜叶投喂，看它伸脖子咔嚓啃菜" },
+      { key: "duo_race", label: "龟兔赛跑 · 逆向破局", clue: "跨图联动彩蛋：奶龟啃菜引出偷看奶兔，完成两日龟兔赛跑神反转！" },
+      { key: "laugh", label: "翻壳爆笑", clue: "趁它缩壳时连戳猛逗把它翻个四脚朝天触发破防爆笑" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
   { id: "capybara", name: "奶水豚", emoji: "🦫", vibe: "温泉顶橘子 · 佛系淡定泡汤" },
   { id: "fox", name: "奶狐狸", emoji: "🦊", vibe: "秋林大蓬尾 · 追落叶藏树洞" },
-  { id: "turtle", name: "奶龟", emoji: "🐢", vibe: "溪石晒背 · 缩壳弹弹弹（预告：龟兔赛跑！）" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
   { id: "octopus", name: "奶章鱼", emoji: "🐙", vibe: "珊瑚礁喷墨 · 八爪吸玻璃" },
   { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
@@ -236,11 +254,126 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.6.1";
+export const APP_VERSION = "v2.7.0";
+
+export function isEggStateKey(k) {
+  const s = String(k || "");
+  return s === "prop" || s === "laugh" || s === "duo" || s === "duo_laugh" || s.startsWith("duo_") || s.startsWith("egg_");
+}
+
+/**
+ * 神秘彩蛋「迷雾刮刮卡」不剧透谜语线索库（覆盖全馆 11 物种全部 23 枚隐藏彩蛋）
+ * - 只给方向与画面感，不写死机械步骤，保留亲手解开的惊喜感
+ * - isCross: true 表示跨生境联动隐藏剧场，会在主屏幕以「🔗 隐藏联动」高亮提醒玩家
+ */
+export const EGG_RIDDLES = {
+  "crab:prop": {
+    riddle: "小树枝被蟹钳夹住后别松手，紧跟满沙滩乱跑的它坚持拔河，远方海平面似乎会涌起滔天巨浪…",
+  },
+  "crab:laugh": {
+    riddle: "一直缺德逗它、疯狂搓蟹背或连戳不停，再淡定的海滩小霸王也会原地绷不住…",
+  },
+  "bird:prop": {
+    riddle: "先撒金黄小米把它喂得心满意足，再换回手掌温柔轻抚小脑袋，林间好像会洒下神秘光柱…",
+  },
+  "bird:laugh": {
+    riddle: "举着小米在它头顶反复吊胃口不肯放下，或者连戳圆身子，小心它当场破功…",
+  },
+  "elephant:prop": {
+    riddle: "请它吃完甜滋滋的小香蕉后，再去右侧浅水洼里喝水喷一喷，阳光水雾似乎会折射出奇景…",
+  },
+  "elephant:laugh": {
+    riddle: "拿着香蕉在半空反复晃悠耍它，或者猛戳圆屁股，小象也会被彻底气笑…",
+  },
+  "rabbit:prop": {
+    riddle: "切到 🌙 月光夜色，请它安安心心吃完一根新鲜大胡萝卜，夜空会飘起浪漫星河…",
+  },
+  "rabbit:laugh": {
+    riddle: "把大胡萝卜举在半空反复逗它蹦高却不给吃，再温柔的奶兔也会原地破防…",
+  },
+  "rabbit:duo_race": {
+    isCross: true,
+    crossTitle: "跨图隐藏剧场（🐢 奶龟 × 🐰 奶兔）",
+    riddle: "切去「🐢 奶龟」的阳光溪石，丢一片脆嫩生菜叶给它吃，右侧草丛掩体后好像藏着一双长耳朵在偷看…",
+    jumpSpecies: "turtle",
+    jumpLabel: "去 🐢 奶龟溪石探索 →",
+  },
+  "scorpion:prop": {
+    riddle: "大漠右侧藏着一块天然大石穴——用空镊子把它吓进石头底后，洞口得摆上足够丰盛的虫宴才请得动它…",
+  },
+  "scorpion:laugh": {
+    riddle: "用 UV 紫光手电一直照着它不放，或者专戳高高翘起的大毒尾，它会直接破功…",
+  },
+  "mouse:prop": {
+    riddle: "切到 🌙 月光夜色，收起吓人的铃铛，安心请它享用两顿奶酪大餐试试看…",
+  },
+  "mouse:laugh": {
+    riddle: "把大奶酪悬在半空反复晃悠，或在鼠洞口狂摇猫咪金铃铛，它会直接笑到破防…",
+  },
+  "mouse:duo": {
+    isCross: true,
+    crossTitle: "跨图隐藏剧场（奶猫 × 奶鼠）",
+    riddle: "切去「🐱 奶猫」的午后飘窗，掏出红点激光笔把红点滑到木窗台最下沿，楼下厨房似乎会有大动静…",
+    jumpSpecies: "cat",
+    jumpLabel: "去 🐱 奶猫飘窗探索 →",
+  },
+  "shrimp:prop": {
+    riddle: "开阔水域它们闪避太快，试着用顶部大抄网把其中一只缓缓逼进鱼缸角落…",
+  },
+  "shrimp:laugh": {
+    riddle: "用大抄网围追堵截不放，或拿绿藻片逗它们满缸转圈，大小双虾会一起绷不住…",
+  },
+  "cat:duo_laugh": {
+    isCross: true,
+    crossTitle: "跨图隐藏剧场（奶猫 × 奶鼠）",
+    riddle: "切出红点激光笔，把小红点一路引到木窗台最下沿边缘，奶猫好像听见楼下厨房传来了动静…",
+  },
+  "dog:prop": {
+    riddle: "别假扔骗它，认真用炫彩飞盘陪它连续完整接回几次，草坪上会绽放惊喜礼花…",
+  },
+  "dog:laugh": {
+    riddle: "按住飞盘在手里来回晃动却死活不松手「假扔骗狗」，垂耳奶狗最受不了这套…",
+  },
+  "penguin:egg_snowball": {
+    riddle: "左侧雪坡上似乎可以按住雪球越搓越大，趁它顺坡滚落砸向冰面上的小家伙们试试…",
+  },
+  "penguin:prop": {
+    riddle: "切到 🌌 极光夜，试着用小冰钓竿把冰洞里的收获喂饱这对双奶企鹅（直接丢鱼好像不算数哦）…",
+  },
+  "penguin:laugh": {
+    riddle: "用绒手套捏住一只企鹅朝同一方向画圈蓄力，等它螺旋升天后再落到同伴头上看看…",
+  },
+  "pterosaur:egg_meteor": {
+    riddle: "切到 🌙 满月星夜，趁它肚子轻盈时放飞滑翔，用大芭蕉扇托着它去碰高空亮起的微光星环…",
+  },
+  "pterosaur:laugh": {
+    riddle: "喂饱 4 条远古小鱼让它变成超重圆肚腩后，试着在悬崖正上方把它送上高空…",
+  },
+  "turtle:duo_race": {
+    isCross: true,
+    crossTitle: "跨图隐藏剧场（🐢 奶龟 × 🐰 奶兔）",
+    riddle: "给奶龟丢一片脆嫩生菜叶，留意右侧草丛掩体后探出来的小脑袋——点它开启两日对决！若正面绝对跑不赢，记得换个方向想想…",
+  },
+  "turtle:laugh": {
+    riddle: "趁它受惊缩进圆壳时反复连戳或猛推弹撞，小心把它翻个四脚朝天原地破防…",
+  },
+};
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.7.0",
+    date: "2026.12.04",
+    badge: "新物种 + 跨图联动 2",
+    title: "🐢 NO.12「奶龟」携两日神反转《龟兔赛跑》登场 · 主屏幕「迷雾刮刮卡」谜语上线！",
+    items: [
+      "NO.12「🐢 奶龟」正式入驻阳光林间溪石浅滩（晴光溪石 & 萤火虫星光夜双实拍底图）：极简双道具（手掌 + 脆嫩生菜叶），支持直立双爪揣圆肚皮、受惊缩壳冰壶弹弹弹与翻壳爆笑",
+      "第二对跨生境隐藏联动剧场重磅上线！去奶龟溪石探索触发，内含两回合高能脑洞反转（照例不剧透核心破局玩法，卡关可用全新主屏幕迷雾刮刮卡或去 @奶界话事人 交流！）",
+      "全新主屏幕「🔗 隐藏联动 / 🔮 神秘彩蛋」轻量入口 + 「🌫️ 星空迷雾刮刮卡」上线：用鼠标或手指搓擦刮开迷雾，获取全馆 12 物种全部隐藏彩蛋的不剧透谜语线索",
+      "全馆正式迈入 12 物种 · 66 态新时代（同步精修猫鼠追捕沙漠无缝双段乌鸦音轨与后台线索热度诊断看板）",
+    ],
+  },
   {
     version: "v2.6.1",
     date: "2026.12.03",
@@ -515,6 +648,8 @@ const LS_LOCAL_STATS = "nai_world_local_stats_v1";
 const LS_LOCAL_COMMENTS = "nai_world_local_comments_v1";
 const LS_LOCAL_SURVEY = "nai_world_local_channel_survey_v1";
 const LS_LOCAL_BOOKMARK_PROMPT = "nai_world_local_bookmark_prompt_v1";
+const LS_LOCAL_CLUE_STATS = "nai_world_local_clue_stats_v1";
+const LS_SCRATCHED_CLUES = "nai_world_scratched_clues_v1";
 const LS_LOCAL_LB = "nai_world_local_lb_v1";
 const LS_DEVICE_ID = "nai_world_device_id_v1";
 const LS_LB_NAME = "nai_world_lb_name_v1";
@@ -700,6 +835,8 @@ export class CommunityStore {
     this.likedComments = new Set(Array.isArray(savedLikedComments) ? savedLikedComments : []);
     const savedLaughs = safeReadJson(LS_LAUGH_DEX, []);
     this.laughDex = new Set(Array.isArray(savedLaughs) ? savedLaughs : []);
+    const savedClues = safeReadJson(LS_SCRATCHED_CLUES, []);
+    this.scratchedClues = new Set(Array.isArray(savedClues) ? savedClues : []);
     const savedStateDex = safeReadJson(LS_STATE_DEX, {});
     const LS_DEX_MIG_V23 = "nai_world_dex_mig_v2_3";
     const LS_DEX_MIG_V243 = "nai_world_dex_mig_v2_4_3";
@@ -1272,6 +1409,43 @@ export class CommunityStore {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ choice }),
+        keepalive: true,
+      });
+      if (res.ok) return await res.json();
+    } catch {
+      // ignore
+    }
+    return { ok: true };
+  }
+
+  hasScratchedClue(speciesId, stateKey) {
+    return this.scratchedClues.has(`${speciesId}:${stateKey}`);
+  }
+
+  /** 记录玩家刮开「迷雾刮刮卡」谜语线索（用于本地持久化 + 后台诊断最常卡关彩蛋） */
+  async recordClueReveal(speciesId, stateKey) {
+    const pairKey = `${speciesId}:${stateKey}`;
+    const isFirst = !this.scratchedClues.has(pairKey);
+    if (isFirst) {
+      this.scratchedClues.add(pairKey);
+      safeWriteJson(LS_SCRATCHED_CLUES, Array.from(this.scratchedClues));
+    }
+    if (!isFirst) return { ok: true, already: true };
+
+    if (IS_LOCAL_STATIC) {
+      const local = safeReadJson(LS_LOCAL_CLUE_STATS, { counts: {}, total: 0, updatedAt: 0 });
+      if (!local.counts || typeof local.counts !== "object") local.counts = {};
+      local.counts[pairKey] = (Number(local.counts[pairKey]) || 0) + 1;
+      local.total = Object.values(local.counts).reduce((a, b) => a + (Number(b) || 0), 0);
+      local.updatedAt = Date.now();
+      safeWriteJson(LS_LOCAL_CLUE_STATS, local);
+      return { ok: true, stats: local };
+    }
+    try {
+      const res = await fetch("/api/clue-reveal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speciesId, stateKey }),
         keepalive: true,
       });
       if (res.ok) return await res.json();

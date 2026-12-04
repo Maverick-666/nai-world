@@ -1,6 +1,7 @@
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
 import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
 import { readBookmarkPromptStats } from "./bookmark-prompt.js";
+import { readClueRevealStats } from "./clue-reveal.js";
 
 const COMMENTS_KEY = "guestbook_comments";
 const CUSTOM_NOM_KEY = "custom_nominations";
@@ -42,7 +43,7 @@ async function readJsonSafe(kv, key, fallback) {
 }
 
 async function loadAllModerationData(kv) {
-  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw, bookmarkRaw] = await Promise.all([
+  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw, bookmarkRaw, clueRaw] = await Promise.all([
     readLeaderboardRaw(kv),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readJsonSafe(kv, CUSTOM_NOM_KEY, {}),
@@ -51,6 +52,7 @@ async function loadAllModerationData(kv) {
       notes: [],
     }),
     readBookmarkPromptStats(kv),
+    readClueRevealStats(kv),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -82,12 +84,19 @@ async function loadAllModerationData(kv) {
     updatedAt: Number(bookmarkRaw?.updatedAt) || 0,
   };
 
+  const clueStats = {
+    counts: clueRaw?.counts || {},
+    total: Number(clueRaw?.total) || 0,
+    updatedAt: Number(clueRaw?.updatedAt) || 0,
+  };
+
   return {
     leaderboard,
     comments,
     customNominations,
     surveyNotes,
     bookmarkPrompt,
+    clueStats,
   };
 }
 

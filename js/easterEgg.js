@@ -37,6 +37,12 @@ const SPECIES_LAUGH_CONFIG = {
     maxH: 256,
     yShift: 24,
   },
+  turtle: {
+    src: "assets/images/turtle-laugh.webp",
+    heightRatio: 0.46,
+    maxH: 256,
+    yShift: 22,
+  },
 };
 
 export class NailongEasterEgg {

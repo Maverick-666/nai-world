@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
-  <meta name="description" content="NAI 生态观察箱 — 9大实拍微缩生态 × 3D奶系生物互动网页（奶蟹/奶鸟/奶象/奶兔/奶蝎/奶鼠/双奶虾/奶猫/奶狗），轻抚、投喂、听白噪音，全员原地变脸爆笑。" />
-  <meta property="og:title" content="NAI 生态观察箱 · 9大实拍微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫激光笔、奶狗飞盘骗狗，集齐 9 只奶系生物的原地爆笑，还能投票决定下一只！" />
+  <meta name="description" content="NAI 生态观察箱 — 12大实拍微缩生态（自然生境 + 远古奶物）× 3D奶系生物互动网页，轻抚、投喂、听白噪音，解锁跨图联动与隐藏彩蛋。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 12大实拍微缩生态 × 3D奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、奶龟溪边啃菜与龟兔赛跑，收集 12 大物种 66 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.6.0" />
+  <link rel="stylesheet" href="css/style.css?v=2.7.0" />
 </head>
 <body>
   <main class="app">
@@ -36,6 +36,17 @@
             </svg>
             <span id="guidePillText" class="guide-pill-full">奶蟹档案 · 玩法</span>
             <span class="guide-pill-compact" aria-hidden="true">玩法</span>
+          </button>
+
+          <button
+            class="clue-pill"
+            id="secretClueBtn"
+            type="button"
+            aria-label="查看当前物种隐藏联动与神秘彩蛋迷雾线索"
+            title="点开查看未解锁隐藏彩蛋，刮开迷雾获取谜语线索"
+          >
+            <span class="clue-pill-full" id="secretClueFull">🔮 神秘彩蛋 0/2</span>
+            <span class="clue-pill-compact" id="secretClueCompact" aria-hidden="true">🔮 0/2</span>
           </button>
 
           <div class="popover info-popover guide-popover" id="infoPopover" role="dialog" aria-label="物种生态档案与玩法指南" hidden>
@@ -77,7 +88,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/11</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/12</span>
           </button>
 
           <button
@@ -113,6 +124,43 @@
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
+          </button>
+        </div>
+
+        <!-- 龟兔赛跑专属底部极简触控条（仅赛跑剧场显示：大脚丫 🦶 / 隐藏倒车 ⏪ + 充能胡萝卜 🥕 + 失败重试） -->
+        <div class="race-controls" id="raceControls" hidden>
+          <button
+            class="race-step-btn"
+            id="raceStepBtn"
+            type="button"
+            aria-label="前进"
+            title="猛点前进攒能量！"
+          >
+            <span class="race-step-icon" id="raceStepIcon" aria-hidden="true">🦶</span>
+          </button>
+
+          <button
+            class="race-carrot-btn"
+            id="raceCarrotBtn"
+            type="button"
+            disabled
+            aria-label="投喂胡萝卜"
+            title="能量满格后点击投喂奶兔胡萝卜！"
+          >
+            <svg class="race-energy-ring" viewBox="0 0 60 60" aria-hidden="true">
+              <circle class="race-ring-track" cx="30" cy="30" r="26" />
+              <circle class="race-ring-fill" id="raceEnergyRing" cx="30" cy="30" r="26" />
+            </svg>
+            <span class="race-carrot-icon" aria-hidden="true">🥕</span>
+          </button>
+
+          <button
+            class="race-retry-btn"
+            id="raceRetryBtn"
+            type="button"
+            hidden
+          >
+            🔄 再试一次
           </button>
         </div>
 
@@ -585,6 +633,54 @@
             </svg>
             <span class="species-check" aria-hidden="true"></span>
           </button>
+
+          <!-- 物种 12：奶龟（阳光林间溪石浅滩 · 含龟兔赛跑联动） -->
+          <button
+            class="species-btn"
+            id="speciesTurtle"
+            data-species="turtle"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            aria-label="切换到奶龟（阳光林间溪石浅滩）"
+            title="NO.12 奶龟 · 阳光林间溪石浅滩"
+          >
+            <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+              <defs>
+                <linearGradient id="spTurtleBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#8cd67c" />
+                  <stop offset="56%" stop-color="#69b88e" />
+                  <stop offset="100%" stop-color="#4e8c88" />
+                </linearGradient>
+                <radialGradient id="spTurtleShell" cx="42%" cy="34%" r="65%">
+                  <stop offset="0%" stop-color="#839e52" />
+                  <stop offset="68%" stop-color="#5d7634" />
+                  <stop offset="100%" stop-color="#425722" />
+                </radialGradient>
+                <radialGradient id="spTurtleBody" cx="44%" cy="32%" r="68%">
+                  <stop offset="0%" stop-color="#ffe774" />
+                  <stop offset="65%" stop-color="#f7c438" />
+                  <stop offset="100%" stop-color="#d89620" />
+                </radialGradient>
+              </defs>
+              <circle cx="20" cy="20" r="20" fill="url(#spTurtleBg)" />
+              <!-- 橄榄绿龟壳 -->
+              <ellipse cx="23.2" cy="21.5" rx="10.2" ry="7.6" fill="url(#spTurtleShell)" />
+              <path d="M16 20 Q23 16 30 20 M20 14.5 L20 27 M26.5 14.5 L26.5 27" stroke="#3c501e" stroke-width="0.9" opacity="0.55" fill="none" />
+              <!-- 小短腿 -->
+              <rect x="13" y="25.5" width="4.4" height="6.8" rx="2.1" fill="#f2bc30" />
+              <rect x="24.5" y="25.5" width="4.4" height="6.8" rx="2.1" fill="#e6ae26" />
+              <!-- 憨萌奶黄圆龟头 -->
+              <path d="M10.5 24.5 Q9.5 17 14 14 Q18.5 14 18.8 21.5 Q18.5 27 12.5 26.5 Z" fill="url(#spTurtleBody)" />
+              <!-- 标志性绿黑圆眼与温柔微笑 -->
+              <circle cx="12.5" cy="18.2" r="2.2" fill="#a4ca84" />
+              <circle cx="12.3" cy="18.2" r="1.2" fill="#0d100b" />
+              <circle cx="16.8" cy="18.2" r="2.1" fill="#a4ca84" />
+              <circle cx="16.6" cy="18.2" r="1.15" fill="#0d100b" />
+              <path d="M13 21.6 Q14.8 22.3 16.6 21.6" stroke="#2c1b0e" stroke-width="1.1" stroke-linecap="round" fill="none" />
+            </svg>
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           </div>
 
             <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
@@ -701,6 +797,12 @@
               <path d="M2.5 13c2.8-3.8 7.5-5.2 12.2-2.4L21 7.5v10l-6.3-2.6C10 17.5 5.3 16.5 2.5 13Z" />
               <path d="M9 8.6 10.6 5.5 12.5 8.1 14.3 6 15 8.8" stroke-width="1.4" />
               <circle cx="7.4" cy="12.2" r="1.1" fill="currentColor" stroke="none" />
+            </svg>
+            <!-- 奶龟副工具 1：水灵脆嫩生菜叶图标 -->
+            <svg class="icon-tool-turtle" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21V9" />
+              <path d="M12 20c-4.5-1.2-7.5-5.2-6.8-9.8.4-2.5 2-4.8 4.4-5.7 1.4-.6 3.4-.6 4.8 0 2.4.9 4 3.2 4.4 5.7.7 4.6-2.3 8.6-6.8 9.8Z" />
+              <path d="M12 13.5 8.8 11.2M12 15.5 15.2 13.2" stroke-width="1.4" opacity="0.78" />
             </svg>
           </button>
 
@@ -997,7 +1099,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/11</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/12</span>
         </button>
         <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
           🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
@@ -1008,8 +1110,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 全新「远古奶物」<strong>🦖 奶翼龙</strong> 刚上线啦！火山海崖滑翔叼鱼超带感</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="pterosaur">去撸奶翼龙 →</button>
+            <span>🎉 全新 NO.12 <strong>🐢 奶龟</strong> 刚上线啦！林间溪石啃菜还藏着跨图神级联动哦</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="turtle">去撸奶龟 →</button>
           </div>
           <div class="panel-intro">
             <span>下一只上线什么奶系生物，由你决定！</span>
@@ -1040,7 +1142,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>11 大生态物种全网实时点赞排行</span>
+            <span>12 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -1055,7 +1157,7 @@
           <div id="dexMyView">
             <div class="dex-banner">
               <div>
-                <strong id="dexStatusTitle">已点亮 0 / 11 个物种图鉴</strong>
+                <strong id="dexStatusTitle">已点亮 0 / 12 个物种图鉴</strong>
                 <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
               </div>
               <button class="cert-btn" id="exportCertBtn" type="button">
@@ -1073,7 +1175,7 @@
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">已点亮 0/11 物种 · 共 0/60 姿态/彩蛋</span>
+                  <span id="lbMeStats">已点亮 0/12 物种 · 共 0/66 姿态/彩蛋</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
@@ -1146,7 +1248,7 @@
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
-          <span class="panel-pill" id="galleryCountPill">已收录 11 种</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 12 种</span>
         </div>
         <div class="gallery-grid" id="galleryGrid"></div>
       </div>
@@ -1376,6 +1478,30 @@
     </div>
   </div>
 
+  <!-- 🔮 主屏幕「隐藏联动 / 神秘彩蛋」迷雾刮刮卡谜语线索弹窗 -->
+  <div class="modal-backdrop" id="clueModal" role="dialog" aria-modal="true" aria-labelledby="clueModalTitle" hidden>
+    <div class="community-modal clue-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker" id="clueModalKicker">SECRET EGGS · MYSTERY CLUES</div>
+          <h2 class="modal-title" id="clueModalTitle">🔮 神秘彩蛋 · 迷雾线索</h2>
+        </div>
+        <button class="modal-close" id="clueCloseBtn" type="button" aria-label="关闭神秘彩蛋线索">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body">
+        <div class="clue-intro-banner" id="clueIntroBanner">
+          <span>🌫️ 用鼠标或手指在下方星空迷雾上轻轻搓擦，刮开一句不剧透的谜语线索！</span>
+        </div>
+        <div class="clue-card-list" id="clueCardList"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 版本更新日志独立弹窗 -->
   <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle" hidden>
     <div class="community-modal changelog-modal">
@@ -1400,13 +1526,13 @@
     </div>
   </div>
 
-  <!-- v2.6 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- v2.7 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
           <div class="modal-kicker">NAI WORLD · MAJOR UPDATE</div>
-          <h2 class="modal-title" id="announceModalTitle">🦖 v2.6 「远古奶物」开馆 · NO.11 奶翼龙登场！</h2>
+          <h2 class="modal-title" id="announceModalTitle">🐢 v2.7 NO.12 奶龟登场 · 第二对跨图联动 & 迷雾刮刮卡上线！</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1417,28 +1543,28 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">v2.6 远古奶物 NO.11</span>
-          <p class="announce-lead">物种图册正式开启全新「🦖 远古奶物」栏目！白垩纪火山海崖迎来首位圆肚腩天空霸主「奶翼龙」——来试试手抛御风滑翔、空中俯冲叼鱼和史前大芭蕉扇吧！（隐藏彩蛋照例不剧透，欢迎去抖音 / 小红书 @奶界话事人 讨论攻略！）</p>
+          <span class="announce-badge">v2.7 重磅联动 NO.12</span>
+          <p class="announce-lead">全馆正式迈入 12 大物种 · 66 态！阳光溪边迎来呆萌新成员「🐢 奶龟」——不仅能直立揣肚、缩壳当冰壶推、咔嚓啃生菜，还藏着超有梗的跨图两日剧场等你解锁！同时主屏幕新增「迷雾刮刮卡」不剧透防卡关线索，再也不怕找不到隐藏联动啦～</p>
         </div>
 
         <ul class="announce-list">
           <li>
-            <strong>🦖 奶翼龙 · 白垩纪火山海崖 & 满月星夜</strong>
-            <span>立体分层海崖与干草巨巢实景开馆！配备互动手掌、远古小银鱼与史前大芭蕉扇，还有高空上升热气流与吃撑反差物理等你体验。</span>
+            <strong>🐢 NO.12 奶龟 · 阳光溪石浅滩 & 萤火虫月夜</strong>
+            <span>极简双工具开馆：轻抚可触发直立揣肚撒娇，戳壳还能像冰壶一样在青石上弹弹弹，投喂脆嫩生菜叶时记得留意周围树丛的动静哦！</span>
           </li>
           <li>
-            <strong>🧭 物种图册全新「远古奶物」栏目</strong>
-            <span>全馆迈入 11 物种 · 60 态新时代！图册现已清晰划分「远古奶物」与「自然生境」双展厅，玩家榜 1 秒随机上榜同步热映中！</span>
+            <strong>🔗 全新第二对跨生境隐藏联动剧场</strong>
+            <span>奶龟与某位老朋友的经典寓言竟还有意想不到的第二天大反转？！完整通关即可双物种同步点亮神级图鉴！</span>
           </li>
           <li>
-            <strong>📱 移动端一键横屏畅玩全适配</strong>
-            <span>支持手机横屏沉浸视图与触屏指尖防遮挡，电脑端打开声音依然最过瘾哦！</span>
+            <strong>🔮 主屏幕「神秘彩蛋 / 隐藏联动」迷雾刮刮卡</strong>
+            <span>观察箱左上角新增提示徽章！遇到卡关点开搓开星空迷雾，即可获取一句恰到好处的诗意谜语线索，零剧透更有探索成就感！</span>
           </li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去撸奶翼龙 🦖</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去撸奶龟 🐢</button>
         </div>
       </div>
     </div>
@@ -1446,6 +1572,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.6.5"></script>
+  <script type="module" src="js/main.js?v=2.7.2"></script>
 </body>
 </html>

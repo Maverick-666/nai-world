@@ -1,6 +1,6 @@
 import { BeachHabitat } from "./crabHabitat.js?v=2.1.3";
 import { NaiCrab } from "./crabEntity.js?v=2.5.0";
-import { viewport } from "../viewport.js?v=2.6.0";
+import { viewport } from "../viewport.js?v=2.7.0";
 
 /**
  * 奶蟹潮间带生态场景适配器（动态移动争夺木棍 + 屏幕振动 + 右上→左下全屏大海啸螺旋撞飞 + 3 秒后爬回）
