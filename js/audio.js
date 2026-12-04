@@ -326,6 +326,14 @@ export class SoundEngine {
       this.forestFilter.frequency.setTargetAtTime(windFreq, now, 0.2);
       this.forestGain.gain.setTargetAtTime(Math.max(0.0001, windVol), now, 0.2);
       this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.18);
+    } else if (this.habitat === "egg") {
+      // 温暖乡村草窝：极轻柔的窗外微风与静谧暖窝氛围
+      const windFreq = (420 + phaseMetric * 160) * (this.isNight ? 0.72 : 1.0);
+      const windVol = (0.032 + phaseMetric * 0.018) * nightScale * this.duckFactor;
+      this.oceanGain.gain.setTargetAtTime(0.0001, now, 0.2);
+      this.forestFilter.frequency.setTargetAtTime(windFreq, now, 0.22);
+      this.forestGain.gain.setTargetAtTime(Math.max(0.0001, windVol), now, 0.22);
+      this.savannaGain.gain.setTargetAtTime(0.0001, now, 0.2);
       if (this.duckFactor > 0.5 && this.isNight) {
         this.forestAmbienceTimer -= dt;
         if (this.forestAmbienceTimer <= 0) {
@@ -2249,5 +2257,141 @@ export class SoundEngine {
       osc.start(t);
       osc.stop(t + 0.76);
     });
+  }
+
+  // === NO.13 奶蛋温馨治愈专属音效 ===
+
+  /** 奶蛋 QQ 弹弹硅胶果冻「噗叽 / duing~」弹性声 */
+  playJellySquish(intensity = 0.7, release = false) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    const base = release ? 260 + intensity * 120 : 340 + intensity * 90;
+    if (release) {
+      osc.frequency.setValueAtTime(base * 0.78, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.48, now + 0.085);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.06, now + 0.19);
+    } else {
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.62, now + 0.11);
+    }
+    const amp = 0.09 + Math.min(1, intensity) * 0.09;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(amp, now + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + (release ? 0.22 : 0.14));
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  /** 奶蛋夜晚拍拍小夜灯：清澈温润的硅胶拍击 + 逐级升高暖光铃音 */
+  playEggTap(level = 1) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const tones = [523.25, 659.25, 783.99, 392.0];
+    const freq = tones[Math.max(0, Math.min(tones.length - 1, level - 1))];
+    // 柔软硅胶拍击底音
+    const thud = this.ctx.createOscillator();
+    const tg = this.ctx.createGain();
+    thud.type = "sine";
+    thud.frequency.setValueAtTime(210, now);
+    thud.frequency.exponentialRampToValueAtTime(95, now + 0.07);
+    tg.gain.setValueAtTime(0.0001, now);
+    tg.gain.linearRampToValueAtTime(0.14, now + 0.008);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    thud.connect(tg);
+    tg.connect(this.masterGain);
+    thud.start(now);
+    thud.stop(now + 0.1);
+
+    // 温润八音盒轻音
+    const bell = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    bell.type = "sine";
+    bell.frequency.setValueAtTime(freq, now + 0.015);
+    bg.gain.setValueAtTime(0.0001, now + 0.015);
+    bg.gain.linearRampToValueAtTime(0.12, now + 0.03);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+    bell.connect(bg);
+    bg.connect(this.masterGain);
+    bell.start(now + 0.015);
+    bell.stop(now + 0.5);
+  }
+
+  /** 奶蛋委屈掉晶莹泪珠「呜叽滴答」软萌哭哭音 */
+  playEggCry() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    [0, 0.14].forEach((off, idx) => {
+      const t = now + off;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      const f = idx === 0 ? 640 : 520;
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.74, t + 0.12);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    });
+  }
+
+  /** 问问奶蛋：举 ✅ 牌（清脆叮咚！）或举 ❌ 牌（俏皮软萌噗噗～） */
+  playOracleResult(isYes = true) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const notes = isYes ? [587.33, 880.0, 1174.66] : [440.0, 349.23];
+    notes.forEach((f, idx) => {
+      const t = now + idx * (isYes ? 0.075 : 0.11);
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = isYes ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(f, t);
+      if (!isYes) {
+        osc.frequency.exponentialRampToValueAtTime(f * 0.88, t + 0.14);
+      }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (isYes ? 0.36 : 0.22));
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    });
+  }
+
+  /** 晚安拍拍小夜灯满格点亮：治愈系八音盒摇篮曲柔光和弦 */
+  playLullabyChime() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const melody = [
+      { f: 523.25, t: 0.0, d: 0.7 },
+      { f: 659.25, t: 0.18, d: 0.7 },
+      { f: 783.99, t: 0.36, d: 0.85 },
+      { f: 1046.5, t: 0.56, d: 1.1 },
+      { f: 987.77, t: 0.88, d: 0.75 },
+      { f: 783.99, t: 1.12, d: 1.25 },
+    ];
+    for (const n of melody) {
+      const t = now + n.t;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(n.f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + n.d);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + n.d + 0.05);
+    }
   }
 }

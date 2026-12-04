@@ -757,6 +757,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-penguin,
 .icon-tool-pterosaur,
 .icon-tool-turtle,
+.icon-tool-egg,
 .icon-tertiary-scorpion,
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
@@ -781,6 +782,7 @@ html[data-habitat="dog"] .icon-tool-dog,
 html[data-habitat="penguin"] .icon-tool-penguin,
 html[data-habitat="pterosaur"] .icon-tool-pterosaur,
 html[data-habitat="turtle"] .icon-tool-turtle,
+html[data-habitat="egg"] .icon-tool-egg,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
@@ -4744,4 +4746,142 @@ body.is-forced-landscape .race-carrot-btn {
 
 body.is-forced-landscape .race-carrot-icon {
   font-size: 21px;
+}
+
+/* ===== v2.8.0 NO.13 奶蛋「🔮 问问奶蛋」奶油风浮动提问条 ===== */
+.egg-oracle-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 25;
+  width: min(418px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 252, 244, 0.92);
+  border: 1.8px solid rgba(232, 178, 66, 0.72);
+  box-shadow: 0 10px 26px rgba(42, 26, 8, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html[data-theme="night"] .egg-oracle-bar {
+  background: rgba(20, 28, 46, 0.88);
+  border-color: rgba(255, 218, 118, 0.56);
+  box-shadow: 0 10px 28px rgba(4, 8, 22, 0.48);
+}
+
+.egg-oracle-bar[hidden] {
+  display: none !important;
+}
+
+.egg-oracle-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #362510;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.egg-oracle-input::placeholder {
+  color: rgba(92, 68, 38, 0.58);
+  font-weight: 500;
+}
+
+html[data-theme="night"] .egg-oracle-input {
+  color: #fff6dc;
+}
+
+html[data-theme="night"] .egg-oracle-input::placeholder {
+  color: rgba(218, 228, 248, 0.55);
+}
+
+.egg-oracle-rand {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(216, 162, 46, 0.35);
+  background: rgba(255, 240, 192, 0.65);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease, background 0.16s ease;
+}
+
+html[data-theme="night"] .egg-oracle-rand {
+  background: rgba(255, 222, 128, 0.18);
+  border-color: rgba(255, 222, 128, 0.36);
+}
+
+.egg-oracle-rand:hover {
+  transform: scale(1.06);
+}
+
+.egg-oracle-rand:active {
+  transform: scale(0.92);
+}
+
+.egg-oracle-submit {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #ffd966 0%, #eca21c 100%);
+  color: #3a2306;
+  font-family: inherit;
+  font-size: 12.8px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(206, 138, 16, 0.3);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.egg-oracle-submit:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.egg-oracle-submit:active {
+  transform: scale(0.94);
+}
+
+@media (max-width: 640px) {
+  .egg-oracle-bar {
+    bottom: 8px;
+    padding: 5px 5px 5px 10px;
+    gap: 5px;
+  }
+
+  .egg-oracle-input {
+    font-size: 12.5px;
+  }
+
+  .egg-oracle-rand {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .egg-oracle-submit {
+    height: 28px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+}
+
+body.is-forced-landscape .egg-oracle-bar {
+  bottom: 8px;
+  width: min(370px, calc(100% - 20px));
 }

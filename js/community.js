@@ -242,6 +242,24 @@ export const SPECIES_CATALOG = [
       { key: "laugh", label: "翻壳爆笑", clue: "趁它缩壳时连戳猛逗把它翻个四脚朝天触发破防爆笑" },
     ],
   },
+  {
+    id: "egg",
+    series: "nature",
+    releasedAt: "2026-12-04T19:30:00+08:00",
+    name: "奶蛋",
+    en: "Nai-Egg",
+    emoji: "🥚",
+    habitat: "暖阳干草鸡窝",
+    hint: "QQ 弹弹果冻捏捏、问问奶蛋举 ✅/❌ 牌、委屈哭哭哄好与夜光晚安小夜灯",
+    shareHook: "全馆最治愈 NO.13 🥚 奶蛋上线！窝在暖阳干草里 QQ 弹弹随便捏，还能输入问题让它举 ✅/❌ 帮你做决定 🥚✨",
+    states: [
+      { key: "squish", label: "果冻捏捏", clue: "按住轻压或左右拉扯，感受 QQ 弹弹硅胶果冻回弹" },
+      { key: "oracle", label: "问问奶蛋", clue: "切到提问模式输入你的小问题，看它歪头思考后举 ✅ 或 ❌" },
+      { key: "cry", label: "委屈哭哭", clue: "白天连续快戳欺负它，会先举 ❌ 抗议再委屈掉下晶莹泪珠" },
+      { key: "egg_comfort", label: "哄好小哭包", clue: "隐藏温馨彩蛋：趁它委屈掉眼泪时，用温柔的方式安抚它…" },
+      { key: "egg_nightlight", label: "晚安小夜灯", clue: "隐藏温馨彩蛋：关灯后的静谧鸡窝里，轻轻拍拍圆脑袋试试…" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
@@ -254,7 +272,7 @@ export const NEXT_CANDIDATES = [
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
 ];
 
-export const APP_VERSION = "v2.7.0";
+export const APP_VERSION = "v2.8.0";
 
 export function isEggStateKey(k) {
   const s = String(k || "");
@@ -357,11 +375,29 @@ export const EGG_RIDDLES = {
   "turtle:laugh": {
     riddle: "趁它受惊缩进圆壳时反复连戳或猛推弹撞，小心把它翻个四脚朝天原地破防…",
   },
+  "egg:egg_comfort": {
+    riddle: "如果一不小心把它戳委屈掉眼泪了，别急着走开——像安慰小朋友那样轻轻抚摸它试试…",
+  },
+  "egg:egg_nightlight": {
+    riddle: "切到月光静谧的夜晚，像卧室里的硅胶拍拍灯那样，轻轻连拍它的圆脑袋会有温暖奇迹发生…",
+  },
 };
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.8.0",
+    date: "2026.12.04",
+    badge: "治愈新物种",
+    title: "🥚 NO.13「奶蛋」暖阳干草鸡窝登场 · QQ 弹弹捏捏乐 & 决策小判官上线！",
+    items: [
+      "NO.13「🥚 奶蛋」正式入驻暖阳干草鸡窝（阳光丁达尔木棚 & 月光弯月星夜双实拍底图，带 24h NEW 标记），全馆迈入 13 物种 · 71 态！",
+      "首创治愈系真·弹簧软体「QQ 弹弹」果冻捏捏物理：按压扁胖、拉扯形变、松手 duing~duing~ 震颤回弹，走纯粹可爱温馨路线（不设吵闹大笑）",
+      "全新趣味玩法「🔮 问问奶蛋」：支持玩家主动输入纠结小问题（也可 🎲 随机提问），问题化作奶油气泡浮在头顶，奶蛋思考一秒后随机举起 ✅ 或 ❌，搭配 📸 拍立得一键定格留念！",
+      "内藏两枚超温柔的专属隐藏治愈彩蛋（照例不剧透解法，卡关可点左上角迷雾刮刮卡或去 @奶界话事人 交流哦～）",
+    ],
+  },
   {
     version: "v2.7.0",
     date: "2026.12.04",

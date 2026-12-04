@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=2.7.0";
+import { SoundEngine } from "./audio.js?v=2.8.0";
 import { viewport } from "./viewport.js?v=2.7.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=2.7.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=2.7.0";
+import { HabitatHandController } from "./hands.js?v=2.8.0";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import {
@@ -16,7 +16,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.7.0";
+} from "./community.js?v=2.8.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -29,6 +29,7 @@ import { DogScene } from "./scenes/dogScene.js?v=2.5.0";
 import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
+import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -57,6 +58,9 @@ const raceStepIcon = document.getElementById("raceStepIcon");
 const raceCarrotBtn = document.getElementById("raceCarrotBtn");
 const raceEnergyRing = document.getElementById("raceEnergyRing");
 const raceRetryBtn = document.getElementById("raceRetryBtn");
+const eggOracleBar = document.getElementById("eggOracleBar");
+const eggOracleInput = document.getElementById("eggOracleInput");
+const eggOracleRandomBtn = document.getElementById("eggOracleRandomBtn");
 const sizeBtn = document.getElementById("sizeBtn");
 const sizePopover = document.getElementById("sizePopover");
 const sizePopoverTitle = document.getElementById("sizePopoverTitle");
@@ -191,6 +195,7 @@ let didNudgeLbThisSession = false;
 function handleStateDiscovery(speciesId, stateKey) {
   const res = community.recordState(speciesId, stateKey);
   if (!res) return;
+  syncSecretCluePill();
   const prog = community.getDexProgress();
   if (res.justMastered) {
     audio.playSparkleChime(true);
@@ -410,6 +415,7 @@ const SCENE_FACTORIES = {
   penguin: () => new PenguinScene(audio),
   pterosaur: () => new PterosaurScene(audio),
   turtle: () => new TurtleScene(audio),
+  egg: () => new EggScene(audio),
 };
 const scenes = {};
 
@@ -897,6 +903,8 @@ canvas.addEventListener("pointerleave", () => {
 
 stageFrame.addEventListener("keydown", (e) => {
   if (isAnyQuestActive()) return;
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
   if (e.code === "Space" || e.code === "Enter") {
     e.preventDefault();
     autoUnlockAudioOnFirstGesture();
@@ -917,6 +925,47 @@ for (const btn of speciesBtns) {
   });
 }
 
+function syncEggOracleBar() {
+  if (!eggOracleBar) return;
+  const shouldShow = !isAnyQuestActive() && currentSpeciesId === "egg" && input.tool === "secondary";
+  eggOracleBar.hidden = !shouldShow;
+}
+
+const EGG_ORACLE_PROMPTS = [
+  "今晚要不要喝奶茶？",
+  "今天该不该摸会儿鱼？",
+  "明天会遇到好运吗？",
+  "今晚早点睡觉好不好？",
+  "点外卖还是自己做饭？",
+  "这个好东西要不要买？",
+  "现在去散个步好不好？",
+  "明天会不会收到惊喜？",
+];
+let eggOraclePromptIdx = 0;
+
+if (eggOracleBar) {
+  eggOracleBar.addEventListener("pointerdown", (e) => e.stopPropagation());
+  eggOracleBar.addEventListener("click", (e) => e.stopPropagation());
+  eggOracleBar.addEventListener("submit", (e) => {
+    e.preventDefault();
+    autoUnlockAudioOnFirstGesture();
+    if (currentSpeciesId !== "egg" || !activeScene?.askOracle) return;
+    const raw = (eggOracleInput?.value || "").trim();
+    const q = raw || EGG_ORACLE_PROMPTS[eggOraclePromptIdx++ % EGG_ORACLE_PROMPTS.length];
+    if (!raw && eggOracleInput) eggOracleInput.value = q;
+    activeScene.askOracle(q);
+    if (eggOracleInput) eggOracleInput.blur();
+  });
+}
+
+if (eggOracleRandomBtn && eggOracleInput) {
+  eggOracleRandomBtn.addEventListener("click", () => {
+    autoUnlockAudioOnFirstGesture();
+    eggOracleInput.value = EGG_ORACLE_PROMPTS[eggOraclePromptIdx++ % EGG_ORACLE_PROMPTS.length];
+    eggOracleInput.focus();
+  });
+}
+
 function setTool(tool) {
   if (isAnyQuestActive()) return;
   input.tool = tool;
@@ -931,6 +980,7 @@ function setTool(tool) {
     toolQuaternaryBtn.setAttribute("aria-checked", tool === "quaternary" ? "true" : "false");
   }
   activeScene.onToolChange(tool);
+  syncEggOracleBar();
   updateCursorMode();
 }
 
@@ -2433,7 +2483,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_7_0_seen";
+const LS_ANNOUNCE_V2 = "nai_world_announce_v2_8_0_seen";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
@@ -2447,9 +2497,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!isAnyQuestActive() && currentSpeciesId !== "turtle" && SCENE_FACTORIES.turtle) {
+  if (!isAnyQuestActive() && currentSpeciesId !== "egg" && SCENE_FACTORIES.egg) {
     hasUserInteracted = true;
-    applySpeciesUI("turtle", true);
+    applySpeciesUI("egg", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -2766,6 +2816,14 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didEatFlag) handleStateDiscovery("turtle", "eat");
       break;
     }
+    case "egg": {
+      if (scene.didSquishFlag) handleStateDiscovery("egg", "squish");
+      if (scene.didOracleFlag) handleStateDiscovery("egg", "oracle");
+      if (scene.didCryFlag) handleStateDiscovery("egg", "cry");
+      if (scene.didComfortEggFlag) handleStateDiscovery("egg", "egg_comfort");
+      if (scene.didNightlightEggFlag) handleStateDiscovery("egg", "egg_nightlight");
+      break;
+    }
     default:
       break;
   }
@@ -2837,6 +2895,7 @@ function drawCustomToolCursor(ctx) {
       currentSpeciesId === "penguin" ||
       currentSpeciesId === "pterosaur" ||
       currentSpeciesId === "turtle" ||
+      currentSpeciesId === "egg" ||
       currentSpeciesId === "cat" ||
       (currentSpeciesId === "crab" && activeScene.crab?.state === "pinched");
     wrapScale(() => activeScene.drawSecondaryCursor(ctx, input, canvasW, canvasH), selfScaled);

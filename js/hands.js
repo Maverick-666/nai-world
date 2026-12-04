@@ -225,6 +225,24 @@ const HAND_RIGS = {
     shadowOffX: 9,
     shadowOffY: 12,
   },
+  egg: {
+    src: "assets/images/hand-cat.webp",
+    baseWidth: 390,
+    hotX: 0.15,
+    hotY: 0.24,
+    // 暖洋洋燕麦针织袖手，温柔按压捏捏 QQ 弹弹的奶蛋 / 拍拍变小夜灯
+    entryDx: 138,
+    entryDy: 128,
+    entryRot: 0.16,
+    enterSpeed: 11.8,
+    exitSpeed: 13.5,
+    pressDropY: 15,
+    tiltScale: 0.0045,
+    tiltSign: 1,
+    arcLift: 14,
+    shadowOffX: 9,
+    shadowOffY: 12,
+  },
 };
 
 function easeOutCubic(t) {
