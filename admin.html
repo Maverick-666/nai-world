@@ -291,6 +291,7 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
+    #trafficStats .kpi-grid { grid-template-columns: repeat(2, 1fr); }
     .kpi-box {
       padding: 9px 11px;
       border-radius: 11px;
@@ -333,7 +334,7 @@
     <!-- 登录鉴权视图 -->
     <section class="login-card" id="loginSection">
       <h2>🔐 NAI 生态观察箱 · 作者治理后台</h2>
-      <p>用于审核玩家填写的内容和查看问卷统计。</p>
+      <p>用于查看游玩数据、问卷统计和审核玩家填写的内容。</p>
       <form class="login-form" id="loginForm">
         <input
           class="input"
@@ -361,6 +362,23 @@
           <button class="btn" id="logoutBtn" type="button">退出</button>
         </div>
       </header>
+
+      <section class="kpi-card" id="trafficStats" aria-label="游玩统计">
+        <div class="kpi-head">
+          <span>游玩统计</span>
+          <span class="kpi-sub">每个浏览器首次打开网站计一次</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-box-label">累计打开次数</span>
+            <span class="kpi-box-val" id="trafficVisitsVal">—</span>
+          </div>
+          <div class="kpi-box is-green">
+            <span class="kpi-box-label">独立打开</span>
+            <span class="kpi-box-val" id="trafficPlayersVal">—</span>
+          </div>
+        </div>
+      </section>
 
       <!-- 收藏提醒弹窗点击数据看板 -->
       <section class="kpi-card" aria-label="收藏提醒弹窗点击统计">
@@ -501,6 +519,8 @@
     const voiceSurveySummary = document.getElementById("voiceSurveySummary");
     const cntRework = document.getElementById("cntRework");
     const reworkSurveySummary = document.getElementById("reworkSurveySummary");
+    const trafficVisitsVal = document.getElementById("trafficVisitsVal");
+    const trafficPlayersVal = document.getElementById("trafficPlayersVal");
     const bmGotItVal = document.getElementById("bmGotItVal");
     const bmNoListenVal = document.getElementById("bmNoListenVal");
     const bmTotalVal = document.getElementById("bmTotalVal");
@@ -624,6 +644,7 @@
         reworkSurvey: data.reworkSurvey || { counts: {} },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
         clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
+        traffic: data.traffic,
       };
       return { ok: true };
     }
@@ -657,12 +678,15 @@
         reworkSurvey: data.reworkSurvey || { counts: {} },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
         clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
+        traffic: data.traffic,
       };
       render();
       showToast(successMsg);
     }
 
     function render() {
+      trafficVisitsVal.textContent = state.traffic?.visits?.toLocaleString("zh-CN") ?? "—";
+      trafficPlayersVal.textContent = state.traffic?.uniquePlayers?.toLocaleString("zh-CN") ?? "—";
       cntLb.textContent = state.leaderboard.length;
       cntComments.textContent = state.comments.length;
       cntNoms.textContent = state.customNominations.length;

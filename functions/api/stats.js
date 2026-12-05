@@ -42,7 +42,9 @@ async function resolveHourlyRanking(kv, currentLikes) {
       hourlyDeltas: Object.fromEntries(SPECIES_IDS.map((id) => [id, 0])),
       updatedAt: now,
     };
-    await kv.put(HOURLY_RANK_KEY, JSON.stringify(initialState));
+    await kv.put(HOURLY_RANK_KEY, JSON.stringify(initialState)).catch((error) => {
+      console.warn("Unable to initialize hourly ranking:", error.message);
+    });
     return {
       hourlyOrder: initialState.order,
       hourlyDeltas: initialState.hourlyDeltas,
@@ -92,7 +94,16 @@ async function resolveHourlyRanking(kv, currentLikes) {
     hourlyDeltas: deltas,
     updatedAt: now,
   };
-  await kv.put(HOURLY_RANK_KEY, JSON.stringify(nextState));
+  try {
+    await kv.put(HOURLY_RANK_KEY, JSON.stringify(nextState));
+  } catch (error) {
+    console.warn("Unable to update hourly ranking:", error.message);
+    return {
+      hourlyOrder: cleanOrder,
+      hourlyDeltas: state.hourlyDeltas || {},
+      hourlyUpdatedAt: state.updatedAt || now,
+    };
+  }
 
   return {
     hourlyOrder: nextState.order,

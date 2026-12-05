@@ -16,8 +16,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.0.1";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.1";
+} from "./community.js?v=3.0.2";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -2496,7 +2496,7 @@ for (const tabBtn of aboutTabs) {
 }
 
 function syncCommunityUI() {
-  visitCountEl.textContent = community.loaded ? formatCount(community.visits) : "—";
+  visitCountEl.textContent = community.visits === null ? "—" : formatCount(community.visits);
   const prog = community.getLaughProgress();
   dexMiniBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexMiniBadge.classList.toggle("is-complete", prog.complete);

@@ -1,9 +1,10 @@
-import { jsonResponse, sanitizePlainText } from "./_shared.js";
+import { jsonResponse, readInt, sanitizePlainText } from "./_shared.js";
 import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
 import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 import { readClueRevealStats } from "./clue-reveal.js";
 import { deleteVoiceSurveyNote, readVoiceSurvey } from "./voice-survey.js";
 import { deletePrivateComment, readPrivateComments } from "./private-comment.js";
+import { countPlayers } from "./player.js";
 import { readReworkSurvey } from "./rework-survey.js";
 import { deleteRoundNomination, readRoundNominations } from "./vote-round.js";
 
@@ -46,7 +47,7 @@ async function readJsonSafe(kv, key, fallback) {
 }
 
 async function loadAllModerationData(kv, request) {
-  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, visits, uniquePlayers] = await Promise.all([
     readLeaderboardRaw(kv),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
@@ -59,6 +60,8 @@ async function loadAllModerationData(kv, request) {
     readClueRevealStats(kv),
     readVoiceSurvey(kv, request),
     readReworkSurvey(kv, request),
+    readInt(kv, "visits"),
+    countPlayers(kv, request).catch(() => null),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -98,6 +101,7 @@ async function loadAllModerationData(kv, request) {
     reworkSurvey,
     bookmarkPrompt,
     clueStats,
+    traffic: { visits, uniquePlayers },
   };
 }
 

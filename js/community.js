@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.1";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.2";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -418,6 +418,13 @@ export const CHANGELOG = [
   {
     version: APP_VERSION,
     date: "2026.12.05",
+    badge: "统计更新",
+    title: "新增独立玩家统计",
+    items: ["作者后台新增独立打开次数，按浏览器去重。", "修复爱心榜更新失败时，全网累计打开次数误显示为 0 的问题。"],
+  },
+  {
+    version: "v3.0.1",
+    date: "2026.12.05",
     badge: "接蛋更新",
     title: "🐔 接蛋牧场末关升级",
     items: ["第五关目标提高到 90 分。", "奶鸡新增两枚隐藏图鉴，可用迷雾刮刮卡寻找线索。"],
@@ -744,6 +751,7 @@ const LS_LOCAL_CLUE_STATS = "nai_world_local_clue_stats_v1";
 const LS_SCRATCHED_CLUES = "nai_world_scratched_clues_v1";
 const LS_LOCAL_LB = "nai_world_local_lb_v1";
 const LS_DEVICE_ID = "nai_world_device_id_v1";
+const LS_PLAYER_RECORDED = "nai_world_player_recorded_v1";
 const LS_LB_NAME = "nai_world_lb_name_v1";
 const LS_USER_SURVEY = SURVEY_RESPONSE_KEYS.source;
 const LS_USER_LIKES = "nai_world_user_likes_v1";
@@ -874,7 +882,7 @@ export function formatCount(num) {
 
 export class CommunityStore {
   constructor() {
-    this.visits = 0;
+    this.visits = null;
     this.likes = Object.fromEntries(SPECIES_CATALOG.map((s) => [s.id, 0]));
     this.votes = Object.fromEntries(NEXT_CANDIDATES.map((c) => [c.id, 0]));
     const cachedOrder = safeReadJson(LS_HOURLY_ORDER, null);
@@ -1062,6 +1070,21 @@ export class CommunityStore {
     });
   }
 
+  async recordUniqueOpen() {
+    if (safeReadJson(LS_PLAYER_RECORDED, null)?.deviceId === this.deviceId) return;
+    try {
+      const res = await fetch("/api/player", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: this.deviceId }),
+        keepalive: true,
+      });
+      if (res.ok) safeWriteJson(LS_PLAYER_RECORDED, { deviceId: this.deviceId });
+    } catch {
+      // 网络失败时，下次打开页面再尝试。
+    }
+  }
+
   async init() {
     const alreadyCounted = (() => {
       try {
@@ -1072,6 +1095,7 @@ export class CommunityStore {
     })();
 
     if (IS_LOCAL_STATIC) {
+      this.visits ??= 0;
       if (!alreadyCounted) {
         this.visits += 1;
         this._persistLocalFallback();
@@ -1086,6 +1110,7 @@ export class CommunityStore {
       return;
     }
 
+    this.recordUniqueOpen();
     // 生产环境：并行拉取全网统计 + 首次会话打开计数
     try {
       const statsPromise = fetch(`/api/stats?deviceId=${encodeURIComponent(this.deviceId)}`, { cache: "no-store" })
@@ -1107,7 +1132,9 @@ export class CommunityStore {
       const [stats, visitRes] = await Promise.all([statsPromise, visitPromise]);
       if (stats) {
         this.syncBallot(stats.ballot);
-        this.visits = Math.max(this.visits, Number(stats.visits) || 0);
+        if (typeof stats.visits === "number") {
+          this.visits = Math.max(this.visits, stats.visits);
+        }
         if (stats.likes) {
           for (const s of SPECIES_CATALOG) {
             this.likes[s.id] = Math.max(this.likes[s.id], Number(stats.likes[s.id]) || 0);
@@ -2042,7 +2069,7 @@ export class CommunityStore {
 
     g.fillStyle = "#5B4631";
     g.font = '600 20px "PingFang SC", sans-serif';
-    g.fillText(`全网累计打开：${formatCount(this.visits)} 次`, 68, 530);
+    g.fillText(`全网累计打开：${this.visits === null ? "—" : formatCount(this.visits)} 次`, 68, 530);
 
     g.fillStyle = "#8C745B";
     g.font = '500 17px "PingFang SC", sans-serif';
