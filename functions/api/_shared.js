@@ -9,6 +9,7 @@ export const CANDIDATE_IDS = [
   "seal",
   "panda",
   "duck",
+  "snake",
 ];
 
 export function jsonResponse(data, status = 200) {

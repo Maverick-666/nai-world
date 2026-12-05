@@ -16,7 +16,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.8.0";
+} from "./community.js?v=2.8.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -2584,6 +2584,60 @@ surveyForm.addEventListener("submit", async (e) => {
     showToast("收到啦！感谢奶家人填写，记得收藏常来看看 ❤️");
   } else if (res.reason === "already") {
     showToast("你已经提交过来源调查啦，感谢支持！");
+  }
+});
+
+const voiceSurveyForm = document.getElementById("voiceSurveyForm");
+const voiceChoices = voiceSurveyForm.elements.namedItem("voiceChoice");
+const voiceNote = voiceSurveyForm.elements.namedItem("note");
+const voiceSubmit = voiceSurveyForm.querySelector('button[type="submit"]');
+const voiceStatus = document.getElementById("voiceSurveyStatus");
+const voiceSurveyStorageKey = "nai_world_voice_survey_v1";
+
+function finishVoiceSurvey(choice) {
+  voiceChoices.value = choice;
+  voiceNote.value = "";
+  voiceNote.hidden = true;
+  for (const control of voiceSurveyForm.elements) control.disabled = true;
+  voiceSubmit.textContent = "已提交 ✓";
+  voiceStatus.textContent = "谢谢你告诉作者！";
+}
+
+const savedVoiceChoice = localStorage.getItem(voiceSurveyStorageKey);
+if (savedVoiceChoice) finishVoiceSurvey(savedVoiceChoice);
+
+voiceSurveyForm.addEventListener("change", () => {
+  const showNote = voiceChoices.value === "other";
+  voiceNote.hidden = !showNote;
+  voiceNote.disabled = !showNote;
+  voiceNote.required = showNote;
+  if (showNote) voiceNote.focus();
+});
+
+voiceSurveyForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (voiceSubmit.disabled) return;
+  const choice = voiceChoices.value;
+  const note = voiceNote.value.trim();
+  voiceSubmit.disabled = true;
+  voiceStatus.textContent = "正在提交…";
+  try {
+    const response = await fetch("/api/voice-survey", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ choice, note, deviceId: community.deviceId }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      voiceStatus.textContent = data.error === "note_required" ? "请写下你的想法。" : "提交失败，请重试。";
+      voiceSubmit.disabled = false;
+      return;
+    }
+    finishVoiceSurvey(data.choice);
+    localStorage.setItem(voiceSurveyStorageKey, data.choice);
+  } catch {
+    voiceStatus.textContent = "提交失败，请重试。";
+    voiceSubmit.disabled = false;
   }
 });
 

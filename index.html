@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、QQ弹弹奶蛋决策判官，收集 13 大物种 71 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=2.8.0" />
+  <link rel="stylesheet" href="css/style.css?v=2.8.1" />
 </head>
 <body>
   <main class="app">
@@ -1345,7 +1345,7 @@
           👋 关于作者
         </button>
         <button class="about-tab" id="aboutTabSurvey" data-about-tab="survey" type="button" role="tab" aria-selected="false">
-          🧭 来源调查 <span class="about-bang is-sm" id="aboutSurveyDot" aria-hidden="true">!</span>
+          🧭 用户调研 <span class="about-bang is-sm" id="aboutSurveyDot" aria-hidden="true">!</span>
         </button>
         <button class="about-tab" id="aboutTabComments" data-about-tab="comments" type="button" role="tab" aria-selected="false">
           💬 留言箱
@@ -1412,8 +1412,34 @@
           </a>
         </section>
 
-        <!-- About Tab 2: 渠道来源小调查 -->
+        <!-- About Tab 2: 用户调研 -->
         <section class="about-panel" id="aboutPanelSurvey" role="tabpanel" aria-labelledby="aboutTabSurvey" hidden>
+          <p class="survey-question" id="voiceSurveyQuestion">
+            <strong>你觉得用“安～迪～”替代“哈哈哈”大笑会不会玩起来更舒服一些？</strong>
+          </p>
+          <form id="voiceSurveyForm" class="survey-form" aria-labelledby="voiceSurveyQuestion">
+            <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="voiceSurveyQuestion">
+              <label class="survey-option">
+                <input type="radio" name="voiceChoice" value="andy" required />
+                <span class="survey-option-label">是的</span>
+              </label>
+              <label class="survey-option">
+                <input type="radio" name="voiceChoice" value="laugh" />
+                <span class="survey-option-label">还是大笑好</span>
+              </label>
+              <label class="survey-option">
+                <input type="radio" name="voiceChoice" value="other" />
+                <span class="survey-option-label">其他</span>
+              </label>
+            </div>
+            <textarea class="survey-note-input" name="note" rows="2" maxlength="150"
+              aria-label="其他音效建议" placeholder="把你的想法写给作者（最多 150 字）" hidden disabled></textarea>
+            <div class="survey-actions">
+              <span class="survey-total-hint" id="voiceSurveyStatus" role="status"></span>
+              <button class="survey-submit-btn" type="submit">提交给作者</button>
+            </div>
+          </form>
+          <hr />
           <p class="survey-question">
             奶家人你是<strong>从哪里发现 NAI 生态观察箱</strong>的？（帮作者了解大家在哪聚集，方便后续同步更新动态与筹备粉丝群～）
           </p>
@@ -1641,6 +1667,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=2.8.0"></script>
+  <script type="module" src="js/main.js?v=2.8.1"></script>
 </body>
 </html>

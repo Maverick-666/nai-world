@@ -2,6 +2,7 @@ import { jsonResponse, sanitizePlainText } from "./_shared.js";
 import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
 import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 import { readClueRevealStats } from "./clue-reveal.js";
+import { deleteVoiceSurveyNote, readVoiceSurvey } from "./voice-survey.js";
 
 const COMMENTS_KEY = "guestbook_comments";
 const CUSTOM_NOM_KEY = "custom_nominations";
@@ -42,8 +43,8 @@ async function readJsonSafe(kv, key, fallback) {
   }
 }
 
-async function loadAllModerationData(kv) {
-  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw, bookmarkRaw, clueRaw] = await Promise.all([
+async function loadAllModerationData(kv, request) {
+  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey] = await Promise.all([
     readLeaderboardRaw(kv),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readJsonSafe(kv, CUSTOM_NOM_KEY, {}),
@@ -53,6 +54,7 @@ async function loadAllModerationData(kv) {
     }),
     readBookmarkPromptStats(kv),
     readClueRevealStats(kv),
+    readVoiceSurvey(kv, request),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -95,6 +97,7 @@ async function loadAllModerationData(kv) {
     comments,
     customNominations,
     surveyNotes,
+    voiceSurvey,
     bookmarkPrompt,
     clueStats,
   };
@@ -108,7 +111,7 @@ export async function onRequestGet({ request, env }) {
   const auth = checkAuth(request, env);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-  const data = await loadAllModerationData(env?.STATS_KV);
+  const data = await loadAllModerationData(env?.STATS_KV, request);
   return jsonResponse({ ok: true, ...data });
 }
 
@@ -164,10 +167,12 @@ export async function onRequestPost({ request, env }) {
       survey.notes = survey.notes.filter((n) => n?.id !== id);
       if (kv) await kv.put(SURVEY_KEY, JSON.stringify(survey));
     }
+  } else if (action === "delete_voice_survey_note") {
+    await deleteVoiceSurveyNote(kv, request, String(body.id || ""));
   } else {
     return jsonResponse({ error: "unknown_action" }, 400);
   }
 
-  const data = await loadAllModerationData(env?.STATS_KV);
+  const data = await loadAllModerationData(env?.STATS_KV, request);
   return jsonResponse({ ok: true, ...data });
 }

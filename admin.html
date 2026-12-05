@@ -269,6 +269,9 @@
       flex-direction: column;
       gap: 8px;
     }
+    #voiceSurveySummary[hidden] {
+      display: none;
+    }
     .kpi-head {
       display: flex;
       align-items: center;
@@ -410,12 +413,23 @@
         <button class="tab" data-tab="survey" type="button">
           🧭 来源补充 <span class="count" id="cntSurvey">0</span>
         </button>
+        <button class="tab" data-tab="voice" type="button">
+          🔊 音效偏好 <span class="count" id="cntVoice">0</span>
+        </button>
       </div>
 
       <div class="search-row">
         <input class="input" id="searchInput" type="search" placeholder="输入关键词快速筛选昵称、留言或提名内容…" />
       </div>
 
+      <section class="kpi-card" id="voiceSurveySummary" aria-label="音效偏好调查票数" hidden>
+        <div class="kpi-head">用「安～迪～」替代大笑会不会更舒服？</div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="kpi-box-label">是的</span><span class="kpi-box-val" data-voice-count="andy">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">还是大笑好</span><span class="kpi-box-val" data-voice-count="laugh">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">其他</span><span class="kpi-box-val" data-voice-count="other">0</span></div>
+        </div>
+      </section>
       <div class="list" id="contentList"></div>
     </section>
   </div>
@@ -457,6 +471,8 @@
     const cntComments = document.getElementById("cntComments");
     const cntNoms = document.getElementById("cntNoms");
     const cntSurvey = document.getElementById("cntSurvey");
+    const cntVoice = document.getElementById("cntVoice");
+    const voiceSurveySummary = document.getElementById("voiceSurveySummary");
     const bmGotItVal = document.getElementById("bmGotItVal");
     const bmNoListenVal = document.getElementById("bmNoListenVal");
     const bmTotalVal = document.getElementById("bmTotalVal");
@@ -472,6 +488,7 @@
       comments: [],
       customNominations: [],
       surveyNotes: [],
+      voiceSurvey: { counts: {}, notes: [] },
       bookmarkPrompt: { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
       clueStats: { counts: {}, total: 0, updatedAt: 0 },
     };
@@ -511,6 +528,7 @@
         comments: Array.isArray(comments) ? comments : [],
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
+        voiceSurvey: { counts: {}, notes: [] },
         bookmarkPrompt: {
           got_it: gotIt,
           no_listen: noListen,
@@ -572,6 +590,7 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
         clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
       };
@@ -603,6 +622,7 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
         clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
       };
@@ -615,6 +635,12 @@
       cntComments.textContent = state.comments.length;
       cntNoms.textContent = state.customNominations.length;
       cntSurvey.textContent = state.surveyNotes.length;
+      const voiceCounts = state.voiceSurvey.counts;
+      cntVoice.textContent = Object.values(voiceCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
+      voiceSurveySummary.hidden = activeTab !== "voice";
+      for (const count of voiceSurveySummary.querySelectorAll("[data-voice-count]")) {
+        count.textContent = Number(voiceCounts[count.dataset.voiceCount]) || 0;
+      }
 
       const bm = state.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 };
       const bmTotal = Number(bm.total) || (Number(bm.got_it) || 0) + (Number(bm.no_listen) || 0);
@@ -652,6 +678,8 @@
         rows = state.customNominations.filter((n) => !kw || (n.name || "").toLowerCase().includes(kw));
       } else if (activeTab === "survey") {
         rows = state.surveyNotes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
+      } else if (activeTab === "voice") {
+        rows = state.voiceSurvey.notes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       }
 
       if (rows.length === 0) {
@@ -749,12 +777,12 @@
             runAction({ action: "delete_nomination", name: row.name }, `已删除提名「${row.name}」`);
           });
           actions.append(delBtn);
-        } else if (activeTab === "survey") {
+        } else if (activeTab === "survey" || activeTab === "voice") {
           const title = document.createElement("div");
           title.className = "item-title";
           const tag = document.createElement("span");
           tag.className = "pill";
-          tag.textContent = SURVEY_LABELS[row.choice] || "反馈";
+          tag.textContent = activeTab === "voice" ? "其他" : SURVEY_LABELS[row.choice] || "反馈";
           title.append(tag);
 
           const body = document.createElement("div");
@@ -771,7 +799,8 @@
           delBtn.type = "button";
           delBtn.textContent = "一键删除";
           delBtn.addEventListener("click", () => {
-            runAction({ action: "delete_survey_note", id: row.id }, "已删除该条反馈文字");
+            const action = activeTab === "voice" ? "delete_voice_survey_note" : "delete_survey_note";
+            runAction({ action, id: row.id }, "已删除该条反馈文字");
           });
           actions.append(delBtn);
         }

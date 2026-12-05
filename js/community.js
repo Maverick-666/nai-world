@@ -270,9 +270,10 @@ export const NEXT_CANDIDATES = [
   { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
   { id: "panda", name: "奶熊猫", emoji: "🐼", vibe: "竹林滚圆 · 咔嚓啃嫩竹笋" },
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
+  { id: "snake", name: "奶蛇", emoji: "🐍", vibe: "盘成软乎乎一团 · 吐小信子" },
 ];
 
-export const APP_VERSION = "v2.8.0";
+export const APP_VERSION = "v2.8.1";
 
 export function isEggStateKey(k) {
   const s = String(k || "");
@@ -386,6 +387,13 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v2.8.1",
+    date: "2026.12.05",
+    badge: "体验更新",
+    title: "下一只新增奶蛇 · 音效偏好调查开放",
+    items: ["奶蛇加入「下一只」投票。", "在「关于作者 · 反馈」的用户调研中，欢迎告诉作者你更喜欢哪种音效。"],
+  },
   {
     version: "v2.8.0",
     date: "2026.12.04",
