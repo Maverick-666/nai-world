@@ -4,6 +4,9 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.0";
+
+export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
 export const XHS_URL = "https://xhslink.cn/o/4RsLpNlzUfh";
 export const GITHUB_URL = "https://github.com/Maverick-666/nai-world";
@@ -258,6 +261,27 @@ export const SPECIES_CATALOG = [
       { key: "cry", label: "委屈哭哭", clue: "白天连续快戳欺负它，会先举 ❌ 抗议再委屈掉下晶莹泪珠" },
       { key: "egg_comfort", label: "哄好小哭包", clue: "隐藏温馨彩蛋：趁它委屈掉眼泪时，用温柔的方式安抚它…" },
       { key: "egg_nightlight", label: "晚安小夜灯", clue: "隐藏温馨彩蛋：关灯后的静谧鸡窝里，轻轻拍拍圆脑袋试试…" },
+      { key: "duo_catch", label: "满窝都是奶蛋", clue: "通关奶鸡的接蛋牧场。" },
+    ],
+  },
+  {
+    id: "chicken",
+    series: "nature",
+    releasedAt: "2026-12-05T17:28:04+08:00",
+    name: "奶鸡",
+    en: "Nai-Chicken",
+    emoji: "🐔",
+    habitat: "木棚外的暖阳鸡舍",
+    avatar: "assets/images/chicken-hen.webp",
+    hint: "切换公母、在院里散步、撒玉米，听一声安迪",
+    shareHook: "来暖阳鸡舍看奶鸡摇摇晃晃地走过来，听它叫一声安迪 🐔",
+    states: [
+      { key: "andy", label: "安迪", clue: "奶鸡在院子里时，用一颗小石子逗它扑腾一下。" },
+      { key: "eat", label: "啄谷粒", clue: "撒一小把谷粒，看奶鸡低头啄食。" },
+      { key: "crow", label: "清晨打鸣", clue: "公鸡迎来天亮时会叫一声。" },
+      { key: "egg_wake", label: "公奶鸡的起床气", clue: "睡着的公奶鸡跳出鸡舍，喊了一声「卡 jio 赛」。" },
+      { key: "duo_catch", label: "满窝都是奶蛋", clue: "通关奶鸡的接蛋牧场。" },
+      { key: "egg_perfect_catch", label: "满篮星光", clue: "在第五关通关，并接住这次挑战投下的每一颗发光奶蛋。", noClue: true },
     ],
   },
 ];
@@ -273,8 +297,6 @@ export const NEXT_CANDIDATES = [
   { id: "snake", name: "奶蛇", emoji: "🐍", vibe: "盘成软乎乎一团 · 吐小信子" },
 ];
 
-export const APP_VERSION = "v2.8.1";
-
 export function isEggStateKey(k) {
   const s = String(k || "");
   return s === "prop" || s === "laugh" || s === "duo" || s === "duo_laugh" || s.startsWith("duo_") || s.startsWith("egg_");
@@ -286,6 +308,9 @@ export function isEggStateKey(k) {
  * - isCross: true 表示跨生境联动隐藏剧场，会在主屏幕以「🔗 隐藏联动」高亮提醒玩家
  */
 export const EGG_RIDDLES = {
+  "egg:duo_catch": { isCross: true, riddle: "等院子里安静下来，草窝才有新的故事。", jumpSpecies: "chicken", jumpLabel: "去奶鸡的院子 →" },
+  "chicken:duo_catch": { isCross: true, riddle: "睡着的那一位，会不会听见木门外的小动静？" },
+  "chicken:egg_wake": { riddle: "太阳还没动，是谁先把睡觉的它叫醒了？" },
   "crab:prop": {
     riddle: "小树枝被蟹钳夹住后别松手，紧跟满沙滩乱跑的它坚持拔河，远方海平面似乎会涌起滔天巨浪…",
   },
@@ -387,6 +412,19 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: APP_VERSION,
+    date: "2026.12.05",
+    badge: "奶鸡登场",
+    title: "🐔 奶鸡入住 · 下一只投票开启新一轮",
+    items: [
+      "奶鸡有公母两种形态，会跟着你在院里散步、吃玉米，也会回鸡舍睡觉。院里藏着一段新联动。",
+      "下一只投票按大版本开新一轮，每人两票。每个大版本有一次新的迷雾提示机会。",
+      "完成全部调查问卷即可增加一次迷雾提示机会。欢迎来选出你最希望重做的物种。",
+      "接蛋玩法加入配乐和通关按钮，后三关逐步加入发光奶蛋。奶屎的下落速度和扣分随关卡递增，留意隐藏图鉴。",
+      "留言箱新增「匿名留言给作者」，在作者后台查收。",
+    ],
+  },
   {
     version: "v2.8.1",
     date: "2026.12.05",
@@ -697,10 +735,11 @@ const LS_SCRATCHED_CLUES = "nai_world_scratched_clues_v1";
 const LS_LOCAL_LB = "nai_world_local_lb_v1";
 const LS_DEVICE_ID = "nai_world_device_id_v1";
 const LS_LB_NAME = "nai_world_lb_name_v1";
-const LS_USER_SURVEY = "nai_world_user_channel_survey_v1";
+const LS_USER_SURVEY = SURVEY_RESPONSE_KEYS.source;
 const LS_USER_LIKES = "nai_world_user_likes_v1";
-const LS_USER_VOTES = "nai_world_user_votes_v1";
-const LS_USER_NOMS = "nai_world_user_noms_v1";
+const LS_USER_VOTES = `nai_world_user_votes:${RELEASE_ROUND}`;
+const LS_USER_NOMS = `nai_world_user_noms:${RELEASE_ROUND}`;
+const LS_USED_CLUES = `nai_world_used_clues:${RELEASE_ROUND}`;
 const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const LS_STATE_DEX = "nai_world_state_dex_v2";
@@ -708,8 +747,6 @@ const LS_HOURLY_ORDER = "nai_world_hourly_order_v1";
 const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 
 const MAX_LIKES_PER_SPECIES = 20;
-const MAX_VOTES_PER_USER = 2;
-const MAX_CUSTOM_NOMS_PER_USER = 3;
 const MAX_LB_NAME_LEN = 8;
 const COMMENT_COOLDOWN_MS = 30000;
 
@@ -875,6 +912,7 @@ export class CommunityStore {
     this.userVotes = new Set(Array.isArray(savedVotes) ? savedVotes : []);
     const savedNoms = safeReadJson(LS_USER_NOMS, []);
     this.userNominations = new Set(Array.isArray(savedNoms) ? savedNoms : []);
+    this.votePending = false;
     const savedLikedComments = safeReadJson(LS_LIKED_COMMENTS, []);
     this.likedComments = new Set(Array.isArray(savedLikedComments) ? savedLikedComments : []);
     const savedLaughs = safeReadJson(LS_LAUGH_DEX, []);
@@ -948,6 +986,21 @@ export class CommunityStore {
       }
     }
 
+    const chickenMigration = "nai_world_dex_mig_v3_0_chicken";
+    try {
+      if (!localStorage.getItem(chickenMigration)) {
+        this.stateDex.chicken.delete("andy");
+        this.stateDex.chicken.delete("duo_catch");
+        this.stateDex.egg.delete("duo_catch");
+        safeWriteJson(LS_STATE_DEX, Object.fromEntries(
+          Object.entries(this.stateDex).map(([id, states]) => [id, [...states]])
+        ));
+        localStorage.setItem(chickenMigration, "1");
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     this.pendingLikes = {};
     this.likeFlushTimers = {};
     this.listeners = new Set();
@@ -979,11 +1032,11 @@ export class CommunityStore {
       for (const s of SPECIES_CATALOG) {
         this.likes[s.id] = Number(cached.likes?.[s.id]) || 0;
       }
-      for (const c of NEXT_CANDIDATES) {
-        this.votes[c.id] = Number(cached.votes?.[c.id]) || 0;
-      }
-      if (Array.isArray(cached.customNominations)) {
-        this.customNominations = cached.customNominations;
+      if (cached.voteRound === RELEASE_ROUND) {
+        for (const c of NEXT_CANDIDATES) {
+          this.votes[c.id] = Number(cached.votes?.[c.id]) || 0;
+        }
+        if (Array.isArray(cached.customNominations)) this.customNominations = cached.customNominations;
       }
     }
   }
@@ -993,6 +1046,7 @@ export class CommunityStore {
     safeWriteJson(LS_LOCAL_STATS, {
       visits: this.visits,
       likes: this.likes,
+      voteRound: RELEASE_ROUND,
       votes: this.votes,
       customNominations: this.customNominations,
     });
@@ -1024,7 +1078,7 @@ export class CommunityStore {
 
     // 生产环境：并行拉取全网统计 + 首次会话打开计数
     try {
-      const statsPromise = fetch("/api/stats", { cache: "no-store" })
+      const statsPromise = fetch(`/api/stats?deviceId=${encodeURIComponent(this.deviceId)}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
 
@@ -1042,6 +1096,7 @@ export class CommunityStore {
 
       const [stats, visitRes] = await Promise.all([statsPromise, visitPromise]);
       if (stats) {
+        this.syncBallot(stats.ballot);
         this.visits = Math.max(this.visits, Number(stats.visits) || 0);
         if (stats.likes) {
           for (const s of SPECIES_CATALOG) {
@@ -1107,9 +1162,10 @@ export class CommunityStore {
       return;
     }
     try {
-      const res = await fetch("/api/stats", { cache: "no-store" });
+      const res = await fetch(`/api/stats?deviceId=${encodeURIComponent(this.deviceId)}`, { cache: "no-store" });
       if (!res.ok) return;
       const stats = await res.json();
+      this.syncBallot(stats.ballot);
       if (typeof stats.visits === "number") {
         this.visits = Math.max(this.visits, stats.visits);
       }
@@ -1213,104 +1269,82 @@ export class CommunityStore {
     }
   }
 
-  /** 为「下一只」候选奶系物种投票（单设备最多选 2 只心仪物种） */
-  async voteNext(candidateId) {
-    if (!(candidateId in this.votes)) return { ok: false, reason: "invalid" };
-    if (this.userVotes.has(candidateId)) {
-      return { ok: false, reason: "already" };
-    }
-    if (this.userVotes.size >= MAX_VOTES_PER_USER) {
-      return { ok: false, reason: "limit", max: MAX_VOTES_PER_USER };
-    }
-
-    this.userVotes.add(candidateId);
-    safeWriteJson(LS_USER_VOTES, Array.from(this.userVotes));
-    this.votes[candidateId] = (this.votes[candidateId] || 0) + 1;
-    this._emit();
-
-    if (IS_LOCAL_STATIC) {
-      this._persistLocalFallback();
-      return { ok: true, count: this.votes[candidateId] };
-    }
-
-    try {
-      const res = await fetch("/api/vote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ candidate: candidateId }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (typeof data.count === "number") {
-          this.votes[candidateId] = Math.max(this.votes[candidateId], data.count);
-          this._emit();
-        }
-      }
-    } catch {
-      // ignore
-    }
-
-    return { ok: true, count: this.votes[candidateId] };
+  syncBallot(ballot) {
+    if (!ballot) return;
+    for (const id of ballot.candidates || []) this.userVotes.add(id);
+    for (const name of ballot.nominations || []) this.userNominations.add(name);
+    safeWriteJson(LS_USER_VOTES, [...this.userVotes]);
+    safeWriteJson(LS_USER_NOMS, [...this.userNominations]);
   }
 
   getRemainingVotes() {
-    return Math.max(0, MAX_VOTES_PER_USER - this.userVotes.size);
+    return Math.max(0, MAX_VOTES_PER_USER - this.userVotes.size - this.userNominations.size);
   }
 
   getRemainingNominations() {
-    return Math.max(0, MAX_CUSTOM_NOMS_PER_USER - this.userNominations.size);
+    return this.getRemainingVotes();
   }
 
-  /** 玩家自由填写「下一只」脑洞物种（或附议已有提名） */
+  async voteNext(candidateId) {
+    if (!Object.hasOwn(this.votes, candidateId)) return { ok: false, reason: "invalid" };
+    return this.submitBallot("vote", { candidate: candidateId });
+  }
+
   async nominateCustom(rawName) {
-    const clean = String(rawName || "")
-      .replace(/[<>&"'`\\]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 12);
-    if (!clean) return { ok: false, reason: "empty" };
-    if (this.userNominations.has(clean)) {
-      return { ok: false, reason: "already", name: clean };
-    }
-    if (this.userNominations.size >= MAX_CUSTOM_NOMS_PER_USER) {
-      return { ok: false, reason: "limit", max: MAX_CUSTOM_NOMS_PER_USER };
-    }
+    const name = String(rawName || "").replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
+    if (!name) return { ok: false, reason: "empty" };
+    return this.submitBallot("nominate", { name });
+  }
 
-    this.userNominations.add(clean);
-    safeWriteJson(LS_USER_NOMS, Array.from(this.userNominations));
-
-    const existing = this.customNominations.find((item) => item.name === clean);
-    if (existing) {
-      existing.votes += 1;
-    } else {
-      this.customNominations.push({ name: clean, votes: 1 });
-    }
-    this.customNominations.sort((a, b) => b.votes - a.votes);
-    this._emit();
+  async submitBallot(endpoint, { candidate, name }) {
+    if (this.votePending) return { ok: false, reason: "pending" };
+    if (this.userVotes.has(candidate) || this.userNominations.has(name)) return { ok: false, reason: "already", name };
+    if (this.getRemainingVotes() === 0) return { ok: false, reason: "limit", max: MAX_VOTES_PER_USER };
 
     if (IS_LOCAL_STATIC) {
+      if (candidate) this.votes[candidate] += 1;
+      else {
+        const nomination = this.customNominations.find((item) => item.name === name);
+        if (nomination) nomination.votes += 1;
+        else this.customNominations.push({ name, votes: 1 });
+        this.customNominations.sort((a, b) => b.votes - a.votes);
+      }
+      this.syncBallot({ candidates: candidate ? [candidate] : [], nominations: name ? [name] : [] });
       this._persistLocalFallback();
-      return { ok: true, name: clean };
+      this._emit();
+      return { ok: true, name };
     }
 
+    this.votePending = true;
     try {
-      const res = await fetch("/api/nominate", {
+      const request = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: clean }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.customNominations)) {
-          this.customNominations = data.customNominations;
-          this._emit();
+        body: JSON.stringify({ candidate, name, deviceId: this.deviceId }),
+      };
+      const send = async () => {
+        let res = await fetch(`/api/${endpoint}`, request);
+        let data = await res.json();
+        if (res.status === 503 && data.error === "vote_write_failed") {
+          await new Promise((resolve) => setTimeout(resolve, 1100));
+          res = await fetch(`/api/${endpoint}`, request);
+          data = await res.json();
         }
-      }
+        return { res, data };
+      };
+      const locks = globalThis.navigator?.locks;
+      const { res, data } = await (locks ? locks.request(LS_USER_VOTES, send) : send());
+      this.syncBallot(data.ballot);
+      if (!res.ok) return { ok: false, reason: data.reason || data.error || "network", max: MAX_VOTES_PER_USER, name };
+      if (candidate && typeof data.count === "number") this.votes[candidate] = Math.max(this.votes[candidate], data.count);
+      if (Array.isArray(data.customNominations)) this.customNominations = data.customNominations;
+      return { ok: true, name };
     } catch {
-      // 保持乐观更新
+      return { ok: false, reason: "network" };
+    } finally {
+      this.votePending = false;
+      this._emit();
     }
-
-    return { ok: true, name: clean };
   }
 
   /** 拉取全网实时玩家留言列表 */
@@ -1339,7 +1373,7 @@ export class CommunityStore {
   }
 
   /** 发布玩家留言（支持可选昵称与当前物种标签，内置 30 秒冷却防刷） */
-  async postComment({ author, text, species }) {
+  async postComment({ author, text, species, isPrivate = false }) {
     const cleanText = String(text || "")
       .replace(/[<>]/g, "")
       .replace(/\s+/g, " ")
@@ -1362,6 +1396,21 @@ export class CommunityStore {
         .trim()
         .slice(0, 16) || "匿名观察员";
     const validSpecies = SPECIES_CATALOG.some((s) => s.id === species) ? species : "all";
+    if (isPrivate) {
+      try {
+        const res = await fetch("/api/private-comment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: cleanText, species: validSpecies }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok !== true) return { ok: false, reason: data.error || "failed" };
+        this.lastCommentAt = now;
+        return { ok: true };
+      } catch {
+        return { ok: false, reason: "network" };
+      }
+    }
 
     const optimistic = {
       id: `local-${now.toString(36)}`,
@@ -1463,18 +1512,32 @@ export class CommunityStore {
   }
 
   hasScratchedClue(speciesId, stateKey) {
-    return this.scratchedClues.has(`${speciesId}:${stateKey}`);
+    const key = `${speciesId}:${stateKey}`;
+    return this.scratchedClues.has(key) || safeReadJson(LS_SCRATCHED_CLUES, []).includes(key);
+  }
+
+  getSurveyProgress() {
+    const current = ["source", ...ACTIVE_TEMPORARY_SURVEYS];
+    const completed = current.filter((id) => {
+      try { return Boolean(localStorage.getItem(SURVEY_RESPONSE_KEYS[id])); } catch { return false; }
+    }).length;
+    return { completed, total: current.length };
+  }
+
+  getRemainingClues() {
+    const survey = this.getSurveyProgress();
+    const allowance = 1 + Number(survey.completed === survey.total);
+    return Math.max(0, allowance - safeReadJson(LS_USED_CLUES, []).length);
   }
 
   /** 记录玩家刮开「迷雾刮刮卡」谜语线索（用于本地持久化 + 后台诊断最常卡关彩蛋） */
   async recordClueReveal(speciesId, stateKey) {
+    if (this.hasScratchedClue(speciesId, stateKey)) return { ok: true, already: true };
+    if (this.getRemainingClues() === 0) return { ok: false, reason: "limit" };
     const pairKey = `${speciesId}:${stateKey}`;
-    const isFirst = !this.scratchedClues.has(pairKey);
-    if (isFirst) {
-      this.scratchedClues.add(pairKey);
-      safeWriteJson(LS_SCRATCHED_CLUES, Array.from(this.scratchedClues));
-    }
-    if (!isFirst) return { ok: true, already: true };
+    this.scratchedClues = new Set([...this.scratchedClues, ...safeReadJson(LS_SCRATCHED_CLUES, []), pairKey]);
+    safeWriteJson(LS_SCRATCHED_CLUES, [...this.scratchedClues]);
+    safeWriteJson(LS_USED_CLUES, [...safeReadJson(LS_USED_CLUES, []), pairKey]);
 
     if (IS_LOCAL_STATIC) {
       const local = safeReadJson(LS_LOCAL_CLUE_STATS, { counts: {}, total: 0, updatedAt: 0 });
@@ -1555,55 +1618,33 @@ export class CommunityStore {
       .trim()
       .slice(0, 150);
 
+    if (!IS_LOCAL_STATIC) {
+      try {
+        const res = await fetch("/api/survey", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ choice, note: cleanNote }),
+        });
+        if (!res.ok) return { ok: false, reason: "network" };
+        this.survey = await res.json();
+      } catch {
+        return { ok: false, reason: "network" };
+      }
+    } else {
+      this.survey.counts[choice] = (Number(this.survey.counts[choice]) || 0) + 1;
+      this.survey.total = Object.values(this.survey.counts).reduce((sum, count) => sum + count, 0);
+      if (cleanNote) {
+        this.survey.notes = [
+          { id: `local-${Date.now().toString(36)}`, choice, note: cleanNote, createdAt: Date.now() },
+          ...this.survey.notes,
+        ].slice(0, 120);
+      }
+      safeWriteJson(LS_LOCAL_SURVEY, { counts: this.survey.counts, notes: this.survey.notes });
+    }
     this.userSurveyChoice = choice;
-    try {
-      localStorage.setItem(LS_USER_SURVEY, choice);
-    } catch {
-      // ignore
-    }
-
-    this.survey.counts[choice] = (Number(this.survey.counts[choice]) || 0) + 1;
-    this.survey.total = SURVEY_CHOICES.reduce(
-      (sum, k) => sum + (Number(this.survey.counts[k]) || 0),
-      0
-    );
-    if (cleanNote) {
-      this.survey.notes = [
-        { id: `local-${Date.now().toString(36)}`, choice, note: cleanNote, createdAt: Date.now() },
-        ...(this.survey.notes || []),
-      ].slice(0, 120);
-    }
+    try { localStorage.setItem(LS_USER_SURVEY, choice); } catch { /* storage unavailable */ }
     this.surveyLoaded = true;
     this._emit();
-
-    if (IS_LOCAL_STATIC) {
-      safeWriteJson(LS_LOCAL_SURVEY, {
-        counts: this.survey.counts,
-        notes: this.survey.notes,
-      });
-      return { ok: true };
-    }
-
-    try {
-      const res = await fetch("/api/survey", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ choice, note: cleanNote }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.counts) {
-          this.survey = {
-            counts: data.counts,
-            total: Number(data.total) || this.survey.total,
-            notes: Array.isArray(data.notes) ? data.notes : this.survey.notes,
-          };
-          this._emit();
-        }
-      }
-    } catch {
-      // keep optimistic state
-    }
 
     return { ok: true };
   }

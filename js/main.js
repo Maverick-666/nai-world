@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=2.8.0";
+import { SoundEngine } from "./audio.js?v=3.0.0";
 import { viewport } from "./viewport.js?v=2.7.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=2.7.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=2.8.0";
+import { HabitatHandController } from "./hands.js?v=3.0.0";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import {
@@ -16,7 +16,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=2.8.1";
+} from "./community.js?v=3.0.0-b2";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -30,6 +31,7 @@ import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
+import { ChickenScene } from "./scenes/chickenScene.js?v=3.0.0-b2";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -52,6 +54,8 @@ const toolTertiaryBtn = document.getElementById("toolTertiary");
 const toolQuaternaryBtn = document.getElementById("toolQuaternary");
 const toolQuestBallBtn = document.getElementById("toolQuestBall");
 const questExitBtn = document.getElementById("questExitBtn");
+const chickenSexBtn = document.getElementById("chickenSexBtn");
+const chickenCatchAction = document.getElementById("chickenCatchAction");
 const raceControls = document.getElementById("raceControls");
 const raceStepBtn = document.getElementById("raceStepBtn");
 const raceStepIcon = document.getElementById("raceStepIcon");
@@ -88,6 +92,8 @@ const clueModalKicker = document.getElementById("clueModalKicker");
 const clueModalTitle = document.getElementById("clueModalTitle");
 const clueIntroBanner = document.getElementById("clueIntroBanner");
 const clueCardList = document.getElementById("clueCardList");
+const clueAllowance = document.getElementById("clueAllowance");
+const clueSurveyBtn = document.getElementById("clueSurveyBtn");
 const infoPopover = document.getElementById("infoPopover");
 const fieldTagEl = document.getElementById("fieldTag");
 const speciesTitleEl = document.getElementById("speciesTitle");
@@ -157,6 +163,8 @@ const lbQuickJoinWrap = document.getElementById("lbQuickJoinWrap");
 const lbQuickJoinBtn = document.getElementById("lbQuickJoinBtn");
 const commentsCountPill = document.getElementById("commentsCountPill");
 const commentForm = document.getElementById("commentForm");
+const commentPrivateInput = document.getElementById("commentPrivateInput");
+const commentSubmitBtn = document.getElementById("commentSubmitBtn");
 const commentAuthorInput = document.getElementById("commentAuthorInput");
 const commentSpeciesTag = document.getElementById("commentSpeciesTag");
 const commentTextInput = document.getElementById("commentTextInput");
@@ -352,9 +360,58 @@ const raceQuest = new RaceQuestManager(audio, {
   },
 });
 
-function isAnyQuestActive() {
-  return Boolean(crossQuest.active || raceQuest.active);
+function isChickenCatchActive() {
+  return currentSpeciesId === "chicken" && Boolean(activeScene?.catchActive);
 }
+
+function isAnyQuestActive() {
+  return Boolean(crossQuest.active || raceQuest.active || isChickenCatchActive());
+}
+
+const CHICKEN_CATCH_ACTIONS = {
+  cleared: "下一关",
+  failed: "再试一次",
+  complete: "回鸡舍",
+};
+
+function syncChickenControls() {
+  const inYard = currentSpeciesId === "chicken";
+  const inCatch = isChickenCatchActive();
+  chickenSexBtn.hidden = !inYard || inCatch;
+  const label = inCatch ? CHICKEN_CATCH_ACTIONS[activeScene.catchPhase] : "";
+  chickenCatchAction.hidden = !label;
+  if (label) chickenCatchAction.textContent = label;
+  if (inYard && !inCatch) {
+    const hen = activeScene.sex === "hen";
+    chickenSexBtn.textContent = hen ? "♀️" : "♂️";
+    chickenSexBtn.setAttribute("aria-label", hen ? "当前母奶鸡，切换为公奶鸡" : "当前公奶鸡，切换为母奶鸡");
+  }
+  const wasInCatch = document.body.classList.contains("is-chicken-catch");
+  document.body.classList.toggle("is-chicken-catch", inCatch);
+  if (inCatch === wasInCatch) return;
+  document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
+  questExitBtn.hidden = !inCatch;
+  questExitBtn.classList.remove("is-complete");
+  questExitBtn.textContent = "✕ 返回鸡舍";
+  questExitBtn.setAttribute("aria-label", "退出接蛋，返回鸡舍");
+  questExitBtn.title = "返回鸡舍";
+}
+
+chickenCatchAction.addEventListener("click", () => {
+  if (!isChickenCatchActive()) return;
+  autoUnlockAudioOnFirstGesture();
+  activeScene.onKeyAction();
+  syncChickenControls();
+  stageFrame.focus({ preventScroll: true });
+});
+
+chickenSexBtn.addEventListener("click", () => {
+  autoUnlockAudioOnFirstGesture();
+  if (currentSpeciesId !== "chicken" || isAnyQuestActive()) return;
+  activeScene.setSex(activeScene.sex === "hen" ? "rooster" : "hen");
+  syncChickenControls();
+  updateCursorMode();
+});
 
 if (questExitBtn) {
   questExitBtn.addEventListener("click", () => {
@@ -363,6 +420,10 @@ if (questExitBtn) {
       raceQuest.exitRace(false);
     } else if (crossQuest.active) {
       crossQuest.abort();
+    } else if (isChickenCatchActive()) {
+      activeScene.exitCatch();
+      syncChickenControls();
+      updateCursorMode();
     }
   });
 }
@@ -416,6 +477,7 @@ const SCENE_FACTORIES = {
   pterosaur: () => new PterosaurScene(audio),
   turtle: () => new TurtleScene(audio),
   egg: () => new EggScene(audio),
+  chicken: () => new ChickenScene(audio),
 };
 const scenes = {};
 
@@ -623,7 +685,7 @@ function getOrCreateScene(speciesId) {
   if (!scenes[speciesId] && SCENE_FACTORIES[speciesId]) {
     const sc = SCENE_FACTORIES[speciesId]();
     sc.init(canvasW, canvasH);
-    sc.setNightMode(isNight);
+    sc.setNightMode(isNight, true);
     scenes[speciesId] = sc;
   }
   return scenes[speciesId];
@@ -667,13 +729,15 @@ if (landscapeBtn) {
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
 function applySpeciesUI(speciesId, withFade = true) {
+  if (currentSpeciesId === "chicken" && speciesId !== "chicken") activeScene?.onPointerUp(true);
   currentSpeciesId = speciesId;
   activeScene = getOrCreateScene(speciesId);
   document.documentElement.setAttribute("data-habitat", speciesId);
   audio.setHabitat(speciesId);
   handController.setSpecies(speciesId);
   easterEgg.setSpecies(speciesId);
-  activeScene.setNightMode(isNight);
+  activeScene.setNightMode(isNight, true);
+  syncChickenControls();
   easterEgg.reset();
   propShow.reset();
   if (speciesId === "turtle") {
@@ -777,7 +841,7 @@ function getCanvasPoint(e) {
 }
 
 function updateCursorMode() {
-  if (raceQuest.active) {
+  if (raceQuest.active || isChickenCatchActive()) {
     stageFrame.removeAttribute("data-cursor");
     return;
   }
@@ -839,11 +903,12 @@ canvas.addEventListener("pointerdown", (e) => {
     return;
   }
 
-  if (input.tool === "primary") {
+  if (input.tool === "primary" && !isChickenCatchActive()) {
     handController.onPointerDown(p.x, p.y, input.isTouch);
   }
 
   activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow);
+  if (currentSpeciesId === "chicken") syncChickenControls();
   updateCursorMode();
 });
 
@@ -877,7 +942,8 @@ canvas.addEventListener("pointermove", (e) => {
   updateCursorMode();
 });
 
-function handlePointerUp() {
+function handlePointerUp(event) {
+  if (currentSpeciesId === "chicken") activeScene.onPointerUp(event.type !== "pointerup");
   input.down = false;
   input.speed = 0;
   if (input.isTouch) {
@@ -894,6 +960,15 @@ function handlePointerUp() {
 
 canvas.addEventListener("pointerup", handlePointerUp);
 canvas.addEventListener("pointercancel", handlePointerUp);
+canvas.addEventListener("lostpointercapture", (event) => {
+  if (input.down && currentSpeciesId === "chicken") handlePointerUp(event);
+});
+window.addEventListener("blur", (event) => {
+  if (currentSpeciesId === "chicken") handlePointerUp(event);
+});
+document.addEventListener("visibilitychange", (event) => {
+  if (document.hidden && currentSpeciesId === "chicken") handlePointerUp(event);
+});
 canvas.addEventListener("pointerleave", () => {
   if (!input.down) {
     input.active = false;
@@ -909,6 +984,7 @@ stageFrame.addEventListener("keydown", (e) => {
     e.preventDefault();
     autoUnlockAudioOnFirstGesture();
     activeScene.onKeyAction(canvasW, easterEgg);
+    if (currentSpeciesId === "chicken") syncChickenControls();
   }
 });
 
@@ -1007,11 +1083,12 @@ if (toolQuaternaryBtn) {
 }
 
 themeToggle.addEventListener("click", () => {
+  autoUnlockAudioOnFirstGesture();
   isNight = !isNight;
   document.documentElement.setAttribute("data-theme", isNight ? "night" : "day");
   themeToggle.setAttribute("aria-pressed", isNight ? "true" : "false");
   for (const sc of Object.values(scenes)) {
-    sc.setNightMode(isNight);
+    sc.setNightMode(isNight, sc !== activeScene);
   }
   audio.setNightMode(isNight);
 });
@@ -1455,7 +1532,7 @@ function formatRelativeTime(ts) {
 function renderCommentsPanel() {
   const curSp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId);
   commentSpeciesTag.textContent = curSp ? `${curSp.emoji} ${curSp.name}` : "🌿 观察箱";
-  commentsCountPill.textContent = `${community.comments.length} 条留言`;
+  commentsCountPill.textContent = `${community.comments.length} 条公开留言`;
 
   commentList.innerHTML = "";
   if (!community.commentsLoaded) {
@@ -1611,7 +1688,7 @@ function renderCommunityModal() {
 
   // 1b. 玩家自定义填写的「下一只」提名墙
   const nomsLeft = community.getRemainingNominations();
-  nomsLeftPill.textContent = nomsLeft > 0 ? `还可填 ${nomsLeft} 个` : "名额已用完 ✓";
+  nomsLeftPill.textContent = nomsLeft > 0 ? `剩余 ${nomsLeft} 票` : "票已投完 ✓";
   customNomInput.disabled = nomsLeft <= 0;
   customNomSubmit.disabled = nomsLeft <= 0;
 
@@ -1721,6 +1798,7 @@ function renderCommunityModal() {
     const eggsHtml = eggStates
       .map((st) => {
         const done = spProg.unlockedSet.has(st.key);
+        if (st.noClue && !done) return '<span class="dex-state-chip is-egg is-egg-adventure">🔒 终极隐藏图鉴</span>';
         const isDuo = st.key === "duo" || st.key === "duo_laugh";
         const isAdv = st.key === "prop" || st.key.startsWith("egg_");
         const icon = isDuo ? "🔗" : isAdv ? "✨" : "😈";
@@ -1863,7 +1941,7 @@ function mountScratchCanvas(canvasEl, onProgress, onReveal) {
   };
 
   const eraseAt = (x, y) => {
-    if (revealed) return;
+    if (revealed || community.getRemainingClues() === 0) return;
     const brushR = 23;
     c.save();
     c.globalCompositeOperation = "destination-out";
@@ -1901,6 +1979,7 @@ function mountScratchCanvas(canvasEl, onProgress, onReveal) {
 
   canvasEl.addEventListener("pointerdown", (e) => {
     e.preventDefault();
+    if (community.getRemainingClues() === 0) return;
     autoUnlockAudioOnFirstGesture();
     scratching = true;
     try {
@@ -1937,6 +2016,25 @@ function mountScratchCanvas(canvasEl, onProgress, onReveal) {
   canvasEl.addEventListener("pointerup", endScratch);
   canvasEl.addEventListener("pointercancel", endScratch);
 }
+
+function renderClueAllowance() {
+  const remaining = community.getRemainingClues();
+  const progress = community.getSurveyProgress();
+  clueAllowance.textContent = remaining ? `本轮剩余 ${remaining} 次迷雾提示` : "本轮迷雾提示已用完，已刮开的线索仍可回看。";
+  clueSurveyBtn.hidden = remaining > 0 || progress.completed === progress.total;
+  if (remaining === 0) {
+    for (const canvasEl of clueCardList.querySelectorAll(".clue-scratch-canvas:not(.is-revealed)")) {
+      const tip = canvasEl.closest(".clue-card").querySelector(".clue-progress-hint");
+      if (tip) tip.textContent = "本轮暂无提示次数";
+      canvasEl.remove();
+    }
+  }
+}
+
+clueSurveyBtn.addEventListener("click", () => {
+  closeClueModal();
+  openAboutModal("survey");
+});
 
 function openClueModal(speciesId = currentSpeciesId) {
   if (!clueModal || !clueCardList) return;
@@ -2001,6 +2099,15 @@ function openClueModal(speciesId = currentSpeciesId) {
         `;
       }
 
+      if (st.noClue) {
+        return `<article class="clue-card">
+          <div class="clue-card-head">
+            <span class="clue-card-title">🔒 终极隐藏图鉴</span>
+            <span class="clue-status-tag is-locked">尚未解锁</span>
+          </div>
+        </article>`;
+      }
+
       const jumpBtnHtml = meta.jumpSpecies
         ? `<button class="clue-jump-btn" type="button" data-clue-jump="${meta.jumpSpecies}" ${
             alreadyScratched ? "" : "hidden"
@@ -2014,12 +2121,12 @@ function openClueModal(speciesId = currentSpeciesId) {
             <span class="clue-status-tag is-locked">🔒 尚未解锁</span>
           </div>
           <div class="clue-scratch-box">
-            <p class="clue-riddle-text">🔮 谜语线索：${meta.riddle}</p>
-            ${alreadyScratched ? "" : `<canvas class="clue-scratch-canvas" data-scratch-species="${sp.id}" data-scratch-key="${st.key}"></canvas>`}
+            <p class="clue-riddle-text" ${alreadyScratched ? "" : "hidden"}>🔮 谜语线索：${meta.riddle}</p>
+            ${alreadyScratched || community.getRemainingClues() === 0 ? "" : `<canvas class="clue-scratch-canvas" data-scratch-species="${sp.id}" data-scratch-key="${st.key}"></canvas>`}
           </div>
           <div class="clue-card-foot">
             <span class="clue-progress-hint" data-progress-for="${idx}">${
-              alreadyScratched ? "✨ 迷雾已刮开 · 去观察箱亲手试试吧！" : "👆 按住迷雾来回搓擦即可显现线索"
+              alreadyScratched ? "✨ 迷雾已刮开 · 去观察箱亲手试试吧！" : community.getRemainingClues() > 0 ? "👆 按住迷雾来回搓擦即可显现线索" : "本轮暂无提示次数"
             }</span>
             ${jumpBtnHtml}
           </div>
@@ -2029,6 +2136,7 @@ function openClueModal(speciesId = currentSpeciesId) {
     .join("");
 
   clueModal.hidden = false;
+  renderClueAllowance();
 
   // 在弹窗渲染出实际宽度后初始化每张未刮开的星空迷雾 Canvas
   requestAnimationFrame(() => {
@@ -2048,10 +2156,14 @@ function openClueModal(speciesId = currentSpeciesId) {
           }
         },
         () => {
+          if (!community.hasScratchedClue(spId, stKey) && community.getRemainingClues() === 0) return;
+          community.recordClueReveal(spId, stKey);
+          const riddle = card.querySelector(".clue-riddle-text");
+          riddle.hidden = false;
           audio.playSparkleChime(false);
           if (hintEl) hintEl.textContent = "✨ 迷雾已刮开 · 去观察箱亲手试试吧！";
           if (jumpBtn) jumpBtn.hidden = false;
-          community.recordClueReveal(spId, stKey);
+          renderClueAllowance();
         }
       );
     });
@@ -2119,7 +2231,7 @@ function renderGalleryCardHTML(s, rankIdx) {
   return `
     <button class="gallery-card ${isCur ? "is-current" : ""} ${spProg.mastered ? "is-mastered" : ""} ${isAncient ? "is-ancient" : ""}" type="button" data-jump-species="${s.id}">
       <div class="gallery-card-top">
-        <span class="gallery-card-avatar" aria-hidden="true">${s.emoji}</span>
+        <span class="gallery-card-avatar" aria-hidden="true">${s.avatar ? `<img class="species-chicken-icon" src="${s.avatar}" width="32" height="32" alt="">` : s.emoji}</span>
         <div class="gallery-card-badges">${badges.join("")}</div>
       </div>
       <div class="gallery-card-title">${s.name} <small>${s.en}</small></div>
@@ -2266,7 +2378,16 @@ function setAboutTab(tabId) {
   }
 }
 
+let feedbackSeen = localStorage.getItem("nai_world_feedback_seen") === FEEDBACK_REVISION;
+
+function markFeedbackSeen() {
+  feedbackSeen = true;
+  if (aboutDot) aboutDot.hidden = true;
+  try { localStorage.setItem("nai_world_feedback_seen", FEEDBACK_REVISION); } catch { /* storage unavailable */ }
+}
+
 function openAboutModal(initialTab = "profile") {
+  markFeedbackSeen();
   hasUserInteracted = true;
   closePopovers();
   setAboutTab(initialTab);
@@ -2341,6 +2462,7 @@ if (aboutBtn) {
   aboutBtn.addEventListener("click", () => {
     if (isAnyQuestActive()) return;
     autoUnlockAudioOnFirstGesture();
+    markFeedbackSeen();
     if (!hasSeenFollowPrompt() && followPromptModal) {
       hasUserInteracted = true;
       closePopovers();
@@ -2388,10 +2510,9 @@ function syncCommunityUI() {
   const prog = community.getLaughProgress();
   dexMiniBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexMiniBadge.classList.toggle("is-complete", prog.complete);
-  const answered = Boolean(community.userSurveyChoice);
-  const seenPrompt = hasSeenFollowPrompt();
-  if (aboutDot) aboutDot.hidden = answered && seenPrompt;
-  if (aboutSurveyDot) aboutSurveyDot.hidden = answered;
+  if (aboutDot) aboutDot.hidden = feedbackSeen;
+  const progress = community.getSurveyProgress();
+  if (aboutSurveyDot) aboutSurveyDot.hidden = progress.completed === progress.total;
   syncNewBadges();
 
   // 会话首次拿到服务端 1 小时增量排名后重排一次 Dock（会话中途绝不跳动）
@@ -2451,6 +2572,19 @@ communityModal.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (isChickenCatchActive()) {
+    if (e.key === "Escape") questExitBtn.click();
+    else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      e.preventDefault();
+      activeScene.moveBasket(e.code === "ArrowLeft" ? -1 : 1);
+    } else if (stageFrame.contains(e.target) && e.target.tagName !== "BUTTON" &&
+        (e.code === "Space" || e.code === "Enter")) {
+      e.preventDefault();
+      activeScene.onKeyAction();
+      syncChickenControls();
+    }
+    return;
+  }
   if (raceQuest.active) {
     const tag = e.target?.tagName;
     if (tag !== "INPUT" && tag !== "TEXTAREA") {
@@ -2483,7 +2617,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = "nai_world_announce_v2_8_0_seen";
+const LS_ANNOUNCE_V2 = `nai_world_announce:${RELEASE_ROUND}`;
 function dismissAnnounceModal() {
   announceModal.hidden = true;
   try {
@@ -2497,9 +2631,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!isAnyQuestActive() && currentSpeciesId !== "egg" && SCENE_FACTORIES.egg) {
+  if (!isAnyQuestActive() && currentSpeciesId !== "chicken" && SCENE_FACTORIES.chicken) {
     hasUserInteracted = true;
-    applySpeciesUI("egg", true);
+    applySpeciesUI("chicken", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -2521,6 +2655,10 @@ const SURVEY_LABELS = {
 };
 
 function renderSurveyModal() {
+  const surveyProgress = community.getSurveyProgress();
+  document.getElementById("surveyRewardStatus").textContent = surveyProgress.completed === surveyProgress.total
+    ? `问卷已全部完成 · 本轮剩余 ${community.getRemainingClues()} 次迷雾提示`
+    : `已完成 ${surveyProgress.completed}/${surveyProgress.total} 份问卷 · 全部完成可多得一次迷雾提示`;
   const { counts, total, notes } = community.survey;
   const answered = Boolean(community.userSurveyChoice);
 
@@ -2577,6 +2715,8 @@ surveyForm.addEventListener("submit", async (e) => {
     showToast("请先点选一个来源选项哦");
     return;
   }
+  if (surveySubmitBtn.disabled) return;
+  surveySubmitBtn.disabled = true;
   const res = await community.submitSurvey(checked.value, surveyNoteInput.value);
   if (res.ok) {
     audio.playLikePop(6);
@@ -2584,26 +2724,78 @@ surveyForm.addEventListener("submit", async (e) => {
     showToast("收到啦！感谢奶家人填写，记得收藏常来看看 ❤️");
   } else if (res.reason === "already") {
     showToast("你已经提交过来源调查啦，感谢支持！");
+  } else {
+    renderSurveyModal();
+    showToast("提交失败，请稍后重试。");
   }
 });
 
 const voiceSurveyForm = document.getElementById("voiceSurveyForm");
 const voiceChoices = voiceSurveyForm.elements.namedItem("voiceChoice");
 const voiceNote = voiceSurveyForm.elements.namedItem("note");
-const voiceSubmit = voiceSurveyForm.querySelector('button[type="submit"]');
 const voiceStatus = document.getElementById("voiceSurveyStatus");
-const voiceSurveyStorageKey = "nai_world_voice_survey_v1";
+const reworkSurveyForm = document.getElementById("reworkSurveyForm");
+const reworkSelect = reworkSurveyForm.elements.namedItem("choice");
+const reworkStatus = document.getElementById("reworkSurveyStatus");
+for (const { id, emoji, name } of SPECIES_CATALOG) reworkSelect.add(new Option(`${emoji} ${name}`, id));
+reworkSelect.add(new Option("我觉得都很好", "all_good"));
+for (const section of document.querySelectorAll("[data-temporary-survey]")) {
+  section.hidden = !ACTIVE_TEMPORARY_SURVEYS.includes(section.dataset.temporarySurvey);
+}
+document.getElementById("temporarySurveySection").hidden = ACTIVE_TEMPORARY_SURVEYS.length === 0;
+
+function finishTemporarySurvey(form, status) {
+  for (const control of form.elements) control.disabled = true;
+  form.querySelector('button[type="submit"]').textContent = "已提交 ✓";
+  status.textContent = "谢谢你告诉作者！";
+}
+
+async function sendTemporarySurvey(form, status, surveyId, endpoint, payload, onDone) {
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  status.textContent = "正在提交…";
+  try {
+    const response = await fetch(`/api/${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, deviceId: community.deviceId }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      status.textContent = data.error === "note_required" ? "请写下你的想法。" : "提交失败，请重试。";
+      submit.disabled = false;
+      return;
+    }
+    localStorage.setItem(SURVEY_RESPONSE_KEYS[surveyId], data.choice);
+    onDone(data.choice);
+    syncCommunityUI();
+  } catch {
+    status.textContent = "提交失败，请重试。";
+    submit.disabled = false;
+  }
+}
+
+function finishReworkSurvey(choice) {
+  reworkSelect.value = choice;
+  finishTemporarySurvey(reworkSurveyForm, reworkStatus);
+}
+
+const savedReworkChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.rework);
+if (savedReworkChoice) finishReworkSurvey(savedReworkChoice);
+reworkSurveyForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  sendTemporarySurvey(reworkSurveyForm, reworkStatus, "rework", "rework-survey", { choice: reworkSelect.value }, finishReworkSurvey);
+});
 
 function finishVoiceSurvey(choice) {
   voiceChoices.value = choice;
   voiceNote.value = "";
   voiceNote.hidden = true;
-  for (const control of voiceSurveyForm.elements) control.disabled = true;
-  voiceSubmit.textContent = "已提交 ✓";
-  voiceStatus.textContent = "谢谢你告诉作者！";
+  finishTemporarySurvey(voiceSurveyForm, voiceStatus);
 }
 
-const savedVoiceChoice = localStorage.getItem(voiceSurveyStorageKey);
+const savedVoiceChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.voice);
 if (savedVoiceChoice) finishVoiceSurvey(savedVoiceChoice);
 
 voiceSurveyForm.addEventListener("change", () => {
@@ -2614,31 +2806,12 @@ voiceSurveyForm.addEventListener("change", () => {
   if (showNote) voiceNote.focus();
 });
 
-voiceSurveyForm.addEventListener("submit", async (event) => {
+voiceSurveyForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (voiceSubmit.disabled) return;
-  const choice = voiceChoices.value;
-  const note = voiceNote.value.trim();
-  voiceSubmit.disabled = true;
-  voiceStatus.textContent = "正在提交…";
-  try {
-    const response = await fetch("/api/voice-survey", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ choice, note, deviceId: community.deviceId }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      voiceStatus.textContent = data.error === "note_required" ? "请写下你的想法。" : "提交失败，请重试。";
-      voiceSubmit.disabled = false;
-      return;
-    }
-    finishVoiceSurvey(data.choice);
-    localStorage.setItem(voiceSurveyStorageKey, data.choice);
-  } catch {
-    voiceStatus.textContent = "提交失败，请重试。";
-    voiceSubmit.disabled = false;
-  }
+  sendTemporarySurvey(voiceSurveyForm, voiceStatus, "voice", "voice-survey", {
+    choice: voiceChoices.value,
+    note: voiceNote.value.trim(),
+  }, finishVoiceSurvey);
 });
 
 function openChangelogModal() {
@@ -2662,18 +2835,30 @@ changelogModal.addEventListener("click", (e) => {
   if (e.target === changelogModal) changelogModal.hidden = true;
 });
 
+commentPrivateInput.addEventListener("change", () => {
+  const isPrivate = commentPrivateInput.checked;
+  commentAuthorInput.hidden = isPrivate;
+  commentAuthorInput.disabled = isPrivate;
+  commentSubmitBtn.textContent = isPrivate ? "发送给作者" : "发布";
+});
+
 commentForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (commentSubmitBtn.disabled) return;
   autoUnlockAudioOnFirstGesture();
+  const isPrivate = commentPrivateInput.checked;
+  commentSubmitBtn.disabled = true;
   const res = await community.postComment({
-    author: commentAuthorInput.value,
+    author: isPrivate ? "" : commentAuthorInput.value,
     text: commentTextInput.value,
     species: currentSpeciesId,
+    isPrivate,
   });
+  commentSubmitBtn.disabled = false;
   if (res.ok) {
     audio.playLikePop(5);
     commentTextInput.value = "";
-    showToast("留言发布成功！");
+    showToast(isPrivate ? "匿名留言已发送给作者" : "留言发布成功！");
   } else if (res.reason === "short" || res.reason === "too_short") {
     showToast("请至少输入 2 个字哦");
   } else if (res.reason === "spam" || res.reason === "spam_blocked") {
@@ -2714,7 +2899,9 @@ nextPollGrid.addEventListener("click", async (e) => {
   } else if (res.reason === "already") {
     showToast("已经给这只投过票啦");
   } else if (res.reason === "limit") {
-    showToast(`每人最多投 ${res.max} 票，还可以在下方自己填写哦`);
+    showToast(`本轮的 ${res.max} 票已经用完啦`);
+  } else if (res.reason !== "pending") {
+    showToast("这票没提交成功，请稍后再试。");
   }
 });
 
@@ -2730,7 +2917,9 @@ async function submitCustomNomination(name) {
   } else if (res.reason === "already") {
     showToast(`已经支持过「${res.name}」啦`);
   } else if (res.reason === "limit") {
-    showToast(`每人最多可填写或附议 ${res.max} 个自定义物种`);
+    showToast(`本轮的 ${res.max} 票已经用完啦`);
+  } else if (res.reason !== "pending") {
+    showToast("这条提名没提交成功，请稍后再试。");
   }
 }
 
@@ -2878,6 +3067,18 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didNightlightEggFlag) handleStateDiscovery("egg", "egg_nightlight");
       break;
     }
+    case "chicken": {
+      if (scene.didAndyFlag) handleStateDiscovery("chicken", "andy");
+      if (scene.didFeedFlag) handleStateDiscovery("chicken", "eat");
+      if (scene.didCrowFlag) handleStateDiscovery("chicken", "crow");
+      if (scene.didWakeFlag) handleStateDiscovery("chicken", "egg_wake");
+      if (scene.didCatchFlag) {
+        handleStateDiscovery("chicken", "duo_catch");
+        handleStateDiscovery("egg", "duo_catch");
+      }
+      if (scene.didPerfectCatchFlag) handleStateDiscovery("chicken", "egg_perfect_catch");
+      break;
+    }
     default:
       break;
   }
@@ -2923,6 +3124,7 @@ try {
 
 /** 绘制当前生境专属写实人手或场景副道具光标（统一接入 ViewportMetrics 等比缩放） */
 function drawCustomToolCursor(ctx) {
+  if (isChickenCatchActive()) return;
   const showPropCursor = input.active && (!input.isTouch || input.down);
   // 多数老场景的副道具光标按 1.0 桌面基准像素绘制；此处统一绕 (input.x, input.y) 等比缩放到 viewport.cursorScale
   // 已自行按画布宽等比缩放的场景（penguin / cat 逗猫棒 / crab 拔河态 / shrimp 抄网）直接传 canvasW 自行精准缩放
@@ -2974,7 +3176,8 @@ applySpeciesUI(currentSpeciesId, false);
 
 let lastTime = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  const elapsed = (now - lastTime) / 1000;
+  const dt = Math.max(0, Math.min(0.05, elapsed));
   lastTime = now;
 
   if (raceQuest.active) {
@@ -3015,10 +3218,24 @@ function loop(now) {
     return;
   }
 
-  const showHand = input.tool === "primary" && input.down;
+  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive();
   handController.update(dt, input, showHand);
 
-  activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
+  const wasCatching = isChickenCatchActive();
+  const oldCatchPhase = wasCatching ? activeScene.catchPhase : "idle";
+  if (currentSpeciesId === "chicken") activeScene.update(dt, input, canvasW, canvasH, isNight, Math.max(0, elapsed));
+  else activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
+  if (!wasCatching && isChickenCatchActive()) {
+    closePopovers();
+    closeClueModal();
+    closeCommunityModal();
+    closeGalleryModal();
+    closeAboutModal();
+    syncChickenControls();
+    updateCursorMode();
+  } else if (wasCatching && oldCatchPhase !== activeScene.catchPhase) {
+    syncChickenControls();
+  }
 
   // 检查奶龟草丛探头奶兔触发「🐢×🐰 龟兔赛跑」两日跨图联动剧场！
   if (currentSpeciesId === "turtle" && activeScene?.raceQuestReady) {

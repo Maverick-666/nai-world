@@ -765,6 +765,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tertiary-dog,
 .icon-tertiary-penguin,
 .icon-tertiary-pterosaur,
+.icon-tertiary-chicken,
 .icon-quaternary-scorpion,
 .icon-quaternary-penguin {
   display: none;
@@ -790,6 +791,7 @@ html[data-habitat="cat"] .icon-tertiary-cat,
 html[data-habitat="dog"] .icon-tertiary-dog,
 html[data-habitat="penguin"] .icon-tertiary-penguin,
 html[data-habitat="pterosaur"] .icon-tertiary-pterosaur,
+html[data-habitat="chicken"] .icon-tertiary-chicken,
 html[data-habitat="scorpion"] .icon-quaternary-scorpion,
 html[data-habitat="penguin"] .icon-quaternary-penguin {
   display: block;
@@ -1869,6 +1871,30 @@ html[data-theme="night"] .dex-state-chip.is-egg {
   border: 1px solid var(--frame-border);
   background: var(--surface);
   margin-bottom: 12px;
+}
+
+.comment-visibility {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.comment-visibility input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #a45d26;
+}
+
+.comment-visibility small {
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .comment-form-top {
@@ -3545,6 +3571,14 @@ body.is-quest-mode .play-env-tip {
   flex-shrink: 0;
 }
 
+#aboutDot {
+  width: 23px;
+  height: 23px;
+  margin-left: 3px;
+  font-size: 16px;
+  box-shadow: 0 0 0 3px rgba(240, 62, 62, 0.22);
+}
+
 .about-bang.is-sm {
   width: 14px;
   height: 14px;
@@ -4900,3 +4934,56 @@ body.is-forced-landscape .egg-oracle-bar {
   bottom: 8px;
   width: min(370px, calc(100% - 20px));
 }
+
+.icon-tool-chicken { display: none; }
+html[data-habitat="chicken"] .icon-tool-chicken { display: inline; }
+.species-chicken-icon {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 2px 4px 1px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 35%, #f7cb7b, #a5723d);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+#chickenSexBtn {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  bottom: 12px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--frame-border);
+}
+
+body.is-chicken-catch #themeToggle { display: none; }
+#temporarySurveySection > section + section { margin-top: 18px; }
+#clueSurveyBtn { margin-bottom: 12px; }
+#clueSurveyBtn[hidden] { display: none; }
+
+.chicken-catch-action {
+  position: absolute;
+  z-index: 5;
+  top: calc(50% + 36px);
+  left: 50%;
+  min-width: 130px;
+  min-height: 42px;
+  transform: translateX(-50%);
+  border: 1px solid #f8dfad;
+  border-radius: 10px;
+  background: #f1d492;
+  color: #49321c;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.chicken-catch-action:hover { background: #ffe1a4; }
+.chicken-catch-action[hidden] { display: none; }

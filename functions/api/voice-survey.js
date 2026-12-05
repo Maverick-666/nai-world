@@ -5,7 +5,7 @@ const CHOICES = ["andy", "laugh", "other"];
 
 function responsePrefix(request) {
   const isProduction = new URL(request.url).hostname === "nai-world.pages.dev";
-  return isProduction ? "voice_survey_v1:" : "voice_survey_preview_v1:";
+  return isProduction ? "voice_survey_v2:" : "voice_survey_preview_v2:";
 }
 
 export async function readVoiceSurvey(kv, request) {

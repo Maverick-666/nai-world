@@ -1,4 +1,5 @@
-import { CANDIDATE_IDS, jsonResponse, incrementInt } from "./_shared.js";
+import { jsonResponse } from "./_shared.js";
+import { emptyBallot, submitRoundChoice } from "./vote-round.js";
 
 export async function onRequestOptions() {
   return jsonResponse({ ok: true });
@@ -9,14 +10,8 @@ export async function onRequestPost({ request, env }) {
   try {
     body = await request.json();
   } catch {
-    return jsonResponse({ error: "Invalid JSON" }, 400);
+    return jsonResponse({ error: "Invalid JSON", ballot: emptyBallot() }, 400);
   }
 
-  const candidate = String(body.candidate || "");
-  if (!CANDIDATE_IDS.includes(candidate)) {
-    return jsonResponse({ error: "Unknown candidate" }, 400);
-  }
-
-  const count = await incrementInt(env.STATS_KV, `vote:${candidate}`, 1);
-  return jsonResponse({ candidate, count });
+  return submitRoundChoice(env?.STATS_KV, request, body?.deviceId, "candidates", body?.candidate);
 }

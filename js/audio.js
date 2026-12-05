@@ -21,7 +21,8 @@ export class SoundEngine {
     this.masterVolume = 0.72;
     this.lastNonZeroVolume = 0.72;
     try {
-      const savedVol = Number(localStorage.getItem("nai_world_volume_v1"));
+      const storedVolume = localStorage.getItem("nai_world_volume_v1");
+      const savedVol = storedVolume === null ? NaN : Number(storedVolume);
       if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) {
         this.masterVolume = savedVol;
         if (savedVol > 0.05) this.lastNonZeroVolume = savedVol;
@@ -724,6 +725,22 @@ export class SoundEngine {
     gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.17);
+  }
+
+  playChickenPoke() {
+    if (!this.ctx || !this.enabled) return;
+    const when = this.ctx.currentTime;
+    const tap = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    tap.frequency.setValueAtTime(315, when);
+    tap.frequency.exponentialRampToValueAtTime(118, when + 0.063);
+    gain.gain.setValueAtTime(0.001, when);
+    gain.gain.linearRampToValueAtTime(0.20, when + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + 0.075);
+    tap.connect(gain);
+    gain.connect(this.masterGain);
+    tap.start(when);
+    tap.stop(when + 0.082);
   }
 
   // === 奶象专属音效 ===
@@ -2288,10 +2305,10 @@ export class SoundEngine {
   }
 
   /** 奶蛋夜晚拍拍小夜灯：清澈温润的硅胶拍击 + 逐级升高暖光铃音 */
-  playEggTap(level = 1) {
+  playEggTap(level = 1, { resetTone = true } = {}) {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
-    const tones = [523.25, 659.25, 783.99, 392.0];
+    const tones = [523.25, 659.25, 783.99, resetTone ? 392 : 1046.5];
     const freq = tones[Math.max(0, Math.min(tones.length - 1, level - 1))];
     // 柔软硅胶拍击底音
     const thud = this.ctx.createOscillator();
@@ -2319,6 +2336,27 @@ export class SoundEngine {
     bg.connect(this.masterGain);
     bell.start(now + 0.015);
     bell.stop(now + 0.5);
+  }
+
+  playChickenPenalty() {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const tone = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(245, now);
+    tone.frequency.exponentialRampToValueAtTime(158, now + 0.09);
+    tone.frequency.setValueAtTime(129, now + 0.11);
+    tone.frequency.exponentialRampToValueAtTime(80, now + 0.25);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.048, now + 0.095);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.115);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+    tone.connect(gain);
+    gain.connect(this.masterGain);
+    tone.start(now);
+    tone.stop(now + 0.28);
   }
 
   /** 奶蛋委屈掉晶莹泪珠「呜叽滴答」软萌哭哭音 */

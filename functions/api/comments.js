@@ -3,7 +3,7 @@ import { SPECIES_IDS, jsonResponse } from "./_shared.js";
 const COMMENTS_KEY = "guestbook_comments";
 const MAX_COMMENTS = 100;
 
-function sanitizeText(raw, maxLen) {
+export function sanitizeText(raw, maxLen) {
   if (typeof raw !== "string") return "";
   return raw
     .replace(/[\u0000-\u001F\u007F]/g, "")
@@ -13,7 +13,7 @@ function sanitizeText(raw, maxLen) {
     .slice(0, maxLen);
 }
 
-function hasSpamUrl(text) {
+export function hasSpamUrl(text) {
   return /(https?:\/\/|www\.|\.com\/|\.cn\/|加微信|vx[:：]|代购|刷单)/i.test(text);
 }
 

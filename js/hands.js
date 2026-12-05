@@ -243,6 +243,23 @@ const HAND_RIGS = {
     shadowOffX: -9,
     shadowOffY: 12,
   },
+  chicken: {
+    src: "assets/images/chicken-hand.webp",
+    baseWidth: 485,
+    hotX: 0.99,
+    hotY: 0.026,
+    entryDx: -150,
+    entryDy: 105,
+    entryRot: -0.12,
+    enterSpeed: 12,
+    exitSpeed: 14,
+    pressDropY: 10,
+    tiltScale: 0.0042,
+    tiltSign: -1,
+    arcLift: 12,
+    shadowOffX: -9,
+    shadowOffY: 10,
+  },
 };
 
 function easeOutCubic(t) {

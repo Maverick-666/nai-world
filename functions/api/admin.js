@@ -3,9 +3,11 @@ import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leade
 import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 import { readClueRevealStats } from "./clue-reveal.js";
 import { deleteVoiceSurveyNote, readVoiceSurvey } from "./voice-survey.js";
+import { deletePrivateComment, readPrivateComments } from "./private-comment.js";
+import { readReworkSurvey } from "./rework-survey.js";
+import { deleteRoundNomination, readRoundNominations } from "./vote-round.js";
 
 const COMMENTS_KEY = "guestbook_comments";
-const CUSTOM_NOM_KEY = "custom_nominations";
 const SURVEY_KEY = "survey_channel_v1";
 
 /** 常量时间口令对比，防止侧信道时序探测 */
@@ -44,10 +46,11 @@ async function readJsonSafe(kv, key, fallback) {
 }
 
 async function loadAllModerationData(kv, request) {
-  const [lbRaw, commentsRaw, nomMapRaw, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey] = await Promise.all([
     readLeaderboardRaw(kv),
     readJsonSafe(kv, COMMENTS_KEY, []),
-    readJsonSafe(kv, CUSTOM_NOM_KEY, {}),
+    readPrivateComments(kv, request),
+    readRoundNominations(kv, request),
     readJsonSafe(kv, SURVEY_KEY, {
       counts: { naiwa: 0, friend: 0, xhs: 0, douyin: 0, channels: 0, other: 0 },
       notes: [],
@@ -55,6 +58,7 @@ async function loadAllModerationData(kv, request) {
     readBookmarkPromptStats(kv),
     readClueRevealStats(kv),
     readVoiceSurvey(kv, request),
+    readReworkSurvey(kv, request),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -68,15 +72,8 @@ async function loadAllModerationData(kv, request) {
     updatedAt: Number(item.updatedAt) || Number(item.achievedAt) || 0,
   }));
 
-  const comments = Array.isArray(commentsRaw) ? commentsRaw : [];
-
-  const customNominations =
-    nomMapRaw && typeof nomMapRaw === "object" && !Array.isArray(nomMapRaw)
-      ? Object.entries(nomMapRaw)
-          .filter(([k, v]) => typeof k === "string" && k.length > 0 && Number(v) > 0)
-          .map(([name, votes]) => ({ name, votes: Number(votes) || 0 }))
-          .sort((a, b) => b.votes - a.votes)
-      : [];
+  const comments = [...(Array.isArray(commentsRaw) ? commentsRaw : []), ...privateComments]
+    .sort((a, b) => b.createdAt - a.createdAt);
 
   const surveyNotes = Array.isArray(surveyRaw?.notes) ? surveyRaw.notes : [];
   const bookmarkPrompt = {
@@ -98,6 +95,7 @@ async function loadAllModerationData(kv, request) {
     customNominations,
     surveyNotes,
     voiceSurvey,
+    reworkSurvey,
     bookmarkPrompt,
     clueStats,
   };
@@ -150,13 +148,10 @@ export async function onRequestPost({ request, env }) {
     const comments = await readJsonSafe(kv, COMMENTS_KEY, []);
     const next = Array.isArray(comments) ? comments.filter((c) => c?.id !== id) : [];
     if (kv) await kv.put(COMMENTS_KEY, JSON.stringify(next));
+  } else if (action === "delete_private_comment") {
+    await deletePrivateComment(kv, request, String(body.id || ""));
   } else if (action === "delete_nomination") {
-    const name = String(body.name || "");
-    const map = await readJsonSafe(kv, CUSTOM_NOM_KEY, {});
-    if (map && typeof map === "object" && !Array.isArray(map)) {
-      delete map[name];
-      if (kv) await kv.put(CUSTOM_NOM_KEY, JSON.stringify(map));
-    }
+    await deleteRoundNomination(kv, request, String(body.name || ""));
   } else if (action === "delete_survey_note") {
     const id = String(body.id || "");
     const survey = await readJsonSafe(kv, SURVEY_KEY, {

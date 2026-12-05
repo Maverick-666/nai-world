@@ -136,7 +136,7 @@
     }
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 6px;
       padding: 5px;
       border-radius: 14px;
@@ -269,7 +269,8 @@
       flex-direction: column;
       gap: 8px;
     }
-    #voiceSurveySummary[hidden] {
+    .kpi-card[hidden],
+    .search-row[hidden] {
       display: none;
     }
     .kpi-head {
@@ -320,6 +321,7 @@
     .kpi-box.is-amber .kpi-box-val { color: #c96f00; }
     @media (max-width: 640px) {
       .kpi-grid { grid-template-columns: 1fr; }
+      #reworkSurveySummary .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .tabs { grid-template-columns: repeat(2, 1fr); }
       .item { flex-direction: column; align-items: stretch; }
       .item-actions { justify-content: flex-end; }
@@ -331,7 +333,7 @@
     <!-- 登录鉴权视图 -->
     <section class="login-card" id="loginSection">
       <h2>🔐 NAI 生态观察箱 · 作者治理后台</h2>
-      <p>仅用于一键审核与删除玩家可自由输入的内容（图鉴榜昵称、留言箱、自定义提名、问卷文字反馈）。</p>
+      <p>用于审核玩家填写的内容和查看问卷统计。</p>
       <form class="login-form" id="loginForm">
         <input
           class="input"
@@ -411,10 +413,13 @@
           🗳️ 自定义提名 <span class="count" id="cntNoms">0</span>
         </button>
         <button class="tab" data-tab="survey" type="button">
-          🧭 来源补充 <span class="count" id="cntSurvey">0</span>
+          🧭 永久问卷 · 玩家来源 <span class="count" id="cntSurvey">0</span>
         </button>
         <button class="tab" data-tab="voice" type="button">
-          🔊 音效偏好 <span class="count" id="cntVoice">0</span>
+          🔊 本期问卷 · 音效偏好 <span class="count" id="cntVoice">0</span>
+        </button>
+        <button class="tab" data-tab="rework" type="button">
+          🛠️ 本期问卷 · 重做调查 <span class="count" id="cntRework">0</span>
         </button>
       </div>
 
@@ -428,6 +433,26 @@
           <div class="kpi-box"><span class="kpi-box-label">是的</span><span class="kpi-box-val" data-voice-count="andy">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">还是大笑好</span><span class="kpi-box-val" data-voice-count="laugh">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">其他</span><span class="kpi-box-val" data-voice-count="other">0</span></div>
+        </div>
+      </section>
+      <section class="kpi-card" id="reworkSurveySummary" aria-label="重做调查票数" hidden>
+        <div class="kpi-head">我觉得哪里最需要重做</div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="kpi-box-label">奶蟹</span><span class="kpi-box-val" data-rework-count="crab">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶鸟</span><span class="kpi-box-val" data-rework-count="bird">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶象</span><span class="kpi-box-val" data-rework-count="elephant">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶兔</span><span class="kpi-box-val" data-rework-count="rabbit">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶蝎</span><span class="kpi-box-val" data-rework-count="scorpion">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶鼠</span><span class="kpi-box-val" data-rework-count="mouse">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶虾</span><span class="kpi-box-val" data-rework-count="shrimp">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶猫</span><span class="kpi-box-val" data-rework-count="cat">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶狗</span><span class="kpi-box-val" data-rework-count="dog">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">双奶企鹅</span><span class="kpi-box-val" data-rework-count="penguin">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶翼龙</span><span class="kpi-box-val" data-rework-count="pterosaur">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶龟</span><span class="kpi-box-val" data-rework-count="turtle">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶蛋</span><span class="kpi-box-val" data-rework-count="egg">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶鸡</span><span class="kpi-box-val" data-rework-count="chicken">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">我觉得都很好</span><span class="kpi-box-val" data-rework-count="all_good">0</span></div>
         </div>
       </section>
       <div class="list" id="contentList"></div>
@@ -463,6 +488,7 @@
     const refreshBtn = document.getElementById("refreshBtn");
     const logoutBtn = document.getElementById("logoutBtn");
     const tabs = Array.from(document.querySelectorAll(".tab"));
+    const searchRow = document.querySelector(".search-row");
     const searchInput = document.getElementById("searchInput");
     const contentList = document.getElementById("contentList");
     const toastEl = document.getElementById("toast");
@@ -473,6 +499,8 @@
     const cntSurvey = document.getElementById("cntSurvey");
     const cntVoice = document.getElementById("cntVoice");
     const voiceSurveySummary = document.getElementById("voiceSurveySummary");
+    const cntRework = document.getElementById("cntRework");
+    const reworkSurveySummary = document.getElementById("reworkSurveySummary");
     const bmGotItVal = document.getElementById("bmGotItVal");
     const bmNoListenVal = document.getElementById("bmNoListenVal");
     const bmTotalVal = document.getElementById("bmTotalVal");
@@ -489,6 +517,7 @@
       customNominations: [],
       surveyNotes: [],
       voiceSurvey: { counts: {}, notes: [] },
+      reworkSurvey: { counts: {} },
       bookmarkPrompt: { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
       clueStats: { counts: {}, total: 0, updatedAt: 0 },
     };
@@ -529,6 +558,7 @@
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
         voiceSurvey: { counts: {}, notes: [] },
+        reworkSurvey: { counts: {} },
         bookmarkPrompt: {
           got_it: gotIt,
           no_listen: noListen,
@@ -591,6 +621,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
+        reworkSurvey: data.reworkSurvey || { counts: {} },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
         clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
       };
@@ -623,6 +654,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
+        reworkSurvey: data.reworkSurvey || { counts: {} },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
         clueStats: data.clueStats || { counts: {}, total: 0, updatedAt: 0 },
       };
@@ -640,6 +672,13 @@
       voiceSurveySummary.hidden = activeTab !== "voice";
       for (const count of voiceSurveySummary.querySelectorAll("[data-voice-count]")) {
         count.textContent = Number(voiceCounts[count.dataset.voiceCount]) || 0;
+      }
+      const reworkCounts = state.reworkSurvey.counts;
+      cntRework.textContent = Object.values(reworkCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
+      reworkSurveySummary.hidden = activeTab !== "rework";
+      searchRow.hidden = activeTab === "rework";
+      for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
+        count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }
 
       const bm = state.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 };
@@ -666,6 +705,7 @@
 
       const kw = searchInput.value.trim().toLowerCase();
       contentList.innerHTML = "";
+      if (activeTab === "rework") return;
 
       let rows = [];
       if (activeTab === "leaderboard") {
@@ -711,7 +751,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `点亮 ${row.unlockedSpecies}/13 物种 · ${row.unlockedStates}/71 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `点亮 ${row.unlockedSpecies}/14 物种 · ${row.unlockedStates}/78 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const renameBtn = document.createElement("button");
@@ -747,7 +787,9 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `👍 ${row.likes || 0} · ${fmtTime(row.createdAt)}`;
+          meta.textContent = row.private
+            ? `仅作者可见 · ${fmtTime(row.createdAt)}`
+            : `👍 ${row.likes || 0} · ${fmtTime(row.createdAt)}`;
           main.append(title, body, meta);
 
           const delBtn = document.createElement("button");
@@ -755,7 +797,7 @@
           delBtn.type = "button";
           delBtn.textContent = "一键删除";
           delBtn.addEventListener("click", () => {
-            runAction({ action: "delete_comment", id: row.id }, "已删除该条留言");
+            runAction({ action: row.private ? "delete_private_comment" : "delete_comment", id: row.id }, "已删除该条留言");
           });
           actions.append(delBtn);
         } else if (activeTab === "nominations") {
