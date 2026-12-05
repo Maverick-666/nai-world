@@ -229,7 +229,7 @@ test("level targets reset and progression waits for an explicit next-level actio
   chicken.audio.playRaceVictory = () => wins.push(chicken.catchGame.level);
   chicken.music = { start: (rate) => rates.push(rate), stop() {}, sync() {} };
   start(chicken);
-  const targets = [5, 10, 20, 40, 80];
+  const targets = [5, 10, 20, 40, 90];
   assert.deepEqual(LEVELS.map(level => level.moveRate), [1, 1.5, 2, 2.3, 2.6]);
   const timings = [];
   for (const [i, target] of targets.entries()) {
@@ -275,6 +275,7 @@ test("level targets reset and progression waits for an explicit next-level actio
   assert.deepEqual(["egg", "faint", "warm", "bright"].map(kind => DROP_TYPES[kind].points), [1, 2, 3, 4]);
   assert.equal(chicken.catchPhase, "complete");
   assert.equal(chicken.didCatchFlag, true);
+  assert.equal(chicken.didAvoidGuestFlag, true);
 });
 
 test("the guest uses this level’s fastest egg speed and deducts the correct amount", () => {
@@ -369,28 +370,28 @@ test("milk eggs and the guest always use their character art", () => {
   assert.deepEqual(art, ["egg", "egg", "egg", "egg-glow", "guest"]);
 });
 
-test("the fifth round settles the final glowing egg before awarding the hidden entry", () => {
-  for (const catchLastGlow of [true, false]) {
+test("the fifth round settles the final regular egg before awarding the hidden entry", () => {
+  for (const catchLastEgg of [true, false]) {
     const chicken = scene();
     chicken.startCatch();
     chicken.beginCatchLevel(5);
     const game = chicken.catchGame;
     game.phase = "playing";
     game.clock = 3;
-    game.score = 79;
+    game.score = 89;
     game.items = [
       { kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 },
-      { kind: "faint", x: 0.69, fall: 0.85, elapsed: 0.39, points: 2 },
+      { kind: "egg", x: 0.69, fall: 1.28, elapsed: 0.82, points: 1 },
     ];
     tick(chicken, 0.02);
-    assert.equal(game.score, 80);
+    assert.equal(game.score, 90);
     assert.equal(chicken.catchPhase, "playing");
     assert.ok(!chicken.didPerfectCatchFlag);
-    chicken.onPointerDown({ x: (catchLastGlow ? 0.69 : 0.5) * chicken.w, y: 500 }, down);
+    chicken.onPointerDown({ x: (catchLastEgg ? 0.69 : 0.5) * chicken.w, y: 500 }, down);
     tick(chicken, 0.48);
     assert.equal(chicken.catchPhase, "complete");
     assert.equal(chicken.didCatchFlag, true);
-    assert.equal(chicken.didPerfectCatchFlag, catchLastGlow);
+    assert.equal(chicken.didPerfectCatchFlag, catchLastEgg);
   }
 });
 
@@ -403,12 +404,39 @@ test("an earlier missed glowing egg disqualifies the run and a retry clears it",
   game.clock = 3;
   game.items = [{ kind: "bright", x: 0.88, fall: 0.42, elapsed: 0.41, points: 4 }];
   tick(chicken, 0.02);
-  assert.equal(game.missedGlow, true);
-  game.score = 79;
+  assert.equal(game.missedEgg, true);
+  game.score = 89;
   game.items = [{ kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 }];
   tick(chicken, 0.02);
   assert.equal(chicken.catchPhase, "complete");
   assert.equal(chicken.didPerfectCatchFlag, false);
   chicken.beginCatchLevel(5);
-  assert.equal(game.missedGlow, false);
+  assert.equal(game.missedEgg, false);
+});
+
+
+test("catching a guest even at zero disqualifies the full run across retries", () => {
+  const chicken = scene();
+  chicken.startCatch();
+  const game = chicken.catchGame;
+  game.phase = "playing";
+  game.clock = 3;
+  game.items = [{ kind: "guest", x: 0.50, fall: 1.28, elapsed: 1.27, points: -1 }];
+  tick(chicken, 0.02);
+  assert.equal(game.score, 0);
+  game.remaining = 0.01;
+  tick(chicken, 0.02);
+  assert.equal(chicken.tryAgain(), true);
+  chicken.beginCatchLevel(5);
+  game.phase = "playing";
+  game.clock = 3;
+  game.score = 89;
+  game.items = [{ kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 }];
+  tick(chicken, 0.02);
+  assert.equal(chicken.catchPhase, "complete");
+  assert.equal(chicken.didPerfectCatchFlag, true);
+  assert.equal(chicken.didAvoidGuestFlag, false);
+  chicken.exitCatch();
+  chicken.startCatch();
+  assert.equal(chicken.catchGame.caughtGuest, false);
 });

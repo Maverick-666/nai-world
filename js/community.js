@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.1";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -281,7 +281,8 @@ export const SPECIES_CATALOG = [
       { key: "crow", label: "清晨打鸣", clue: "公鸡迎来天亮时会叫一声。" },
       { key: "egg_wake", label: "公奶鸡的起床气", clue: "睡着的公奶鸡跳出鸡舍，喊了一声「卡 jio 赛」。" },
       { key: "duo_catch", label: "满窝都是奶蛋", clue: "通关奶鸡的接蛋牧场。" },
-      { key: "egg_perfect_catch", label: "满篮星光", clue: "在第五关通关，并接住这次挑战投下的每一颗发光奶蛋。", noClue: true },
+      { key: "egg_catch_master", label: "接蛋高手", clue: "第五关通关，并接住本关投下的每一颗普通或发光奶蛋。" },
+      { key: "egg_clean_catch", label: "片叶不沾身", clue: "从第一关到第五关通关，整趟挑战没有接到任何奶屎。" },
     ],
   },
 ];
@@ -310,6 +311,8 @@ export function isEggStateKey(k) {
 export const EGG_RIDDLES = {
   "egg:duo_catch": { isCross: true, riddle: "等院子里安静下来，草窝才有新的故事。", jumpSpecies: "chicken", jumpLabel: "去奶鸡的院子 →" },
   "chicken:duo_catch": { isCross: true, riddle: "睡着的那一位，会不会听见木门外的小动静？" },
+  "chicken:egg_catch_master": { riddle: "最后一场收工时，地上连一颗奶蛋也没留下。" },
+  "chicken:egg_clean_catch": { riddle: "从开场到谢幕，草窝里始终只有奶蛋。" },
   "chicken:egg_wake": { riddle: "太阳还没动，是谁先把睡觉的它叫醒了？" },
   "crab:prop": {
     riddle: "小树枝被蟹钳夹住后别松手，紧跟满沙滩乱跑的它坚持拔河，远方海平面似乎会涌起滔天巨浪…",
@@ -414,6 +417,13 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.05",
+    badge: "接蛋更新",
+    title: "🐔 接蛋牧场末关升级",
+    items: ["第五关目标提高到 90 分。", "奶鸡新增两枚隐藏图鉴，可用迷雾刮刮卡寻找线索。"],
+  },
+  {
+    version: "v3.0.0",
     date: "2026.12.05",
     badge: "奶鸡登场",
     title: "🐔 奶鸡入住 · 下一只投票开启新一轮",

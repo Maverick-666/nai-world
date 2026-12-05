@@ -15,7 +15,7 @@ export const LEVELS = [
   { target: 10, moveRate: 1.5, highestEgg: "egg", interval: 1.70, rate: 1.2, drops: STANDARD_DROPS },
   { target: 20, moveRate: 2, highestEgg: "faint", interval: 1.35, rate: 1.4, drops: ["egg", "faint", "guest", "egg", "faint"] },
   { target: 40, moveRate: 2.3, highestEgg: "warm", interval: 1.04, rate: 1.7, drops: ["egg", "faint", "warm", "guest", "faint", "warm"] },
-  { target: 80, moveRate: 2.6, highestEgg: "bright", interval: 0.83, rate: 2, drops: ["egg", "faint", "warm", "guest", "faint", "bright", "warm", "bright"] },
+  { target: 90, moveRate: 2.6, highestEgg: "bright", interval: 0.83, rate: 2, drops: ["egg", "faint", "warm", "guest", "faint", "bright", "warm", "bright"] },
 ];
 export const LAST_LEVEL = LEVELS.length;
 const TIME_LIMIT = 60;
@@ -28,7 +28,7 @@ export function levelStart(game, level) {
   game.target = LEVELS[level - 1].target;
   game.serial = 0;
   game.combo = 0;
-  game.missedGlow = false;
+  game.missedEgg = false;
   game.clock = 1.4;
   game.remaining = TIME_LIMIT;
   game.timedOut = false;
@@ -41,7 +41,7 @@ export function levelStart(game, level) {
 }
 
 export function newCatch() {
-  const game = {};
+  const game = { caughtGuest: false };
   levelStart(game, 1);
   return game;
 }
@@ -118,9 +118,10 @@ export function advanceCatch(game, dt, elapsed = dt) {
   if (caught) {
     game.score = Math.max(0, game.score + points);
     game.combo = points > 0 ? game.combo + 1 : 0;
+    if (points < 0) game.caughtGuest = true;
   } else if (points > 0) {
     game.combo = 0;
-    if (points > 1) game.missedGlow = true;
+    game.missedEgg = true;
   }
 
   const text = caught ? (points > 0 ? `+${points}` : `−${-points}`) : (points > 0 ? "落空" : "");
@@ -128,8 +129,8 @@ export function advanceCatch(game, dt, elapsed = dt) {
   if (game.score >= game.target) {
     game.flight = null;
     const finalLevel = game.level === LAST_LEVEL;
-    // Finish the glowing eggs already in the air, without launching another drop.
-    game.items = finalLevel ? game.items.filter((item) => item.points > 1) : [];
+    // Finish the eggs already in the air, without launching another drop.
+    game.items = finalLevel ? game.items.filter((item) => item.points > 0) : [];
     if (game.items.length === 0) {
       game.phase = finalLevel ? "complete" : "cleared";
       game.dragging = false;

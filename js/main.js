@@ -16,8 +16,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.0.0-b2";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.0";
+} from "./community.js?v=3.0.1";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -31,7 +31,7 @@ import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
-import { ChickenScene } from "./scenes/chickenScene.js?v=3.0.0-b2";
+import { ChickenScene } from "./scenes/chickenScene.js?v=3.0.1";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -1798,7 +1798,6 @@ function renderCommunityModal() {
     const eggsHtml = eggStates
       .map((st) => {
         const done = spProg.unlockedSet.has(st.key);
-        if (st.noClue && !done) return '<span class="dex-state-chip is-egg is-egg-adventure">🔒 终极隐藏图鉴</span>';
         const isDuo = st.key === "duo" || st.key === "duo_laugh";
         const isAdv = st.key === "prop" || st.key.startsWith("egg_");
         const icon = isDuo ? "🔗" : isAdv ? "✨" : "😈";
@@ -2097,15 +2096,6 @@ function openClueModal(speciesId = currentSpeciesId) {
             </div>
           </article>
         `;
-      }
-
-      if (st.noClue) {
-        return `<article class="clue-card">
-          <div class="clue-card-head">
-            <span class="clue-card-title">🔒 终极隐藏图鉴</span>
-            <span class="clue-status-tag is-locked">尚未解锁</span>
-          </div>
-        </article>`;
       }
 
       const jumpBtnHtml = meta.jumpSpecies
@@ -3076,7 +3066,8 @@ function pollSpeciesStates(speciesId, scene) {
         handleStateDiscovery("chicken", "duo_catch");
         handleStateDiscovery("egg", "duo_catch");
       }
-      if (scene.didPerfectCatchFlag) handleStateDiscovery("chicken", "egg_perfect_catch");
+      if (scene.didPerfectCatchFlag) handleStateDiscovery("chicken", "egg_catch_master");
+      if (scene.didAvoidGuestFlag) handleStateDiscovery("chicken", "egg_clean_catch");
       break;
     }
     default:

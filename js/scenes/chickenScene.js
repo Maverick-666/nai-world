@@ -1,6 +1,6 @@
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=2.7.0";
-import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.0.0-b2";
+import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.0.1";
 import { ChickenCatchMusic, ChickenVoice } from "./chickenVoice.js";
 
 const ART = [
@@ -99,6 +99,7 @@ export class ChickenScene {
     this.didCrowFlag = false;
     this.didCatchFlag = false;
     this.didPerfectCatchFlag = false;
+    this.didAvoidGuestFlag = false;
   }
 
   get catchActive() { return this.catchGame !== null; }
@@ -391,7 +392,8 @@ export class ChickenScene {
       }
       if (this.catchPhase === "complete") {
         this.didCatchFlag = true;
-        if (!this.catchGame.missedGlow) this.didPerfectCatchFlag = true;
+        if (!this.catchGame.missedEgg) this.didPerfectCatchFlag = true;
+        if (!this.catchGame.caughtGuest) this.didAvoidGuestFlag = true;
       }
       this.music.sync();
       return;
