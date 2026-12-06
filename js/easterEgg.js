@@ -43,6 +43,13 @@ const SPECIES_LAUGH_CONFIG = {
     maxH: 256,
     yShift: 22,
   },
+  capybara: {
+    src: "assets/images/capybara-laugh.webp",
+    heightRatio: 0.43,
+    maxH: 248,
+    yShift: 22,
+    floating: true,
+  },
 };
 
 export class NailongEasterEgg {

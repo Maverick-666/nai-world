@@ -169,6 +169,25 @@ html[data-theme="day"][data-habitat="dog"] {
   --stage-fallback: #68a444;
 }
 
+/* 奶水豚日式露天柚子温泉白昼主题：温润桧木奶油 × 翡翠泉水感 */
+html[data-theme="day"][data-habitat="capybara"] {
+  --bg: #f5f4ec;
+  --ink: #313e33;
+  --ink-muted: #6e7d70;
+  --frame-border: rgba(84, 120, 92, 0.28);
+  --frame-shadow: 0 20px 52px rgba(48, 76, 56, 0.14), 0 4px 14px rgba(48, 76, 56, 0.08);
+  --surface: rgba(252, 251, 245, 0.92);
+  --surface-solid: #fcfbf5;
+  --surface-hover: rgba(224, 234, 222, 0.88);
+  --surface-active: #37513d;
+  --surface-active-ink: #f9fbf7;
+  --accent: #5d9672;
+  --divider: rgba(84, 120, 92, 0.18);
+  --fab-bg: rgba(252, 251, 245, 0.85);
+  --fab-ink: #313e33;
+  --stage-fallback: #749c82;
+}
+
 html[data-theme="night"] {
   --bg: #0c1522;
   --ink: #d7e5f5;
@@ -758,6 +777,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-pterosaur,
 .icon-tool-turtle,
 .icon-tool-egg,
+.icon-tool-capybara,
 .icon-tertiary-scorpion,
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
@@ -766,6 +786,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tertiary-penguin,
 .icon-tertiary-pterosaur,
 .icon-tertiary-chicken,
+.icon-tertiary-capybara,
 .icon-quaternary-scorpion,
 .icon-quaternary-penguin {
   display: none;
@@ -784,6 +805,7 @@ html[data-habitat="penguin"] .icon-tool-penguin,
 html[data-habitat="pterosaur"] .icon-tool-pterosaur,
 html[data-habitat="turtle"] .icon-tool-turtle,
 html[data-habitat="egg"] .icon-tool-egg,
+html[data-habitat="capybara"] .icon-tool-capybara,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
@@ -792,6 +814,7 @@ html[data-habitat="dog"] .icon-tertiary-dog,
 html[data-habitat="penguin"] .icon-tertiary-penguin,
 html[data-habitat="pterosaur"] .icon-tertiary-pterosaur,
 html[data-habitat="chicken"] .icon-tertiary-chicken,
+html[data-habitat="capybara"] .icon-tertiary-capybara,
 html[data-habitat="scorpion"] .icon-quaternary-scorpion,
 html[data-habitat="penguin"] .icon-quaternary-penguin {
   display: block;
@@ -4945,6 +4968,16 @@ html[data-habitat="chicken"] .icon-tool-chicken { display: inline; }
   object-fit: contain;
   border-radius: 50%;
   background: radial-gradient(circle at 45% 35%, #f7cb7b, #a5723d);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+.species-capybara-icon {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 2px 3px 1px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 35%, #9ec8a4, #4d7e66);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
 }
 #chickenSexBtn {

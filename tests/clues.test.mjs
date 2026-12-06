@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('recovery compensation adds two clues without resetting the current round', async () => {
-  const usedKey = 'nai_world_used_clues:3.0';
+test('v3.1 round starts with 1 clue, grants +1 after completing all surveys, and preserves scratched clues', async () => {
+  const usedKey = 'nai_world_used_clues:3.1';
   const scratchedKey = 'nai_world_scratched_clues_v1';
   const storage = new Map();
   globalThis.window = { location: { hostname: 'localhost' } };
@@ -14,17 +14,24 @@ test('recovery compensation adds two clues without resetting the current round',
     },
   });
 
-  const { CommunityStore } = await import('../js/community.js');
-  const { SURVEY_RESPONSE_KEYS } = await import('../js/release.js');
-  assert.equal(new CommunityStore().getRemainingClues(), 3);
+  const { CommunityStore } = await import('../js/community.js?clue_test=3.1');
+  const { SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=3.1');
+  assert.equal(RELEASE_ROUND, '3.1');
+  assert.equal(new CommunityStore().getRemainingClues(), 1);
 
+  // Scratch 1 clue uses up base allowance (1 -> 0), then already-scratched stays viewable
+  const store1 = new CommunityStore();
+  assert.equal((await store1.recordClueReveal('capybara', 'egg_tower')).ok, true);
+  assert.equal(store1.getRemainingClues(), 0);
+  assert.deepEqual(await store1.recordClueReveal('capybara', 'egg_tower'), { ok: true, already: true });
+  assert.deepEqual(await store1.recordClueReveal('cat', 'duo_laugh'), { ok: false, reason: 'limit' });
+
+  // Completing all active surveys adds +1 bonus clue
   for (const key of Object.values(SURVEY_RESPONSE_KEYS)) storage.set(key, 'submitted');
-  storage.set(usedKey, JSON.stringify(['cat:duo_laugh', 'mouse:duo']));
-  storage.set(scratchedKey, storage.get(usedKey));
   const returning = new CommunityStore();
-  assert.equal(returning.getRemainingClues(), 2);
-  assert.deepEqual(await returning.recordClueReveal('cat', 'duo_laugh'), { ok: true, already: true });
-  assert.equal(await returning.recordClueReveal('chicken', 'egg_perfect_catch').then(result => result.ok), true);
-  assert.equal(await returning.recordClueReveal('turtle', 'duo_race').then(result => result.ok), true);
+  assert.equal(returning.getRemainingClues(), 1);
+  assert.equal((await returning.recordClueReveal('turtle', 'duo_race')).ok, true);
   assert.equal(new CommunityStore().getRemainingClues(), 0);
+  assert.equal(JSON.parse(storage.get(usedKey)).length, 2);
+  assert.equal(JSON.parse(storage.get(scratchedKey)).includes('capybara:egg_tower'), true);
 });

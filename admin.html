@@ -470,6 +470,7 @@
           <div class="kpi-box"><span class="kpi-box-label">奶龟</span><span class="kpi-box-val" data-rework-count="turtle">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">奶蛋</span><span class="kpi-box-val" data-rework-count="egg">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">奶鸡</span><span class="kpi-box-val" data-rework-count="chicken">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">奶水豚</span><span class="kpi-box-val" data-rework-count="capybara">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">我觉得都很好</span><span class="kpi-box-val" data-rework-count="all_good">0</span></div>
         </div>
       </section>
@@ -480,7 +481,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=2.4.0";
+    import { generateRandomNaiName } from "./js/community.js?v=3.1.0";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -775,7 +776,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `点亮 ${row.unlockedSpecies}/14 物种 · ${row.unlockedStates}/79 态 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `${row.unlockedStates}/84 态 · 点亮 ${row.unlockedSpecies}/15 物种 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const renameBtn = document.createElement("button");

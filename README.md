@@ -5,8 +5,8 @@
 <h1 align="center">🌿 NAI 生态观察箱 · Nai-World Habitat</h1>
 
 <p align="center">
-  <strong>14 大实拍微缩生态 × 3D 奶系生物互动网页（自然生境 + 远古奶物 · 79 态全收集）</strong><br/>
-  零框架纯原生 HTML5 Canvas + Web Audio 合成引擎 + 移动端一键横屏沉浸体验 + Cloudflare Pages Functions &amp; KV
+  <strong>15 大实拍微缩生态 × 3D 奶系生物互动网页（自然生境 + 远古奶物 · 84 态全收集）</strong><br/>
+  零框架纯原生 HTML5 Canvas + Web Audio 合成引擎 + 移动端一键横屏沉浸体验 + Cloudflare Pages Functions (D1 &amp; KV)
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 
 ---
 
-## 🐾 已收录 14 大奶系物种 · 14 Interactive Species（共 79 态）
+## 🐾 已收录 15 大奶系物种 · 15 Interactive Species（共 84 态）
 
 每个物种都有专属微缩生境、互动道具和昼夜变化。彩蛋随物种玩法设计，奶蛋和奶鸡沿用温馨与拟声互动。欢迎去抖音 / 小红书 **@奶界话事人** 评论区交流攻略！
 
@@ -56,19 +56,20 @@
 | 12 | **🐢 奶龟** (`Nai-Tortoise`) | 林间溪石浅滩 | 流动林间溪水、轻抚直立揣肚、轻戳缩壳冰壶弹弹、投喂脆嫩生菜叶与神秘跨图联动 | [去撸奶龟](https://nai-world.pages.dev/?species=turtle) |
 | 13 | **🥚 奶蛋** (`Nai-Egg`) | 暖阳干草鸡窝 | 真·QQ 弹弹硅胶果冻捏捏、「问问奶蛋」主动输入提问举 ✅/❌ 决策小判官、委屈哭哭与温馨治愈彩蛋 | [去捏奶蛋](https://nai-world.pages.dev/?species=egg) |
 | 14 | **🐔 奶鸡** (`Nai-Chicken`) | 暖阳鸡舍小院 | 切换公母奶鸡、引它在院里散步、撒玉米、丢小石子听「安迪」、公奶鸡晨鸣 | [去摸奶鸡](https://nai-world.pages.dev/?species=chicken) |
+| 15 | **🦫 奶水豚** (`Nai-Capybara`) | 日式露天柚子温泉 | **三槽温泉物理**：浴衣轻抚摸头、按压潜汤咕嘟浮起、桧木水瓢舀水浇汤（立体湿润水光特效）、温泉小橘子叠五层金字塔 | [去泡奶水豚](https://nai-world.pages.dev/?species=capybara) |
 
 ---
 
 ## 🎯 核心特性 · Features
 
 - **🧭 全馆物种图册双展厅 & 滚轮 Dock**：支持「全部物种 / 🦖 远古奶物 / 🌿 自然生境」栏目切换、底部滚轮与滑动 Dock、按前 1 小时爱心增量实时排位及 24h 新物种 `NEW` 标记。
-- **✋ 14 大生境专属写实手部与差异化入场动画**：覆盖裸手、帆布袖、探险薄手套、水草缸沾水指尖（自带水波涟漪）、毛绒极地冬日手套、燕麦针织暖手等，各生境独立入场方向与按压手感。
+- **✋ 15 大生境专属写实手部与差异化入场动画**：覆盖裸手、帆布袖、探险薄手套、水草缸沾水指尖（自带水波涟漪）、毛绒极地冬日手套、燕麦针织暖手、日式浴衣袖口等，各生境独立入场方向与按压手感。
 - **📱 移动端系统级适配 & 一键横屏沉浸畅玩**：全站统一响应式核心 `ViewportMetrics`（等比缩放 + 触屏 1.38× 热区加成 + 精准道具指尖防遮挡偏移），支持自动/一键切换 90° 强制横屏沉浸视图（全面兼容 iOS Safari 与微信/抖音/小红书内置浏览器）。
 - **🔗 跨生境隐藏联动剧场 & 🔮 迷雾刮刮卡防卡关线索**：打破单个观察箱边界，内藏多对跨图联动隐藏剧场；主屏幕左上角提供不剧透「迷雾刮刮卡」，每个大版本送一次线索，完成全部调查问卷可再解锁一次。
-- **🏆 14 物种 · 79 态全收集图鉴、全网玩家榜 & 纪念卡导出**：集齐常规姿态与隐藏彩蛋即可点亮物种，支持「🎲 1 秒随机奶系代号上榜」冲击全网玩家榜，并一键导出高清 PNG 观察员纪念卡。
-- **❤️ 实时点赞人气榜 & 🗳️ 独立「下一只」投票广场**：基于 Cloudflare Pages Functions + Workers KV，实时票选下一只上线物种（奶水豚 / 奶狐狸 / 奶猪 / 奶章鱼 / 奶海豹 / 奶熊猫 / 奶鸭 / 奶蛇），支持自定义提名与附议。每个大版本开启一轮投票，候选与自定义提名共用两票。
-- **📸 生态拍立得拍照 & 🎧 Web Audio 合成引擎**：内置快门闪光拍立得导出；纯代码合成几十种环境白噪音与拟声特效（海浪、林间溪水、高空海风、鸟鸣、啃食、流星和弦、赛跑哨声、硅胶捏捏与晚安八音盒等）。
-- **🪶 极简零构建前端架构**：纯 Vanilla ES Modules + HTML5 Canvas + CSS Variables，无打包工具依赖，全站 14 大生态资源按需懒加载。
+- **🏆 15 物种 · 84 态全收集图鉴、全网玩家榜 & 纪念卡导出**：集齐常规姿态与隐藏彩蛋即可点亮物种，全网玩家榜按「已解锁态数优先 > 点亮物种数」公平排行（支持「🎲 1 秒随机奶系代号上榜」），并一键导出高清 PNG 观察员纪念卡。
+- **❤️ 实时点赞人气榜 & 🗳️ 独立「下一只」投票广场**：基于 Cloudflare Pages Functions + D1 &amp; KV，实时票选下一只上线物种（奶河豚 / 奶狐狸 / 奶猪 / 奶章鱼 / 奶海豹 / 奶熊猫 / 奶鸭 / 奶蛇），支持自定义提名与附议。每个大版本开启一轮投票，候选与自定义提名共用两票。
+- **📸 生态拍立得拍照 & 🎧 Web Audio 合成引擎**：内置快门闪光拍立得导出；纯代码合成几十种环境白噪音与拟声特效（海浪、林间溪水、高空海风、鸟鸣、啃食、流星和弦、赛跑哨声、温泉水声、硅胶捏捏与晚安八音盒等）。
+- **🪶 极简零构建前端架构**：纯 Vanilla ES Modules + HTML5 Canvas + CSS Variables，无打包工具依赖，全站 15 大生态资源按需懒加载。
 
 奶鸡的打鸣音源由 alys 提供。 [Wikimedia Commons · Medium rooster crowing](https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg)
 
@@ -113,22 +114,23 @@ npx wrangler pages deploy . --project-name=nai-world
 nai-world/
 ├── index.html                 # 主页面、物种图册双展厅与观察员广场 UI
 ├── admin.html                 # 加密作者内容与数据管理后台 (/admin)
-├── css/style.css              # 13 生态自适应主题、昼夜样式与移动端横屏沉浸布局
+├── css/style.css              # 15 生态自适应主题、昼夜样式与移动端横屏沉浸布局
 ├── js/
 │   ├── main.js                # 主循环、工具栏、迷雾刮刮卡、问问奶蛋与拍立得导出
 │   ├── viewport.js            # 全站统一响应式核心（缩放 / 触屏热区 / 指尖防遮挡 / 强制横屏映射）
-│   ├── hands.js               # 14 大生境专属写实手部渲染与入场物理引擎
+│   ├── hands.js               # 15 大生境专属写实手部渲染与入场物理引擎
 │   ├── audio.js               # 多生态 Web Audio 实时白噪音、交互拟声与音效管理
 │   ├── easterEgg.js           # 物种专属原地破功大笑演出引擎
 │   ├── propEasterEgg.js       # 生态互动奇遇特效演出管理器
 │   ├── crossQuest.js          # 跨生境隐藏联动剧场引擎（猫鼠大追捕）
 │   ├── raceQuest.js           # 跨生境隐藏联动剧场引擎（龟兔赛跑两日反转）
-│   ├── community.js           # 全网统计（访问/点赞/投票/玩家榜）与 79 态图鉴纪念卡生成
-│   └── scenes/                # 14 大物种实拍微缩场景与实体物理状态机
-├── functions/api/             # Cloudflare Pages Functions (stats/visit/like/vote/leaderboard/comments/survey/clue-reveal/admin)
+│   ├── community.js           # 全网统计（访问/点赞/投票/态数优先玩家榜）与 84 态图鉴纪念卡生成
+│   └── scenes/                # 15 大物种实拍微缩场景与实体物理状态机（含 capybaraScene.js）
+├── functions/api/             # Cloudflare Pages Functions (D1 + KV 混合统计、排行榜、投票、留言、后台)
+├── migrations/                # Cloudflare D1 SQL 建表脚本
 ├── assets/                    # 压缩 WebP 3D 手办多姿态贴图、实拍昼夜背景与音频
 ├── docs/                      # 产品规划、版本路线图与项目截图
-└── wrangler.jsonc             # Cloudflare Pages & KV 绑定配置
+└── wrangler.jsonc             # Cloudflare Pages、D1 与 KV 绑定配置
 ```
 
 ---

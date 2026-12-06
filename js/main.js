@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=3.0.0";
-import { viewport } from "./viewport.js?v=2.7.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=2.7.0";
+import { SoundEngine } from "./audio.js?v=3.1.0";
+import { viewport } from "./viewport.js?v=3.1.0-3";
+import { NailongEasterEgg } from "./easterEgg.js?v=3.1.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=3.0.0";
+import { HabitatHandController } from "./hands.js?v=3.1.0";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import {
@@ -16,8 +16,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.0.4";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.4";
+} from "./community.js?v=3.1.0-3";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.1.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -32,6 +32,7 @@ import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=3.0.1";
+import { CapybaraScene } from "./scenes/capybaraScene.js?v=3.1.0-3";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -482,6 +483,7 @@ const SCENE_FACTORIES = {
   turtle: () => new TurtleScene(audio),
   egg: () => new EggScene(audio),
   chicken: () => new ChickenScene(audio),
+  capybara: () => new CapybaraScene(audio),
 };
 const scenes = {};
 
@@ -865,6 +867,11 @@ function updateCursorMode() {
     stageFrame.removeAttribute("data-cursor");
     return;
   }
+  if (currentSpeciesId === "capybara" && input.tool === "tertiary") {
+    if (activeScene.canGrabLadle(input.x, input.y)) stageFrame.setAttribute("data-cursor", "pointer");
+    else stageFrame.removeAttribute("data-cursor");
+    return;
+  }
   if (input.tool === "secondary" || input.tool === "tertiary" || input.tool === "quaternary" || input.down) {
     stageFrame.setAttribute("data-cursor", "hidden");
   } else if (activeScene.isHoveringEasterHotspot()) {
@@ -947,7 +954,12 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 function handlePointerUp(event) {
-  if (currentSpeciesId === "chicken") activeScene.onPointerUp(event.type !== "pointerup");
+  if (currentSpeciesId === "capybara") {
+    const cancelled = event.type !== "pointerup";
+    activeScene?.onPointerUp(cancelled, cancelled ? undefined : getCanvasPoint(event));
+  } else if (currentSpeciesId === "chicken") {
+    activeScene?.onPointerUp?.(event.type !== "pointerup");
+  }
   input.down = false;
   input.speed = 0;
   if (input.isTouch) {
@@ -965,13 +977,13 @@ function handlePointerUp(event) {
 canvas.addEventListener("pointerup", handlePointerUp);
 canvas.addEventListener("pointercancel", handlePointerUp);
 canvas.addEventListener("lostpointercapture", (event) => {
-  if (input.down && currentSpeciesId === "chicken") handlePointerUp(event);
+  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara")) handlePointerUp(event);
 });
 window.addEventListener("blur", (event) => {
-  if (currentSpeciesId === "chicken") handlePointerUp(event);
+  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara") handlePointerUp(event);
 });
 document.addEventListener("visibilitychange", (event) => {
-  if (document.hidden && currentSpeciesId === "chicken") handlePointerUp(event);
+  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara")) handlePointerUp(event);
 });
 canvas.addEventListener("pointerleave", () => {
   if (!input.down) {
@@ -1360,7 +1372,7 @@ function renderDexLeaderboard() {
     lbMeTitle.textContent = joined ? `我的战绩 · ${community.leaderboardName}` : "我的图鉴战绩";
   }
   if (lbMeStats) {
-    lbMeStats.textContent = `已点亮 ${prog.unlocked}/${prog.total} 物种 · 共 ${prog.unlockedStates}/${prog.totalStates} 姿态/彩蛋`;
+    lbMeStats.textContent = `共 ${prog.unlockedStates}/${prog.totalStates} 姿态/彩蛋 · 已点亮 ${prog.unlocked}/${prog.total} 物种`;
   }
   if (lbMeRankBadge) {
     if (me) {
@@ -1434,14 +1446,14 @@ function renderDexLeaderboard() {
 
     const scorePills = document.createElement("div");
     scorePills.className = "lb-score-pills";
-    const spSpan = document.createElement("span");
-    spSpan.className = "lb-score-species";
-    spSpan.textContent = `${row.unlockedSpecies}/${prog.total} 物种`;
     const stSpan = document.createElement("span");
     stSpan.className = "lb-score-states";
     stSpan.textContent = `${row.unlockedStates}/${prog.totalStates} 态`;
-    scorePills.appendChild(spSpan);
+    const spSpan = document.createElement("span");
+    spSpan.className = "lb-score-species";
+    spSpan.textContent = `${row.unlockedSpecies}/${prog.total} 物种`;
     scorePills.appendChild(stSpan);
+    scorePills.appendChild(spSpan);
 
     topRow.appendChild(nameEl);
     topRow.appendChild(scorePills);
@@ -2628,9 +2640,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!isAnyQuestActive() && currentSpeciesId !== "chicken" && SCENE_FACTORIES.chicken) {
+  if (!isAnyQuestActive() && currentSpeciesId !== "capybara" && SCENE_FACTORIES.capybara) {
     hasUserInteracted = true;
-    applySpeciesUI("chicken", true);
+    applySpeciesUI("capybara", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -3111,6 +3123,13 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didAvoidGuestFlag) handleStateDiscovery("chicken", "egg_clean_catch");
       break;
     }
+    case "capybara": {
+      if (scene.didPetFlag) handleStateDiscovery("capybara", "pet");
+      if (scene.didSubmergeFlag) handleStateDiscovery("capybara", "submerge");
+      if (scene.didLadleFlag) handleStateDiscovery("capybara", "ladle");
+      if (scene.didTowerEggFlag) handleStateDiscovery("capybara", "egg_tower");
+      break;
+    }
     default:
       break;
   }
@@ -3185,12 +3204,13 @@ function drawCustomToolCursor(ctx) {
       currentSpeciesId === "turtle" ||
       currentSpeciesId === "egg" ||
       currentSpeciesId === "cat" ||
+      currentSpeciesId === "capybara" ||
       (currentSpeciesId === "crab" && activeScene.crab?.state === "pinched");
     wrapScale(() => activeScene.drawSecondaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
   if (input.tool === "tertiary" && showPropCursor && activeScene.drawTertiaryCursor) {
-    const selfScaled = currentSpeciesId === "penguin" || currentSpeciesId === "pterosaur" || currentSpeciesId === "shrimp";
+    const selfScaled = currentSpeciesId === "penguin" || currentSpeciesId === "pterosaur" || currentSpeciesId === "shrimp" || currentSpeciesId === "capybara";
     wrapScale(() => activeScene.drawTertiaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }

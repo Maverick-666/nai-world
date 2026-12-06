@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.4";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.1.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -285,10 +285,29 @@ export const SPECIES_CATALOG = [
       { key: "egg_clean_catch", label: "片叶不沾身", clue: "从第一关到第五关通关，整趟挑战没有接到任何奶屎。" },
     ],
   },
+  {
+    id: "capybara",
+    series: "nature",
+    releasedAt: "2026-12-06T19:00:00+08:00",
+    name: "奶水豚",
+    en: "Nai-Capybara",
+    emoji: "🦫",
+    habitat: "日式露天柚子温泉",
+    avatar: "assets/images/capybara-idle.webp",
+    hint: "淡定摸头、潜汤浮起、木瓢浇汤、叠橘子金字塔与挑战禅定防线",
+    shareHook: "情绪最稳定的 NO.15 🦫 奶水豚入驻露天温泉啦！来试试在它平平的脑门上叠五层橘子塔 🍊",
+    states: [
+      { key: "pet", label: "淡定摸头", clue: "用手掌轻抚宽平大脑门，看它眯眼呼出暖气" },
+      { key: "submerge", label: "潜汤浮起", clue: "按住把它缓缓按进温泉水里，松手像软木塞一样咕嘟浮起" },
+      { key: "ladle", label: "木瓢浇汤", clue: "用木瓢拖入池水舀满（或直接点池水），再提到奶水豚头顶停顿或松手即可浇汤" },
+      { key: "egg_tower", label: "橘塔仙境", clue: "隐藏奇遇彩蛋：在奶水豚头顶稳稳叠满五层橘子金字塔，迎候林间小友落顶同泡！" },
+      { key: "laugh", label: "禅定破防", clue: "隐藏破防彩蛋：坚持不断招惹直到屏幕底部的超长禅定防线蓄满 100%！" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
-  { id: "capybara", name: "奶水豚", emoji: "🦫", vibe: "温泉顶橘子 · 佛系淡定泡汤" },
+  { id: "pufferfish", name: "奶河豚", emoji: "🐡", vibe: "圆滚带刺 · 遇吓秒鼓大刺球" },
   { id: "fox", name: "奶狐狸", emoji: "🦊", vibe: "秋林大蓬尾 · 追落叶藏树洞" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
   { id: "octopus", name: "奶章鱼", emoji: "🐙", vibe: "珊瑚礁喷墨 · 八爪吸玻璃" },
@@ -410,6 +429,12 @@ export const EGG_RIDDLES = {
   "egg:egg_nightlight": {
     riddle: "切到月光静谧的夜晚，像卧室里的硅胶拍拍灯那样，轻轻连拍它的圆脑袋会有温暖奇迹发生…",
   },
+  "capybara:egg_tower": {
+    riddle: "平平的脑门像极了底座——要是能把整座五层橘子金字塔稳稳叠上去，林间好像会有小客人飞来作伴…",
+  },
+  "capybara:laugh": {
+    riddle: "都说它是全馆情绪最稳的佛系大师，可屏幕最底边似乎藏着一条极长的防线，真有人能把它惹到极限吗…",
+  },
 };
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
@@ -417,6 +442,17 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.06",
+    badge: "票选新物种",
+    title: "🦫 NO.15 奶水豚入驻日式露天温泉 · 排行榜态数优先",
+    items: [
+      "票选冠军 NO.15「🦫 奶水豚」入驻日式露天柚子温泉（日夜双景、专属浴衣袖口手部），支持淡定摸头、按压潜汤咕嘟浮起、顺手拖动或点击舀水并提到头顶浇汤（立体湿润水光与顺脸水珠特效），还能用温泉小橘子挑战叠满五层金字塔！",
+      "全网玩家图鉴排行榜排序规则升级：改为优先按「已解锁态数」降序，其次按「完整点亮物种数」降序，两项全相同则并列。",
+      "「下一只」开启 V3.1 新一轮投票（奶水豚正式毕业，新增候选 🐡 奶河豚），本轮投票与迷雾提示机会同步刷新。",
+    ],
+  },
+  {
+    version: "v3.0.4",
     date: "2026.12.06",
     badge: "存储扩容",
     title: "高频数据迁入 Cloudflare D1 · 每日写入额度扩容 100 倍",
@@ -442,7 +478,7 @@ export const CHANGELOG = [
     items: ["页脚新增「服务恢复公告」。本轮为每位玩家额外补偿 2 次迷雾提示。"],
   },
   {
-    version: APP_VERSION,
+    version: "v3.0.2",
     date: "2026.12.05",
     badge: "统计更新",
     title: "新增独立玩家统计",
@@ -844,10 +880,10 @@ function getOrCreateDeviceId() {
 
 function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
   const sorted = [...rawList].sort((a, b) => {
-    const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
-    if (spDiff !== 0) return spDiff;
     const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
     if (stDiff !== 0) return stDiff;
+    const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
+    if (spDiff !== 0) return spDiff;
     return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
   });
   const ranked = [];
@@ -1819,7 +1855,7 @@ export class CommunityStore {
         const prev = list[idx];
         const prevSp = Number(prev.unlockedSpecies) || 0;
         const prevSt = Number(prev.unlockedStates) || 0;
-        const improved = prog.unlocked > prevSp || (prog.unlocked === prevSp && prog.unlockedStates > prevSt);
+        const improved = prog.unlockedStates > prevSt || (prog.unlockedStates === prevSt && prog.unlocked > prevSp);
         list[idx] = {
           deviceId: this.deviceId,
           name,

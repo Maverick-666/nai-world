@@ -67,7 +67,7 @@ test('statistics retain accumulated opens when hourly ranking cannot write', asy
     assert.equal(response.status, 200);
     const data = await response.json();
     assert.equal(data.visits, 1395);
-    assert.equal(data.hourlyOrder.length, 14);
+    assert.equal(data.hourlyOrder.length, 15);
     if (rank) {
       assert.equal(data.hourlyOrder[0], 'dog');
       assert.equal(data.hourlyDeltas.dog, 2);

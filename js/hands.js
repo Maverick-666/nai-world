@@ -260,6 +260,24 @@ const HAND_RIGS = {
     shadowOffX: -9,
     shadowOffY: 10,
   },
+  capybara: {
+    src: "assets/images/hand-capybara.webp",
+    baseWidth: 420,
+    hotX: 0.09,
+    hotY: 0.21,
+    // 从右下角日式浅靛蓝浴衣袖口温柔伸入轻抚平头顶
+    entryDx: 158,
+    entryDy: 130,
+    entryRot: 0.16,
+    enterSpeed: 11.8,
+    exitSpeed: 14,
+    pressDropY: 13,
+    tiltScale: 0.0044,
+    tiltSign: 1,
+    arcLift: 13,
+    shadowOffX: 10,
+    shadowOffY: 12,
+  },
 };
 
 function easeOutCubic(t) {

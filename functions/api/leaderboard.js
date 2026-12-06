@@ -33,16 +33,16 @@ export async function readLeaderboardRaw(storage) {
 }
 
 /**
- * 规则 1：双指标排序 + 同数字真并列
- * - 优先按点亮物种数降序，其次按总解锁姿态/彩蛋数降序，同分按最早达成时间升序
+ * V3.1 排序规则：双指标排序 + 同数字真并列
+ * - 优先按总解锁姿态/彩蛋数（unlockedStates）降序，其次按完整点亮物种数（unlockedSpecies）降序，同分按最早达成时间升序
  * - 两项指标完全相同时共享同一 rank，且当该 rank >= 2 人时标记 tied: true
  */
 export function buildRankedEntries(entries, selfDeviceId = "") {
   const sorted = [...entries].sort((a, b) => {
-    const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
-    if (spDiff !== 0) return spDiff;
     const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
     if (stDiff !== 0) return stDiff;
+    const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
+    if (spDiff !== 0) return spDiff;
     return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
   });
 
@@ -139,7 +139,7 @@ export async function onRequestPost(context) {
     const prevSt = Number(prev.unlockedStates) || 0;
     const nextSp = Math.max(prevSp, unlockedSpecies);
     const nextSt = Math.max(prevSt, unlockedStates);
-    const improved = nextSp > prevSp || (nextSp === prevSp && nextSt > prevSt);
+    const improved = nextSt > prevSt || (nextSt === prevSt && nextSp > prevSp);
     changed = prev.name !== name || nextSp !== prevSp || nextSt !== prevSt;
     if (changed) {
       list[idx] = {
