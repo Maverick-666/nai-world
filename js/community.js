@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.2";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.3";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -416,6 +416,16 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 
 export const CHANGELOG = [
   {
+    version: APP_VERSION,
+    date: "2026.12.06",
+    badge: "性能优化",
+    title: "图鉴榜合并同步 · 恢复公告红感叹号提醒",
+    items: [
+      "优化全网图鉴榜同步机制，合并短时间内的解锁记录，并在打开榜单或离开页面时自动同步，降低服务端写入压力。",
+      "为页脚「服务恢复公告」补上醒目红感叹号提醒，首次点开后自动消失。",
+    ],
+  },
+  {
     version: "服务公告",
     date: "2026.12.06",
     badge: "已恢复",
@@ -760,6 +770,8 @@ const LS_LOCAL_LB = "nai_world_local_lb_v1";
 const LS_DEVICE_ID = "nai_world_device_id_v1";
 const LS_PLAYER_RECORDED = "nai_world_player_recorded_v1";
 const LS_LB_NAME = "nai_world_lb_name_v1";
+const LS_LB_SYNCED = "nai_world_lb_synced_v1";
+export const LB_SYNC_BATCH_MS = 3 * 60 * 1000;
 const LS_USER_SURVEY = SURVEY_RESPONSE_KEYS.source;
 const LS_USER_LIKES = "nai_world_user_likes_v1";
 const LS_USER_VOTES = `nai_world_user_votes:${RELEASE_ROUND}`;
@@ -930,7 +942,9 @@ export class CommunityStore {
     this.leaderboard = [];
     this.leaderboardMe = null;
     this.leaderboardLoaded = false;
+    this._lbLastSynced = safeReadJson(LS_LB_SYNCED, null);
     this._lbSyncTimer = null;
+    this._lbSyncPromise = null;
     this.loaded = false;
 
     this.userLikes = safeReadJson(LS_USER_LIKES, {});
@@ -1698,6 +1712,27 @@ export class CommunityStore {
     return Boolean(this.leaderboardName);
   }
 
+  hasPendingLeaderboardSync() {
+    if (!this.leaderboardName) return false;
+    const prog = this.getDexProgress();
+    if (!this._lbLastSynced || this._lbLastSynced.deviceId !== this.deviceId) return true;
+    return (
+      this._lbLastSynced.name !== this.leaderboardName ||
+      prog.unlocked > (Number(this._lbLastSynced.unlockedSpecies) || 0) ||
+      prog.unlockedStates > (Number(this._lbLastSynced.unlockedStates) || 0)
+    );
+  }
+
+  _markLeaderboardSynced(name, unlockedSpecies, unlockedStates) {
+    this._lbLastSynced = {
+      deviceId: this.deviceId,
+      name,
+      unlockedSpecies: Number(unlockedSpecies) || 0,
+      unlockedStates: Number(unlockedStates) || 0,
+    };
+    safeWriteJson(LS_LB_SYNCED, this._lbLastSynced);
+  }
+
   /** 拉取全网图鉴解锁排行榜（双指标 + 同分真并列） */
   async fetchLeaderboard() {
     if (IS_LOCAL_STATIC) {
@@ -1706,6 +1741,13 @@ export class CommunityStore {
       const { ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
       this.leaderboard = ranked;
       this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
+      if (this.leaderboardMe && this.leaderboardMe.name) {
+        this._markLeaderboardSynced(
+          this.leaderboardMe.name,
+          this.leaderboardMe.unlockedSpecies,
+          this.leaderboardMe.unlockedStates
+        );
+      }
       this.leaderboardLoaded = true;
       this._emit();
       return this.leaderboard;
@@ -1727,6 +1769,11 @@ export class CommunityStore {
             } catch {
               // ignore
             }
+            this._markLeaderboardSynced(
+              this.leaderboardMe.name,
+              this.leaderboardMe.unlockedSpecies,
+              this.leaderboardMe.unlockedStates
+            );
           }
         }
       }
@@ -1739,7 +1786,7 @@ export class CommunityStore {
   }
 
   /** 首次主动登记上榜、修改昵称，或后续自动同步最新图鉴战绩（最多 8 字） */
-  async submitLeaderboard(rawName, { silent = false } = {}) {
+  async submitLeaderboard(rawName, { silent = false, keepalive = false } = {}) {
     const name = sanitizeLeaderboardName(rawName);
     if (!name) return { ok: false, reason: "empty" };
     if (/(https?:\/\/|www\.|\.com\b|\.cn\b|\.net\b|加微信|vx[:：]|v信|代购|刷单|兼职|博彩)/i.test(name)) {
@@ -1786,6 +1833,15 @@ export class CommunityStore {
       safeWriteJson(LS_LOCAL_LB, sorted.slice(0, 200));
       this.leaderboard = ranked;
       this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
+      if (this._lbSyncTimer) {
+        clearTimeout(this._lbSyncTimer);
+        this._lbSyncTimer = null;
+      }
+      this._markLeaderboardSynced(
+        name,
+        Math.max(prog.unlocked, this.leaderboardMe?.unlockedSpecies || 0),
+        Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0)
+      );
       this.leaderboardLoaded = true;
       this._emit();
       return { ok: true, name, me: this.leaderboardMe };
@@ -1801,6 +1857,7 @@ export class CommunityStore {
           unlockedSpecies: prog.unlocked,
           unlockedStates: prog.unlockedStates,
         }),
+        keepalive: Boolean(keepalive),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -1813,6 +1870,15 @@ export class CommunityStore {
         this.leaderboardLoaded = true;
         this._emit();
       }
+      if (this._lbSyncTimer) {
+        clearTimeout(this._lbSyncTimer);
+        this._lbSyncTimer = null;
+      }
+      this._markLeaderboardSynced(
+        name,
+        Math.max(prog.unlocked, this.leaderboardMe?.unlockedSpecies || 0),
+        Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0)
+      );
       return { ok: true, name, me: this.leaderboardMe };
     } catch {
       if (!silent) return { ok: false, reason: "network" };
@@ -1820,15 +1886,44 @@ export class CommunityStore {
     }
   }
 
-  /** 首次登记上榜后，每次解锁新状态自动静默防抖同步战绩到全网图鉴榜 */
+  /** 首次登记上榜后，合并短时间解锁记录，定时批量同步战绩到全网图鉴榜 */
   _scheduleLeaderboardAutoSync() {
-    if (!this.leaderboardName) return;
-    clearTimeout(this._lbSyncTimer);
+    if (!this.leaderboardName || !this.hasPendingLeaderboardSync()) return;
+    if (this._lbSyncTimer) return;
     this._lbSyncTimer = setTimeout(() => {
-      if (this.leaderboardName) {
-        this.submitLeaderboard(this.leaderboardName, { silent: true });
+      this._lbSyncTimer = null;
+      this.flushLeaderboardSync();
+    }, LB_SYNC_BATCH_MS);
+  }
+
+  async flushLeaderboardSync({ keepalive = false } = {}) {
+    if (this._lbSyncTimer) {
+      clearTimeout(this._lbSyncTimer);
+      this._lbSyncTimer = null;
+    }
+    if (!this.hasPendingLeaderboardSync()) {
+      return { ok: true, skipped: true };
+    }
+    if (this._lbSyncPromise) {
+      return this._lbSyncPromise;
+    }
+    this._lbSyncPromise = this.submitLeaderboard(this.leaderboardName, {
+      silent: true,
+      keepalive,
+    }).finally(() => {
+      this._lbSyncPromise = null;
+    });
+    return this._lbSyncPromise;
+  }
+
+  async syncAndFetchLeaderboard() {
+    if (this.hasPendingLeaderboardSync()) {
+      const res = await this.flushLeaderboardSync();
+      if (res && res.ok && this.leaderboardLoaded) {
+        return this.leaderboard;
       }
-    }, 1200);
+    }
+    return this.fetchLeaderboard();
   }
 
   /** 记录某物种解锁的某个生态姿态（返回解锁详情与是否刚刚完整点亮该物种图鉴） */

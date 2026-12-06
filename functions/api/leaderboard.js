@@ -137,21 +137,28 @@ export async function onRequestPost(context) {
   const now = Date.now();
   const list = await readLeaderboardRaw(kv);
   const idx = list.findIndex((item) => item && item.deviceId === deviceId);
+  let changed = false;
 
   if (idx >= 0) {
     const prev = list[idx];
     const prevSp = Number(prev.unlockedSpecies) || 0;
     const prevSt = Number(prev.unlockedStates) || 0;
-    const improved = unlockedSpecies > prevSp || (unlockedSpecies === prevSp && unlockedStates > prevSt);
-    list[idx] = {
-      deviceId,
-      name,
-      unlockedSpecies: Math.max(prevSp, unlockedSpecies),
-      unlockedStates: Math.max(prevSt, unlockedStates),
-      achievedAt: improved ? now : Number(prev.achievedAt) || now,
-      updatedAt: now,
-    };
+    const nextSp = Math.max(prevSp, unlockedSpecies);
+    const nextSt = Math.max(prevSt, unlockedStates);
+    const improved = nextSp > prevSp || (nextSp === prevSp && nextSt > prevSt);
+    changed = prev.name !== name || nextSp !== prevSp || nextSt !== prevSt;
+    if (changed) {
+      list[idx] = {
+        deviceId,
+        name,
+        unlockedSpecies: nextSp,
+        unlockedStates: nextSt,
+        achievedAt: improved ? now : Number(prev.achievedAt) || now,
+        updatedAt: now,
+      };
+    }
   } else {
+    changed = true;
     list.push({
       deviceId,
       name,
@@ -165,8 +172,24 @@ export async function onRequestPost(context) {
   const { sorted } = buildRankedEntries(list, deviceId);
   const pruned = sorted.slice(0, MAX_ENTRIES);
 
+  if (!changed) {
+    const { ranked } = buildRankedEntries(pruned, deviceId);
+    const me = ranked.find((r) => r.isSelf) || null;
+    return jsonResponse({
+      ok: true,
+      unchanged: true,
+      entries: ranked,
+      totalPlayers: ranked.length,
+      me,
+    });
+  }
+
   if (kv) {
-    await kv.put(LEADERBOARD_KEY, JSON.stringify(pruned));
+    try {
+      await kv.put(LEADERBOARD_KEY, JSON.stringify(pruned));
+    } catch {
+      return jsonResponse({ error: "kv_write_failed" }, 503);
+    }
   }
 
   const { ranked } = buildRankedEntries(pruned, deviceId);

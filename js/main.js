@@ -16,8 +16,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.0.2-notice2";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.2";
+} from "./community.js?v=3.0.3";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.3";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
@@ -114,6 +114,7 @@ const communityBtn = document.getElementById("communityBtn");
 const recoveryNoticeBtn = document.getElementById("recoveryNoticeBtn");
 const recoveryNotice = document.getElementById("recoveryNotice");
 const recoveryNoticeClose = document.getElementById("recoveryNoticeClose");
+const recoveryNoticeBang = document.getElementById("recoveryNoticeBang");
 const changelogBtn = document.getElementById("changelogBtn");
 const modalChangelogBtn = document.getElementById("modalChangelogBtn");
 const changelogModal = document.getElementById("changelogModal");
@@ -1329,7 +1330,7 @@ function setModalTab(tabId) {
   if (panelLeaderboard) panelLeaderboard.hidden = tabId !== "leaderboard";
   if (tabId === "leaderboard") {
     renderDexLeaderboard();
-    community.fetchLeaderboard();
+    community.syncAndFetchLeaderboard();
   }
 }
 
@@ -2538,7 +2539,9 @@ function openCommunityModal(initialTab = "next") {
   communityModal.hidden = false;
   renderCommunityModal();
   community.refreshStats();
-  community.fetchLeaderboard();
+  if (initialTab !== "leaderboard") {
+    community.fetchLeaderboard();
+  }
 }
 
 function closeCommunityModal() {
@@ -2819,11 +2822,29 @@ function closeRecoveryNotice() {
   recoveryNoticeBtn.focus();
 }
 
+const recoveryNoticeSeenKey = "nai_world_recovery_notice_seen_2026_12_06";
+try {
+  if (recoveryNoticeBang) {
+    recoveryNoticeBang.hidden = localStorage.getItem(recoveryNoticeSeenKey) === "1";
+  }
+} catch { /* storage unavailable */ }
+
 recoveryNoticeBtn.addEventListener("click", () => {
   if (isAnyQuestActive()) return;
+  if (recoveryNoticeBang) recoveryNoticeBang.hidden = true;
+  try { localStorage.setItem(recoveryNoticeSeenKey, "1"); } catch { /* storage unavailable */ }
   closePopovers();
   recoveryNotice.hidden = false;
   recoveryNoticeClose.focus();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    community.flushLeaderboardSync({ keepalive: true });
+  }
+});
+window.addEventListener("pagehide", () => {
+  community.flushLeaderboardSync({ keepalive: true });
 });
 recoveryNoticeClose.addEventListener("click", closeRecoveryNotice);
 recoveryNotice.addEventListener("click", (e) => {
