@@ -1,4 +1,5 @@
-import { SPECIES_IDS, jsonResponse, incrementInt } from "./_shared.js";
+import { SPECIES_IDS, jsonResponse } from "./_shared.js";
+import { incrementCounter } from "./_d1.js";
 
 export async function onRequestOptions() {
   return jsonResponse({ ok: true });
@@ -19,6 +20,10 @@ export async function onRequestPost({ request, env }) {
 
   const rawDelta = Number.parseInt(String(body.delta ?? 1), 10);
   const delta = Number.isFinite(rawDelta) ? Math.max(1, Math.min(5, rawDelta)) : 1;
-  const count = await incrementInt(env.STATS_KV, `like:${species}`, delta);
-  return jsonResponse({ species, count });
+  try {
+    const count = await incrementCounter(env, `like:${species}`, delta);
+    return jsonResponse({ species, count });
+  } catch {
+    return jsonResponse({ error: "storage_unavailable" }, 503);
+  }
 }

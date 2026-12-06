@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.3";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.4";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -417,6 +417,15 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.06",
+    badge: "存储扩容",
+    title: "高频数据迁入 Cloudflare D1 · 每日写入额度扩容 100 倍",
+    items: [
+      "将全网打开次数、独立打开统计、单物种点赞、小时热度排位、全网图鉴榜与彩蛋/提醒统计全面迁入 Cloudflare D1（免费每日 10 万行写入），彻底告别千次限额卡顿。",
+    ],
+  },
+  {
+    version: "v3.0.3",
     date: "2026.12.06",
     badge: "性能优化",
     title: "图鉴榜合并同步 · 恢复公告红感叹号提醒",

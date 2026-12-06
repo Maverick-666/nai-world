@@ -1,4 +1,5 @@
-import { jsonResponse, readInt, sanitizePlainText } from "./_shared.js";
+import { jsonResponse, sanitizePlainText } from "./_shared.js";
+import { readCounter, writeJsonDoc } from "./_d1.js";
 import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
 import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 import { readClueRevealStats } from "./clue-reveal.js";
@@ -46,9 +47,10 @@ async function readJsonSafe(kv, key, fallback) {
   }
 }
 
-async function loadAllModerationData(kv, request) {
+async function loadAllModerationData(env, request) {
+  const kv = env?.STATS_KV;
   const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, visits, uniquePlayers] = await Promise.all([
-    readLeaderboardRaw(kv),
+    readLeaderboardRaw(env),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
     readRoundNominations(kv, request),
@@ -56,12 +58,12 @@ async function loadAllModerationData(kv, request) {
       counts: { naiwa: 0, friend: 0, xhs: 0, douyin: 0, channels: 0, other: 0 },
       notes: [],
     }),
-    readBookmarkPromptStats(kv),
-    readClueRevealStats(kv),
+    readBookmarkPromptStats(env),
+    readClueRevealStats(env),
     readVoiceSurvey(kv, request),
     readReworkSurvey(kv, request),
-    readInt(kv, "visits"),
-    countPlayers(kv, request).catch(() => null),
+    readCounter(env, "visits"),
+    countPlayers(env, request).catch(() => null),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -113,7 +115,7 @@ export async function onRequestGet({ request, env }) {
   const auth = checkAuth(request, env);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-  const data = await loadAllModerationData(env?.STATS_KV, request);
+  const data = await loadAllModerationData(env, request);
   return jsonResponse({ ok: true, ...data });
 }
 
@@ -133,19 +135,19 @@ export async function onRequestPost({ request, env }) {
 
   if (action === "delete_leaderboard") {
     const deviceId = String(body.deviceId || "");
-    const list = await readLeaderboardRaw(kv);
+    const list = await readLeaderboardRaw(env);
     const next = list.filter((item) => item?.deviceId !== deviceId);
-    if (kv) await kv.put(LEADERBOARD_KEY, JSON.stringify(next));
+    await writeJsonDoc(env, LEADERBOARD_KEY, next);
   } else if (action === "rename_leaderboard") {
     const deviceId = String(body.deviceId || "");
     const nextName = sanitizePlainText(body.name, 8);
     if (!nextName) return jsonResponse({ error: "empty_name" }, 400);
-    const list = await readLeaderboardRaw(kv);
+    const list = await readLeaderboardRaw(env);
     const target = list.find((item) => item?.deviceId === deviceId);
     if (target) {
       target.name = nextName;
       target.updatedAt = Date.now();
-      if (kv) await kv.put(LEADERBOARD_KEY, JSON.stringify(list));
+      await writeJsonDoc(env, LEADERBOARD_KEY, list);
     }
   } else if (action === "delete_comment") {
     const id = String(body.id || "");
@@ -172,6 +174,6 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "unknown_action" }, 400);
   }
 
-  const data = await loadAllModerationData(env?.STATS_KV, request);
+  const data = await loadAllModerationData(env, request);
   return jsonResponse({ ok: true, ...data });
 }

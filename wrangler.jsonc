@@ -7,5 +7,12 @@
       "binding": "STATS_KV",
       "id": "13e91d13f08647aca0e04df395092266"
     }
+  ],
+  "d1_databases": [
+    {
+      "binding": "STATS_DB",
+      "database_name": "nai-world-stats",
+      "database_id": "e8f1518e-3634-4532-b247-e6cd63bc22dc"
+    }
   ]
 }

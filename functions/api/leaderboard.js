@@ -5,6 +5,7 @@ import {
   sanitizePlainText,
   hasSpamContent,
 } from "./_shared.js";
+import { readJsonDoc, writeJsonDoc } from "./_d1.js";
 
 export const LEADERBOARD_KEY = "dex_leaderboard_v1";
 const MAX_ENTRIES = 200;
@@ -26,16 +27,9 @@ function publicUid(deviceId) {
   return `u${(h >>> 0).toString(36)}`;
 }
 
-export async function readLeaderboardRaw(kv) {
-  if (!kv) return [];
-  try {
-    const raw = await kv.get(LEADERBOARD_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+export async function readLeaderboardRaw(storage) {
+  const parsed = await readJsonDoc(storage, LEADERBOARD_KEY, []);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 /**
@@ -94,7 +88,7 @@ export async function onRequestOptions() {
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const selfDeviceId = sanitizeDeviceId(url.searchParams.get("deviceId") || "");
-  const raw = await readLeaderboardRaw(env?.STATS_KV);
+  const raw = await readLeaderboardRaw(env);
   const { ranked } = buildRankedEntries(raw, selfDeviceId);
   const me = selfDeviceId ? ranked.find((r) => r.isSelf) || null : null;
   return jsonResponse({
@@ -105,7 +99,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost(context) {
-  const kv = context.env?.STATS_KV;
+  const storage = context.env;
   let body = {};
   try {
     body = await context.request.json();
@@ -135,7 +129,7 @@ export async function onRequestPost(context) {
   }
 
   const now = Date.now();
-  const list = await readLeaderboardRaw(kv);
+  const list = await readLeaderboardRaw(storage);
   const idx = list.findIndex((item) => item && item.deviceId === deviceId);
   let changed = false;
 
@@ -184,9 +178,9 @@ export async function onRequestPost(context) {
     });
   }
 
-  if (kv) {
+  if (storage?.STATS_DB || storage?.STATS_KV) {
     try {
-      await kv.put(LEADERBOARD_KEY, JSON.stringify(pruned));
+      await writeJsonDoc(storage, LEADERBOARD_KEY, pruned);
     } catch {
       return jsonResponse({ error: "kv_write_failed" }, 503);
     }

@@ -1,4 +1,5 @@
-import { SPECIES_IDS, jsonResponse, readInt } from "./_shared.js";
+import { SPECIES_IDS, jsonResponse } from "./_shared.js";
+import { readCountersBatch, readJsonDoc, writeJsonDoc } from "./_d1.js";
 import { readRoundSnapshot } from "./vote-round.js";
 
 const HOURLY_RANK_KEY = "hourly_rank_state_v1";
@@ -9,14 +10,14 @@ const HOURLY_RANK_KEY = "hourly_rank_state_v1";
  * - 每满 1 小时：按本小时内各物种新增爱心数重排；若整小时零新增，则保持上一轮顺序不变
  * - 若未来新增了物种，自动补齐到列表末尾，永不丢项
  */
-async function resolveHourlyRanking(kv, currentLikes) {
+async function resolveHourlyRanking(storage, currentLikes) {
   const now = Date.now();
   const currentHour = Math.floor(now / 3600000);
 
   const sortByTotal = () =>
     [...SPECIES_IDS].sort((a, b) => (currentLikes[b] || 0) - (currentLikes[a] || 0));
 
-  if (!kv) {
+  if (!storage) {
     return {
       hourlyOrder: sortByTotal(),
       hourlyDeltas: Object.fromEntries(SPECIES_IDS.map((id) => [id, 0])),
@@ -26,8 +27,7 @@ async function resolveHourlyRanking(kv, currentLikes) {
 
   let state = null;
   try {
-    const raw = await kv.get(HOURLY_RANK_KEY);
-    if (raw) state = JSON.parse(raw);
+    state = await readJsonDoc(storage, HOURLY_RANK_KEY, null);
   } catch {
     state = null;
   }
@@ -42,7 +42,7 @@ async function resolveHourlyRanking(kv, currentLikes) {
       hourlyDeltas: Object.fromEntries(SPECIES_IDS.map((id) => [id, 0])),
       updatedAt: now,
     };
-    await kv.put(HOURLY_RANK_KEY, JSON.stringify(initialState)).catch((error) => {
+    await writeJsonDoc(storage, HOURLY_RANK_KEY, initialState).catch((error) => {
       console.warn("Unable to initialize hourly ranking:", error.message);
     });
     return {
@@ -95,7 +95,7 @@ async function resolveHourlyRanking(kv, currentLikes) {
     updatedAt: now,
   };
   try {
-    await kv.put(HOURLY_RANK_KEY, JSON.stringify(nextState));
+    await writeJsonDoc(storage, HOURLY_RANK_KEY, nextState);
   } catch (error) {
     console.warn("Unable to update hourly ranking:", error.message);
     return {
@@ -117,20 +117,21 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet({ request, env }) {
-  const kv = env.STATS_KV;
+  const kv = env?.STATS_KV;
   const deviceId = new URL(request.url).searchParams.get("deviceId");
-  const [visits, likeCounts, round] = await Promise.all([
-    readInt(kv, "visits"),
-    Promise.all(SPECIES_IDS.map((id) => readInt(kv, `like:${id}`))),
+  const counterKeys = ["visits", ...SPECIES_IDS.map((id) => `like:${id}`)];
+  const [counters, round] = await Promise.all([
+    readCountersBatch(env, counterKeys),
     readRoundSnapshot(kv, request, deviceId),
   ]);
 
+  const visits = counters.visits || 0;
   const likes = {};
-  SPECIES_IDS.forEach((id, i) => {
-    likes[id] = likeCounts[i];
+  SPECIES_IDS.forEach((id) => {
+    likes[id] = counters[`like:${id}`] || 0;
   });
 
-  const { hourlyOrder, hourlyDeltas, hourlyUpdatedAt } = await resolveHourlyRanking(kv, likes);
+  const { hourlyOrder, hourlyDeltas, hourlyUpdatedAt } = await resolveHourlyRanking(env, likes);
 
   return jsonResponse({
     visits,

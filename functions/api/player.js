@@ -1,21 +1,12 @@
 import { jsonResponse } from "./_shared.js";
+import { countUniquePlayers, getDb, getKv, recordUniquePlayer } from "./_d1.js";
 
-function playerPrefix(request) {
-  const scope = new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
-  return `players:${scope}:`;
+function playerScope(request) {
+  return new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
 }
 
-export async function countPlayers(kv, request) {
-  if (!kv) return null;
-  const prefix = playerPrefix(request);
-  let count = 0;
-  let cursor;
-  do {
-    const page = await kv.list({ prefix, cursor });
-    count += page.keys.length;
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-  return count;
+export async function countPlayers(storage, request) {
+  return countUniquePlayers(storage, playerScope(request));
 }
 
 export async function onRequestPost({ request, env }) {
@@ -24,11 +15,11 @@ export async function onRequestPost({ request, env }) {
   if (typeof deviceId !== "string" || !/^d_[a-z0-9]{6,32}$/.test(deviceId)) {
     return jsonResponse({ error: "invalid_device_id" }, 400);
   }
-  const kv = env.STATS_KV;
-  if (!kv) return jsonResponse({ error: "storage_unavailable" }, 503);
-  const key = playerPrefix(request) + deviceId;
+  if (!getDb(env) && !getKv(env)) {
+    return jsonResponse({ error: "storage_unavailable" }, 503);
+  }
   try {
-    if (await kv.get(key) === null) await kv.put(key, "1");
+    await recordUniquePlayer(env, playerScope(request), deviceId);
   } catch {
     return jsonResponse({ error: "storage_unavailable" }, 503);
   }

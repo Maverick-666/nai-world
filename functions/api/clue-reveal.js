@@ -1,27 +1,21 @@
 import { SPECIES_IDS, jsonResponse } from "./_shared.js";
+import { readJsonDoc, writeJsonDoc } from "./_d1.js";
 
 export const CLUE_REVEAL_KEY = "clue_reveal_stats_v1";
 const VALID_SPECIES = new Set(SPECIES_IDS);
 const KEY_RE = /^[a-z0-9_]{1,24}$/;
 
-export async function readClueRevealStats(kv) {
+export async function readClueRevealStats(storage) {
   const fallback = { counts: {}, total: 0, updatedAt: 0 };
-  if (!kv) return fallback;
-  try {
-    const raw = await kv.get(CLUE_REVEAL_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return fallback;
-    const counts = parsed.counts && typeof parsed.counts === "object" && !Array.isArray(parsed.counts) ? parsed.counts : {};
-    const total = Object.values(counts).reduce((acc, v) => acc + Math.max(0, Number(v) || 0), 0);
-    return {
-      counts,
-      total,
-      updatedAt: Number(parsed.updatedAt) || 0,
-    };
-  } catch {
-    return fallback;
-  }
+  const parsed = await readJsonDoc(storage, CLUE_REVEAL_KEY, null);
+  if (!parsed || typeof parsed !== "object") return fallback;
+  const counts = parsed.counts && typeof parsed.counts === "object" && !Array.isArray(parsed.counts) ? parsed.counts : {};
+  const total = Object.values(counts).reduce((acc, v) => acc + Math.max(0, Number(v) || 0), 0);
+  return {
+    counts,
+    total,
+    updatedAt: Number(parsed.updatedAt) || 0,
+  };
 }
 
 export async function onRequestOptions() {
@@ -29,7 +23,6 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestPost({ request, env }) {
-  const kv = env?.STATS_KV;
   let body = {};
   try {
     body = await request.json();
@@ -44,14 +37,12 @@ export async function onRequestPost({ request, env }) {
   }
 
   const pairKey = `${speciesId}:${stateKey}`;
-  const stats = await readClueRevealStats(kv);
+  const stats = await readClueRevealStats(env);
   stats.counts[pairKey] = (Number(stats.counts[pairKey]) || 0) + 1;
   stats.total = Object.values(stats.counts).reduce((acc, v) => acc + Math.max(0, Number(v) || 0), 0);
   stats.updatedAt = Date.now();
 
-  if (kv) {
-    await kv.put(CLUE_REVEAL_KEY, JSON.stringify(stats));
-  }
+  await writeJsonDoc(env, CLUE_REVEAL_KEY, stats);
 
   return jsonResponse({ ok: true, stats });
 }
