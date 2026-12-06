@@ -16,7 +16,7 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.0.2";
+} from "./community.js?v=3.0.2-notice2";
 import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.0.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -111,6 +111,9 @@ const likeCountEl = document.getElementById("likeCount");
 const shareBtn = document.getElementById("shareBtn");
 const visitCountEl = document.getElementById("visitCount");
 const communityBtn = document.getElementById("communityBtn");
+const recoveryNoticeBtn = document.getElementById("recoveryNoticeBtn");
+const recoveryNotice = document.getElementById("recoveryNotice");
+const recoveryNoticeClose = document.getElementById("recoveryNoticeClose");
 const changelogBtn = document.getElementById("changelogBtn");
 const modalChangelogBtn = document.getElementById("modalChangelogBtn");
 const changelogModal = document.getElementById("changelogModal");
@@ -2597,7 +2600,8 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "Escape") {
-    if (!announceModal.hidden) dismissAnnounceModal();
+    if (!recoveryNotice.hidden) closeRecoveryNotice();
+    else if (!announceModal.hidden) dismissAnnounceModal();
     else if (clueModal && !clueModal.hidden) closeClueModal();
     else if (followPromptModal && !followPromptModal.hidden) completeFollowPrompt("");
     else if (!aboutModal.hidden) closeAboutModal();
@@ -2809,6 +2813,22 @@ function openChangelogModal() {
   renderChangelogModal();
   changelogModal.hidden = false;
 }
+
+function closeRecoveryNotice() {
+  recoveryNotice.hidden = true;
+  recoveryNoticeBtn.focus();
+}
+
+recoveryNoticeBtn.addEventListener("click", () => {
+  if (isAnyQuestActive()) return;
+  closePopovers();
+  recoveryNotice.hidden = false;
+  recoveryNoticeClose.focus();
+});
+recoveryNoticeClose.addEventListener("click", closeRecoveryNotice);
+recoveryNotice.addEventListener("click", (e) => {
+  if (e.target === recoveryNotice) closeRecoveryNotice();
+});
 
 changelogBtn.addEventListener("click", () => {
   if (isAnyQuestActive()) return;
@@ -3104,7 +3124,7 @@ if (window.location.hostname.startsWith("preview.")) {
 try {
   if (!localStorage.getItem(LS_ANNOUNCE_V2)) {
     setTimeout(() => {
-      if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
+      if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden && recoveryNotice.hidden) {
         announceModal.hidden = false;
       }
     }, 520);

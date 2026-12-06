@@ -1141,6 +1141,8 @@
           <span class="footer-sep">·</span>
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
+          <button class="footer-link" id="recoveryNoticeBtn" type="button">服务恢复公告</button>
+          <span class="footer-sep">·</span>
           <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.5.1</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
@@ -1636,6 +1638,26 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="recoveryNotice" role="dialog" aria-modal="true" aria-labelledby="recoveryNoticeTitle" hidden>
+    <div class="community-modal announce-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker">服务恢复公告</div>
+          <h2 class="modal-title" id="recoveryNoticeTitle">全网统计和社区功能已恢复</h2>
+        </div>
+        <button class="modal-close" id="recoveryNoticeClose" type="button" aria-label="关闭服务恢复公告">✕</button>
+      </header>
+      <div class="modal-body announce-body">
+        <p class="announce-lead">奶家人们，抱歉！Cloudflare 免费存储的每日写入额度用完后，全网打开次数曾显示异常，部分点赞、投票、留言、问卷和图鉴榜战绩没能保存。现在写入已恢复，累计次数可以正常查看。</p>
+        <div class="announce-hero">
+          <p class="announce-lead"><strong>给每位玩家补偿 2 次迷雾提示</strong></p>
+          <p class="announce-lead">已自动加到本轮的迷雾刮刮卡，打开就能用。原有次数和已经刮开的线索都保留。</p>
+        </div>
+        <p class="announce-lead">图鉴进度还在原来的浏览器里。已上榜的玩家可以去「玩家榜」点「更新昵称/战绩」，同步当前进度。故障期间提交失败的投票、留言和问卷需要重新提交。</p>
+      </div>
+    </div>
+  </div>
+
   <!-- 版本更新日志独立弹窗 -->
   <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle" hidden>
     <div class="community-modal changelog-modal">
@@ -1697,6 +1719,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=3.0.2"></script>
+  <script type="module" src="js/main.js?v=3.0.2-notice2"></script>
 </body>
 </html>

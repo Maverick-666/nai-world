@@ -416,6 +416,13 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 
 export const CHANGELOG = [
   {
+    version: "服务公告",
+    date: "2026.12.06",
+    badge: "已恢复",
+    title: "社区服务恢复 · 迷雾提示补偿",
+    items: ["页脚新增「服务恢复公告」。本轮为每位玩家额外补偿 2 次迷雾提示。"],
+  },
+  {
     version: APP_VERSION,
     date: "2026.12.05",
     badge: "统计更新",
@@ -758,6 +765,7 @@ const LS_USER_LIKES = "nai_world_user_likes_v1";
 const LS_USER_VOTES = `nai_world_user_votes:${RELEASE_ROUND}`;
 const LS_USER_NOMS = `nai_world_user_noms:${RELEASE_ROUND}`;
 const LS_USED_CLUES = `nai_world_used_clues:${RELEASE_ROUND}`;
+const CLUE_RECOVERY_BONUS = RELEASE_ROUND === "3.0" ? 2 : 0;
 const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const LS_STATE_DEX = "nai_world_state_dex_v2";
@@ -1563,7 +1571,7 @@ export class CommunityStore {
 
   getRemainingClues() {
     const survey = this.getSurveyProgress();
-    const allowance = 1 + Number(survey.completed === survey.total);
+    const allowance = 1 + CLUE_RECOVERY_BONUS + Number(survey.completed === survey.total);
     return Math.max(0, allowance - safeReadJson(LS_USED_CLUES, []).length);
   }
 
