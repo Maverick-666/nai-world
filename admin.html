@@ -433,11 +433,17 @@
         <button class="tab" data-tab="survey" type="button">
           🧭 永久问卷 · 玩家来源 <span class="count" id="cntSurvey">0</span>
         </button>
+        <button class="tab" data-tab="content_dir" type="button">
+          🗺️ 本期问卷 · 内容方向 <span class="count" id="cntContentDir">0</span>
+        </button>
+        <button class="tab" data-tab="difficulty" type="button">
+          🎮 本期问卷 · 难度手感 <span class="count" id="cntDifficulty">0</span>
+        </button>
         <button class="tab" data-tab="voice" type="button">
-          🔊 本期问卷 · 音效偏好 <span class="count" id="cntVoice">0</span>
+          🔊 归档 · 音效偏好 <span class="count" id="cntVoice">0</span>
         </button>
         <button class="tab" data-tab="rework" type="button">
-          🛠️ 本期问卷 · 重做调查 <span class="count" id="cntRework">0</span>
+          🛠️ 归档 · 重做调查 <span class="count" id="cntRework">0</span>
         </button>
       </div>
 
@@ -445,7 +451,25 @@
         <input class="input" id="searchInput" type="search" placeholder="输入关键词快速筛选昵称、留言或提名内容…" />
       </div>
 
-      <section class="kpi-card" id="voiceSurveySummary" aria-label="音效偏好调查票数" hidden>
+      <section class="kpi-card" id="contentDirSurveySummary" aria-label="内容方向调查票数" hidden>
+        <div class="kpi-head">接下来你最期待奶之世界优先更新哪类内容？</div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="kpi-box-label">🐾 更多自然界新动物</span><span class="kpi-box-val" data-content-dir-count="animals">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">🔗 更多跨图隐藏联动</span><span class="kpi-box-val" data-content-dir-count="cross_quest">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">✨ 扩充其他系列</span><span class="kpi-box-val" data-content-dir-count="other_series">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">🔧 继续重做早期老物种</span><span class="kpi-box-val" data-content-dir-count="rework_old">0</span></div>
+        </div>
+      </section>
+      <section class="kpi-card" id="difficultySurveySummary" aria-label="难度与手感调查票数" hidden>
+        <div class="kpi-head">你觉得近期新物种（奶水豚、奶鸡、奶龟）的小游戏与彩蛋难度怎么样？</div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="kpi-box-label">🔥 刚刚好，有点挑战才上头</span><span class="kpi-box-val" data-difficulty-count="just_right">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">😵‍💫 偏难了，希望能稍微友好一点</span><span class="kpi-box-val" data-difficulty-count="too_hard">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">😎 还不够难，想要更硬核的玩法</span><span class="kpi-box-val" data-difficulty-count="too_easy">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">💬 其他（可填写建议）</span><span class="kpi-box-val" data-difficulty-count="other">0</span></div>
+        </div>
+      </section>
+      <section class="kpi-card" id="voiceSurveySummary" aria-label="归档音效偏好调查票数" hidden>
         <div class="kpi-head">你觉得将破防大笑（包括表情）换成其他音效玩起来会不会更舒服一些？</div>
         <div class="kpi-grid">
           <div class="kpi-box"><span class="kpi-box-label">是的</span><span class="kpi-box-val" data-voice-count="andy">0</span></div>
@@ -481,7 +505,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=3.1.0";
+    import { generateRandomNaiName } from "./js/community.js?v=3.2.1";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -516,6 +540,10 @@
     const cntComments = document.getElementById("cntComments");
     const cntNoms = document.getElementById("cntNoms");
     const cntSurvey = document.getElementById("cntSurvey");
+    const cntContentDir = document.getElementById("cntContentDir");
+    const contentDirSurveySummary = document.getElementById("contentDirSurveySummary");
+    const cntDifficulty = document.getElementById("cntDifficulty");
+    const difficultySurveySummary = document.getElementById("difficultySurveySummary");
     const cntVoice = document.getElementById("cntVoice");
     const voiceSurveySummary = document.getElementById("voiceSurveySummary");
     const cntRework = document.getElementById("cntRework");
@@ -537,6 +565,8 @@
       comments: [],
       customNominations: [],
       surveyNotes: [],
+      contentDirSurvey: { counts: {} },
+      difficultySurvey: { counts: {}, notes: [] },
       voiceSurvey: { counts: {}, notes: [] },
       reworkSurvey: { counts: {} },
       bookmarkPrompt: { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
@@ -578,6 +608,8 @@
         comments: Array.isArray(comments) ? comments : [],
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
+        contentDirSurvey: { counts: {} },
+        difficultySurvey: { counts: {}, notes: [] },
         voiceSurvey: { counts: {}, notes: [] },
         reworkSurvey: { counts: {} },
         bookmarkPrompt: {
@@ -641,6 +673,8 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        contentDirSurvey: data.contentDirSurvey || { counts: {} },
+        difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
         reworkSurvey: data.reworkSurvey || { counts: {} },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
@@ -675,6 +709,8 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        contentDirSurvey: data.contentDirSurvey || { counts: {} },
+        difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
         reworkSurvey: data.reworkSurvey || { counts: {} },
         bookmarkPrompt: data.bookmarkPrompt || { got_it: 0, no_listen: 0, total: 0, updatedAt: 0 },
@@ -692,6 +728,26 @@
       cntComments.textContent = state.comments.length;
       cntNoms.textContent = state.customNominations.length;
       cntSurvey.textContent = state.surveyNotes.length;
+      const cdCounts = state.contentDirSurvey?.counts || {};
+      if (cntContentDir) {
+        cntContentDir.textContent = Object.values(cdCounts).reduce((sum, c) => sum + (Number(c) || 0), 0);
+      }
+      if (contentDirSurveySummary) {
+        contentDirSurveySummary.hidden = activeTab !== "content_dir";
+        for (const el of contentDirSurveySummary.querySelectorAll("[data-content-dir-count]")) {
+          el.textContent = Number(cdCounts[el.dataset.contentDirCount]) || 0;
+        }
+      }
+      const diffCounts = state.difficultySurvey?.counts || {};
+      if (cntDifficulty) {
+        cntDifficulty.textContent = Object.values(diffCounts).reduce((sum, c) => sum + (Number(c) || 0), 0);
+      }
+      if (difficultySurveySummary) {
+        difficultySurveySummary.hidden = activeTab !== "difficulty";
+        for (const el of difficultySurveySummary.querySelectorAll("[data-difficulty-count]")) {
+          el.textContent = Number(diffCounts[el.dataset.difficultyCount]) || 0;
+        }
+      }
       const voiceCounts = state.voiceSurvey.counts;
       cntVoice.textContent = Object.values(voiceCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
       voiceSurveySummary.hidden = activeTab !== "voice";
@@ -701,7 +757,7 @@
       const reworkCounts = state.reworkSurvey.counts;
       cntRework.textContent = Object.values(reworkCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
       reworkSurveySummary.hidden = activeTab !== "rework";
-      searchRow.hidden = activeTab === "rework";
+      searchRow.hidden = activeTab === "rework" || activeTab === "content_dir";
       for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
         count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }
@@ -730,7 +786,7 @@
 
       const kw = searchInput.value.trim().toLowerCase();
       contentList.innerHTML = "";
-      if (activeTab === "rework") return;
+      if (activeTab === "rework" || activeTab === "content_dir") return;
 
       let rows = [];
       if (activeTab === "leaderboard") {
@@ -743,6 +799,8 @@
         rows = state.customNominations.filter((n) => !kw || (n.name || "").toLowerCase().includes(kw));
       } else if (activeTab === "survey") {
         rows = state.surveyNotes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
+      } else if (activeTab === "difficulty") {
+        rows = (state.difficultySurvey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "voice") {
         rows = state.voiceSurvey.notes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       }
@@ -776,7 +834,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `${row.unlockedStates}/84 态 · 点亮 ${row.unlockedSpecies}/15 物种 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `${row.unlockedStates}/86 态 · 点亮 ${row.unlockedSpecies}/15 物种 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const renameBtn = document.createElement("button");
@@ -844,12 +902,17 @@
             runAction({ action: "delete_nomination", name: row.name }, `已删除提名「${row.name}」`);
           });
           actions.append(delBtn);
-        } else if (activeTab === "survey" || activeTab === "voice") {
+        } else if (activeTab === "survey" || activeTab === "voice" || activeTab === "difficulty") {
           const title = document.createElement("div");
           title.className = "item-title";
           const tag = document.createElement("span");
           tag.className = "pill";
-          tag.textContent = activeTab === "voice" ? "其他" : SURVEY_LABELS[row.choice] || "反馈";
+          tag.textContent =
+            activeTab === "voice"
+              ? "音效其他"
+              : activeTab === "difficulty"
+              ? "难度建议"
+              : SURVEY_LABELS[row.choice] || "反馈";
           title.append(tag);
 
           const body = document.createElement("div");
@@ -866,7 +929,12 @@
           delBtn.type = "button";
           delBtn.textContent = "一键删除";
           delBtn.addEventListener("click", () => {
-            const action = activeTab === "voice" ? "delete_voice_survey_note" : "delete_survey_note";
+            const action =
+              activeTab === "voice"
+                ? "delete_voice_survey_note"
+                : activeTab === "difficulty"
+                ? "delete_difficulty_survey_note"
+                : "delete_survey_note";
             runAction({ action, id: row.id }, "已删除该条反馈文字");
           });
           actions.append(delBtn);

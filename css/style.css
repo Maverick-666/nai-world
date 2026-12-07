@@ -779,6 +779,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-egg,
 .icon-tool-capybara,
 .icon-tertiary-scorpion,
+.icon-tertiary-elephant,
 .icon-tertiary-mouse,
 .icon-tertiary-shrimp,
 .icon-tertiary-cat,
@@ -787,6 +788,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tertiary-pterosaur,
 .icon-tertiary-chicken,
 .icon-tertiary-capybara,
+.icon-quaternary-elephant,
 .icon-quaternary-scorpion,
 .icon-quaternary-penguin {
   display: none;
@@ -806,6 +808,7 @@ html[data-habitat="pterosaur"] .icon-tool-pterosaur,
 html[data-habitat="turtle"] .icon-tool-turtle,
 html[data-habitat="egg"] .icon-tool-egg,
 html[data-habitat="capybara"] .icon-tool-capybara,
+html[data-habitat="elephant"] .icon-tertiary-elephant,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
 html[data-habitat="shrimp"] .icon-tertiary-shrimp,
@@ -815,6 +818,7 @@ html[data-habitat="penguin"] .icon-tertiary-penguin,
 html[data-habitat="pterosaur"] .icon-tertiary-pterosaur,
 html[data-habitat="chicken"] .icon-tertiary-chicken,
 html[data-habitat="capybara"] .icon-tertiary-capybara,
+html[data-habitat="elephant"] .icon-quaternary-elephant,
 html[data-habitat="scorpion"] .icon-quaternary-scorpion,
 html[data-habitat="penguin"] .icon-quaternary-penguin {
   display: block;
@@ -5020,3 +5024,56 @@ body.is-chicken-catch #themeToggle { display: none; }
 
 .chicken-catch-action:hover { background: #ffe1a4; }
 .chicken-catch-action[hidden] { display: none; }
+
+/* 全屏持久玻璃水滴擦拭层（覆盖整个视口与所有控件） */
+.screen-water-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.screen-water-canvas[hidden],
+.screen-water-hud[hidden] {
+  display: none !important;
+}
+
+.screen-water-hud {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px) + 10px);
+  transform: translateX(-50%);
+  z-index: 10000;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(20, 34, 48, 0.76);
+  color: #f4fbff;
+  border: 1px solid rgba(190, 232, 255, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+html.is-water-hover-wet,
+html.is-water-hover-wet * {
+  cursor: none !important;
+}
+
+/* 桌面端矮屏笔记本视口防顶部裁切（如 1366x768 / 1440x800） */
+@media (min-width: 641px) and (min-height: 541px) {
+  .app {
+    padding: clamp(8px, 1.4dvh, 22px) clamp(12px, 2.2vw, 26px);
+  }
+
+  .stage-shell {
+    width: min(100%, 1060px, calc((100dvh - 196px) * 1.6));
+  }
+}

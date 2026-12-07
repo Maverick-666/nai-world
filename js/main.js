@@ -1,10 +1,11 @@
-import { SoundEngine } from "./audio.js?v=3.1.0";
-import { viewport } from "./viewport.js?v=3.1.0-3";
+import { SoundEngine } from "./audio.js?v=3.2.0";
+import { viewport } from "./viewport.js?v=3.2.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.1.0";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
 import { HabitatHandController } from "./hands.js?v=3.1.0";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
+import { ScreenWaterOverlay } from "./screenWater.js?v=3.2.0";
 import {
   CommunityStore,
   SPECIES_CATALOG,
@@ -16,11 +17,11 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.1.0-3";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.1.0";
+} from "./community.js?v=3.2.1";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.2.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
-import { ElephantScene } from "./scenes/elephantScene.js?v=2.5.0";
+import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
 import { RabbitScene } from "./scenes/rabbitScene.js?v=2.5.0";
 import { ScorpionScene } from "./scenes/scorpionScene.js?v=2.5.0";
 import { MouseScene } from "./scenes/mouseScene.js?v=2.5.0";
@@ -471,7 +472,7 @@ if (toolQuestBallBtn) {
 const SCENE_FACTORIES = {
   crab: () => new CrabScene(audio),
   bird: () => new BirdScene(audio),
-  elephant: () => new ElephantScene(audio),
+  elephant: () => new ElephantScene(audio, { onScreenSpray: () => screenWater.spray() }),
   rabbit: () => new RabbitScene(audio),
   scorpion: () => new ScorpionScene(audio),
   mouse: () => new MouseScene(audio),
@@ -602,6 +603,7 @@ if (dockNextBtn && speciesDockTrack) {
 
 // 7 大生境专属实拍手部与差异化入场控制器
 const handController = new HabitatHandController();
+const screenWater = new ScreenWaterOverlay({ audio });
 
 let isNight = false;
 let audioUnlockedOnce = false;
@@ -2640,9 +2642,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!isAnyQuestActive() && currentSpeciesId !== "capybara" && SCENE_FACTORIES.capybara) {
+  if (!isAnyQuestActive() && currentSpeciesId !== "elephant" && SCENE_FACTORIES.elephant) {
     hasUserInteracted = true;
-    applySpeciesUI("capybara", true);
+    applySpeciesUI("elephant", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -2739,15 +2741,13 @@ surveyForm.addEventListener("submit", async (e) => {
   }
 });
 
-const voiceSurveyForm = document.getElementById("voiceSurveyForm");
-const voiceChoices = voiceSurveyForm.elements.namedItem("voiceChoice");
-const voiceNote = voiceSurveyForm.elements.namedItem("note");
-const voiceStatus = document.getElementById("voiceSurveyStatus");
-const reworkSurveyForm = document.getElementById("reworkSurveyForm");
-const reworkSelect = reworkSurveyForm.elements.namedItem("choice");
-const reworkStatus = document.getElementById("reworkSurveyStatus");
-for (const { id, emoji, name } of SPECIES_CATALOG) reworkSelect.add(new Option(`${emoji} ${name}`, id));
-reworkSelect.add(new Option("我觉得都很好", "all_good"));
+const contentDirSurveyForm = document.getElementById("contentDirSurveyForm");
+const contentDirChoices = contentDirSurveyForm.elements.namedItem("contentDirChoice");
+const contentDirStatus = document.getElementById("contentDirSurveyStatus");
+const difficultySurveyForm = document.getElementById("difficultySurveyForm");
+const difficultyChoices = difficultySurveyForm.elements.namedItem("difficultyChoice");
+const difficultyNote = difficultySurveyForm.elements.namedItem("note");
+const difficultyStatus = document.getElementById("difficultySurveyStatus");
 for (const section of document.querySelectorAll("[data-temporary-survey]")) {
   section.hidden = !ACTIVE_TEMPORARY_SURVEYS.includes(section.dataset.temporarySurvey);
 }
@@ -2785,42 +2785,56 @@ async function sendTemporarySurvey(form, status, surveyId, endpoint, payload, on
   }
 }
 
-function finishReworkSurvey(choice) {
-  reworkSelect.value = choice;
-  finishTemporarySurvey(reworkSurveyForm, reworkStatus);
+function finishContentDirSurvey(choice) {
+  contentDirChoices.value = choice;
+  finishTemporarySurvey(contentDirSurveyForm, contentDirStatus);
 }
 
-const savedReworkChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.rework);
-if (savedReworkChoice) finishReworkSurvey(savedReworkChoice);
-reworkSurveyForm.addEventListener("submit", (event) => {
+const savedContentDirChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.content_dir);
+if (savedContentDirChoice) finishContentDirSurvey(savedContentDirChoice);
+contentDirSurveyForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  sendTemporarySurvey(reworkSurveyForm, reworkStatus, "rework", "rework-survey", { choice: reworkSelect.value }, finishReworkSurvey);
+  sendTemporarySurvey(
+    contentDirSurveyForm,
+    contentDirStatus,
+    "content_dir",
+    "content-dir-survey",
+    { choice: contentDirChoices.value },
+    finishContentDirSurvey
+  );
 });
 
-function finishVoiceSurvey(choice) {
-  voiceChoices.value = choice;
-  voiceNote.value = "";
-  voiceNote.hidden = true;
-  finishTemporarySurvey(voiceSurveyForm, voiceStatus);
+function finishDifficultySurvey(choice) {
+  difficultyChoices.value = choice;
+  difficultyNote.value = "";
+  difficultyNote.hidden = true;
+  finishTemporarySurvey(difficultySurveyForm, difficultyStatus);
 }
 
-const savedVoiceChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.voice);
-if (savedVoiceChoice) finishVoiceSurvey(savedVoiceChoice);
+const savedDifficultyChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.difficulty);
+if (savedDifficultyChoice) finishDifficultySurvey(savedDifficultyChoice);
 
-voiceSurveyForm.addEventListener("change", () => {
-  const showNote = voiceChoices.value === "other";
-  voiceNote.hidden = !showNote;
-  voiceNote.disabled = !showNote;
-  voiceNote.required = showNote;
-  if (showNote) voiceNote.focus();
+difficultySurveyForm.addEventListener("change", () => {
+  const showNote = difficultyChoices.value === "other";
+  difficultyNote.hidden = !showNote;
+  difficultyNote.disabled = !showNote;
+  difficultyNote.required = showNote;
+  if (showNote) difficultyNote.focus();
 });
 
-voiceSurveyForm.addEventListener("submit", (event) => {
+difficultySurveyForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  sendTemporarySurvey(voiceSurveyForm, voiceStatus, "voice", "voice-survey", {
-    choice: voiceChoices.value,
-    note: voiceNote.value.trim(),
-  }, finishVoiceSurvey);
+  sendTemporarySurvey(
+    difficultySurveyForm,
+    difficultyStatus,
+    "difficulty",
+    "difficulty-survey",
+    {
+      choice: difficultyChoices.value,
+      note: difficultyNote.value.trim(),
+    },
+    finishDifficultySurvey
+  );
 });
 
 function openChangelogModal() {
@@ -3030,9 +3044,12 @@ function pollSpeciesStates(speciesId, scene) {
     }
     case "elephant": {
       const st = scene.elephant?.state;
-      if (st === "drinking" || st === "spraying") handleStateDiscovery("elephant", "drink");
-      else if (st === "eating") handleStateDiscovery("elephant", "eat");
-      else if (st === "trumpeting" || st === "teasing") handleStateDiscovery("elephant", "trumpet");
+      if (st === "drinking" || st === "spraying" || scene.didDrinkFlag) handleStateDiscovery("elephant", "drink");
+      if (st === "eating" || scene.didEatFlag) handleStateDiscovery("elephant", "eat");
+      if (st === "trumpeting" || st === "teasing" || scene.didTrumpetFlag) handleStateDiscovery("elephant", "trumpet");
+      if (scene.didMudFlag) handleStateDiscovery("elephant", "mud");
+      if (scene.didMelonFlag) handleStateDiscovery("elephant", "melon");
+      if (scene.didPteroStealFlag) handleStateDiscovery("elephant", "egg_melon");
       break;
     }
     case "rabbit": {
@@ -3199,6 +3216,7 @@ function drawCustomToolCursor(ctx) {
 
   if (input.tool === "secondary" && showPropCursor) {
     const selfScaled =
+      currentSpeciesId === "elephant" ||
       currentSpeciesId === "penguin" ||
       currentSpeciesId === "pterosaur" ||
       currentSpeciesId === "turtle" ||
@@ -3210,12 +3228,17 @@ function drawCustomToolCursor(ctx) {
     return;
   }
   if (input.tool === "tertiary" && showPropCursor && activeScene.drawTertiaryCursor) {
-    const selfScaled = currentSpeciesId === "penguin" || currentSpeciesId === "pterosaur" || currentSpeciesId === "shrimp" || currentSpeciesId === "capybara";
+    const selfScaled =
+      currentSpeciesId === "elephant" ||
+      currentSpeciesId === "penguin" ||
+      currentSpeciesId === "pterosaur" ||
+      currentSpeciesId === "shrimp" ||
+      currentSpeciesId === "capybara";
     wrapScale(() => activeScene.drawTertiaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
   if (input.tool === "quaternary" && showPropCursor && activeScene.drawQuaternaryCursor) {
-    const selfScaled = currentSpeciesId === "penguin";
+    const selfScaled = currentSpeciesId === "elephant" || currentSpeciesId === "penguin";
     wrapScale(() => activeScene.drawQuaternaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
@@ -3231,6 +3254,7 @@ function loop(now) {
   const elapsed = (now - lastTime) / 1000;
   const dt = Math.max(0, Math.min(0.05, elapsed));
   lastTime = now;
+  screenWater.tick(dt, isNight);
 
   if (raceQuest.active) {
     raceQuest.update(dt, canvasW, canvasH);

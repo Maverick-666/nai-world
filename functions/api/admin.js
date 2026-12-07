@@ -7,6 +7,8 @@ import { deleteVoiceSurveyNote, readVoiceSurvey } from "./voice-survey.js";
 import { deletePrivateComment, readPrivateComments } from "./private-comment.js";
 import { countPlayers } from "./player.js";
 import { readReworkSurvey } from "./rework-survey.js";
+import { readContentDirSurvey } from "./content-dir-survey.js";
+import { deleteDifficultySurveyNote, readDifficultySurvey } from "./difficulty-survey.js";
 import { deleteRoundNomination, readRoundNominations } from "./vote-round.js";
 
 const COMMENTS_KEY = "guestbook_comments";
@@ -49,7 +51,7 @@ async function readJsonSafe(kv, key, fallback) {
 
 async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
-  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, visits, uniquePlayers] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, visits, uniquePlayers] = await Promise.all([
     readLeaderboardRaw(env),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
@@ -62,6 +64,8 @@ async function loadAllModerationData(env, request) {
     readClueRevealStats(env),
     readVoiceSurvey(kv, request),
     readReworkSurvey(kv, request),
+    readContentDirSurvey(kv, request),
+    readDifficultySurvey(kv, request),
     readCounter(env, "visits"),
     countPlayers(env, request).catch(() => null),
   ]);
@@ -101,6 +105,8 @@ async function loadAllModerationData(env, request) {
     surveyNotes,
     voiceSurvey,
     reworkSurvey,
+    contentDirSurvey,
+    difficultySurvey,
     bookmarkPrompt,
     clueStats,
     traffic: { visits, uniquePlayers },
@@ -170,6 +176,8 @@ export async function onRequestPost({ request, env }) {
     }
   } else if (action === "delete_voice_survey_note") {
     await deleteVoiceSurveyNote(kv, request, String(body.id || ""));
+  } else if (action === "delete_difficulty_survey_note") {
+    await deleteDifficultySurveyNote(kv, request, String(body.id || ""));
   } else {
     return jsonResponse({ error: "unknown_action" }, 400);
   }

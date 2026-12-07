@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.1.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.2.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -62,18 +62,20 @@ export const SPECIES_CATALOG = [
   {
     id: "elephant",
     series: "nature",
-    releasedAt: "2026-11-29T22:00:00+08:00",
+    releasedAt: "2026-12-07T17:30:00+08:00",
     name: "奶象",
     en: "Nai-Elephant",
     emoji: "🐘",
     habitat: "东非草原水洼",
-    hint: "水洼喷水、喂香蕉、甩鼻鸣叫、草原彩虹浴与逗至破防",
-    shareHook: "东非草原水洼里的 3D 奶象吃完香蕉会去水洼喷出真实七色彩虹水雾 🐘",
+    hint: "水洼喷全屏水滴、喂 3D 香蕉、甩红泥防晒浴、长鼻颠大西瓜与神秘奇遇",
+    shareHook: "全面重做的 3D 奶象来啦！去水洼喝水能把整块屏幕喷满玻璃水滴，得拿抹布擦开才能点按钮 🐘💧",
     states: [
-      { key: "drink", label: "水洼喷水", clue: "点击右侧水洼喝水喷出大水花" },
-      { key: "eat", label: "狂炫香蕉", clue: "切香蕉投喂看它开心卷鼻吃掉" },
-      { key: "trumpet", label: "甩鼻鸣叫", clue: "戳小长鼻或摸大耳扬鼻鸣叫" },
-      { key: "prop", label: "草原彩虹浴", clue: "线索：先喂它吃香蕉，再看它去水洼喷水" },
+      { key: "drink", label: "水洼喷全屏", clue: "点击右侧浅水洼引导奶象吸水并朝镜头喷满全屏玻璃水滴" },
+      { key: "eat", label: "狂炫香蕉", clue: "切 3D 小香蕉投喂看它开心卷鼻吃掉" },
+      { key: "trumpet", label: "甩鼻鸣叫", clue: "戳圆屁股或连戳身子看它扬鼻吹小号" },
+      { key: "mud", label: "草原红泥浴", clue: "切草原红泥巴团连续甩中它 3 次裹成泥巴奶象" },
+      { key: "melon", label: "长鼻颠西瓜", clue: "切冰镇大西瓜抛起配合长鼻颠球，或摔裂吃红瓤瓜" },
+      { key: "egg_melon", label: "翼龙抢瓜", clue: "隐藏跨物种奇遇：在半空陪它连颠大西瓜，小心天空中的贪吃访客…" },
       { key: "laugh", label: "破防爆笑", clue: "拿香蕉悬空反复耍象触发爆笑" },
     ],
   },
@@ -345,8 +347,8 @@ export const EGG_RIDDLES = {
   "bird:laugh": {
     riddle: "举着小米在它头顶反复吊胃口不肯放下，或者连戳圆身子，小心它当场破功…",
   },
-  "elephant:prop": {
-    riddle: "请它吃完甜滋滋的小香蕉后，再去右侧浅水洼里喝水喷一喷，阳光水雾似乎会折射出奇景…",
+  "elephant:egg_melon": {
+    riddle: "在草原上陪它连续不断地颠起冰镇大西瓜，天空中似乎有什么贪吃的家伙正悄悄盯着…",
   },
   "elephant:laugh": {
     riddle: "拿着香蕉在半空反复晃悠耍它，或者猛戳圆屁股，小象也会被彻底气笑…",
@@ -442,6 +444,17 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.07",
+    badge: "经典重做 · 全屏新玩法",
+    title: "🐘 V3.2 奶象全面重做 · 全屏持久玻璃水滴 · 新期用户调研",
+    items: [
+      "经典物种 NO. 03「🐘 奶象」迎来重磅重做：升级实拍级星夜草原双底图与全写实 3D 小香蕉，新增「草原红泥浴」防晒变身与「冰镇大西瓜」颠球趣味玩法，原有部分旧图鉴已重置等你重新点亮！",
+      "全新全局交互「全屏持久玻璃水滴」上线：水洼喷出的晶莹水滴会直接覆盖整个屏幕（含按钮），必须直接用抹布亲手擦拭出一块干净通道后，被遮住的区域才能重新点击——擦到一半即使切换物种或重开浏览器也会原样保留。",
+      "「关于作者 · 反馈」临时问卷撤旧换新，新增内容规划与近期难度手感调查（答完两道新问卷即可额外获得 1 次迷雾提示机会），并同步优化了笔记本矮屏视口的顶部按钮排版。",
+    ],
+  },
+  {
+    version: "v3.1.0",
     date: "2026.12.06",
     badge: "票选新物种",
     title: "🦫 NO.15 奶水豚入驻日式露天温泉 · 排行榜态数优先",
@@ -1081,6 +1094,24 @@ export class CommunityStore {
           Object.entries(this.stateDex).map(([id, states]) => [id, [...states]])
         ));
         localStorage.setItem(chickenMigration, "1");
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const LS_DEX_MIG_V32_ELEPHANT = "nai_world_dex_mig_v3_2_elephant";
+    try {
+      if (!localStorage.getItem(LS_DEX_MIG_V32_ELEPHANT)) {
+        if (this.stateDex.elephant) {
+          for (const resetKey of ["drink", "mud", "melon", "egg_melon"]) {
+            this.stateDex.elephant.delete(resetKey);
+          }
+          safeWriteJson(
+            LS_STATE_DEX,
+            Object.fromEntries(Object.entries(this.stateDex).map(([id, states]) => [id, [...states]]))
+          );
+        }
+        localStorage.setItem(LS_DEX_MIG_V32_ELEPHANT, "1");
       }
     } catch {
       // ignore storage errors
