@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.2";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.5";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -469,6 +469,17 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.08",
+    badge: "手感打磨 · 手机沉浸升级",
+    title: "🐍 V3.3.1 贪吃奶蛇配乐 · 无尽 3 命宝石心 · 手机全屏纯划屏",
+    items: [
+      "「贪吃奶蛇」正式配上复古 8-bit 电子游戏配乐，随节奏律动沉浸吃肉，静音键一键同步控制。",
+      "无尽模式体验升级：进入无尽或失误扣血后会先定格在原地并标出安全方向，等你划动/按键再出发，彻底告别贴墙开局秒撞；新增 3 颗立体宝石心生命值（普通模式无生命槽），每吃满 5 块肉自动充能回复 1 颗心！",
+      "手机端贪吃奶蛇升级全屏沉浸模式：自动收起底部工具栏与页脚并放大棋盘画幅、精简缩小顶部栏，移除高难度的屏幕方向键，直接单指全屏顺滑划屏即可转向。",
+    ],
+  },
+  {
+    version: "v3.3.0",
     date: "2026.12.08",
     badge: "新物种 · 体验优化",
     title: "🐍 V3.3 NO.16 奶蛇入驻暖阳竹林 · 奶水豚与奶鸡难度优化 · 回访问卷",

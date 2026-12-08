@@ -1,6 +1,6 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=3.3.2";
-import { SnakeArcadeGame } from "./snakeArcade.js?v=3.3.2";
+import { viewport } from "../viewport.js?v=3.3.4";
+import { SnakeArcadeGame } from "./snakeArcade.js?v=3.3.5";
 
 export const FLUTE_SONGS = [
   {

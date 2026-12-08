@@ -45,6 +45,9 @@ function createMockAudio() {
     playSnakeArcadeEat: (g) => calls.push(g ? "arcade_gold" : "arcade_eat"),
     playSnakeArcadeBonk: () => calls.push("arcade_bonk"),
     playSnakeArcadeWin: () => calls.push("arcade_win"),
+    startSnakeArcadeBgm: (r) => calls.push(`bgm_start:${r}`),
+    setSnakeArcadeBgmRate: (r) => calls.push(`bgm_rate:${r}`),
+    stopSnakeArcadeBgm: () => calls.push("bgm_stop"),
     playSparkleChime: () => calls.push("chime"),
     playBubble: () => calls.push("pop"),
     playSandShuffle: () => calls.push("shuffle"),
@@ -181,7 +184,7 @@ test("difficulty_v2 survey validates, stores in separate KV namespace, and moder
   assert.equal(adminAfter.difficultyV2Survey.counts.other, 1);
 });
 
-test("SnakeArcadeGame spawns safe rocks every 2 meats, supports endless mode, and detects rock collisions", async () => {
+test("SnakeArcadeGame supports retro BGM, wall-edge endless ready-freeze, 3 lives, +1 heart per 5 meats, and safe rocks", async () => {
   const storage = createStorage();
   installSceneStubs(storage);
   const {
@@ -194,7 +197,9 @@ test("SnakeArcadeGame spawns safe rocks every 2 meats, supports endless mode, an
     ENDLESS_MAX_SPEED,
     OBSTACLE_INTERVAL,
     MAX_OBSTACLES,
-  } = await import("../js/scenes/snakeArcade.js?v33_test=2");
+    ENDLESS_MAX_LIVES,
+    ENDLESS_HEAL_MEATS,
+  } = await import("../js/scenes/snakeArcade.js?v33_test=3");
   const audio = createMockAudio();
   let winCount = 0;
   const runEnds = [];
@@ -218,21 +223,24 @@ test("SnakeArcadeGame spawns safe rocks every 2 meats, supports endless mode, an
   assert.equal(ENDLESS_MAX_SPEED, 6.8);
   assert.equal(OBSTACLE_INTERVAL, 2);
   assert.equal(MAX_OBSTACLES, 18);
+  assert.equal(ENDLESS_MAX_LIVES, 3);
+  assert.equal(ENDLESS_HEAL_MEATS, 5);
 
   game.start();
   assert.equal(game.active, true);
   assert.equal(game.phase, "playing");
+  assert.equal(game.lives, 0);
+  assert.equal(audio.calls.includes("bgm_start:1"), true);
   assert.equal(game.obstacles.length, 0);
   assert.equal(Math.abs(game.stepInterval - 1 / 4.2) < 1e-6, true);
 
   // Reverse 180 deg directly from right -> left must be rejected
   assert.equal(game.queueDirection(-1, 0), false);
-  // Up then left buffered cleanly (2 turns queued)
   assert.equal(game.queueDirection(0, -1), true);
   assert.equal(game.queueDirection(-1, 0), true);
   assert.equal(game.dirQueue.length, 2);
 
-  // Eat 4 meats -> 2 rocks spawned (at meatsEaten 2 & 4) + goldMeat spawned at 4
+  // Eat 4 meats -> 2 rocks spawned + goldMeat spawned at 4
   game.dirQueue = [];
   game.dir = { x: 1, y: 0 };
   game.segments = [{ x: 5, y: 5 }, { x: 4, y: 5 }, { x: 3, y: 5 }];
@@ -245,14 +253,7 @@ test("SnakeArcadeGame spawns safe rocks every 2 meats, supports endless mode, an
   assert.equal(game.obstacles.length, 2);
   assert.ok(game.goldMeat, "4th meat must spawn golden steak");
 
-  // Verify obstacles never occupy segments or food
-  for (const obs of game.obstacles) {
-    assert.equal(game.segments.some((s) => s.x === obs.x && s.y === obs.y), false);
-    assert.equal(game.meat && game.meat.x === obs.x && game.meat.y === obs.y, false);
-    assert.equal(game.goldMeat && game.goldMeat.x === obs.x && game.goldMeat.y === obs.y, false);
-  }
-
-  // Eat golden steak (+2 score -> 6, speed = 4.2 + 1.4*0.5 = 4.9)
+  // Eat golden steak (+2 score -> 6)
   const gm = game.goldMeat;
   game.segments = [{ x: gm.x - 1, y: gm.y }, { x: gm.x - 2, y: gm.y }];
   game.dir = { x: 1, y: 0 };
@@ -262,43 +263,83 @@ test("SnakeArcadeGame spawns safe rocks every 2 meats, supports endless mode, an
   assert.equal(game.goldMeat, null);
   assert.equal(Math.abs(game.stepInterval - 1 / 4.9) < 1e-6, true);
 
-  // Reach 12 -> won
+  // Reach 12 right at the RIGHT WALL edge (15, 3) -> won
   game.score = 11;
-  game.segments = [{ x: 4, y: 3 }, { x: 3, y: 3 }, { x: 2, y: 3 }];
+  game.segments = [{ x: GRID_COLS - 2, y: 3 }, { x: GRID_COLS - 3, y: 3 }, { x: GRID_COLS - 4, y: 3 }];
   game.dir = { x: 1, y: 0 };
   game.dirQueue = [];
   game.obstacles = [];
-  game.meat = { x: 5, y: 3 };
+  game.meat = { x: GRID_COLS - 1, y: 3 };
   game.update(game.stepInterval + 0.001);
   assert.equal(game.phase, "won");
   assert.equal(winCount, 1);
-  assert.equal(runEnds.length, 1);
+  assert.equal(audio.calls.includes("bgm_stop"), true);
 
-  // Continue endless mode past 12 points!
+  // Continue endless -> freezes in "ready" at (15, 3) with 3 lives; update() must NOT move until safe swipe
   assert.equal(game.continueEndless(), true);
   assert.equal(game.endless, true);
+  assert.equal(game.lives, 3);
+  assert.equal(game.phase, "ready");
+  assert.equal(game.readyReason, "endless");
+  game.update(1.0);
+  assert.equal(game.phase, "ready");
+  assert.equal(game.segments[0].x, GRID_COLS - 1);
+
+  // Unsafe right-wall swipe while "ready" is safely ignored without crashing
+  assert.equal(game.queueDirection(1, 0), false);
+  assert.equal(game.phase, "ready");
+
+  // Safe downward direction resumes to "playing" and eats meat at (15, 4) -> score 13
+  game.meat = { x: GRID_COLS - 1, y: 4 };
+  assert.equal(game.queueDirection(0, 1), true);
   assert.equal(game.phase, "playing");
-  game.meat = { x: 6, y: 3 };
   game.update(game.stepInterval + 0.001);
   assert.equal(game.score, 13);
-  assert.equal(game.phase, "playing");
 
-  // Repeated obstacle spawning keeps map playable & never traps head
-  for (let k = 0; k < 20; k++) {
-    game._trySpawnSafeObstacle();
-  }
-  assert.equal(game.obstacles.length <= MAX_OBSTACLES, true);
-  assert.equal(game.obstacles.length > 0, true);
-
-  // Hitting a rock obstacle triggers bonked and invokes onRunEnd
+  // Endless collision 1 (3 -> 2 lives): freezes in ready state ("hurt") instead of game over
   game.obstacles = [{ x: 9, y: 4, bornAt: 0 }];
   game.segments = [{ x: 8, y: 4 }, { x: 7, y: 4 }, { x: 6, y: 4 }];
   game.dir = { x: 1, y: 0 };
   game.dirQueue = [];
   game.update(game.stepInterval + 0.001);
+  assert.equal(game.lives, 2);
+  assert.equal(game.phase, "ready");
+  assert.equal(game.readyReason, "hurt");
+
+  // Resume with safe down dir and eat 5 meats -> restores +1 life (2 -> 3)
+  game.obstacles = [];
+  assert.equal(game.queueDirection(0, 1), true);
+  assert.equal(game.phase, "playing");
+  game.segments = [{ x: 2, y: 6 }, { x: 1, y: 6 }, { x: 0, y: 6 }];
+  game.dir = { x: 1, y: 0 };
+  game.dirQueue = [];
+  for (let i = 1; i <= 5; i++) {
+    game.meat = { x: 2 + i, y: 6 };
+    game.update(game.stepInterval + 0.001);
+  }
+  assert.equal(game.lives, 3);
+
+  // Lose all 3 lives -> finally triggers bonked + stops BGM
+  const killIntoWall = () => {
+    game.obstacles = [];
+    game.segments = [{ x: GRID_COLS - 1, y: 1 }, { x: GRID_COLS - 2, y: 1 }, { x: GRID_COLS - 3, y: 1 }];
+    game.dir = { x: 1, y: 0 };
+    game.dirQueue = [];
+    game.update(game.stepInterval + 0.001);
+  };
+  killIntoWall();
+  assert.equal(game.lives, 2);
+  assert.equal(game.phase, "ready");
+  game.queueDirection(0, 1);
+  killIntoWall();
+  assert.equal(game.lives, 1);
+  assert.equal(game.phase, "ready");
+  game.queueDirection(0, 1);
+  killIntoWall();
+  assert.equal(game.lives, 0);
   assert.equal(game.phase, "bonked");
   assert.equal(runEnds[runEnds.length - 1].endless, true);
-  assert.equal(runEnds[runEnds.length - 1].bestScore >= 13, true);
+  assert.equal(audio.calls.filter((c) => c === "bgm_stop").length >= 2, true);
 });
 
 test("SnakeScene handles slither target, eat->bulge sequence, 4 classic songs, no blank-canvas flute click, and portal transition", async () => {

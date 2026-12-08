@@ -1,4 +1,4 @@
-export const APP_VERSION = "v3.3.0";
+export const APP_VERSION = "v3.3.1";
 export const RELEASE_ROUND = APP_VERSION.slice(1).split(".").slice(0, 2).join(".");
 export const MAX_VOTES_PER_USER = 2;
 

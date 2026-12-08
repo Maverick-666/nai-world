@@ -1,4 +1,4 @@
-import { viewport } from "../viewport.js?v=3.3.2";
+import { viewport } from "../viewport.js?v=3.3.4";
 
 export const GRID_COLS = 16;
 export const GRID_ROWS = 10;
@@ -8,6 +8,8 @@ export const MAX_SPEED = 5.6;
 export const ENDLESS_MAX_SPEED = 6.8;
 export const OBSTACLE_INTERVAL = 2;
 export const MAX_OBSTACLES = 18;
+export const ENDLESS_MAX_LIVES = 3;
+export const ENDLESS_HEAL_MEATS = 5;
 const LS_SNAKE_BEST_KEY = "nai_world_snake_best_v1";
 
 function clamp(v, min, max) {
@@ -49,10 +51,10 @@ function roundRectPath(ctx, x, y, w, h, r) {
 
 /**
  * 2D 贪吃奶蛇 · 吃肉大作战（NO. 16 🐍 隐藏奇遇彩蛋 `egg_snake` + 无尽冲榜模式）
- * - 16×10 暖阳苔石草地棋盘
+ * - 16×10 暖阳苔石草地棋盘 + 经典 8-bit 电子蛇配乐
  * - 吃鲜嫩小肉块 +1，每吃 4 块刷新限时黄金烤肉排 +2；吃满 12 分通关解锁图鉴后，可选择「继续无尽」冲刺全网高分榜
+ * - 无尽模式体验保护：点击「继续无尽」后定格在最后一块肉的位置，等待玩家滑动/按安全方向键后才起步；自带 3 条生命值（❤️❤️❤️），每吃 5 块肉恢复 1 颗心（上限 3）
  * - 障碍物机制：每吃 2 块常规小肉块随机生成 1 块竹林苔石（严格通过头前安全区、防死胡同、BFS 全图连通与可达性校验，保证 100% 可游玩）
- * - 友好递增速度（常规 4.2 → 5.6 格/秒，无尽最高 6.8 格/秒），双键输入缓冲防吞键，支持键盘与触屏滑动/方向键
  */
 export class SnakeArcadeGame {
   constructor(audio, { onWin = null, onRunEnd = null, rng = Math.random } = {}) {
@@ -62,8 +64,13 @@ export class SnakeArcadeGame {
     this.rng = rng;
 
     this.active = false;
-    this.phase = "idle"; // idle | playing | bonked | won
+    this.phase = "idle"; // idle | ready | playing | bonked | won
+    this.readyReason = ""; // "endless" | "hurt" | ""
     this.endless = false;
+    this.lives = 0;
+    this.endlessHealCounter = 0;
+    this.hurtFlash = 0;
+    this.healBannerTimer = 0;
     this.score = 0;
     this.bestScore = readStoredBestScore();
     this.meatsEaten = 0;
@@ -101,6 +108,9 @@ export class SnakeArcadeGame {
       active: this.active,
       phase: this.phase,
       endless: this.endless,
+      lives: this.lives,
+      maxLives: this.endless ? ENDLESS_MAX_LIVES : 0,
+      endlessHealCounter: this.endlessHealCounter,
       score: this.score,
       bestScore: this.bestScore,
       meatsEaten: this.meatsEaten,
@@ -121,26 +131,42 @@ export class SnakeArcadeGame {
   continueEndless() {
     if (!this.active || this.phase !== "won") return false;
     this.endless = true;
-    this.phase = "playing";
+    this.lives = ENDLESS_MAX_LIVES;
+    this.endlessHealCounter = 0;
+    this.hurtFlash = 0;
+    this.healBannerTimer = 0;
+    this.phase = "ready";
+    this.readyReason = "endless";
     this.moveAccum = 0;
     this.dirQueue = [];
     if (!this.meat) {
       this.meat = this._pickFreeCell() || null;
     }
+    this._ensureSafeExitFromHead();
+    this.audio?.startSnakeArcadeBgm?.(1.04);
     return true;
   }
 
   exit() {
     this.active = false;
     this.phase = "idle";
+    this.readyReason = "";
     this.endless = false;
+    this.lives = 0;
+    this.endlessHealCounter = 0;
     this.swipeOrigin = null;
     this.swipeConsumed = false;
+    this.audio?.stopSnakeArcadeBgm?.();
   }
 
   _resetRound() {
     this.phase = "playing";
+    this.readyReason = "";
     this.endless = false;
+    this.lives = 0;
+    this.endlessHealCounter = 0;
+    this.hurtFlash = 0;
+    this.healBannerTimer = 0;
     this.score = 0;
     this.meatsEaten = 0;
     this.pendingGrowth = 0;
@@ -159,6 +185,7 @@ export class SnakeArcadeGame {
     this.swipeOrigin = null;
     this.swipeConsumed = false;
     this.meat = this._pickFreeCell() || { x: 11, y: 5 };
+    this.audio?.startSnakeArcadeBgm?.(1.0);
   }
 
   _updateBestScore() {
@@ -188,6 +215,85 @@ export class SnakeArcadeGame {
     return this.obstacles.some((o) => o.x === x && o.y === y);
   }
 
+  _isStepCellBlocked(x, y) {
+    if (x < 0 || x >= GRID_COLS || y < 0 || y >= GRID_ROWS) return true;
+    if (this._hasObstacleAt(x, y)) return true;
+    const checkLen = this.pendingGrowth > 0 ? this.segments.length : this.segments.length - 1;
+    for (let i = 0; i < checkLen; i++) {
+      if (this.segments[i].x === x && this.segments[i].y === y) return true;
+    }
+    return false;
+  }
+
+  _getSafeReadyDirections() {
+    const head = this.segments[0];
+    if (!head) return [];
+    const neck = this.segments[1];
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    const safe = [];
+    for (const [dx, dy] of dirs) {
+      const nx = head.x + dx;
+      const ny = head.y + dy;
+      if (neck && nx === neck.x && ny === neck.y) continue;
+      if (!this._isStepCellBlocked(nx, ny)) {
+        safe.push([dx, dy]);
+      }
+    }
+    return safe;
+  }
+
+  _ensureSafeExitFromHead() {
+    if (this._getSafeReadyDirections().length > 0) return;
+    const head = this.segments[0];
+    if (!head) return;
+    const neck = this.segments[1];
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    // 1. 优先移除紧贴蛇头的一块障碍苔石，留出安全拐弯口
+    for (const [dx, dy] of dirs) {
+      const nx = head.x + dx;
+      const ny = head.y + dy;
+      if (neck && nx === neck.x && ny === neck.y) continue;
+      const obsIdx = this.obstacles.findIndex((o) => o.x === nx && o.y === ny);
+      if (obsIdx >= 0) {
+        this.obstacles.splice(obsIdx, 1);
+        if (this._getSafeReadyDirections().length > 0) return;
+      }
+    }
+
+    // 2. 极端盘死场景（三面均被自己尾巴+墙围死）时，保留分数与进度，在空旷带重整 3 节安全出发行
+    const blocked = new Set(this.obstacles.map((o) => `${o.x},${o.y}`));
+    if (this.meat) blocked.add(`${this.meat.x},${this.meat.y}`);
+    if (this.goldMeat) blocked.add(`${this.goldMeat.x},${this.goldMeat.y}`);
+    for (let y = 1; y < GRID_ROWS - 1; y++) {
+      for (let x = 3; x < GRID_COLS - 3; x++) {
+        if (
+          !blocked.has(`${x},${y}`) &&
+          !blocked.has(`${x - 1},${y}`) &&
+          !blocked.has(`${x - 2},${y}`) &&
+          !blocked.has(`${x + 1},${y}`)
+        ) {
+          this.segments = [
+            { x, y },
+            { x: x - 1, y },
+            { x: x - 2, y },
+          ];
+          this.dir = { x: 1, y: 0 };
+          return;
+        }
+      }
+    }
+  }
+
   _isCellSafeForObstacle(cx, cy) {
     if (cx < 0 || cx >= GRID_COLS || cy < 0 || cy >= GRID_ROWS) return false;
     if (this._hasObstacleAt(cx, cy)) return false;
@@ -201,7 +307,6 @@ export class SnakeArcadeGame {
     if (!head) return false;
     if (Math.abs(cx - head.x) + Math.abs(cy - head.y) <= 2) return false;
 
-    // 禁止刷在蛇头正前方 1~4 格直行路径上
     for (let k = 1; k <= 4; k++) {
       if (cx === head.x + this.dir.x * k && cy === head.y + this.dir.y * k) {
         return false;
@@ -220,7 +325,6 @@ export class SnakeArcadeGame {
       [0, -1],
     ];
 
-    // 防止在相邻空地上造出 3 面围死（1 格深死胡同）
     for (const [dx, dy] of dirs) {
       const nx = cx + dx;
       const ny = cy + dy;
@@ -232,7 +336,6 @@ export class SnakeArcadeGame {
       if (openSides < 2) return false;
     }
 
-    // Check A: 静态棋盘全图单连通性校验，保证石头绝不会把地图分割成孤岛
     const totalStaticOpen = GRID_COLS * GRID_ROWS - staticBlocked.size;
     let startStatic = null;
     for (let y = 0; y < GRID_ROWS && !startStatic; y++) {
@@ -261,7 +364,6 @@ export class SnakeArcadeGame {
     }
     if (visitedStatic.size !== totalStaticOpen) return false;
 
-    // Check B: 实时蛇身可达性校验（从蛇头出发能到达当前肉块、金肉块，且至少保留足够活动空间）
     const bodyBlocked = new Set(staticBlocked);
     for (let i = 1; i < this.segments.length - 1; i++) {
       bodyBlocked.add(`${this.segments[i].x},${this.segments[i].y}`);
@@ -301,7 +403,6 @@ export class SnakeArcadeGame {
         candidates.push({ x, y });
       }
     }
-    // Fisher-Yates 洗牌随机挑候选格
     for (let i = candidates.length - 1; i > 0; i--) {
       const j = Math.floor(this.rng() * (i + 1)) % (i + 1);
       [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
@@ -318,10 +419,28 @@ export class SnakeArcadeGame {
   }
 
   queueDirection(dx, dy) {
-    if (!this.active || this.phase !== "playing") return false;
+    if (!this.active || (this.phase !== "playing" && this.phase !== "ready")) return false;
     const nx = Math.sign(dx);
     const ny = Math.sign(dy);
     if (Math.abs(nx) + Math.abs(ny) !== 1) return false;
+
+    if (this.phase === "ready") {
+      const head = this.segments[0];
+      const neck = this.segments[1];
+      if (!head) return false;
+      if (neck && head.x + nx === neck.x && head.y + ny === neck.y) return false;
+      if (this._isStepCellBlocked(head.x + nx, head.y + ny)) {
+        this.audio?.playBubble?.();
+        return false;
+      }
+      this.dir = { x: nx, y: ny };
+      this.dirQueue = [];
+      this.phase = "playing";
+      this.readyReason = "";
+      this.moveAccum = this.stepInterval * 0.65;
+      this.audio?.setSnakeArcadeBgmRate?.(1.05);
+      return true;
+    }
 
     const last = this.dirQueue.length ? this.dirQueue[this.dirQueue.length - 1] : this.dir;
     if (nx === last.x && ny === last.y) return false;
@@ -333,16 +452,19 @@ export class SnakeArcadeGame {
   }
 
   onPointerDown(p) {
-    if (!this.active || this.phase !== "playing") return;
+    if (!this.active || (this.phase !== "playing" && this.phase !== "ready")) return;
     this.swipeOrigin = { x: p.x, y: p.y };
     this.swipeConsumed = false;
   }
 
   onPointerMove(p) {
-    if (!this.active || this.phase !== "playing" || !this.swipeOrigin || this.swipeConsumed) return;
+    if (!this.active || (this.phase !== "playing" && this.phase !== "ready") || !this.swipeOrigin) {
+      return;
+    }
     const dx = p.x - this.swipeOrigin.x;
     const dy = p.y - this.swipeOrigin.y;
-    if (Math.hypot(dx, dy) < 22) return;
+    const threshold = this.swipeConsumed ? 24 : 18;
+    if (Math.hypot(dx, dy) < threshold) return;
     if (Math.abs(dx) >= Math.abs(dy)) {
       this.queueDirection(dx > 0 ? 1 : -1, 0);
     } else {
@@ -378,6 +500,8 @@ export class SnakeArcadeGame {
   update(dt) {
     if (!this.active) return;
     this.time += dt;
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.8);
+    this.healBannerTimer = Math.max(0, this.healBannerTimer - dt);
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
@@ -413,10 +537,29 @@ export class SnakeArcadeGame {
     }
   }
 
+  _handleCollision(head) {
+    if (this.endless && this.lives > 1) {
+      this.lives -= 1;
+      this.hurtFlash = 0.65;
+      this._spawnBoardParticles(head.x, head.y, "#ff6b8b", 12);
+      this.audio?.playSnakeArcadeBonk?.();
+      this._ensureSafeExitFromHead();
+      this.phase = "ready";
+      this.readyReason = "hurt";
+      this.dirQueue = [];
+      this.moveAccum = 0;
+      return;
+    }
+
+    if (this.endless) this.lives = 0;
+    this._triggerBonk(head);
+  }
+
   _triggerBonk(head) {
     this.phase = "bonked";
     this._updateBestScore();
     this._spawnBoardParticles(head.x, head.y, "#ffe066", 12);
+    this.audio?.stopSnakeArcadeBgm?.();
     this.audio?.playSnakeArcadeBonk?.();
     if (this.onRunEnd) {
       this.onRunEnd({
@@ -429,6 +572,20 @@ export class SnakeArcadeGame {
     }
   }
 
+  _recordEndlessHealProgress(head) {
+    if (!this.endless) return;
+    this.endlessHealCounter += 1;
+    if (this.endlessHealCounter >= ENDLESS_HEAL_MEATS) {
+      this.endlessHealCounter -= ENDLESS_HEAL_MEATS;
+      if (this.lives < ENDLESS_MAX_LIVES) {
+        this.lives += 1;
+        this.healBannerTimer = 1.45;
+        this._spawnBoardParticles(head.x, head.y, "#ff789e", 14);
+        this.audio?.playSparkleChime?.(false);
+      }
+    }
+  }
+
   _step() {
     if (this.dirQueue.length) {
       this.dir = this.dirQueue.shift();
@@ -437,26 +594,9 @@ export class SnakeArcadeGame {
     const head = this.segments[0];
     const next = { x: head.x + this.dir.x, y: head.y + this.dir.y };
 
-    // 撞墙检查
-    if (next.x < 0 || next.x >= GRID_COLS || next.y < 0 || next.y >= GRID_ROWS) {
-      this._triggerBonk(head);
+    if (this._isStepCellBlocked(next.x, next.y)) {
+      this._handleCollision(head);
       return;
-    }
-
-    // 撞苔石障碍检查
-    if (this._hasObstacleAt(next.x, next.y)) {
-      this._triggerBonk(head);
-      return;
-    }
-
-    // 撞身检查（如果不增尾，最后一节尾巴将移开，允许追尾）
-    const willKeepTail = this.pendingGrowth > 0;
-    const checkLen = willKeepTail ? this.segments.length : this.segments.length - 1;
-    for (let i = 0; i < checkLen; i++) {
-      if (this.segments[i].x === next.x && this.segments[i].y === next.y) {
-        this._triggerBonk(head);
-        return;
-      }
     }
 
     this.segments.unshift(next);
@@ -479,6 +619,7 @@ export class SnakeArcadeGame {
       if (!this.endless && this.score >= TARGET_SCORE) {
         wonNow = true;
       } else {
+        this._recordEndlessHealProgress(next);
         this.meat = this._pickFreeCell();
         if (this.meatsEaten % 4 === 0 && !this.goldMeat) {
           const gCell = this._pickFreeCell();
@@ -499,6 +640,8 @@ export class SnakeArcadeGame {
       this.goldMeat = null;
       if (!this.endless && this.score >= TARGET_SCORE) {
         wonNow = true;
+      } else {
+        this._recordEndlessHealProgress(next);
       }
     }
 
@@ -507,6 +650,7 @@ export class SnakeArcadeGame {
       this._updateBestScore();
       this.phase = "won";
       this._spawnBoardParticles(next.x, next.y, "#ffe36e", 22);
+      this.audio?.stopSnakeArcadeBgm?.();
       this.audio?.playSnakeArcadeWin?.();
       if (this.onWin) this.onWin();
       if (this.onRunEnd) {
@@ -522,18 +666,21 @@ export class SnakeArcadeGame {
   }
 
   _computeBoardRect(w, h) {
-    const compact = viewport.isTouch || viewport.isCompact || w < 580;
+    const compact = viewport.isTouch || viewport.isCompact || w < 580 || h < 420;
     const isShort = h < 340;
-    const reserveTop = isShort ? 46 : 56;
-    const reserveBottom = compact ? (isShort ? 56 : 70) : 44;
-    const padX = clamp(w * 0.035, 10, 34);
+    const reserveTop = compact ? (isShort ? 30 : 34) : 52;
+    const reserveBottom = compact ? (isShort ? 14 : 26) : 40;
+    const padX = compact ? 8 : clamp(w * 0.035, 10, 34);
     const availW = Math.max(200, w - padX * 2);
     const availH = Math.max(100, h - reserveTop - reserveBottom);
     const cell = Math.max(10, Math.floor(Math.min(availW / GRID_COLS, availH / GRID_ROWS)));
     const bw = cell * GRID_COLS;
     const bh = cell * GRID_ROWS;
     const bx = Math.round((w - bw) * 0.5);
-    const by = Math.round(reserveTop + (availH - bh) * 0.45);
+    const isTallPortrait = h > w * 1.25;
+    const by = isTallPortrait
+      ? Math.round(reserveTop + Math.min(availH - bh, Math.max(18, availH * 0.22)))
+      : Math.round(reserveTop + (availH - bh) * 0.45);
     return { bx, by, bw, bh, cell };
   }
 
@@ -555,41 +702,86 @@ export class SnakeArcadeGame {
 
     const { bx, by, bw, bh, cell } = this._computeBoardRect(w, h);
 
-    // 2. 顶部 HUD 进度条（窄屏左对齐，给右上角退出/横屏/日夜按钮留出完整空间）
-    const isNarrowHud = w < 580;
-    const hudW = isNarrowHud ? Math.min(200, Math.max(156, w * 0.50)) : Math.min(bw, 440);
-    const hudH = isNarrowHud ? 30 : 34;
-    const hudX = isNarrowHud ? 10 : bx + (bw - hudW) * 0.5;
-    const hudY = isNarrowHud ? 10 : Math.max(12, by - hudH - 10);
-    ctx.fillStyle = isNight ? "rgba(14, 32, 26, 0.86)" : "rgba(255, 252, 242, 0.92)";
+    // 2. 顶部 HUD 进度条（无尽模式采用定制 3D 宝石立体爱心与充能槽）
+    const isNarrowHud = w < 580 || h < 420;
+    const hudH = isNarrowHud ? 23 : 34;
+    const hudFont = `700 ${isNarrowHud ? 10.5 : clamp(Math.round(cell * 0.36), 12, 14)}px "PingFang SC", sans-serif`;
+    ctx.font = hudFont;
+
+    let endlessLabel = "";
+    let hudW = isNarrowHud ? Math.min(162, Math.max(130, w * 0.42)) : Math.min(bw, 420);
+    if (this.endless) {
+      const healHint = this.lives < ENDLESS_MAX_LIVES ? ` · 充能${this.endlessHealCounter}/${ENDLESS_HEAL_MEATS}` : "";
+      const rockTag = this.obstacles.length > 0 ? ` · 🪨${this.obstacles.length}` : "";
+      endlessLabel = isNarrowHud
+        ? `${this.score}分 · 最${this.bestScore}`
+        : `无尽 ${this.score}分 · 最高 ${this.bestScore}${healHint}${rockTag}`;
+      const heartSize = isNarrowHud ? 11.5 : 15.5;
+      const heartGap = isNarrowHud ? 13.5 : 18.5;
+      const heartsW = ENDLESS_MAX_LIVES * heartGap;
+      const measuredW = ctx.measureText(endlessLabel).width;
+      const padH = isNarrowHud ? 18 : 30;
+      const dividerW = isNarrowHud ? 9 : 14;
+      hudW = isNarrowHud
+        ? clamp(heartsW + dividerW + measuredW + padH, 134, Math.min(208, w * 0.56))
+        : Math.min(bw, Math.max(280, heartsW + dividerW + measuredW + padH));
+      void heartSize;
+    }
+
+    const hudX = isNarrowHud ? 8 : bx + (bw - hudW) * 0.5;
+    const hudY = isNarrowHud ? 6 : Math.max(12, by - hudH - 10);
+    ctx.fillStyle = isNight ? "rgba(14, 32, 26, 0.88)" : "rgba(255, 252, 242, 0.94)";
     roundRectPath(ctx, hudX, hudY, hudW, hudH, 999);
     ctx.fill();
     ctx.strokeStyle = isNight ? "rgba(146, 212, 166, 0.34)" : "rgba(92, 128, 66, 0.28)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.font = `700 ${isNarrowHud ? 11.5 : clamp(Math.round(cell * 0.38), 12, 14)}px "PingFang SC", sans-serif`;
     ctx.fillStyle = isNight ? "#e5f6e8" : "#2f4424";
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
 
     if (this.endless) {
-      const rockTag = this.obstacles.length > 0 ? ` · 🪨${this.obstacles.length}` : "";
-      const label = isNarrowHud
-        ? `🔥 ${this.score}分 · 最${this.bestScore}`
-        : `🔥 无尽 ${this.score} 分 · 最高 ${this.bestScore}${rockTag}`;
-      ctx.fillText(label, hudX + (isNarrowHud ? 12 : 15), hudY + hudH * 0.5);
+      const heartSize = isNarrowHud ? 11.5 : 15.5;
+      const heartGap = isNarrowHud ? 13.5 : 18.5;
+      const startHX = hudX + (isNarrowHud ? 13 : 19);
+      const heartCY = hudY + hudH * 0.5 + 0.5;
+      for (let i = 0; i < ENDLESS_MAX_LIVES; i++) {
+        const filled = i < this.lives;
+        const chargePct =
+          !filled && i === this.lives && this.endlessHealCounter > 0
+            ? clamp(this.endlessHealCounter / ENDLESS_HEAL_MEATS, 0, 1)
+            : 0;
+        const pulse = filled ? 1 + 0.03 * Math.sin(this.time * 4.2 + i * 0.7) : 1;
+        this._drawHeartIcon(ctx, startHX + i * heartGap, heartCY, heartSize, {
+          filled,
+          fillProgress: chargePct,
+          isNight,
+          scale: pulse,
+        });
+      }
+
+      const sepX = startHX + (ENDLESS_MAX_LIVES - 1) * heartGap + heartSize * 0.82;
+      ctx.strokeStyle = isNight ? "rgba(255,255,255,0.16)" : "rgba(68, 96, 48, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sepX, hudY + hudH * 0.26);
+      ctx.lineTo(sepX, hudY + hudH * 0.74);
+      ctx.stroke();
+
+      ctx.fillStyle = isNight ? "#e5f6e8" : "#2f4424";
+      ctx.fillText(endlessLabel, sepX + (isNarrowHud ? 6 : 10), hudY + hudH * 0.5);
     } else {
       const shownScore = Math.min(TARGET_SCORE, this.score);
       ctx.fillText(
         isNarrowHud ? `🥩 ${shownScore}/${TARGET_SCORE}` : `🥩 吃肉进度 ${shownScore}/${TARGET_SCORE}`,
-        hudX + (isNarrowHud ? 11 : 14),
+        hudX + (isNarrowHud ? 9 : 14),
         hudY + hudH * 0.5
       );
 
-      const barW = isNarrowHud ? Math.max(56, hudW - 88) : Math.max(72, hudW * 0.38);
-      const barH = isNarrowHud ? 8 : 10;
-      const barX = hudX + hudW - barW - (isNarrowHud ? 11 : 14);
+      const barW = isNarrowHud ? Math.max(48, hudW - 72) : Math.max(72, hudW * 0.38);
+      const barH = isNarrowHud ? 6 : 10;
+      const barX = hudX + hudW - barW - (isNarrowHud ? 9 : 14);
       const barY = hudY + (hudH - barH) * 0.5;
       ctx.fillStyle = isNight ? "rgba(255,255,255,0.12)" : "rgba(86, 114, 58, 0.14)";
       roundRectPath(ctx, barX, barY, barW, barH, 999);
@@ -600,7 +792,7 @@ export class SnakeArcadeGame {
         fg.addColorStop(0, "#f5be3b");
         fg.addColorStop(1, "#ff7d4e");
         ctx.fillStyle = fg;
-        roundRectPath(ctx, barX, barY, Math.max(10, barW * fillPct), barH, 999);
+        roundRectPath(ctx, barX, barY, Math.max(8, barW * fillPct), barH, 999);
         ctx.fill();
       }
     }
@@ -682,7 +874,6 @@ export class SnakeArcadeGame {
         ctx.arc(gx, gy, cell * 0.34, 0, Math.PI * 2);
         ctx.fill();
       }
-      // 黄金肉排剩余倒计时小环
       const pct = clamp(this.goldMeat.timer / this.goldMeat.maxTimer, 0, 1);
       ctx.strokeStyle = "#fff199";
       ctx.lineWidth = 2.2;
@@ -694,7 +885,36 @@ export class SnakeArcadeGame {
     // 5. 平滑 2D 软胶奶蛇身躯与呆萌俯视蛇头
     this._drawSnakeBody(ctx, bx, by, cell);
 
-    // 6. 吃肉粒光粒子
+    // 5.5 定格等待滑动提示箭头（仅 phase === "ready" 时在可安全行进方向显示）
+    if (this.phase === "ready" && this.segments[0]) {
+      const head = this.segments[0];
+      const hx = bx + (head.x + 0.5) * cell;
+      const hy = by + (head.y + 0.5) * cell;
+      const pulse = 0.72 + 0.28 * Math.sin(this.time * 6.5);
+      const safeDirs = this._getSafeReadyDirections();
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 232, 118, ${(0.9 * pulse).toFixed(3)})`;
+      ctx.strokeStyle = "rgba(84, 52, 12, 0.5)";
+      ctx.lineWidth = 1.4;
+      for (const [dx, dy] of safeDirs) {
+        const ax = hx + dx * cell * 0.85;
+        const ay = hy + dy * cell * 0.85;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(Math.atan2(dy, dx));
+        ctx.beginPath();
+        ctx.moveTo(cell * 0.22, 0);
+        ctx.lineTo(-cell * 0.12, -cell * 0.16);
+        ctx.lineTo(-cell * 0.12, cell * 0.16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 6. 吃肉 / 受伤 / 补心粒子
     for (const pt of this.particles) {
       const alpha = 1 - pt.t / pt.life;
       ctx.globalAlpha = clamp(alpha, 0, 1);
@@ -704,6 +924,26 @@ export class SnakeArcadeGame {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // 6.5 扣心红闪 / 补心飘字（定制立体宝石心 +1）
+    if (this.hurtFlash > 0.01) {
+      ctx.fillStyle = `rgba(235, 72, 86, ${(this.hurtFlash * 0.34).toFixed(3)})`;
+      ctx.fillRect(bx, by, bw, bh);
+    }
+    if (this.healBannerTimer > 0 && this.segments[0]) {
+      const hx = bx + (this.segments[0].x + 0.5) * cell;
+      const hy = Math.max(by + 16, by + (this.segments[0].y + 0.5) * cell - (1.45 - this.healBannerTimer) * 26);
+      ctx.save();
+      ctx.globalAlpha = clamp(this.healBannerTimer / 0.45, 0, 1);
+      this._drawHeartIcon(ctx, hx - 18, hy, 15, { filled: true, isNight });
+      ctx.font = `800 ${clamp(Math.round(cell * 0.46), 13, 16)}px "PingFang SC", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ff4572";
+      ctx.fillText("+1 生命", hx - 7, hy);
+      ctx.restore();
+    }
+
     ctx.restore();
 
     ctx.strokeStyle = isNight ? "rgba(130, 198, 152, 0.35)" : "rgba(92, 128, 66, 0.35)";
@@ -711,8 +951,44 @@ export class SnakeArcadeGame {
     roundRectPath(ctx, bx, by, bw, bh, 12);
     ctx.stroke();
 
-    // 7. 撞晕或通关提示横幅
-    if (this.phase === "bonked" || this.phase === "won") {
+    // 7. 定格待出发提示条 / 划屏操控轻提示 / 撞晕或通关提示横幅
+    if (this.phase === "ready") {
+      const pillText =
+        this.readyReason === "endless"
+          ? "无尽就绪（3条命）· 划屏或方向键出发"
+          : `剩余 ${this.lives} 条命 · 划屏或方向键继续`;
+      ctx.font = `700 ${clamp(Math.round(cell * 0.36), 11, 13)}px "PingFang SC", sans-serif`;
+      const textW = ctx.measureText(pillText).width;
+      const pillW = clamp(textW + 46, 220, Math.min(bw - 10, 336));
+      const pillH = 28;
+      const pillX = bx + (bw - pillW) * 0.5;
+      const pillY = by + bh + 44 < h ? by + bh + 14 : by + bh - pillH - 10;
+      ctx.fillStyle = isNight ? "rgba(14, 30, 24, 0.92)" : "rgba(255, 251, 236, 0.95)";
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, 999);
+      ctx.fill();
+      ctx.strokeStyle = this.readyReason === "hurt" ? "rgba(235, 90, 108, 0.65)" : "rgba(240, 180, 41, 0.7)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      const totalContentW = 18 + textW;
+      const contentStartX = bx + bw * 0.5 - totalContentW * 0.5;
+      this._drawHeartIcon(ctx, contentStartX + 7, pillY + pillH * 0.5 + 0.5, 13, {
+        filled: true,
+        isNight,
+      });
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = isNight ? "#f4f9ee" : "#3a2e16";
+      ctx.fillText(pillText, contentStartX + 19, pillY + pillH * 0.5);
+    } else if (this.phase === "playing" && (viewport.isTouch || isNarrowHud) && by + bh + 44 < h) {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = isNight ? "rgba(216, 242, 220, 0.56)" : "rgba(48, 72, 36, 0.52)";
+      ctx.font = `600 11.5px "PingFang SC", sans-serif`;
+      ctx.fillText("👆 屏幕任意处滑动转向 · 右上角可横屏全屏", bx + bw * 0.5, by + bh + 16);
+      ctx.restore();
+    } else if (this.phase === "bonked" || this.phase === "won") {
       ctx.fillStyle = this.phase === "won" ? "rgba(28, 52, 24, 0.38)" : "rgba(20, 24, 18, 0.46)";
       roundRectPath(ctx, bx, by, bw, bh, 12);
       ctx.fill();
@@ -744,10 +1020,91 @@ export class SnakeArcadeGame {
           ? `本局 ${this.score} 分 · 最高 ${this.bestScore} 分 · 避开 ${this.obstacles.length} 块苔石`
           : `本局 ${this.score} 分 · 最高 ${this.bestScore} 分 · 点下方再战`;
       ctx.fillText(
-        this.phase === "won" ? "可点「继续无尽」冲榜，或「返回竹林」✨" : bonkSub,
+        this.phase === "won" ? "点「继续无尽」享 3 条命冲榜，或「返回竹林」✨" : bonkSub,
         bx + bw * 0.5,
         cardY + cardH * 0.68
       );
+    }
+
+    ctx.restore();
+  }
+
+  _traceHeartPath(ctx, size) {
+    const s = size * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.92);
+    ctx.bezierCurveTo(-s * 1.15, s * 0.24, -s * 1.18, -s * 0.58, -s * 0.55, -s * 0.82);
+    ctx.bezierCurveTo(-s * 0.16, -s * 0.96, 0, -s * 0.58, 0, -s * 0.42);
+    ctx.bezierCurveTo(0, -s * 0.58, s * 0.16, -s * 0.96, s * 0.55, -s * 0.82);
+    ctx.bezierCurveTo(s * 1.18, -s * 0.58, s * 1.15, s * 0.24, 0, s * 0.92);
+    ctx.closePath();
+  }
+
+  _drawHeartIcon(ctx, cx, cy, size, { filled = true, fillProgress = 0, isNight = false, scale = 1 } = {}) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    if (filled) {
+      // 柔和玫红微光投影 + 红宝石渐变立体心
+      ctx.save();
+      ctx.shadowColor = isNight ? "rgba(255, 78, 122, 0.48)" : "rgba(224, 46, 86, 0.32)";
+      ctx.shadowBlur = size * 0.38;
+      ctx.shadowOffsetY = size * 0.08;
+      const grad = ctx.createLinearGradient(-size * 0.32, -size * 0.45, size * 0.35, size * 0.48);
+      grad.addColorStop(0, "#ff9bb5");
+      grad.addColorStop(0.28, "#ff4d79");
+      grad.addColorStop(0.76, "#e32453");
+      grad.addColorStop(1, "#ad123a");
+      ctx.fillStyle = grad;
+      this._traceHeartPath(ctx, size);
+      ctx.fill();
+      ctx.restore();
+
+      // 细微高光描边
+      this._traceHeartPath(ctx, size);
+      ctx.strokeStyle = "rgba(255, 224, 232, 0.55)";
+      ctx.lineWidth = Math.max(0.8, size * 0.06);
+      ctx.stroke();
+
+      // 左上角果冻高光点（呼应 NAI 软胶材质）
+      ctx.save();
+      ctx.translate(-size * 0.21, -size * 0.18);
+      ctx.rotate(-0.48);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size * 0.14, size * 0.075, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.46)";
+      ctx.beginPath();
+      ctx.arc(-size * 0.05, -size * 0.05, size * 0.042, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // 凹陷水晶空心槽，支持充能液位可视化（1/5 ~ 4/5）
+      ctx.fillStyle = isNight ? "rgba(255, 255, 255, 0.08)" : "rgba(116, 134, 102, 0.16)";
+      this._traceHeartPath(ctx, size);
+      ctx.fill();
+
+      if (fillProgress > 0) {
+        ctx.save();
+        this._traceHeartPath(ctx, size);
+        ctx.clip();
+        const pct = clamp(fillProgress, 0.08, 0.92);
+        const topY = size * 0.48 - size * 0.96 * pct;
+        const fillGrad = ctx.createLinearGradient(0, topY, 0, size * 0.5);
+        fillGrad.addColorStop(0, "rgba(255, 132, 166, 0.86)");
+        fillGrad.addColorStop(1, "rgba(226, 48, 92, 0.92)");
+        ctx.fillStyle = fillGrad;
+        ctx.fillRect(-size * 0.7, topY, size * 1.4, size);
+        ctx.restore();
+      }
+
+      this._traceHeartPath(ctx, size);
+      ctx.strokeStyle = isNight ? "rgba(255, 180, 198, 0.36)" : "rgba(148, 128, 132, 0.42)";
+      ctx.lineWidth = Math.max(0.9, size * 0.068);
+      ctx.stroke();
     }
 
     ctx.restore();
@@ -763,13 +1120,11 @@ export class SnakeArcadeGame {
     ctx.translate(cx, cy);
     ctx.scale(pop, pop);
 
-    // 地面投影
     ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
     ctx.beginPath();
     ctx.ellipse(0, cell * 0.24, cell * 0.38, cell * 0.16, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 主卵石块
     const stoneGrad = ctx.createLinearGradient(-cell * 0.3, -cell * 0.3, cell * 0.3, cell * 0.3);
     if (isNight) {
       stoneGrad.addColorStop(0, "#75857f");
@@ -787,7 +1142,6 @@ export class SnakeArcadeGame {
     ctx.closePath();
     ctx.fill();
 
-    // 顶部青苔帽与高光
     ctx.fillStyle = isNight ? "#4f8b5d" : "#78b55d";
     ctx.beginPath();
     ctx.ellipse(-cell * 0.05, -cell * 0.20, cell * 0.21, cell * 0.11, -0.18, 0, Math.PI * 2);
@@ -808,12 +1162,10 @@ export class SnakeArcadeGame {
       y: by + (s.y + 0.5) * cell,
     }));
 
-    // 连续粗身连接线 + 奶油腹甲高光
     if (pts.length > 1) {
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
 
-      // 投影
       ctx.save();
       ctx.translate(0, cell * 0.08);
       ctx.strokeStyle = "rgba(0, 0, 0, 0.16)";
@@ -824,7 +1176,6 @@ export class SnakeArcadeGame {
       ctx.stroke();
       ctx.restore();
 
-      // 柔黄主体身躯
       ctx.strokeStyle = "#f4c53b";
       ctx.lineWidth = cell * 0.72;
       ctx.beginPath();
@@ -832,7 +1183,6 @@ export class SnakeArcadeGame {
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.stroke();
 
-      // 奶油浅黄中脊光带
       ctx.strokeStyle = "#fae79c";
       ctx.lineWidth = cell * 0.34;
       ctx.beginPath();
@@ -841,14 +1191,12 @@ export class SnakeArcadeGame {
       ctx.stroke();
     }
 
-    // 奶蛇圆脑袋（沿当前运动方向朝向）
     const head = pts[0];
     const ang = Math.atan2(this.dir.y, this.dir.x);
     ctx.save();
     ctx.translate(head.x, head.y);
     ctx.rotate(ang);
 
-    // 吐出的粉红小分叉信子
     const tongueOut = 0.75 + Math.sin(this.time * 11) * 0.25;
     const tLen = cell * 0.34 * tongueOut;
     ctx.strokeStyle = "#f06880";
@@ -862,13 +1210,11 @@ export class SnakeArcadeGame {
     ctx.lineTo(cell * 0.36 + tLen + cell * 0.09, cell * 0.09);
     ctx.stroke();
 
-    // 圆滚滚奶黄蛇头
     ctx.fillStyle = "#f8cc44";
     ctx.beginPath();
     ctx.ellipse(cell * 0.04, 0, cell * 0.45, cell * 0.41, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 内嵌浅绿眼圈 + 纯黑圆瞳孔
     const eyeX = cell * 0.14;
     const eyeY = cell * 0.22;
     const eyeR = cell * 0.13;
@@ -885,7 +1231,6 @@ export class SnakeArcadeGame {
       ctx.fill();
     }
 
-    // 撞晕小星星环绕
     if (this.phase === "bonked") {
       for (let i = 0; i < 3; i++) {
         const a = this.starsAngle + (i * Math.PI * 2) / 3;

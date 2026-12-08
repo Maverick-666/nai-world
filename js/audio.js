@@ -45,6 +45,9 @@ export class SoundEngine {
     this._clipBuffers = new Map();
     this._clipPrefetch = new Map();
     this._activeClipHandles = new Set();
+    this._snakeBgm = null;
+    this._snakeBgmGain = null;
+    this._snakeBgmActive = false;
   }
 
   _ensurePrefetchLaughAudio() {
@@ -111,6 +114,7 @@ export class SoundEngine {
 
     this._decodeCustomLaughIfReady();
     this._decodePrefetchedClips();
+    this._syncSnakeBgm();
     return true;
   }
 
@@ -3177,5 +3181,60 @@ export class SoundEngine {
       osc.start(t0);
       osc.stop(t0 + 0.34);
     });
+  }
+
+  _syncSnakeBgm() {
+    if (!this._snakeBgm) return;
+    if (!this._snakeBgmGain && this.ctx && this.masterGain) {
+      try {
+        const source = this.ctx.createMediaElementSource(this._snakeBgm);
+        this._snakeBgmGain = this.ctx.createGain();
+        this._snakeBgmGain.gain.value = 0;
+        source.connect(this._snakeBgmGain);
+        this._snakeBgmGain.connect(this.masterGain);
+        this._snakeBgm.muted = false;
+      } catch {
+        this._snakeBgm.volume = this.enabled ? Math.min(1, 0.24 * this.masterVolume) : 0;
+        this._snakeBgm.muted = false;
+      }
+    }
+    if (this._snakeBgmGain) {
+      const target = this._snakeBgmActive ? 0.24 : 0;
+      if (this._snakeBgmGain.gain.value !== target) {
+        this._snakeBgmGain.gain.value = target;
+      }
+    }
+  }
+
+  startSnakeArcadeBgm(rate = 1.0) {
+    if (typeof Audio === "undefined") return;
+    if (!this._snakeBgm) {
+      this._snakeBgm = new Audio("assets/audio/snake-arcade-bgm.mp3");
+      this._snakeBgm.preload = "auto";
+      this._snakeBgm.loop = true;
+      this._snakeBgm.muted = true;
+    }
+    this._snakeBgmActive = true;
+    this._snakeBgm.currentTime = 0;
+    this._snakeBgm.playbackRate = rate;
+    this._syncSnakeBgm();
+    this._snakeBgm.play().catch(() => {});
+  }
+
+  setSnakeArcadeBgmRate(rate = 1.0) {
+    if (!this._snakeBgm) return;
+    this._snakeBgm.playbackRate = rate;
+    this._syncSnakeBgm();
+    if (this._snakeBgmActive && this._snakeBgm.paused) {
+      this._snakeBgm.play().catch(() => {});
+    }
+  }
+
+  stopSnakeArcadeBgm() {
+    this._snakeBgmActive = false;
+    if (!this._snakeBgm) return;
+    this._snakeBgm.pause();
+    this._snakeBgm.currentTime = 0;
+    this._syncSnakeBgm();
   }
 }

@@ -1,5 +1,5 @@
-import { SoundEngine } from "./audio.js?v=3.3.2";
-import { viewport } from "./viewport.js?v=3.3.2";
+import { SoundEngine } from "./audio.js?v=3.3.5";
+import { viewport } from "./viewport.js?v=3.3.4";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
 import { HabitatHandController } from "./hands.js?v=3.3.2";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.3.2";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.2";
+} from "./community.js?v=3.3.5";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.5";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -34,7 +34,7 @@ import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=3.3.2";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=3.3.2";
-import { SnakeScene } from "./scenes/snakeScene.js?v=3.3.2";
+import { SnakeScene } from "./scenes/snakeScene.js?v=3.3.5";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -74,8 +74,6 @@ const snakeSongSwitchBtn = document.getElementById("snakeSongSwitchBtn");
 const snakeFluteBtns = Array.from(document.querySelectorAll("#snakeFluteBar [data-flute-hole]"));
 const snakeFluteProgressFill = document.getElementById("snakeFluteProgressFill");
 const snakeArcadeControls = document.getElementById("snakeArcadeControls");
-const snakeDpad = document.getElementById("snakeDpad");
-const snakeDpadBtns = Array.from(document.querySelectorAll("#snakeDpad [data-snake-dir]"));
 const snakeArcadeContinue = document.getElementById("snakeArcadeContinue");
 const snakeArcadeAction = document.getElementById("snakeArcadeAction");
 const snakeArcadeLbBtn = document.getElementById("snakeArcadeLbBtn");
@@ -478,9 +476,6 @@ function syncSnakeControls() {
   if (snakeArcadeControls) {
     snakeArcadeControls.hidden = !inArcade;
   }
-  if (snakeDpad) {
-    snakeDpad.hidden = !inArcade || phase !== "playing";
-  }
   if (snakeArcadeContinue) {
     snakeArcadeContinue.hidden = !(inArcade && phase === "won");
   }
@@ -504,11 +499,18 @@ function syncSnakeControls() {
   if (inArcade || wasInArcade) {
     document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
     if (questExitBtn && !crossQuest.active && !raceQuest.active && !isChickenCatchActive()) {
+      const compactMobile = window.innerWidth <= 640 || window.innerHeight <= 540;
       questExitBtn.hidden = !inArcade;
       questExitBtn.classList.toggle("is-complete", phase === "won");
-      questExitBtn.textContent = phase === "won" ? "完成 · 返回竹林 ✨" : "✕ 退出吃肉";
+      questExitBtn.textContent = compactMobile
+        ? (phase === "won" ? "完成 ✨" : "✕ 退出")
+        : (phase === "won" ? "完成 · 返回竹林 ✨" : "✕ 退出吃肉");
       questExitBtn.setAttribute("aria-label", phase === "won" ? "完成贪吃奶蛇返回竹林" : "退出吃肉大作战返回竹林");
       questExitBtn.title = phase === "won" ? "返回暖阳竹林" : "退出贪吃奶蛇，返回竹林";
+    }
+    if (inArcade !== wasInArcade) {
+      resizeCanvas();
+      requestAnimationFrame(() => resizeCanvas());
     }
   }
 }
@@ -545,22 +547,6 @@ if (snakeFluteBar) {
 if (snakeArcadeControls) {
   snakeArcadeControls.addEventListener("pointerdown", (e) => e.stopPropagation());
   snakeArcadeControls.addEventListener("click", (e) => e.stopPropagation());
-  const DIR_MAP = {
-    up: [0, -1],
-    down: [0, 1],
-    left: [-1, 0],
-    right: [1, 0],
-  };
-  for (const btn of snakeDpadBtns) {
-    btn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      autoUnlockAudioOnFirstGesture();
-      if (!isSnakeArcadeActive()) return;
-      const d = DIR_MAP[btn.dataset.snakeDir];
-      if (d) activeScene.queueArcadeDirection(d[0], d[1]);
-    });
-  }
 }
 
 if (snakeArcadeContinue) {
@@ -570,7 +556,7 @@ if (snakeArcadeContinue) {
     if (!isSnakeArcadeActive()) return;
     if (activeScene.continueArcadeEndless()) {
       audio.playBubble();
-      showToast("🔥 无尽模式开启！每吃 2 块肉随机掉落竹林苔石，冲刺更高分！");
+      showToast("🔥 无尽模式就绪（3 条命，每吃 5 肉回 1 心）· 滑动或按方向键出发！");
     }
     syncSnakeControls();
     updateCursorMode();
