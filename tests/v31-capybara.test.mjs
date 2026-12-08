@@ -31,10 +31,10 @@ function installDomStubs() {
   return storage;
 }
 
-test("v3.1 shared config exposes 15 species, 86 states, and pufferfish in candidates", () => {
-  assert.equal(SPECIES_IDS.length, 15);
+test("v3.1+ shared config exposes 16 species, 91 states, and pufferfish in candidates", () => {
+  assert.equal(SPECIES_IDS.length, 16);
   assert.equal(SPECIES_IDS.includes("capybara"), true);
-  assert.equal(MAX_TOTAL_STATES, 86);
+  assert.equal(MAX_TOTAL_STATES, 91);
   assert.equal(CANDIDATE_IDS.length, 8);
   assert.equal(CANDIDATE_IDS.includes("pufferfish"), true);
   assert.equal(CANDIDATE_IDS.includes("capybara"), false);
@@ -98,13 +98,13 @@ test("CommunityStore local leaderboard sorts by unlockedStates first and include
   const storage = installDomStubs();
   const { CommunityStore, SPECIES_CATALOG, NEXT_CANDIDATES } = await import("../js/community.js?v31_test=1");
 
-  assert.equal(SPECIES_CATALOG.length, 15);
+  assert.equal(SPECIES_CATALOG.length, 16);
   const capy = SPECIES_CATALOG.find((s) => s.id === "capybara");
   assert.ok(capy);
   assert.equal(capy.states.length, 5);
   assert.equal(capy.states.some((st) => st.key === "tangerine"), false);
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + (s.states?.length || 0), 0);
-  assert.equal(totalStates, 86);
+  assert.equal(totalStates, 91);
   assert.equal(NEXT_CANDIDATES.some((c) => c.id === "pufferfish"), true);
 
   storage.set(
@@ -122,7 +122,8 @@ test("CommunityStore local leaderboard sorts by unlockedStates first and include
 
 test("CapybaraScene physics: pet, submerge+release, ladle, 5-tier tangerine stacking, collapse, and zen defense", async () => {
   installDomStubs();
-  const { CapybaraScene } = await import("../js/scenes/capybaraScene.js?v31_test=1");
+  const { CapybaraScene, TIER_SPEEDS } = await import("../js/scenes/capybaraScene.js?v31_test=1");
+  assert.deepEqual(TIER_SPEEDS, [1.0, 1.38, 1.48, 1.68, 1.86]);
 
   const calls = [];
   const mockAudio = {

@@ -9,6 +9,7 @@ import { countPlayers } from "./player.js";
 import { readReworkSurvey } from "./rework-survey.js";
 import { readContentDirSurvey } from "./content-dir-survey.js";
 import { deleteDifficultySurveyNote, readDifficultySurvey } from "./difficulty-survey.js";
+import { deleteDifficultyV2SurveyNote, readDifficultyV2Survey } from "./difficulty-v2-survey.js";
 import { deleteRoundNomination, readRoundNominations } from "./vote-round.js";
 
 const COMMENTS_KEY = "guestbook_comments";
@@ -51,7 +52,7 @@ async function readJsonSafe(kv, key, fallback) {
 
 async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
-  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, visits, uniquePlayers] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, visits, uniquePlayers] = await Promise.all([
     readLeaderboardRaw(env),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
@@ -66,6 +67,7 @@ async function loadAllModerationData(env, request) {
     readReworkSurvey(kv, request),
     readContentDirSurvey(kv, request),
     readDifficultySurvey(kv, request),
+    readDifficultyV2Survey(kv, request),
     readCounter(env, "visits"),
     countPlayers(env, request).catch(() => null),
   ]);
@@ -78,6 +80,7 @@ async function loadAllModerationData(env, request) {
     name: item.name,
     unlockedSpecies: Number(item.unlockedSpecies) || 0,
     unlockedStates: Number(item.unlockedStates) || 0,
+    snakeBestScore: Number(item.snakeBestScore) || 0,
     updatedAt: Number(item.updatedAt) || Number(item.achievedAt) || 0,
   }));
 
@@ -107,6 +110,7 @@ async function loadAllModerationData(env, request) {
     reworkSurvey,
     contentDirSurvey,
     difficultySurvey,
+    difficultyV2Survey,
     bookmarkPrompt,
     clueStats,
     traffic: { visits, uniquePlayers },
@@ -178,6 +182,8 @@ export async function onRequestPost({ request, env }) {
     await deleteVoiceSurveyNote(kv, request, String(body.id || ""));
   } else if (action === "delete_difficulty_survey_note") {
     await deleteDifficultySurveyNote(kv, request, String(body.id || ""));
+  } else if (action === "delete_difficulty_v2_survey_note") {
+    await deleteDifficultyV2SurveyNote(kv, request, String(body.id || ""));
   } else {
     return jsonResponse({ error: "unknown_action" }, 400);
   }

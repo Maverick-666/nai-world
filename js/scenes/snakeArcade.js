@@ -1,0 +1,903 @@
+import { viewport } from "../viewport.js?v=3.3.2";
+
+export const GRID_COLS = 16;
+export const GRID_ROWS = 10;
+export const TARGET_SCORE = 12;
+export const BASE_SPEED = 4.2;
+export const MAX_SPEED = 5.6;
+export const ENDLESS_MAX_SPEED = 6.8;
+export const OBSTACLE_INTERVAL = 2;
+export const MAX_OBSTACLES = 18;
+const LS_SNAKE_BEST_KEY = "nai_world_snake_best_v1";
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function readStoredBestScore() {
+  try {
+    const raw = globalThis?.localStorage?.getItem?.(LS_SNAKE_BEST_KEY);
+    const n = Number.parseInt(raw || "0", 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeStoredBestScore(score) {
+  try {
+    globalThis?.localStorage?.setItem?.(LS_SNAKE_BEST_KEY, String(Math.max(0, Math.floor(score))));
+  } catch {
+    // ignore storage failures in headless tests / private mode
+  }
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+/**
+ * 2D 贪吃奶蛇 · 吃肉大作战（NO. 16 🐍 隐藏奇遇彩蛋 `egg_snake` + 无尽冲榜模式）
+ * - 16×10 暖阳苔石草地棋盘
+ * - 吃鲜嫩小肉块 +1，每吃 4 块刷新限时黄金烤肉排 +2；吃满 12 分通关解锁图鉴后，可选择「继续无尽」冲刺全网高分榜
+ * - 障碍物机制：每吃 2 块常规小肉块随机生成 1 块竹林苔石（严格通过头前安全区、防死胡同、BFS 全图连通与可达性校验，保证 100% 可游玩）
+ * - 友好递增速度（常规 4.2 → 5.6 格/秒，无尽最高 6.8 格/秒），双键输入缓冲防吞键，支持键盘与触屏滑动/方向键
+ */
+export class SnakeArcadeGame {
+  constructor(audio, { onWin = null, onRunEnd = null, rng = Math.random } = {}) {
+    this.audio = audio;
+    this.onWin = onWin;
+    this.onRunEnd = onRunEnd;
+    this.rng = rng;
+
+    this.active = false;
+    this.phase = "idle"; // idle | playing | bonked | won
+    this.endless = false;
+    this.score = 0;
+    this.bestScore = readStoredBestScore();
+    this.meatsEaten = 0;
+    this.pendingGrowth = 0;
+
+    this.segments = [];
+    this.dir = { x: 1, y: 0 };
+    this.dirQueue = [];
+
+    this.meat = { x: 11, y: 5 };
+    this.goldMeat = null;
+    this.obstacles = [];
+    this.moveAccum = 0;
+    this.time = 0;
+    this.starsAngle = 0;
+    this.particles = [];
+
+    this.swipeOrigin = null;
+    this.swipeConsumed = false;
+  }
+
+  get stepInterval() {
+    if (!this.endless) {
+      const t = clamp(this.score / TARGET_SCORE, 0, 1);
+      const speed = BASE_SPEED + (MAX_SPEED - BASE_SPEED) * t;
+      return 1 / speed;
+    }
+    const et = clamp((this.score - TARGET_SCORE) / 30, 0, 1);
+    const speed = MAX_SPEED + (ENDLESS_MAX_SPEED - MAX_SPEED) * et;
+    return 1 / speed;
+  }
+
+  getSnapshot() {
+    return {
+      active: this.active,
+      phase: this.phase,
+      endless: this.endless,
+      score: this.score,
+      bestScore: this.bestScore,
+      meatsEaten: this.meatsEaten,
+      obstacleCount: this.obstacles.length,
+    };
+  }
+
+  start() {
+    this.active = true;
+    this._resetRound();
+  }
+
+  retry() {
+    if (!this.active) this.active = true;
+    this._resetRound();
+  }
+
+  continueEndless() {
+    if (!this.active || this.phase !== "won") return false;
+    this.endless = true;
+    this.phase = "playing";
+    this.moveAccum = 0;
+    this.dirQueue = [];
+    if (!this.meat) {
+      this.meat = this._pickFreeCell() || null;
+    }
+    return true;
+  }
+
+  exit() {
+    this.active = false;
+    this.phase = "idle";
+    this.endless = false;
+    this.swipeOrigin = null;
+    this.swipeConsumed = false;
+  }
+
+  _resetRound() {
+    this.phase = "playing";
+    this.endless = false;
+    this.score = 0;
+    this.meatsEaten = 0;
+    this.pendingGrowth = 0;
+    this.dir = { x: 1, y: 0 };
+    this.dirQueue = [];
+    this.segments = [
+      { x: 5, y: 5 },
+      { x: 4, y: 5 },
+      { x: 3, y: 5 },
+    ];
+    this.obstacles = [];
+    this.goldMeat = null;
+    this.moveAccum = 0;
+    this.starsAngle = 0;
+    this.particles = [];
+    this.swipeOrigin = null;
+    this.swipeConsumed = false;
+    this.meat = this._pickFreeCell() || { x: 11, y: 5 };
+  }
+
+  _updateBestScore() {
+    if (this.score > this.bestScore) {
+      this.bestScore = this.score;
+      writeStoredBestScore(this.bestScore);
+    }
+  }
+
+  _pickFreeCell() {
+    const occupied = new Set(this.segments.map((s) => `${s.x},${s.y}`));
+    for (const obs of this.obstacles) occupied.add(`${obs.x},${obs.y}`);
+    if (this.meat) occupied.add(`${this.meat.x},${this.meat.y}`);
+    if (this.goldMeat) occupied.add(`${this.goldMeat.x},${this.goldMeat.y}`);
+    const free = [];
+    for (let y = 0; y < GRID_ROWS; y++) {
+      for (let x = 0; x < GRID_COLS; x++) {
+        if (!occupied.has(`${x},${y}`)) free.push({ x, y });
+      }
+    }
+    if (!free.length) return null;
+    const idx = Math.floor(this.rng() * free.length) % free.length;
+    return free[idx];
+  }
+
+  _hasObstacleAt(x, y) {
+    return this.obstacles.some((o) => o.x === x && o.y === y);
+  }
+
+  _isCellSafeForObstacle(cx, cy) {
+    if (cx < 0 || cx >= GRID_COLS || cy < 0 || cy >= GRID_ROWS) return false;
+    if (this._hasObstacleAt(cx, cy)) return false;
+    if (this.meat && this.meat.x === cx && this.meat.y === cy) return false;
+    if (this.goldMeat && this.goldMeat.x === cx && this.goldMeat.y === cy) return false;
+    for (const s of this.segments) {
+      if (s.x === cx && s.y === cy) return false;
+    }
+
+    const head = this.segments[0];
+    if (!head) return false;
+    if (Math.abs(cx - head.x) + Math.abs(cy - head.y) <= 2) return false;
+
+    // 禁止刷在蛇头正前方 1~4 格直行路径上
+    for (let k = 1; k <= 4; k++) {
+      if (cx === head.x + this.dir.x * k && cy === head.y + this.dir.y * k) {
+        return false;
+      }
+    }
+
+    const staticBlocked = new Set(this.obstacles.map((o) => `${o.x},${o.y}`));
+    staticBlocked.add(`${cx},${cy}`);
+    const isStaticOpen = (x, y) =>
+      x >= 0 && x < GRID_COLS && y >= 0 && y < GRID_ROWS && !staticBlocked.has(`${x},${y}`);
+
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+
+    // 防止在相邻空地上造出 3 面围死（1 格深死胡同）
+    for (const [dx, dy] of dirs) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (!isStaticOpen(nx, ny)) continue;
+      let openSides = 0;
+      for (const [dx2, dy2] of dirs) {
+        if (isStaticOpen(nx + dx2, ny + dy2)) openSides++;
+      }
+      if (openSides < 2) return false;
+    }
+
+    // Check A: 静态棋盘全图单连通性校验，保证石头绝不会把地图分割成孤岛
+    const totalStaticOpen = GRID_COLS * GRID_ROWS - staticBlocked.size;
+    let startStatic = null;
+    for (let y = 0; y < GRID_ROWS && !startStatic; y++) {
+      for (let x = 0; x < GRID_COLS; x++) {
+        if (isStaticOpen(x, y)) {
+          startStatic = [x, y];
+          break;
+        }
+      }
+    }
+    if (!startStatic) return false;
+
+    const visitedStatic = new Set([`${startStatic[0]},${startStatic[1]}`]);
+    const sq = [startStatic];
+    for (let qi = 0; qi < sq.length; qi++) {
+      const [ux, uy] = sq[qi];
+      for (const [dx, dy] of dirs) {
+        const vx = ux + dx;
+        const vy = uy + dy;
+        const key = `${vx},${vy}`;
+        if (isStaticOpen(vx, vy) && !visitedStatic.has(key)) {
+          visitedStatic.add(key);
+          sq.push([vx, vy]);
+        }
+      }
+    }
+    if (visitedStatic.size !== totalStaticOpen) return false;
+
+    // Check B: 实时蛇身可达性校验（从蛇头出发能到达当前肉块、金肉块，且至少保留足够活动空间）
+    const bodyBlocked = new Set(staticBlocked);
+    for (let i = 1; i < this.segments.length - 1; i++) {
+      bodyBlocked.add(`${this.segments[i].x},${this.segments[i].y}`);
+    }
+    const isLiveOpen = (x, y) =>
+      x >= 0 && x < GRID_COLS && y >= 0 && y < GRID_ROWS && !bodyBlocked.has(`${x},${y}`);
+
+    const visitedLive = new Set([`${head.x},${head.y}`]);
+    const lq = [[head.x, head.y]];
+    for (let qi = 0; qi < lq.length; qi++) {
+      const [ux, uy] = lq[qi];
+      for (const [dx, dy] of dirs) {
+        const vx = ux + dx;
+        const vy = uy + dy;
+        const key = `${vx},${vy}`;
+        if (isLiveOpen(vx, vy) && !visitedLive.has(key)) {
+          visitedLive.add(key);
+          lq.push([vx, vy]);
+        }
+      }
+    }
+
+    if (this.meat && !visitedLive.has(`${this.meat.x},${this.meat.y}`)) return false;
+    if (this.goldMeat && !visitedLive.has(`${this.goldMeat.x},${this.goldMeat.y}`)) return false;
+
+    const liveFreeCount = Math.max(1, totalStaticOpen - Math.max(0, this.segments.length - 2));
+    if (visitedLive.size < Math.min(18, liveFreeCount)) return false;
+
+    return true;
+  }
+
+  _trySpawnSafeObstacle() {
+    if (this.obstacles.length >= MAX_OBSTACLES) return null;
+    const candidates = [];
+    for (let y = 0; y < GRID_ROWS; y++) {
+      for (let x = 0; x < GRID_COLS; x++) {
+        candidates.push({ x, y });
+      }
+    }
+    // Fisher-Yates 洗牌随机挑候选格
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1)) % (i + 1);
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    for (const c of candidates) {
+      if (this._isCellSafeForObstacle(c.x, c.y)) {
+        const rock = { x: c.x, y: c.y, bornAt: this.time };
+        this.obstacles.push(rock);
+        this._spawnBoardParticles(rock.x, rock.y, "#9db88a", 8);
+        return rock;
+      }
+    }
+    return null;
+  }
+
+  queueDirection(dx, dy) {
+    if (!this.active || this.phase !== "playing") return false;
+    const nx = Math.sign(dx);
+    const ny = Math.sign(dy);
+    if (Math.abs(nx) + Math.abs(ny) !== 1) return false;
+
+    const last = this.dirQueue.length ? this.dirQueue[this.dirQueue.length - 1] : this.dir;
+    if (nx === last.x && ny === last.y) return false;
+    if (nx === -last.x && ny === -last.y) return false;
+    if (this.dirQueue.length >= 2) return false;
+
+    this.dirQueue.push({ x: nx, y: ny });
+    return true;
+  }
+
+  onPointerDown(p) {
+    if (!this.active || this.phase !== "playing") return;
+    this.swipeOrigin = { x: p.x, y: p.y };
+    this.swipeConsumed = false;
+  }
+
+  onPointerMove(p) {
+    if (!this.active || this.phase !== "playing" || !this.swipeOrigin || this.swipeConsumed) return;
+    const dx = p.x - this.swipeOrigin.x;
+    const dy = p.y - this.swipeOrigin.y;
+    if (Math.hypot(dx, dy) < 22) return;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      this.queueDirection(dx > 0 ? 1 : -1, 0);
+    } else {
+      this.queueDirection(0, dy > 0 ? 1 : -1);
+    }
+    this.swipeOrigin = { x: p.x, y: p.y };
+    this.swipeConsumed = true;
+  }
+
+  onPointerUp() {
+    this.swipeOrigin = null;
+    this.swipeConsumed = false;
+  }
+
+  _spawnBoardParticles(gx, gy, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      if (this.particles.length > 90) this.particles.shift();
+      const ang = this.rng() * Math.PI * 2;
+      const spd = 1.4 + this.rng() * 3.0;
+      this.particles.push({
+        gx: gx + 0.5,
+        gy: gy + 0.5,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.42 + this.rng() * 0.25,
+        t: 0,
+        size: 3 + this.rng() * 3.5,
+        color,
+      });
+    }
+  }
+
+  update(dt) {
+    if (!this.active) return;
+    this.time += dt;
+
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.t += dt;
+      if (pt.t >= pt.life) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      pt.gx += pt.vx * dt;
+      pt.gy += pt.vy * dt;
+    }
+
+    if (this.phase === "bonked") {
+      this.starsAngle += dt * 3.8;
+      return;
+    }
+    if (this.phase !== "playing") return;
+
+    if (this.goldMeat) {
+      this.goldMeat.timer -= dt;
+      if (this.goldMeat.timer <= 0) {
+        this.goldMeat = null;
+      }
+    }
+
+    this.moveAccum += dt;
+    const interval = this.stepInterval;
+    let steps = 0;
+    while (this.moveAccum >= interval && this.phase === "playing" && steps < 3) {
+      this.moveAccum -= interval;
+      this._step();
+      steps++;
+    }
+  }
+
+  _triggerBonk(head) {
+    this.phase = "bonked";
+    this._updateBestScore();
+    this._spawnBoardParticles(head.x, head.y, "#ffe066", 12);
+    this.audio?.playSnakeArcadeBonk?.();
+    if (this.onRunEnd) {
+      this.onRunEnd({
+        phase: "bonked",
+        score: this.score,
+        bestScore: this.bestScore,
+        meatsEaten: this.meatsEaten,
+        endless: this.endless,
+      });
+    }
+  }
+
+  _step() {
+    if (this.dirQueue.length) {
+      this.dir = this.dirQueue.shift();
+    }
+
+    const head = this.segments[0];
+    const next = { x: head.x + this.dir.x, y: head.y + this.dir.y };
+
+    // 撞墙检查
+    if (next.x < 0 || next.x >= GRID_COLS || next.y < 0 || next.y >= GRID_ROWS) {
+      this._triggerBonk(head);
+      return;
+    }
+
+    // 撞苔石障碍检查
+    if (this._hasObstacleAt(next.x, next.y)) {
+      this._triggerBonk(head);
+      return;
+    }
+
+    // 撞身检查（如果不增尾，最后一节尾巴将移开，允许追尾）
+    const willKeepTail = this.pendingGrowth > 0;
+    const checkLen = willKeepTail ? this.segments.length : this.segments.length - 1;
+    for (let i = 0; i < checkLen; i++) {
+      if (this.segments[i].x === next.x && this.segments[i].y === next.y) {
+        this._triggerBonk(head);
+        return;
+      }
+    }
+
+    this.segments.unshift(next);
+    if (this.pendingGrowth > 0) {
+      this.pendingGrowth--;
+    } else {
+      this.segments.pop();
+    }
+
+    let wonNow = false;
+
+    if (this.meat && next.x === this.meat.x && next.y === this.meat.y) {
+      this.score += 1;
+      this.meatsEaten += 1;
+      this.pendingGrowth += 1;
+      this._updateBestScore();
+      this._spawnBoardParticles(next.x, next.y, "#ff786b", 12);
+      this.audio?.playSnakeArcadeEat?.(false);
+
+      if (!this.endless && this.score >= TARGET_SCORE) {
+        wonNow = true;
+      } else {
+        this.meat = this._pickFreeCell();
+        if (this.meatsEaten % 4 === 0 && !this.goldMeat) {
+          const gCell = this._pickFreeCell();
+          if (gCell) {
+            this.goldMeat = { x: gCell.x, y: gCell.y, timer: 9.0, maxTimer: 9.0 };
+          }
+        }
+        if (this.meatsEaten % OBSTACLE_INTERVAL === 0) {
+          this._trySpawnSafeObstacle();
+        }
+      }
+    } else if (this.goldMeat && next.x === this.goldMeat.x && next.y === this.goldMeat.y) {
+      this.score += 2;
+      this.pendingGrowth += 2;
+      this._updateBestScore();
+      this._spawnBoardParticles(next.x, next.y, "#ffd447", 16);
+      this.audio?.playSnakeArcadeEat?.(true);
+      this.goldMeat = null;
+      if (!this.endless && this.score >= TARGET_SCORE) {
+        wonNow = true;
+      }
+    }
+
+    if (wonNow) {
+      this.score = Math.min(TARGET_SCORE + 1, this.score);
+      this._updateBestScore();
+      this.phase = "won";
+      this._spawnBoardParticles(next.x, next.y, "#ffe36e", 22);
+      this.audio?.playSnakeArcadeWin?.();
+      if (this.onWin) this.onWin();
+      if (this.onRunEnd) {
+        this.onRunEnd({
+          phase: "won",
+          score: this.score,
+          bestScore: this.bestScore,
+          meatsEaten: this.meatsEaten,
+          endless: false,
+        });
+      }
+    }
+  }
+
+  _computeBoardRect(w, h) {
+    const compact = viewport.isTouch || viewport.isCompact || w < 580;
+    const isShort = h < 340;
+    const reserveTop = isShort ? 46 : 56;
+    const reserveBottom = compact ? (isShort ? 56 : 70) : 44;
+    const padX = clamp(w * 0.035, 10, 34);
+    const availW = Math.max(200, w - padX * 2);
+    const availH = Math.max(100, h - reserveTop - reserveBottom);
+    const cell = Math.max(10, Math.floor(Math.min(availW / GRID_COLS, availH / GRID_ROWS)));
+    const bw = cell * GRID_COLS;
+    const bh = cell * GRID_ROWS;
+    const bx = Math.round((w - bw) * 0.5);
+    const by = Math.round(reserveTop + (availH - bh) * 0.45);
+    return { bx, by, bw, bh, cell };
+  }
+
+  draw(ctx, w, h, isNight, sprites = {}) {
+    if (!this.active) return;
+
+    // 1. 柔光半透竹林苔草背景遮罩
+    ctx.save();
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    if (isNight) {
+      bgGrad.addColorStop(0, "rgba(10, 24, 20, 0.88)");
+      bgGrad.addColorStop(1, "rgba(16, 36, 28, 0.92)");
+    } else {
+      bgGrad.addColorStop(0, "rgba(235, 244, 224, 0.84)");
+      bgGrad.addColorStop(1, "rgba(214, 232, 198, 0.88)");
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const { bx, by, bw, bh, cell } = this._computeBoardRect(w, h);
+
+    // 2. 顶部 HUD 进度条（窄屏左对齐，给右上角退出/横屏/日夜按钮留出完整空间）
+    const isNarrowHud = w < 580;
+    const hudW = isNarrowHud ? Math.min(200, Math.max(156, w * 0.50)) : Math.min(bw, 440);
+    const hudH = isNarrowHud ? 30 : 34;
+    const hudX = isNarrowHud ? 10 : bx + (bw - hudW) * 0.5;
+    const hudY = isNarrowHud ? 10 : Math.max(12, by - hudH - 10);
+    ctx.fillStyle = isNight ? "rgba(14, 32, 26, 0.86)" : "rgba(255, 252, 242, 0.92)";
+    roundRectPath(ctx, hudX, hudY, hudW, hudH, 999);
+    ctx.fill();
+    ctx.strokeStyle = isNight ? "rgba(146, 212, 166, 0.34)" : "rgba(92, 128, 66, 0.28)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.font = `700 ${isNarrowHud ? 11.5 : clamp(Math.round(cell * 0.38), 12, 14)}px "PingFang SC", sans-serif`;
+    ctx.fillStyle = isNight ? "#e5f6e8" : "#2f4424";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    if (this.endless) {
+      const rockTag = this.obstacles.length > 0 ? ` · 🪨${this.obstacles.length}` : "";
+      const label = isNarrowHud
+        ? `🔥 ${this.score}分 · 最${this.bestScore}`
+        : `🔥 无尽 ${this.score} 分 · 最高 ${this.bestScore}${rockTag}`;
+      ctx.fillText(label, hudX + (isNarrowHud ? 12 : 15), hudY + hudH * 0.5);
+    } else {
+      const shownScore = Math.min(TARGET_SCORE, this.score);
+      ctx.fillText(
+        isNarrowHud ? `🥩 ${shownScore}/${TARGET_SCORE}` : `🥩 吃肉进度 ${shownScore}/${TARGET_SCORE}`,
+        hudX + (isNarrowHud ? 11 : 14),
+        hudY + hudH * 0.5
+      );
+
+      const barW = isNarrowHud ? Math.max(56, hudW - 88) : Math.max(72, hudW * 0.38);
+      const barH = isNarrowHud ? 8 : 10;
+      const barX = hudX + hudW - barW - (isNarrowHud ? 11 : 14);
+      const barY = hudY + (hudH - barH) * 0.5;
+      ctx.fillStyle = isNight ? "rgba(255,255,255,0.12)" : "rgba(86, 114, 58, 0.14)";
+      roundRectPath(ctx, barX, barY, barW, barH, 999);
+      ctx.fill();
+      const fillPct = clamp(this.score / TARGET_SCORE, 0, 1);
+      if (fillPct > 0) {
+        const fg = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+        fg.addColorStop(0, "#f5be3b");
+        fg.addColorStop(1, "#ff7d4e");
+        ctx.fillStyle = fg;
+        roundRectPath(ctx, barX, barY, Math.max(10, barW * fillPct), barH, 999);
+        ctx.fill();
+      }
+    }
+
+    // 3. 棋盘外框与青苔格纹底
+    ctx.save();
+    ctx.shadowColor = isNight ? "rgba(0,0,0,0.48)" : "rgba(44, 70, 32, 0.22)";
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = isNight ? "#1a3328" : "#dce9c5";
+    roundRectPath(ctx, bx - 6, by - 6, bw + 12, bh + 12, 16);
+    ctx.fill();
+    ctx.restore();
+
+    roundRectPath(ctx, bx, by, bw, bh, 12);
+    ctx.save();
+    ctx.clip();
+    for (let r = 0; r < GRID_ROWS; r++) {
+      for (let c = 0; c < GRID_COLS; c++) {
+        const even = (r + c) % 2 === 0;
+        if (isNight) {
+          ctx.fillStyle = even ? "#224032" : "#1d382b";
+        } else {
+          ctx.fillStyle = even ? "#e6f1cf" : "#dae8c0";
+        }
+        ctx.fillRect(bx + c * cell, by + r * cell, cell, cell);
+      }
+    }
+
+    // 3.5 竹林苔石障碍物
+    for (const rock of this.obstacles) {
+      this._drawMossRock(ctx, bx, by, cell, rock, isNight);
+    }
+
+    // 4. 鲜嫩小肉块与限时黄金烤肉排
+    if (this.meat) {
+      const mx = bx + (this.meat.x + 0.5) * cell;
+      const my = by + (this.meat.y + 0.5) * cell;
+      const bob = Math.sin(this.time * 4.2) * cell * 0.05;
+      const size = cell * 0.92;
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
+      ctx.beginPath();
+      ctx.ellipse(mx, my + cell * 0.26, cell * 0.28, cell * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (sprites.meat && sprites.meat.complete && sprites.meat.naturalWidth) {
+        const aspect = sprites.meat.naturalWidth / sprites.meat.naturalHeight;
+        const dw = size * (aspect >= 1 ? 1 : aspect);
+        const dh = size * (aspect >= 1 ? 1 / aspect : 1);
+        ctx.drawImage(sprites.meat, mx - dw * 0.5, my - dh * 0.5 + bob, dw, dh);
+      } else {
+        ctx.fillStyle = "#e25848";
+        ctx.beginPath();
+        ctx.arc(mx, my + bob, cell * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (this.goldMeat) {
+      const gx = bx + (this.goldMeat.x + 0.5) * cell;
+      const gy = by + (this.goldMeat.y + 0.5) * cell;
+      const pulse = 1 + Math.sin(this.time * 7.5) * 0.08;
+      const size = cell * 1.06 * pulse;
+      const glow = ctx.createRadialGradient(gx, gy, cell * 0.1, gx, gy, cell * 0.65);
+      glow.addColorStop(0, "rgba(255, 215, 78, 0.55)");
+      glow.addColorStop(1, "rgba(255, 215, 78, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(gx, gy, cell * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (sprites.goldMeat && sprites.goldMeat.complete && sprites.goldMeat.naturalWidth) {
+        const aspect = sprites.goldMeat.naturalWidth / sprites.goldMeat.naturalHeight;
+        const dw = size * (aspect >= 1 ? 1 : aspect);
+        const dh = size * (aspect >= 1 ? 1 / aspect : 1);
+        ctx.drawImage(sprites.goldMeat, gx - dw * 0.5, gy - dh * 0.5, dw, dh);
+      } else {
+        ctx.fillStyle = "#f7bd2c";
+        ctx.beginPath();
+        ctx.arc(gx, gy, cell * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 黄金肉排剩余倒计时小环
+      const pct = clamp(this.goldMeat.timer / this.goldMeat.maxTimer, 0, 1);
+      ctx.strokeStyle = "#fff199";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(gx, gy, cell * 0.44, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pct);
+      ctx.stroke();
+    }
+
+    // 5. 平滑 2D 软胶奶蛇身躯与呆萌俯视蛇头
+    this._drawSnakeBody(ctx, bx, by, cell);
+
+    // 6. 吃肉粒光粒子
+    for (const pt of this.particles) {
+      const alpha = 1 - pt.t / pt.life;
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(bx + pt.gx * cell, by + pt.gy * cell, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    ctx.strokeStyle = isNight ? "rgba(130, 198, 152, 0.35)" : "rgba(92, 128, 66, 0.35)";
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, bx, by, bw, bh, 12);
+    ctx.stroke();
+
+    // 7. 撞晕或通关提示横幅
+    if (this.phase === "bonked" || this.phase === "won") {
+      ctx.fillStyle = this.phase === "won" ? "rgba(28, 52, 24, 0.38)" : "rgba(20, 24, 18, 0.46)";
+      roundRectPath(ctx, bx, by, bw, bh, 12);
+      ctx.fill();
+
+      const cardW = Math.min(bw - 18, 340);
+      const cardH = Math.min(bh - 14, 92);
+      const cardX = bx + (bw - cardW) * 0.5;
+      const cardY = by + (bh - cardH) * 0.46;
+      ctx.fillStyle = isNight ? "rgba(18, 36, 28, 0.94)" : "rgba(255, 252, 244, 0.96)";
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 16);
+      ctx.fill();
+      ctx.strokeStyle = this.phase === "won" ? "#f2b830" : "rgba(220, 96, 72, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = isNight ? "#f4f9ee" : "#2f3d22";
+      ctx.font = `800 ${clamp(Math.round(cell * 0.50), 13.5, 18)}px "PingFang SC", sans-serif`;
+      ctx.fillText(
+        this.phase === "won" ? "🎉 吃肉大丰收！饱饱打嗝～" : "💫 哎呀撞晕了！小星星转呀转",
+        bx + bw * 0.5,
+        cardY + cardH * 0.35
+      );
+      ctx.fillStyle = isNight ? "#b8d6ba" : "#67785a";
+      ctx.font = `500 ${clamp(Math.round(cell * 0.38), 11, 13)}px "PingFang SC", sans-serif`;
+      const bonkSub =
+        this.obstacles.length > 0
+          ? `本局 ${this.score} 分 · 最高 ${this.bestScore} 分 · 避开 ${this.obstacles.length} 块苔石`
+          : `本局 ${this.score} 分 · 最高 ${this.bestScore} 分 · 点下方再战`;
+      ctx.fillText(
+        this.phase === "won" ? "可点「继续无尽」冲榜，或「返回竹林」✨" : bonkSub,
+        bx + bw * 0.5,
+        cardY + cardH * 0.68
+      );
+    }
+
+    ctx.restore();
+  }
+
+  _drawMossRock(ctx, bx, by, cell, rock, isNight) {
+    const cx = bx + (rock.x + 0.5) * cell;
+    const cy = by + (rock.y + 0.5) * cell;
+    const age = Math.max(0, this.time - (rock.bornAt || 0));
+    const pop = age < 0.28 ? clamp(age / 0.28, 0.2, 1.0) * (1 + Math.sin((age / 0.28) * Math.PI) * 0.14) : 1;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(pop, pop);
+
+    // 地面投影
+    ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+    ctx.beginPath();
+    ctx.ellipse(0, cell * 0.24, cell * 0.38, cell * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 主卵石块
+    const stoneGrad = ctx.createLinearGradient(-cell * 0.3, -cell * 0.3, cell * 0.3, cell * 0.3);
+    if (isNight) {
+      stoneGrad.addColorStop(0, "#75857f");
+      stoneGrad.addColorStop(1, "#44514c");
+    } else {
+      stoneGrad.addColorStop(0, "#a7b1a8");
+      stoneGrad.addColorStop(1, "#6c766d");
+    }
+    ctx.fillStyle = stoneGrad;
+    ctx.beginPath();
+    ctx.moveTo(-cell * 0.34, cell * 0.18);
+    ctx.quadraticCurveTo(-cell * 0.38, -cell * 0.24, -cell * 0.06, -cell * 0.34);
+    ctx.quadraticCurveTo(cell * 0.34, -cell * 0.32, cell * 0.36, cell * 0.14);
+    ctx.quadraticCurveTo(cell * 0.16, cell * 0.32, -cell * 0.34, cell * 0.18);
+    ctx.closePath();
+    ctx.fill();
+
+    // 顶部青苔帽与高光
+    ctx.fillStyle = isNight ? "#4f8b5d" : "#78b55d";
+    ctx.beginPath();
+    ctx.ellipse(-cell * 0.05, -cell * 0.20, cell * 0.21, cell * 0.11, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.beginPath();
+    ctx.ellipse(-cell * 0.11, -cell * 0.23, cell * 0.09, cell * 0.04, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  _drawSnakeBody(ctx, bx, by, cell) {
+    if (!this.segments.length) return;
+    const pts = this.segments.map((s) => ({
+      x: bx + (s.x + 0.5) * cell,
+      y: by + (s.y + 0.5) * cell,
+    }));
+
+    // 连续粗身连接线 + 奶油腹甲高光
+    if (pts.length > 1) {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // 投影
+      ctx.save();
+      ctx.translate(0, cell * 0.08);
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.16)";
+      ctx.lineWidth = cell * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+      ctx.restore();
+
+      // 柔黄主体身躯
+      ctx.strokeStyle = "#f4c53b";
+      ctx.lineWidth = cell * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+
+      // 奶油浅黄中脊光带
+      ctx.strokeStyle = "#fae79c";
+      ctx.lineWidth = cell * 0.34;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+
+    // 奶蛇圆脑袋（沿当前运动方向朝向）
+    const head = pts[0];
+    const ang = Math.atan2(this.dir.y, this.dir.x);
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    ctx.rotate(ang);
+
+    // 吐出的粉红小分叉信子
+    const tongueOut = 0.75 + Math.sin(this.time * 11) * 0.25;
+    const tLen = cell * 0.34 * tongueOut;
+    ctx.strokeStyle = "#f06880";
+    ctx.lineWidth = Math.max(1.8, cell * 0.08);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cell * 0.36, 0);
+    ctx.lineTo(cell * 0.36 + tLen, 0);
+    ctx.lineTo(cell * 0.36 + tLen + cell * 0.09, -cell * 0.09);
+    ctx.moveTo(cell * 0.36 + tLen, 0);
+    ctx.lineTo(cell * 0.36 + tLen + cell * 0.09, cell * 0.09);
+    ctx.stroke();
+
+    // 圆滚滚奶黄蛇头
+    ctx.fillStyle = "#f8cc44";
+    ctx.beginPath();
+    ctx.ellipse(cell * 0.04, 0, cell * 0.45, cell * 0.41, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 内嵌浅绿眼圈 + 纯黑圆瞳孔
+    const eyeX = cell * 0.14;
+    const eyeY = cell * 0.22;
+    const eyeR = cell * 0.13;
+    const pupilR = cell * 0.072;
+    for (const sgn of [-1, 1]) {
+      ctx.fillStyle = "#a3cb7b";
+      ctx.beginPath();
+      ctx.arc(eyeX, sgn * eyeY, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0e120b";
+      ctx.beginPath();
+      ctx.arc(eyeX + cell * 0.02, sgn * eyeY, pupilR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 撞晕小星星环绕
+    if (this.phase === "bonked") {
+      for (let i = 0; i < 3; i++) {
+        const a = this.starsAngle + (i * Math.PI * 2) / 3;
+        const sx = Math.cos(a) * cell * 0.48;
+        const sy = Math.sin(a) * cell * 0.36;
+        ctx.fillStyle = "#ffe55e";
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(2.5, cell * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+}

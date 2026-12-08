@@ -436,8 +436,11 @@
         <button class="tab" data-tab="content_dir" type="button">
           🗺️ 本期问卷 · 内容方向 <span class="count" id="cntContentDir">0</span>
         </button>
+        <button class="tab" data-tab="difficulty_v2" type="button">
+          🎮 本期问卷 · 难度回访 <span class="count" id="cntDifficultyV2">0</span>
+        </button>
         <button class="tab" data-tab="difficulty" type="button">
-          🎮 本期问卷 · 难度手感 <span class="count" id="cntDifficulty">0</span>
+          🎮 归档 · 旧难度手感 <span class="count" id="cntDifficulty">0</span>
         </button>
         <button class="tab" data-tab="voice" type="button">
           🔊 归档 · 音效偏好 <span class="count" id="cntVoice">0</span>
@@ -460,7 +463,15 @@
           <div class="kpi-box"><span class="kpi-box-label">🔧 继续重做早期老物种</span><span class="kpi-box-val" data-content-dir-count="rework_old">0</span></div>
         </div>
       </section>
-      <section class="kpi-card" id="difficultySurveySummary" aria-label="难度与手感调查票数" hidden>
+      <section class="kpi-card" id="difficultyV2SurveySummary" aria-label="难度回访调查票数" hidden>
+        <div class="kpi-head">做完调整以后，现在新物种（奶鸡，奶水豚）彩蛋难度如何？</div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="kpi-box-label">😌 好多了</span><span class="kpi-box-val" data-difficulty-v2-count="much_better">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">😅 还是有一点难，可以再简单</span><span class="kpi-box-val" data-difficulty-v2-count="still_hard">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">💬 其他（可填写建议）</span><span class="kpi-box-val" data-difficulty-v2-count="other">0</span></div>
+        </div>
+      </section>
+      <section class="kpi-card" id="difficultySurveySummary" aria-label="归档旧难度手感调查票数" hidden>
         <div class="kpi-head">你觉得近期新物种（奶水豚、奶鸡、奶龟）的小游戏与彩蛋难度怎么样？</div>
         <div class="kpi-grid">
           <div class="kpi-box"><span class="kpi-box-label">🔥 刚刚好，有点挑战才上头</span><span class="kpi-box-val" data-difficulty-count="just_right">0</span></div>
@@ -505,7 +516,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=3.2.1";
+    import { generateRandomNaiName } from "./js/community.js?v=3.3.2";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -542,6 +553,8 @@
     const cntSurvey = document.getElementById("cntSurvey");
     const cntContentDir = document.getElementById("cntContentDir");
     const contentDirSurveySummary = document.getElementById("contentDirSurveySummary");
+    const cntDifficultyV2 = document.getElementById("cntDifficultyV2");
+    const difficultyV2SurveySummary = document.getElementById("difficultyV2SurveySummary");
     const cntDifficulty = document.getElementById("cntDifficulty");
     const difficultySurveySummary = document.getElementById("difficultySurveySummary");
     const cntVoice = document.getElementById("cntVoice");
@@ -566,6 +579,7 @@
       customNominations: [],
       surveyNotes: [],
       contentDirSurvey: { counts: {} },
+      difficultyV2Survey: { counts: {}, notes: [] },
       difficultySurvey: { counts: {}, notes: [] },
       voiceSurvey: { counts: {}, notes: [] },
       reworkSurvey: { counts: {} },
@@ -609,6 +623,7 @@
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
         contentDirSurvey: { counts: {} },
+        difficultyV2Survey: { counts: {}, notes: [] },
         difficultySurvey: { counts: {}, notes: [] },
         voiceSurvey: { counts: {}, notes: [] },
         reworkSurvey: { counts: {} },
@@ -674,6 +689,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
+        difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
         difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
         reworkSurvey: data.reworkSurvey || { counts: {} },
@@ -710,6 +726,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
+        difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
         difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
         reworkSurvey: data.reworkSurvey || { counts: {} },
@@ -736,6 +753,16 @@
         contentDirSurveySummary.hidden = activeTab !== "content_dir";
         for (const el of contentDirSurveySummary.querySelectorAll("[data-content-dir-count]")) {
           el.textContent = Number(cdCounts[el.dataset.contentDirCount]) || 0;
+        }
+      }
+      const diffV2Counts = state.difficultyV2Survey?.counts || {};
+      if (cntDifficultyV2) {
+        cntDifficultyV2.textContent = Object.values(diffV2Counts).reduce((sum, c) => sum + (Number(c) || 0), 0);
+      }
+      if (difficultyV2SurveySummary) {
+        difficultyV2SurveySummary.hidden = activeTab !== "difficulty_v2";
+        for (const el of difficultyV2SurveySummary.querySelectorAll("[data-difficulty-v2-count]")) {
+          el.textContent = Number(diffV2Counts[el.dataset.difficultyV2Count]) || 0;
         }
       }
       const diffCounts = state.difficultySurvey?.counts || {};
@@ -799,6 +826,8 @@
         rows = state.customNominations.filter((n) => !kw || (n.name || "").toLowerCase().includes(kw));
       } else if (activeTab === "survey") {
         rows = state.surveyNotes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
+      } else if (activeTab === "difficulty_v2") {
+        rows = (state.difficultyV2Survey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "difficulty") {
         rows = (state.difficultySurvey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "voice") {
@@ -834,7 +863,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `${row.unlockedStates}/86 态 · 点亮 ${row.unlockedSpecies}/15 物种 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `${row.unlockedStates}/91 态 · 点亮 ${row.unlockedSpecies}/16 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const renameBtn = document.createElement("button");
@@ -902,7 +931,7 @@
             runAction({ action: "delete_nomination", name: row.name }, `已删除提名「${row.name}」`);
           });
           actions.append(delBtn);
-        } else if (activeTab === "survey" || activeTab === "voice" || activeTab === "difficulty") {
+        } else if (activeTab === "survey" || activeTab === "voice" || activeTab === "difficulty" || activeTab === "difficulty_v2") {
           const title = document.createElement("div");
           title.className = "item-title";
           const tag = document.createElement("span");
@@ -910,8 +939,10 @@
           tag.textContent =
             activeTab === "voice"
               ? "音效其他"
+              : activeTab === "difficulty_v2"
+              ? "难度回访"
               : activeTab === "difficulty"
-              ? "难度建议"
+              ? "旧难度建议"
               : SURVEY_LABELS[row.choice] || "反馈";
           title.append(tag);
 
@@ -932,6 +963,8 @@
             const action =
               activeTab === "voice"
                 ? "delete_voice_survey_note"
+                : activeTab === "difficulty_v2"
+                ? "delete_difficulty_v2_survey_note"
                 : activeTab === "difficulty"
                 ? "delete_difficulty_survey_note"
                 : "delete_survey_note";

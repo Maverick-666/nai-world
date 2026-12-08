@@ -50,6 +50,12 @@ const SPECIES_LAUGH_CONFIG = {
     yShift: 22,
     floating: true,
   },
+  snake: {
+    src: "assets/images/snake-laugh.webp",
+    heightRatio: 0.45,
+    maxH: 255,
+    yShift: 22,
+  },
 };
 
 export class NailongEasterEgg {

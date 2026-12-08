@@ -6,10 +6,10 @@
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
   <meta name="description" content="NAI 生态观察箱 — 15大实拍微缩生态（自然生境 + 远古奶物）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
   <meta property="og:title" content="NAI 生态观察箱 · 15大实拍微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃，收集 15 大物种 86 态全图鉴！" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉，收集 16 大物种 91 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=3.2.0" />
+  <link rel="stylesheet" href="css/style.css?v=3.3.2" />
 </head>
 <body>
   <main class="app">
@@ -88,7 +88,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/15</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/16</span>
           </button>
 
           <button
@@ -189,6 +189,66 @@
           </button>
           <button class="egg-oracle-submit" id="eggOracleSubmitBtn" type="submit">问奶蛋</button>
         </form>
+
+        <!-- NO.16 奶蛇专属「催蛇小木笛」8 音孔经典曲目连奏条（兼容触屏与键盘 1~8 / A~K） -->
+        <div class="snake-flute-bar" id="snakeFluteBar" hidden>
+          <div class="snake-flute-head">
+            <span class="snake-flute-song" id="snakeFluteSong">⭐ 《小星星》 0/14</span>
+            <button class="snake-flute-switch" id="snakeSongSwitchBtn" type="button" title="切换下一首经典名曲">🔀 换曲</button>
+          </div>
+          <div class="snake-flute-holes" role="group" aria-label="催蛇小木笛音孔">
+            <button class="snake-flute-btn" type="button" data-flute-hole="0" aria-label="音孔 1 Do">
+              <span class="flute-note-name">Do</span>
+              <span class="flute-key-hint">1</span>
+            </button>
+            <button class="snake-flute-btn" type="button" data-flute-hole="1" aria-label="音孔 2 Re">
+              <span class="flute-note-name">Re</span>
+              <span class="flute-key-hint">2</span>
+            </button>
+            <button class="snake-flute-btn" type="button" data-flute-hole="2" aria-label="音孔 3 Mi">
+              <span class="flute-note-name">Mi</span>
+              <span class="flute-key-hint">3</span>
+            </button>
+            <button class="snake-flute-btn" type="button" data-flute-hole="3" aria-label="音孔 4 Fa">
+              <span class="flute-note-name">Fa</span>
+              <span class="flute-key-hint">4</span>
+            </button>
+            <button class="snake-flute-btn" type="button" data-flute-hole="4" aria-label="音孔 5 Sol">
+              <span class="flute-note-name">Sol</span>
+              <span class="flute-key-hint">5</span>
+            </button>
+            <button class="snake-flute-btn" type="button" data-flute-hole="5" aria-label="音孔 6 La">
+              <span class="flute-note-name">La</span>
+              <span class="flute-key-hint">6</span>
+            </button>
+            <button class="snake-flute-btn" type="button" data-flute-hole="6" aria-label="音孔 7 Si">
+              <span class="flute-note-name">Si</span>
+              <span class="flute-key-hint">7</span>
+            </button>
+            <button class="snake-flute-btn" type="button" data-flute-hole="7" aria-label="音孔 8 高音Do">
+              <span class="flute-note-name">Do⁺</span>
+              <span class="flute-key-hint">8</span>
+            </button>
+          </div>
+          <div class="snake-flute-progress" aria-hidden="true">
+            <span class="snake-flute-progress-fill" id="snakeFluteProgressFill"></span>
+          </div>
+        </div>
+
+        <!-- NO.16 2D 贪吃奶蛇触屏方向键与结算按钮 -->
+        <div class="snake-arcade-controls" id="snakeArcadeControls" hidden>
+          <div class="snake-dpad" id="snakeDpad" role="group" aria-label="贪吃奶蛇方向控制">
+            <button class="snake-dpad-btn is-up" type="button" data-snake-dir="up" aria-label="向上">▲</button>
+            <button class="snake-dpad-btn is-left" type="button" data-snake-dir="left" aria-label="向左">◀</button>
+            <button class="snake-dpad-btn is-down" type="button" data-snake-dir="down" aria-label="向下">▼</button>
+            <button class="snake-dpad-btn is-right" type="button" data-snake-dir="right" aria-label="向右">▶</button>
+          </div>
+          <div class="snake-arcade-actions" id="snakeArcadeActions">
+            <button class="snake-arcade-action is-primary" id="snakeArcadeContinue" type="button" hidden>🔥 继续无尽</button>
+            <button class="snake-arcade-action" id="snakeArcadeAction" type="button" hidden>再来一局</button>
+            <button class="snake-arcade-action is-ghost" id="snakeArcadeLbBtn" type="button" hidden>🏅 玩家榜</button>
+          </div>
+        </div>
 
         <!-- 拍照快门闪光层 -->
         <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
@@ -757,6 +817,11 @@
             <img class="species-capybara-icon" src="assets/images/capybara-idle.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
+          <button class="species-btn" id="speciesSnake" data-species="snake" type="button"
+            role="radio" aria-checked="false" aria-label="奶蛇 · 暖阳竹林苔石" title="NO.16 奶蛇 · 暖阳竹林苔石">
+            <img class="species-snake-icon" src="assets/images/snake-idle.webp" width="32" height="32" alt="" />
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           </div>
 
             <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
@@ -881,12 +946,17 @@
               <path d="M12 13.5 8.8 11.2M12 15.5 15.2 13.2" stroke-width="1.4" opacity="0.78" />
             </svg>
             <span class="icon-tool-chicken" aria-hidden="true">🌽</span>
-            <!-- 奶水豚副工具 1：温泉小橘子（叠橘子金字塔） -->
+            <!-- 奶水豚副工具 1：温泉木水瓢 / 橘子 -->
             <svg class="icon-tool-capybara" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <ellipse cx="12" cy="14" rx="7.6" ry="6.2" />
               <path d="M12 7.8V4.8" />
               <path d="M12 6.8c1.8-2.2 4.6-2.4 5.8-.8-1.4 1.8-3.8 2-5.8.8Z" />
               <path d="M12 7.2c-1.5-1.6-3.8-1.6-4.8-.3 1.2 1.3 3.2 1.3 4.8.3Z" />
+            </svg>
+            <!-- 奶蛇副工具 1：鲜嫩带骨小肉块 -->
+            <svg class="icon-tool-snake" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 14.2c-.8-3.4 2-6.8 6.4-7.4 3.2-.4 5.8.6 7.5-1.6.9-1.1 2.7-.2 2.2 1.2-.5 1.4-1.8 2.2-1.8 3.6 0 4.2-3.4 8.2-8.4 8.4-3.4.2-5.2-1.6-5.9-4.2Z" />
+              <circle cx="10.2" cy="12.5" r="1.8" />
             </svg>
             <!-- 奶蛋副工具 1：问问奶蛋（问号决策气泡图标） -->
             <svg class="icon-tool-egg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -965,6 +1035,14 @@
               <ellipse cx="8.5" cy="7.5" rx="5" ry="3.2" />
               <path d="M3.5 7.5v3.5c0 1.8 2.2 3.2 5 3.2s5-1.4 5-3.2V7.5" />
               <path d="M12.5 11.2 21 19.8" stroke-width="2.1" />
+            </svg>
+            <!-- 奶蛇第三工具：催蛇小木笛 -->
+            <svg class="icon-tertiary-snake" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20 8.5 15.5" stroke-width="2.1" />
+              <circle cx="11" cy="13" r="3.4" />
+              <path d="M13.5 10.5 20 4" stroke-width="2.1" />
+              <circle cx="15.8" cy="8.2" r="0.8" fill="currentColor" stroke="none" />
+              <circle cx="17.8" cy="6.2" r="0.8" fill="currentColor" stroke="none" />
             </svg>
           </button>
 
@@ -1170,11 +1248,6 @@
           <span class="footer-sep">·</span>
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link footer-about-btn" id="recoveryNoticeBtn" type="button">
-            <span>服务恢复公告</span>
-            <span class="about-bang" id="recoveryNoticeBang" aria-hidden="true">!</span>
-          </button>
-          <span class="footer-sep">·</span>
           <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.5.1</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
@@ -1215,7 +1288,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/15</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/16</span>
         </button>
         <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
           🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
@@ -1226,8 +1299,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 票选冠军 NO.15 <strong>🦫 奶水豚</strong>入驻日式露天温泉！</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="capybara">去看奶水豚 →</button>
+            <span>🎉 新物种 NO.16 <strong>🐍 奶蛇</strong>入驻暖阳竹林苔石！</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="snake">去看奶蛇 →</button>
           </div>
           <div class="panel-intro">
             <span>每个大版本开启一轮。候选投票和自定义提名共用 2 票。</span>
@@ -1258,7 +1331,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>15 大生态物种全网实时点赞排行</span>
+            <span>16 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -1273,7 +1346,7 @@
           <div id="dexMyView">
             <div class="dex-banner">
               <div>
-                <strong id="dexStatusTitle">已点亮 0 / 15 个物种图鉴</strong>
+                <strong id="dexStatusTitle">已点亮 0 / 16 个物种图鉴</strong>
                 <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
               </div>
               <button class="cert-btn" id="exportCertBtn" type="button">
@@ -1291,7 +1364,7 @@
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">共 0/86 姿态/彩蛋 · 已点亮 0/15 物种</span>
+                  <span id="lbMeStats">共 0/91 姿态/彩蛋 · 0/16 物种 · 🐍 0 分</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
@@ -1322,7 +1395,7 @@
                 <button class="lb-submit-btn" id="lbSubmitBtn" type="submit">立即上榜</button>
               </form>
               <div class="lb-hint">
-                <span>首次上榜后自动同步名次 · 按解锁态数优先、点亮物种数次之排行，两项全相同则并列 · 随时可改名</span>
+                <span>首次上榜后自动同步名次 · 按解锁态数 → 点亮物种数 → 🐍贪吃奶蛇最高分排序（全图鉴后看蛇榜分），三项全相同则并列 · 随时可改名</span>
               </div>
             </div>
 
@@ -1364,7 +1437,7 @@
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
-          <span class="panel-pill" id="galleryCountPill">已收录 15 种</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 16 种</span>
         </div>
         <div class="gallery-grid" id="galleryGrid"></div>
       </div>
@@ -1493,33 +1566,29 @@
                 </div>
               </form>
             </section>
-            <section data-temporary-survey="difficulty">
-              <p class="survey-question" id="difficultySurveyQuestion">
-                <strong>你觉得近期新物种（奶水豚、奶鸡、奶龟）的小游戏与彩蛋难度怎么样？</strong>
+            <section data-temporary-survey="difficulty_v2">
+              <p class="survey-question" id="difficultyV2SurveyQuestion">
+                <strong>做完调整以后，现在新物种（奶鸡，奶水豚）彩蛋难度如何？</strong>
               </p>
-              <form id="difficultySurveyForm" class="survey-form" aria-labelledby="difficultySurveyQuestion">
-                <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="difficultySurveyQuestion">
+              <form id="difficultyV2SurveyForm" class="survey-form" aria-labelledby="difficultyV2SurveyQuestion">
+                <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="difficultyV2SurveyQuestion">
                   <label class="survey-option">
-                    <input type="radio" name="difficultyChoice" value="just_right" required />
-                    <span class="survey-option-label">🔥 刚刚好，有点挑战才上头</span>
+                    <input type="radio" name="difficultyV2Choice" value="much_better" required />
+                    <span class="survey-option-label">😌 好多了</span>
                   </label>
                   <label class="survey-option">
-                    <input type="radio" name="difficultyChoice" value="too_hard" />
-                    <span class="survey-option-label">😵‍💫 偏难了，希望能稍微友好一点</span>
+                    <input type="radio" name="difficultyV2Choice" value="still_hard" />
+                    <span class="survey-option-label">😅 还是有一点难，可以再简单</span>
                   </label>
                   <label class="survey-option">
-                    <input type="radio" name="difficultyChoice" value="too_easy" />
-                    <span class="survey-option-label">😎 还不够难，想要更硬核的玩法</span>
-                  </label>
-                  <label class="survey-option">
-                    <input type="radio" name="difficultyChoice" value="other" />
+                    <input type="radio" name="difficultyV2Choice" value="other" />
                     <span class="survey-option-label">💬 其他（可填写建议）</span>
                   </label>
                 </div>
                 <textarea class="survey-note-input" name="note" rows="2" maxlength="150"
-                  aria-label="难度或手感建议" placeholder="把你对难度或手感的想法写给作者（最多 150 字）" hidden disabled></textarea>
+                  aria-label="难度调整建议" placeholder="把你对调整后难度的想法写给作者（最多 150 字）" hidden disabled></textarea>
                 <div class="survey-actions">
-                  <span class="survey-total-hint" id="difficultySurveyStatus" role="status"></span>
+                  <span class="survey-total-hint" id="difficultyV2SurveyStatus" role="status"></span>
                   <button class="survey-submit-btn" type="submit">提交给作者</button>
                 </div>
               </form>
@@ -1691,26 +1760,6 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="recoveryNotice" role="dialog" aria-modal="true" aria-labelledby="recoveryNoticeTitle" hidden>
-    <div class="community-modal announce-modal">
-      <header class="modal-header">
-        <div>
-          <div class="modal-kicker">服务恢复公告</div>
-          <h2 class="modal-title" id="recoveryNoticeTitle">全网统计和社区功能已恢复</h2>
-        </div>
-        <button class="modal-close" id="recoveryNoticeClose" type="button" aria-label="关闭服务恢复公告">✕</button>
-      </header>
-      <div class="modal-body announce-body">
-        <p class="announce-lead">奶家人们，抱歉！Cloudflare 免费存储的每日写入额度用完后，全网打开次数曾显示异常，部分点赞、投票、留言、问卷和图鉴榜战绩没能保存。现在写入已恢复，累计次数可以正常查看。</p>
-        <div class="announce-hero">
-          <p class="announce-lead"><strong>给每位玩家补偿 2 次迷雾提示</strong></p>
-          <p class="announce-lead">已自动加到本轮的迷雾刮刮卡，打开就能用。原有次数和已经刮开的线索都保留。</p>
-        </div>
-        <p class="announce-lead">图鉴进度还在原来的浏览器里。已上榜的玩家可以去「玩家榜」点「更新昵称/战绩」，同步当前进度。故障期间提交失败的投票、留言和问卷需要重新提交。</p>
-      </div>
-    </div>
-  </div>
-
   <!-- 版本更新日志独立弹窗 -->
   <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle" hidden>
     <div class="community-modal changelog-modal">
@@ -1735,13 +1784,13 @@
     </div>
   </div>
 
-  <!-- V3.2 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- V3.3 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">NAI WORLD · SAVANNA REWORK</div>
-          <h2 class="modal-title" id="announceModalTitle">🐘 V3.2 奶象全面重做 · 全屏玻璃水滴来袭</h2>
+          <div class="modal-kicker">NAI WORLD · BAMBOO GROVE</div>
+          <h2 class="modal-title" id="announceModalTitle">🐍 V3.3 NO.16 奶蛇入驻暖阳竹林 · 难度优化</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1752,20 +1801,20 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">V3.2 · 奶象重做</span>
-          <p class="announce-lead">听取玩家调研反馈，NO. 03「奶象」迎来全写实 3D 重做！升级实拍星夜草原与 3D 小香蕉，新增草原红泥浴、冰镇大西瓜颠球，还有必须拿抹布擦净才能继续点击的全屏持久水滴！</p>
+          <span class="announce-badge">V3.3 · 奶蛇登场</span>
+          <p class="announce-lead">全新物种 NO.16「🐍 奶蛇」入驻暖阳竹林苔石！支持轻抚吐信、投喂肉块鼓肚、催蛇小木笛双端音孔连奏；同步响应玩家反馈下调了奶水豚与奶鸡的彩蛋速度难度！</p>
         </div>
 
         <ul class="announce-list">
-          <li><strong>💧 全屏持久玻璃水滴</strong>
-            <span>奶象在水洼喷水后会直接打湿整块屏幕，不擦净的地方无法点击后面按钮，切物种或重开依然保留！</span></li>
-          <li><strong>📝 新期用户调研已上线</strong>
-            <span>完成「关于作者 · 反馈」里的全部调查问卷即可额外获得 1 次迷雾提示机会，同时优化了笔记本矮屏显示。</span></li>
+          <li><strong>🐍 暖阳竹林 · 奶蛇上线</strong>
+            <span>摸摸圆脑袋、喂块鲜肉看它鼓起小肚皮，还能切出催蛇小木笛用手指或键盘吹奏竹林小调！</span></li>
+          <li><strong>📝 新轮投票 &amp; 难度回访问卷</strong>
+            <span>「下一只」迎来新候选 🦔 奶刺猬；完成「关于作者 · 反馈」里的全部调查问卷即可额外获得 1 次迷雾提示机会！</span></li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去看新版奶象 🐘</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去看新物种奶蛇 🐍</button>
         </div>
       </div>
     </div>
@@ -1773,6 +1822,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=3.2.1"></script>
+  <script type="module" src="js/main.js?v=3.3.2"></script>
 </body>
 </html>

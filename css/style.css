@@ -188,6 +188,25 @@ html[data-theme="day"][data-habitat="capybara"] {
   --stage-fallback: #749c82;
 }
 
+/* 奶蛇暖阳竹林苔石白昼主题：翠竹嫩绿 × 暖石米白 */
+html[data-theme="day"][data-habitat="snake"] {
+  --bg: #eff4e8;
+  --ink: #2c3e26;
+  --ink-muted: #677d5c;
+  --frame-border: rgba(82, 122, 64, 0.28);
+  --frame-shadow: 0 20px 52px rgba(42, 72, 32, 0.14), 0 4px 14px rgba(42, 72, 32, 0.08);
+  --surface: rgba(250, 253, 244, 0.92);
+  --surface-solid: #fafdf4;
+  --surface-hover: rgba(220, 235, 206, 0.88);
+  --surface-active: #395c2d;
+  --surface-active-ink: #f8fcf2;
+  --accent: #68a446;
+  --divider: rgba(82, 122, 64, 0.18);
+  --fab-bg: rgba(250, 253, 244, 0.86);
+  --fab-ink: #2c3e26;
+  --stage-fallback: #689452;
+}
+
 html[data-theme="night"] {
   --bg: #0c1522;
   --ink: #d7e5f5;
@@ -294,6 +313,21 @@ html[data-theme="night"][data-habitat="dog"] {
   --accent: #ffd56b;
   --fab-bg: rgba(14, 26, 36, 0.82);
   --fab-ink: #e8f5e6;
+}
+
+html[data-theme="night"][data-habitat="snake"] {
+  --bg: #091714;
+  --ink: #e0f4e3;
+  --ink-muted: #7da689;
+  --frame-border: rgba(132, 218, 152, 0.28);
+  --surface: rgba(13, 31, 26, 0.88);
+  --surface-solid: #0f241e;
+  --surface-hover: rgba(22, 50, 41, 0.92);
+  --surface-active: #96e49e;
+  --surface-active-ink: #0a1f12;
+  --accent: #96e49e;
+  --fab-bg: rgba(12, 28, 23, 0.82);
+  --fab-ink: #e4f7e7;
 }
 
 *,
@@ -778,6 +812,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tool-turtle,
 .icon-tool-egg,
 .icon-tool-capybara,
+.icon-tool-snake,
 .icon-tertiary-scorpion,
 .icon-tertiary-elephant,
 .icon-tertiary-mouse,
@@ -788,6 +823,7 @@ html[data-theme="night"] .theme-toggle .icon-sun {
 .icon-tertiary-pterosaur,
 .icon-tertiary-chicken,
 .icon-tertiary-capybara,
+.icon-tertiary-snake,
 .icon-quaternary-elephant,
 .icon-quaternary-scorpion,
 .icon-quaternary-penguin {
@@ -808,6 +844,7 @@ html[data-habitat="pterosaur"] .icon-tool-pterosaur,
 html[data-habitat="turtle"] .icon-tool-turtle,
 html[data-habitat="egg"] .icon-tool-egg,
 html[data-habitat="capybara"] .icon-tool-capybara,
+html[data-habitat="snake"] .icon-tool-snake,
 html[data-habitat="elephant"] .icon-tertiary-elephant,
 html[data-habitat="scorpion"] .icon-tertiary-scorpion,
 html[data-habitat="mouse"] .icon-tertiary-mouse,
@@ -818,6 +855,7 @@ html[data-habitat="penguin"] .icon-tertiary-penguin,
 html[data-habitat="pterosaur"] .icon-tertiary-pterosaur,
 html[data-habitat="chicken"] .icon-tertiary-chicken,
 html[data-habitat="capybara"] .icon-tertiary-capybara,
+html[data-habitat="snake"] .icon-tertiary-snake,
 html[data-habitat="elephant"] .icon-quaternary-elephant,
 html[data-habitat="scorpion"] .icon-quaternary-scorpion,
 html[data-habitat="penguin"] .icon-quaternary-penguin {
@@ -3463,6 +3501,8 @@ html[data-theme="night"] .lb-tie-tag {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 5px;
   font-size: 11.4px;
   font-weight: 700;
@@ -3476,8 +3516,20 @@ html[data-theme="night"] .lb-tie-tag {
   border-radius: 999px;
 }
 
+.lb-score-snake {
+  color: #2f6c2e;
+  background: rgba(114, 184, 92, 0.22);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
 html[data-theme="night"] .lb-score-species {
   color: #f6cf6b;
+}
+
+html[data-theme="night"] .lb-score-snake {
+  color: #a6e39b;
+  background: rgba(114, 184, 92, 0.24);
 }
 
 .lb-score-states {
@@ -3485,6 +3537,20 @@ html[data-theme="night"] .lb-score-species {
 }
 
 @media (max-width: 520px) {
+  .lb-main-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .lb-player-name {
+    max-width: 100%;
+  }
+
+  .lb-score-pills {
+    justify-content: flex-start;
+  }
+
   .lb-form {
     flex-wrap: wrap;
   }
@@ -5076,4 +5142,335 @@ html.is-water-hover-wet * {
   .stage-shell {
     width: min(100%, 1060px, calc((100dvh - 196px) * 1.6));
   }
+}
+
+/* NO.16 奶蛇物种图标与双端催蛇笛/贪吃蛇交互控件 */
+.species-snake-icon {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 2px 3px 1px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 35%, #a7cf86, #4b783c);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.snake-flute-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-width: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px 7px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--frame-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 26px rgba(24, 42, 20, 0.22);
+}
+
+.snake-flute-bar[hidden],
+.snake-arcade-controls[hidden],
+.snake-arcade-action[hidden] {
+  display: none !important;
+}
+
+.snake-flute-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.snake-flute-song {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.snake-flute-switch {
+  flex: none;
+  border: 1px solid var(--frame-border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.2s ease;
+}
+
+.snake-flute-switch:hover {
+  background: var(--surface-hover);
+}
+
+.snake-flute-switch:active {
+  transform: scale(0.93);
+}
+
+.snake-flute-holes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.snake-flute-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid var(--frame-border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.snake-flute-btn:hover {
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.snake-flute-btn.is-pressed,
+.snake-flute-btn:active {
+  transform: scale(0.9);
+}
+
+.snake-flute-btn.is-next {
+  border-color: #f0b429;
+  box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.28), 0 4px 12px rgba(240, 180, 41, 0.34);
+  animation: flutePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes flutePulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.25), 0 3px 10px rgba(240, 180, 41, 0.25); }
+  50% { box-shadow: 0 0 0 5px rgba(240, 180, 41, 0.42), 0 5px 14px rgba(240, 180, 41, 0.42); }
+}
+
+.flute-note-name {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.flute-key-hint {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1;
+  margin-top: 1px;
+}
+
+.snake-flute-progress {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--divider);
+  overflow: hidden;
+}
+
+.snake-flute-progress-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f0b429, #f58a36);
+  transition: width 0.2s ease;
+}
+
+.snake-arcade-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 7;
+  max-width: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.snake-dpad {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows: repeat(2, 34px);
+  gap: 5px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--frame-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+
+.snake-dpad-btn {
+  border: 1px solid var(--frame-border);
+  border-radius: 10px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.snake-dpad-btn:active {
+  transform: scale(0.92);
+  background: var(--surface-active);
+  color: var(--surface-active-ink);
+}
+
+.snake-dpad-btn.is-up { grid-column: 2; grid-row: 1; }
+.snake-dpad-btn.is-left { grid-column: 1; grid-row: 2; }
+.snake-dpad-btn.is-down { grid-column: 2; grid-row: 2; }
+.snake-dpad-btn.is-right { grid-column: 3; grid-row: 2; }
+
+.snake-arcade-actions {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.snake-arcade-action {
+  pointer-events: auto;
+  min-width: 112px;
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid #f7d97e;
+  background: linear-gradient(135deg, #f8cc4e, #eeaa28);
+  color: #36220a;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(214, 152, 24, 0.34);
+}
+
+.snake-arcade-action.is-primary {
+  border-color: #ffa94d;
+  background: linear-gradient(135deg, #ff922b, #f06424);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(240, 100, 36, 0.34);
+}
+
+.snake-arcade-action.is-ghost {
+  border-color: var(--frame-border);
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+
+.snake-arcade-action:hover {
+  filter: brightness(1.05);
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .snake-dpad {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .snake-flute-bar {
+    bottom: 8px;
+    padding: 6px 9px 6px;
+    gap: 4px;
+    border-radius: 18px;
+  }
+  .snake-flute-song {
+    font-size: 11px;
+  }
+  .snake-flute-switch {
+    font-size: 10.5px;
+    padding: 2px 7px;
+  }
+  .snake-flute-holes {
+    gap: 4px;
+  }
+  .snake-flute-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .flute-note-name {
+    font-size: 11px;
+  }
+  .flute-key-hint {
+    display: none;
+  }
+  .snake-arcade-controls {
+    bottom: 6px;
+    gap: 4px;
+  }
+  .snake-dpad {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .snake-dpad-btn {
+    width: 36px;
+    height: 30px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+  .snake-dpad-btn.is-left { order: 1; }
+  .snake-dpad-btn.is-up { order: 2; }
+  .snake-dpad-btn.is-down { order: 3; }
+  .snake-dpad-btn.is-right { order: 4; }
+  .snake-arcade-actions {
+    gap: 6px;
+  }
+  .snake-arcade-action {
+    min-width: 0;
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .snake-flute-holes {
+    gap: 3px;
+  }
+  .snake-flute-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .flute-note-name {
+    font-size: 10px;
+  }
+}
+
+.snake-dpad[hidden] {
+  display: none !important;
 }

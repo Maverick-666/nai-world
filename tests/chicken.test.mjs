@@ -230,7 +230,7 @@ test("level targets reset and progression waits for an explicit next-level actio
   chicken.music = { start: (rate) => rates.push(rate), stop() {}, sync() {} };
   start(chicken);
   const targets = [5, 10, 20, 40, 90];
-  assert.deepEqual(LEVELS.map(level => level.moveRate), [1, 1.5, 2, 2.3, 2.6]);
+  assert.deepEqual(LEVELS.map(level => level.moveRate), [1, 1.5, 2, 2.1, 2.25]);
   const timings = [];
   for (const [i, target] of targets.entries()) {
     const game = chicken.catchGame;
@@ -245,7 +245,7 @@ test("level targets reset and progression waits for an explicit next-level actio
         last = launched;
         starts.push(frame * 0.02);
         assert.ok(Math.abs(launched.x - game.henX) < 0.001);
-        const expected = { egg: 1, faint: 1.5, warm: 2, bright: 3, guest: [1, 1, 1.5, 2, 3][i] };
+        const expected = { egg: 1, faint: 1.5, warm: 1.75, bright: 2.25, guest: [1, 1, 1.5, 1.75, 2.25][i] };
         assert.ok(Math.abs(launched.fall * expected[launched.kind] - 1.28) < 0.0001);
       }
       const item = game.items[0];
@@ -265,7 +265,7 @@ test("level targets reset and progression waits for an explicit next-level actio
   }
   assert.ok(timings.every((time,i) => i === 0 || time < timings[i-1]));
   assert.ok(timings[4] < 1, timings);
-  assert.deepEqual(rates, [1, 1.2, 1.4, 1.7, 2]);
+  assert.deepEqual(rates, [1, 1.2, 1.4, 1.55, 1.75]);
   assert.deepEqual(wins, [1, 2, 3, 4, 5]);
   assert.deepEqual([...tones].sort(), [1, 2, 3, 4]);
   const firstLevel = kind => LEVELS.findIndex(level => level.drops.includes(kind)) + 1;
@@ -290,7 +290,7 @@ test("the guest uses this level’s fastest egg speed and deducts the correct am
       guest = game.items.find(item => item.kind === "guest");
     }
     assert.ok(guest, `guest dropped in level ${level}`);
-    const rate = [1, 1, 1.5, 2, 3][level - 1];
+    const rate = [1, 1, 1.5, 1.75, 2.25][level - 1];
     const loss = [1, 1, 2, 3, 4][level - 1];
     assert.equal(guest.fall, 1.28 / rate);
     game.score = 4;

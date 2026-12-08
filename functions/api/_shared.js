@@ -1,5 +1,5 @@
-export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog", "penguin", "pterosaur", "turtle", "egg", "chicken", "capybara"];
-export const MAX_TOTAL_STATES = 86;
+export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog", "penguin", "pterosaur", "turtle", "egg", "chicken", "capybara", "snake"];
+export const MAX_TOTAL_STATES = 91;
 
 export const CANDIDATE_IDS = [
   "pufferfish",
@@ -9,7 +9,7 @@ export const CANDIDATE_IDS = [
   "seal",
   "panda",
   "duck",
-  "snake",
+  "hedgehog",
 ];
 
 export function jsonResponse(data, status = 200) {

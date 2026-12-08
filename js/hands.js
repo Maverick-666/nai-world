@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "./imgLoader.js";
-import { viewport } from "./viewport.js?v=2.7.0";
+import { viewport } from "./viewport.js?v=3.3.2";
 
 /**
  * 7 大生境专属写实手部渲染与差异化入场物理引擎
@@ -275,6 +275,23 @@ const HAND_RIGS = {
     tiltScale: 0.0044,
     tiltSign: 1,
     arcLift: 13,
+    shadowOffX: 10,
+    shadowOffY: 12,
+  },
+  snake: {
+    src: "assets/images/hand-snake.webp",
+    baseWidth: 420,
+    hotX: 0.14,
+    hotY: 0.16,
+    entryDx: 155,
+    entryDy: 130,
+    entryRot: 0.16,
+    enterSpeed: 12.2,
+    exitSpeed: 14.5,
+    pressDropY: 12,
+    tiltScale: 0.0046,
+    tiltSign: 1,
+    arcLift: 14,
     shadowOffX: 10,
     shadowOffY: 12,
   },

@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=3.2.0";
-import { viewport } from "./viewport.js?v=3.2.0";
-import { NailongEasterEgg } from "./easterEgg.js?v=3.1.0";
+import { SoundEngine } from "./audio.js?v=3.3.2";
+import { viewport } from "./viewport.js?v=3.3.2";
+import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=3.1.0";
+import { HabitatHandController } from "./hands.js?v=3.3.2";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import { ScreenWaterOverlay } from "./screenWater.js?v=3.2.0";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.2.1";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.2.0";
+} from "./community.js?v=3.3.2";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -32,8 +32,9 @@ import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
-import { ChickenScene } from "./scenes/chickenScene.js?v=3.0.1";
-import { CapybaraScene } from "./scenes/capybaraScene.js?v=3.1.0-3";
+import { ChickenScene } from "./scenes/chickenScene.js?v=3.3.2";
+import { CapybaraScene } from "./scenes/capybaraScene.js?v=3.3.2";
+import { SnakeScene } from "./scenes/snakeScene.js?v=3.3.2";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -67,6 +68,17 @@ const raceRetryBtn = document.getElementById("raceRetryBtn");
 const eggOracleBar = document.getElementById("eggOracleBar");
 const eggOracleInput = document.getElementById("eggOracleInput");
 const eggOracleRandomBtn = document.getElementById("eggOracleRandomBtn");
+const snakeFluteBar = document.getElementById("snakeFluteBar");
+const snakeFluteSong = document.getElementById("snakeFluteSong");
+const snakeSongSwitchBtn = document.getElementById("snakeSongSwitchBtn");
+const snakeFluteBtns = Array.from(document.querySelectorAll("#snakeFluteBar [data-flute-hole]"));
+const snakeFluteProgressFill = document.getElementById("snakeFluteProgressFill");
+const snakeArcadeControls = document.getElementById("snakeArcadeControls");
+const snakeDpad = document.getElementById("snakeDpad");
+const snakeDpadBtns = Array.from(document.querySelectorAll("#snakeDpad [data-snake-dir]"));
+const snakeArcadeContinue = document.getElementById("snakeArcadeContinue");
+const snakeArcadeAction = document.getElementById("snakeArcadeAction");
+const snakeArcadeLbBtn = document.getElementById("snakeArcadeLbBtn");
 const sizeBtn = document.getElementById("sizeBtn");
 const sizePopover = document.getElementById("sizePopover");
 const sizePopoverTitle = document.getElementById("sizePopoverTitle");
@@ -113,10 +125,6 @@ const likeCountEl = document.getElementById("likeCount");
 const shareBtn = document.getElementById("shareBtn");
 const visitCountEl = document.getElementById("visitCount");
 const communityBtn = document.getElementById("communityBtn");
-const recoveryNoticeBtn = document.getElementById("recoveryNoticeBtn");
-const recoveryNotice = document.getElementById("recoveryNotice");
-const recoveryNoticeClose = document.getElementById("recoveryNoticeClose");
-const recoveryNoticeBang = document.getElementById("recoveryNoticeBang");
 const changelogBtn = document.getElementById("changelogBtn");
 const modalChangelogBtn = document.getElementById("modalChangelogBtn");
 const changelogModal = document.getElementById("changelogModal");
@@ -370,8 +378,12 @@ function isChickenCatchActive() {
   return currentSpeciesId === "chicken" && Boolean(activeScene?.catchActive);
 }
 
+function isSnakeArcadeActive() {
+  return currentSpeciesId === "snake" && Boolean(activeScene?.arcadeActive);
+}
+
 function isAnyQuestActive() {
-  return Boolean(crossQuest.active || raceQuest.active || isChickenCatchActive());
+  return Boolean(crossQuest.active || raceQuest.active || isChickenCatchActive() || isSnakeArcadeActive());
 }
 
 const CHICKEN_CATCH_ACTIONS = {
@@ -430,7 +442,162 @@ if (questExitBtn) {
       activeScene.exitCatch();
       syncChickenControls();
       updateCursorMode();
+    } else if (isSnakeArcadeActive()) {
+      activeScene.exitArcade();
+      syncSnakeControls();
+      updateCursorMode();
     }
+  });
+}
+
+function syncSnakeControls() {
+  const inSnake = currentSpeciesId === "snake";
+  const inArcade = isSnakeArcadeActive();
+  const inPortal = Boolean(inSnake && activeScene?.portalActive);
+  const phase = inArcade ? activeScene.arcadePhase : "idle";
+  const showFlute = inSnake && !inArcade && !inPortal && !crossQuest.active && !raceQuest.active && input.tool === "tertiary";
+
+  if (snakeFluteBar) {
+    snakeFluteBar.hidden = !showFlute;
+    if (showFlute && activeScene?.getFluteState) {
+      const st = activeScene.getFluteState();
+      if (snakeFluteSong) {
+        snakeFluteSong.textContent = `${st.songIcon} 《${st.songTitle}》 ${st.melodyStep}/${st.melodyTotal}`;
+      }
+      for (const btn of snakeFluteBtns) {
+        const hole = Number(btn.dataset.fluteHole);
+        btn.classList.toggle("is-next", !st.arcadeReady && hole === st.nextHole);
+      }
+      if (snakeFluteProgressFill) {
+        const pct = st.arcadeReady ? 100 : Math.round((st.melodyStep / Math.max(1, st.melodyTotal)) * 100);
+        snakeFluteProgressFill.style.width = `${pct}%`;
+      }
+    }
+  }
+
+  if (snakeArcadeControls) {
+    snakeArcadeControls.hidden = !inArcade;
+  }
+  if (snakeDpad) {
+    snakeDpad.hidden = !inArcade || phase !== "playing";
+  }
+  if (snakeArcadeContinue) {
+    snakeArcadeContinue.hidden = !(inArcade && phase === "won");
+  }
+  if (snakeArcadeAction) {
+    if (inArcade && phase === "bonked") {
+      snakeArcadeAction.hidden = false;
+      snakeArcadeAction.textContent = "🔄 再来一局";
+    } else if (inArcade && phase === "won") {
+      snakeArcadeAction.hidden = false;
+      snakeArcadeAction.textContent = "✨ 返回竹林";
+    } else {
+      snakeArcadeAction.hidden = true;
+    }
+  }
+  if (snakeArcadeLbBtn) {
+    snakeArcadeLbBtn.hidden = !(inArcade && (phase === "won" || phase === "bonked"));
+  }
+
+  const wasInArcade = document.body.classList.contains("is-snake-arcade");
+  document.body.classList.toggle("is-snake-arcade", inArcade);
+  if (inArcade || wasInArcade) {
+    document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
+    if (questExitBtn && !crossQuest.active && !raceQuest.active && !isChickenCatchActive()) {
+      questExitBtn.hidden = !inArcade;
+      questExitBtn.classList.toggle("is-complete", phase === "won");
+      questExitBtn.textContent = phase === "won" ? "完成 · 返回竹林 ✨" : "✕ 退出吃肉";
+      questExitBtn.setAttribute("aria-label", phase === "won" ? "完成贪吃奶蛇返回竹林" : "退出吃肉大作战返回竹林");
+      questExitBtn.title = phase === "won" ? "返回暖阳竹林" : "退出贪吃奶蛇，返回竹林";
+    }
+  }
+}
+
+if (snakeFluteBar) {
+  snakeFluteBar.addEventListener("pointerdown", (e) => e.stopPropagation());
+  snakeFluteBar.addEventListener("click", (e) => e.stopPropagation());
+  if (snakeSongSwitchBtn) {
+    snakeSongSwitchBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      autoUnlockAudioOnFirstGesture();
+      if (currentSpeciesId !== "snake" || isAnyQuestActive()) return;
+      const song = activeScene.nextSong();
+      audio.playBubble();
+      syncSnakeControls();
+      showToast(`🪈 切换曲目：${song.icon} 《${song.title}》`);
+    });
+  }
+  for (const btn of snakeFluteBtns) {
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      autoUnlockAudioOnFirstGesture();
+      if (currentSpeciesId !== "snake" || isAnyQuestActive()) return;
+      btn.classList.add("is-pressed");
+      setTimeout(() => btn.classList.remove("is-pressed"), 120);
+      activeScene.playFluteHole(Number(btn.dataset.fluteHole));
+      syncSnakeControls();
+    });
+  }
+}
+
+if (snakeArcadeControls) {
+  snakeArcadeControls.addEventListener("pointerdown", (e) => e.stopPropagation());
+  snakeArcadeControls.addEventListener("click", (e) => e.stopPropagation());
+  const DIR_MAP = {
+    up: [0, -1],
+    down: [0, 1],
+    left: [-1, 0],
+    right: [1, 0],
+  };
+  for (const btn of snakeDpadBtns) {
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      autoUnlockAudioOnFirstGesture();
+      if (!isSnakeArcadeActive()) return;
+      const d = DIR_MAP[btn.dataset.snakeDir];
+      if (d) activeScene.queueArcadeDirection(d[0], d[1]);
+    });
+  }
+}
+
+if (snakeArcadeContinue) {
+  snakeArcadeContinue.addEventListener("click", (e) => {
+    e.stopPropagation();
+    autoUnlockAudioOnFirstGesture();
+    if (!isSnakeArcadeActive()) return;
+    if (activeScene.continueArcadeEndless()) {
+      audio.playBubble();
+      showToast("🔥 无尽模式开启！每吃 2 块肉随机掉落竹林苔石，冲刺更高分！");
+    }
+    syncSnakeControls();
+    updateCursorMode();
+    stageFrame.focus({ preventScroll: true });
+  });
+}
+
+if (snakeArcadeAction) {
+  snakeArcadeAction.addEventListener("click", (e) => {
+    e.stopPropagation();
+    autoUnlockAudioOnFirstGesture();
+    if (!isSnakeArcadeActive()) return;
+    if (activeScene.arcadePhase === "bonked") {
+      activeScene.retryArcade();
+    } else if (activeScene.arcadePhase === "won") {
+      activeScene.exitArcade();
+    }
+    syncSnakeControls();
+    updateCursorMode();
+  });
+}
+
+if (snakeArcadeLbBtn) {
+  snakeArcadeLbBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    autoUnlockAudioOnFirstGesture();
+    openCommunityModal("leaderboard");
   });
 }
 
@@ -485,6 +652,18 @@ const SCENE_FACTORIES = {
   egg: () => new EggScene(audio),
   chicken: () => new ChickenScene(audio),
   capybara: () => new CapybaraScene(audio),
+  snake: () => {
+    const sc = new SnakeScene(audio);
+    sc.onArcadeRunEnd = (info) => {
+      if (info && info.score > 0) {
+        community.recordSnakeScore(info.bestScore || info.score);
+        if (community.hasJoinedLeaderboard()) {
+          community.flushLeaderboardSync();
+        }
+      }
+    };
+    return sc;
+  },
 };
 const scenes = {};
 
@@ -746,6 +925,7 @@ function applySpeciesUI(speciesId, withFade = true) {
   easterEgg.setSpecies(speciesId);
   activeScene.setNightMode(isNight, true);
   syncChickenControls();
+  syncSnakeControls();
   easterEgg.reset();
   propShow.reset();
   if (speciesId === "turtle") {
@@ -849,7 +1029,7 @@ function getCanvasPoint(e) {
 }
 
 function updateCursorMode() {
-  if (raceQuest.active || isChickenCatchActive()) {
+  if (raceQuest.active || isChickenCatchActive() || isSnakeArcadeActive()) {
     stageFrame.removeAttribute("data-cursor");
     return;
   }
@@ -922,6 +1102,7 @@ canvas.addEventListener("pointerdown", (e) => {
 
   activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow);
   if (currentSpeciesId === "chicken") syncChickenControls();
+  if (currentSpeciesId === "snake") syncSnakeControls();
   updateCursorMode();
 });
 
@@ -961,6 +1142,8 @@ function handlePointerUp(event) {
     activeScene?.onPointerUp(cancelled, cancelled ? undefined : getCanvasPoint(event));
   } else if (currentSpeciesId === "chicken") {
     activeScene?.onPointerUp?.(event.type !== "pointerup");
+  } else if (currentSpeciesId === "snake") {
+    activeScene?.onPointerUp?.();
   }
   input.down = false;
   input.speed = 0;
@@ -1075,6 +1258,7 @@ function setTool(tool) {
   }
   activeScene.onToolChange(tool);
   syncEggOracleBar();
+  syncSnakeControls();
   updateCursorMode();
 }
 
@@ -1373,8 +1557,9 @@ function renderDexLeaderboard() {
   if (lbMeTitle) {
     lbMeTitle.textContent = joined ? `我的战绩 · ${community.leaderboardName}` : "我的图鉴战绩";
   }
+  const mySnakeBest = community.getSnakeBestScore();
   if (lbMeStats) {
-    lbMeStats.textContent = `共 ${prog.unlockedStates}/${prog.totalStates} 姿态/彩蛋 · 已点亮 ${prog.unlocked}/${prog.total} 物种`;
+    lbMeStats.textContent = `共 ${prog.unlockedStates}/${prog.totalStates} 态 · ${prog.unlocked}/${prog.total} 物种 · 🐍 ${mySnakeBest}分`;
   }
   if (lbMeRankBadge) {
     if (me) {
@@ -1456,6 +1641,12 @@ function renderDexLeaderboard() {
     spSpan.textContent = `${row.unlockedSpecies}/${prog.total} 物种`;
     scorePills.appendChild(stSpan);
     scorePills.appendChild(spSpan);
+    if ((Number(row.snakeBestScore) || 0) > 0 || row.unlockedStates >= prog.totalStates) {
+      const snakeSpan = document.createElement("span");
+      snakeSpan.className = "lb-score-snake";
+      snakeSpan.textContent = `🐍 ${Number(row.snakeBestScore) || 0}分`;
+      scorePills.appendChild(snakeSpan);
+    }
 
     topRow.appendChild(nameEl);
     topRow.appendChild(scorePills);
@@ -2582,6 +2773,71 @@ communityModal.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (isSnakeArcadeActive()) {
+    if (!communityModal.hidden) {
+      if (e.key === "Escape") closeCommunityModal();
+      return;
+    }
+    const tag = e.target?.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") {
+      if (e.key === "Escape") {
+        questExitBtn?.click();
+        return;
+      }
+      const keyDirs = {
+        ArrowUp: [0, -1],
+        KeyW: [0, -1],
+        ArrowDown: [0, 1],
+        KeyS: [0, 1],
+        ArrowLeft: [-1, 0],
+        KeyA: [-1, 0],
+        ArrowRight: [1, 0],
+        KeyD: [1, 0],
+      };
+      if (keyDirs[e.code]) {
+        e.preventDefault();
+        autoUnlockAudioOnFirstGesture();
+        activeScene.queueArcadeDirection(keyDirs[e.code][0], keyDirs[e.code][1]);
+        return;
+      }
+      if ((e.code === "Space" || e.code === "Enter") && !snakeArcadeAction?.hidden) {
+        e.preventDefault();
+        snakeArcadeAction.click();
+        return;
+      }
+    }
+    return;
+  }
+  if (currentSpeciesId === "snake" && input.tool === "tertiary" && !isAnyQuestActive() &&
+      communityModal.hidden && galleryModal.hidden && aboutModal.hidden && clueModal?.hidden !== false &&
+      announceModal.hidden && changelogModal.hidden) {
+    const tag = e.target?.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") {
+      const holeMap = {
+        Digit1: 0, KeyA: 0,
+        Digit2: 1, KeyS: 1,
+        Digit3: 2, KeyD: 2,
+        Digit4: 3, KeyF: 3,
+        Digit5: 4, KeyG: 4,
+        Digit6: 5, KeyH: 5,
+        Digit7: 6, KeyJ: 6,
+        Digit8: 7, KeyK: 7,
+      };
+      if (e.code in holeMap) {
+        e.preventDefault();
+        autoUnlockAudioOnFirstGesture();
+        const idx = holeMap[e.code];
+        const btn = snakeFluteBtns[idx];
+        if (btn) {
+          btn.classList.add("is-pressed");
+          setTimeout(() => btn.classList.remove("is-pressed"), 120);
+        }
+        activeScene.playFluteHole(idx);
+        syncSnakeControls();
+        return;
+      }
+    }
+  }
   if (isChickenCatchActive()) {
     if (e.key === "Escape") questExitBtn.click();
     else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
@@ -2617,8 +2873,7 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "Escape") {
-    if (!recoveryNotice.hidden) closeRecoveryNotice();
-    else if (!announceModal.hidden) dismissAnnounceModal();
+    if (!announceModal.hidden) dismissAnnounceModal();
     else if (clueModal && !clueModal.hidden) closeClueModal();
     else if (followPromptModal && !followPromptModal.hidden) completeFollowPrompt("");
     else if (!aboutModal.hidden) closeAboutModal();
@@ -2642,9 +2897,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!isAnyQuestActive() && currentSpeciesId !== "elephant" && SCENE_FACTORIES.elephant) {
+  if (!isAnyQuestActive() && currentSpeciesId !== "snake" && SCENE_FACTORIES.snake) {
     hasUserInteracted = true;
-    applySpeciesUI("elephant", true);
+    applySpeciesUI("snake", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -2744,10 +2999,10 @@ surveyForm.addEventListener("submit", async (e) => {
 const contentDirSurveyForm = document.getElementById("contentDirSurveyForm");
 const contentDirChoices = contentDirSurveyForm.elements.namedItem("contentDirChoice");
 const contentDirStatus = document.getElementById("contentDirSurveyStatus");
-const difficultySurveyForm = document.getElementById("difficultySurveyForm");
-const difficultyChoices = difficultySurveyForm.elements.namedItem("difficultyChoice");
-const difficultyNote = difficultySurveyForm.elements.namedItem("note");
-const difficultyStatus = document.getElementById("difficultySurveyStatus");
+const difficultyV2SurveyForm = document.getElementById("difficultyV2SurveyForm");
+const difficultyV2Choices = difficultyV2SurveyForm.elements.namedItem("difficultyV2Choice");
+const difficultyV2Note = difficultyV2SurveyForm.elements.namedItem("note");
+const difficultyV2Status = document.getElementById("difficultyV2SurveyStatus");
 for (const section of document.querySelectorAll("[data-temporary-survey]")) {
   section.hidden = !ACTIVE_TEMPORARY_SURVEYS.includes(section.dataset.temporarySurvey);
 }
@@ -2804,36 +3059,36 @@ contentDirSurveyForm.addEventListener("submit", (event) => {
   );
 });
 
-function finishDifficultySurvey(choice) {
-  difficultyChoices.value = choice;
-  difficultyNote.value = "";
-  difficultyNote.hidden = true;
-  finishTemporarySurvey(difficultySurveyForm, difficultyStatus);
+function finishDifficultyV2Survey(choice) {
+  difficultyV2Choices.value = choice;
+  difficultyV2Note.value = "";
+  difficultyV2Note.hidden = true;
+  finishTemporarySurvey(difficultyV2SurveyForm, difficultyV2Status);
 }
 
-const savedDifficultyChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.difficulty);
-if (savedDifficultyChoice) finishDifficultySurvey(savedDifficultyChoice);
+const savedDifficultyV2Choice = localStorage.getItem(SURVEY_RESPONSE_KEYS.difficulty_v2);
+if (savedDifficultyV2Choice) finishDifficultyV2Survey(savedDifficultyV2Choice);
 
-difficultySurveyForm.addEventListener("change", () => {
-  const showNote = difficultyChoices.value === "other";
-  difficultyNote.hidden = !showNote;
-  difficultyNote.disabled = !showNote;
-  difficultyNote.required = showNote;
-  if (showNote) difficultyNote.focus();
+difficultyV2SurveyForm.addEventListener("change", () => {
+  const showNote = difficultyV2Choices.value === "other";
+  difficultyV2Note.hidden = !showNote;
+  difficultyV2Note.disabled = !showNote;
+  difficultyV2Note.required = showNote;
+  if (showNote) difficultyV2Note.focus();
 });
 
-difficultySurveyForm.addEventListener("submit", (event) => {
+difficultyV2SurveyForm.addEventListener("submit", (event) => {
   event.preventDefault();
   sendTemporarySurvey(
-    difficultySurveyForm,
-    difficultyStatus,
-    "difficulty",
-    "difficulty-survey",
+    difficultyV2SurveyForm,
+    difficultyV2Status,
+    "difficulty_v2",
+    "difficulty-v2-survey",
     {
-      choice: difficultyChoices.value,
-      note: difficultyNote.value.trim(),
+      choice: difficultyV2Choices.value,
+      note: difficultyV2Note.value.trim(),
     },
-    finishDifficultySurvey
+    finishDifficultyV2Survey
   );
 });
 
@@ -2843,27 +3098,6 @@ function openChangelogModal() {
   changelogModal.hidden = false;
 }
 
-function closeRecoveryNotice() {
-  recoveryNotice.hidden = true;
-  recoveryNoticeBtn.focus();
-}
-
-const recoveryNoticeSeenKey = "nai_world_recovery_notice_seen_2026_12_06";
-try {
-  if (recoveryNoticeBang) {
-    recoveryNoticeBang.hidden = localStorage.getItem(recoveryNoticeSeenKey) === "1";
-  }
-} catch { /* storage unavailable */ }
-
-recoveryNoticeBtn.addEventListener("click", () => {
-  if (isAnyQuestActive()) return;
-  if (recoveryNoticeBang) recoveryNoticeBang.hidden = true;
-  try { localStorage.setItem(recoveryNoticeSeenKey, "1"); } catch { /* storage unavailable */ }
-  closePopovers();
-  recoveryNotice.hidden = false;
-  recoveryNoticeClose.focus();
-});
-
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     community.flushLeaderboardSync({ keepalive: true });
@@ -2871,10 +3105,6 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => {
   community.flushLeaderboardSync({ keepalive: true });
-});
-recoveryNoticeClose.addEventListener("click", closeRecoveryNotice);
-recoveryNotice.addEventListener("click", (e) => {
-  if (e.target === recoveryNotice) closeRecoveryNotice();
 });
 
 changelogBtn.addEventListener("click", () => {
@@ -3147,6 +3377,13 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didTowerEggFlag) handleStateDiscovery("capybara", "egg_tower");
       break;
     }
+    case "snake": {
+      if (scene.didPetFlag) handleStateDiscovery("snake", "pet");
+      if (scene.didEatFlag) handleStateDiscovery("snake", "eat");
+      if (scene.didDanceFlag) handleStateDiscovery("snake", "dance");
+      if (scene.didArcadeWinFlag) handleStateDiscovery("snake", "egg_snake");
+      break;
+    }
     default:
       break;
   }
@@ -3181,7 +3418,7 @@ if (window.location.hostname.startsWith("preview.")) {
 try {
   if (!localStorage.getItem(LS_ANNOUNCE_V2)) {
     setTimeout(() => {
-      if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden && recoveryNotice.hidden) {
+      if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
         announceModal.hidden = false;
       }
     }, 520);
@@ -3192,7 +3429,7 @@ try {
 
 /** 绘制当前生境专属写实人手或场景副道具光标（统一接入 ViewportMetrics 等比缩放） */
 function drawCustomToolCursor(ctx) {
-  if (isChickenCatchActive()) return;
+  if (isChickenCatchActive() || isSnakeArcadeActive()) return;
   const showPropCursor = input.active && (!input.isTouch || input.down);
   // 多数老场景的副道具光标按 1.0 桌面基准像素绘制；此处统一绕 (input.x, input.y) 等比缩放到 viewport.cursorScale
   // 已自行按画布宽等比缩放的场景（penguin / cat 逗猫棒 / crab 拔河态 / shrimp 抄网）直接传 canvasW 自行精准缩放
@@ -3223,6 +3460,7 @@ function drawCustomToolCursor(ctx) {
       currentSpeciesId === "egg" ||
       currentSpeciesId === "cat" ||
       currentSpeciesId === "capybara" ||
+      currentSpeciesId === "snake" ||
       (currentSpeciesId === "crab" && activeScene.crab?.state === "pinched");
     wrapScale(() => activeScene.drawSecondaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
@@ -3233,7 +3471,8 @@ function drawCustomToolCursor(ctx) {
       currentSpeciesId === "penguin" ||
       currentSpeciesId === "pterosaur" ||
       currentSpeciesId === "shrimp" ||
-      currentSpeciesId === "capybara";
+      currentSpeciesId === "capybara" ||
+      currentSpeciesId === "snake";
     wrapScale(() => activeScene.drawTertiaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
   }
@@ -3294,11 +3533,14 @@ function loop(now) {
     return;
   }
 
-  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive();
+  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive();
   handController.update(dt, input, showHand);
 
   const wasCatching = isChickenCatchActive();
   const oldCatchPhase = wasCatching ? activeScene.catchPhase : "idle";
+  const wasSnakePortal = currentSpeciesId === "snake" && Boolean(activeScene?.portalActive);
+  const wasSnakeArcade = isSnakeArcadeActive();
+  const oldSnakeArcadePhase = wasSnakeArcade ? activeScene.arcadePhase : "idle";
   if (currentSpeciesId === "chicken") activeScene.update(dt, input, canvasW, canvasH, isNight, Math.max(0, elapsed));
   else activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
   if (!wasCatching && isChickenCatchActive()) {
@@ -3311,6 +3553,24 @@ function loop(now) {
     updateCursorMode();
   } else if (wasCatching && oldCatchPhase !== activeScene.catchPhase) {
     syncChickenControls();
+  }
+  const isSnakePortal = currentSpeciesId === "snake" && Boolean(activeScene?.portalActive);
+  if (wasSnakePortal !== isSnakePortal) {
+    syncSnakeControls();
+  }
+  if (!wasSnakeArcade && isSnakeArcadeActive()) {
+    closePopovers();
+    closeClueModal();
+    closeCommunityModal();
+    closeGalleryModal();
+    closeAboutModal();
+    syncSnakeControls();
+    updateCursorMode();
+  } else if (wasSnakeArcade && (!isSnakeArcadeActive() || oldSnakeArcadePhase !== activeScene.arcadePhase)) {
+    syncSnakeControls();
+    if (!isSnakeArcadeActive()) {
+      updateCursorMode();
+    }
   }
 
   // 检查奶龟草丛探头奶兔触发「🐢×🐰 龟兔赛跑」两日跨图联动剧场！

@@ -1,6 +1,6 @@
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=2.7.0";
-import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.0.1";
+import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.2.2";
 import { ChickenCatchMusic, ChickenVoice } from "./chickenVoice.js";
 
 const ART = [

@@ -33,9 +33,11 @@ export async function readLeaderboardRaw(storage) {
 }
 
 /**
- * V3.1 排序规则：双指标排序 + 同数字真并列
- * - 优先按总解锁姿态/彩蛋数（unlockedStates）降序，其次按完整点亮物种数（unlockedSpecies）降序，同分按最早达成时间升序
- * - 两项指标完全相同时共享同一 rank，且当该 rank >= 2 人时标记 tied: true
+ * V3.3 排序规则：三指标排序 + 同数字真并列
+ * - 1) 已解锁态数（unlockedStates）降序
+ * - 2) 完整点亮物种数（unlockedSpecies）降序
+ * - 3) 贪吃奶蛇无尽最高分（snakeBestScore）降序（全图鉴后直接比拼蛇榜分）
+ * - 4) 同分按最早达成时间升序；三项指标全相同共享 rank 并标记 tied: true
  */
 export function buildRankedEntries(entries, selfDeviceId = "") {
   const sorted = [...entries].sort((a, b) => {
@@ -43,6 +45,8 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
     if (stDiff !== 0) return stDiff;
     const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
     if (spDiff !== 0) return spDiff;
+    const snDiff = (Number(b.snakeBestScore) || 0) - (Number(a.snakeBestScore) || 0);
+    if (snDiff !== 0) return snDiff;
     return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
   });
 
@@ -53,10 +57,11 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
     const cur = sorted[i];
     const sp = Number(cur.unlockedSpecies) || 0;
     const st = Number(cur.unlockedStates) || 0;
+    const sn = Number(cur.snakeBestScore) || 0;
     let rank = i + 1;
     if (i > 0) {
       const prev = ranked[i - 1];
-      if (prev.unlockedSpecies === sp && prev.unlockedStates === st) {
+      if (prev.unlockedSpecies === sp && prev.unlockedStates === st && prev.snakeBestScore === sn) {
         rank = prev.rank;
       }
     }
@@ -69,6 +74,7 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
       name: cur.name,
       unlockedSpecies: sp,
       unlockedStates: st,
+      snakeBestScore: sn,
       achievedAt: Number(cur.achievedAt) || Number(cur.updatedAt) || 0,
       updatedAt: Number(cur.updatedAt) || 0,
     });
@@ -123,6 +129,7 @@ export async function onRequestPost(context) {
   const maxSpecies = SPECIES_IDS.length;
   let unlockedStates = Math.max(0, Math.min(MAX_TOTAL_STATES, Math.floor(Number(body.unlockedStates) || 0)));
   let unlockedSpecies = Math.max(0, Math.min(maxSpecies, Math.floor(Number(body.unlockedSpecies) || 0)));
+  const snakeBestScore = Math.max(0, Math.min(999, Math.floor(Number(body.snakeBestScore) || 0)));
   // 合理性防刷校验：每只物种至少包含 5 项动作/彩蛋
   if (unlockedSpecies > Math.floor(unlockedStates / 5)) {
     unlockedSpecies = Math.floor(unlockedStates / 5);
@@ -137,16 +144,22 @@ export async function onRequestPost(context) {
     const prev = list[idx];
     const prevSp = Number(prev.unlockedSpecies) || 0;
     const prevSt = Number(prev.unlockedStates) || 0;
+    const prevSnake = Number(prev.snakeBestScore) || 0;
     const nextSp = Math.max(prevSp, unlockedSpecies);
     const nextSt = Math.max(prevSt, unlockedStates);
-    const improved = nextSt > prevSt || (nextSt === prevSt && nextSp > prevSp);
-    changed = prev.name !== name || nextSp !== prevSp || nextSt !== prevSt;
+    const nextSnake = Math.max(prevSnake, snakeBestScore);
+    const improved =
+      nextSt > prevSt ||
+      (nextSt === prevSt && nextSp > prevSp) ||
+      (nextSt === prevSt && nextSp === prevSp && nextSnake > prevSnake);
+    changed = prev.name !== name || nextSp !== prevSp || nextSt !== prevSt || nextSnake !== prevSnake;
     if (changed) {
       list[idx] = {
         deviceId,
         name,
         unlockedSpecies: nextSp,
         unlockedStates: nextSt,
+        snakeBestScore: nextSnake,
         achievedAt: improved ? now : Number(prev.achievedAt) || now,
         updatedAt: now,
       };
@@ -158,6 +171,7 @@ export async function onRequestPost(context) {
       name,
       unlockedSpecies,
       unlockedStates,
+      snakeBestScore,
       achievedAt: now,
       updatedAt: now,
     });

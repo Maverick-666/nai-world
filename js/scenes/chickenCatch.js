@@ -5,8 +5,8 @@ const STANDARD_DROPS = ["egg", "egg", "guest", "egg", "egg"];
 export const DROP_TYPES = {
   egg: { speed: 1, points: 1, light: 0 },
   faint: { speed: 1.5, points: 2, light: 0.28 },
-  warm: { speed: 2, points: 3, light: 0.60 },
-  bright: { speed: 3, points: 4, light: 1 },
+  warm: { speed: 1.75, points: 3, light: 0.60 },
+  bright: { speed: 2.25, points: 4, light: 1 },
   guest: { light: 0 },
 };
 
@@ -14,8 +14,8 @@ export const LEVELS = [
   { target: 5, moveRate: 1, highestEgg: "egg", interval: 2.16, rate: 1, drops: STANDARD_DROPS },
   { target: 10, moveRate: 1.5, highestEgg: "egg", interval: 1.70, rate: 1.2, drops: STANDARD_DROPS },
   { target: 20, moveRate: 2, highestEgg: "faint", interval: 1.35, rate: 1.4, drops: ["egg", "faint", "guest", "egg", "faint"] },
-  { target: 40, moveRate: 2.3, highestEgg: "warm", interval: 1.04, rate: 1.7, drops: ["egg", "faint", "warm", "guest", "faint", "warm"] },
-  { target: 90, moveRate: 2.6, highestEgg: "bright", interval: 0.83, rate: 2, drops: ["egg", "faint", "warm", "guest", "faint", "bright", "warm", "bright"] },
+  { target: 40, moveRate: 2.1, highestEgg: "warm", interval: 1.18, rate: 1.55, drops: ["egg", "faint", "warm", "guest", "faint", "warm"] },
+  { target: 90, moveRate: 2.25, highestEgg: "bright", interval: 0.95, rate: 1.75, drops: ["egg", "faint", "warm", "guest", "faint", "bright", "warm", "bright"] },
 ];
 export const LAST_LEVEL = LEVELS.length;
 const TIME_LIMIT = 60;

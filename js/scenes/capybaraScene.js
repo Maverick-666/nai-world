@@ -18,7 +18,7 @@ import { viewport } from "../viewport.js?v=3.1.0-3";
  */
 
 const TIER_COUNTS = [5, 4, 3, 2, 1];
-const TIER_SPEEDS = [1.0, 1.38, 1.82, 2.30, 2.48];
+export const TIER_SPEEDS = [1.0, 1.38, 1.48, 1.68, 1.86];
 const LADLE_POUR_TILT = -0.62;
 const LADLE_TIP_TIME = 0.16;
 

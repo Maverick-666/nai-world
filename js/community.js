@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.2.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.2";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -306,6 +306,25 @@ export const SPECIES_CATALOG = [
       { key: "laugh", label: "禅定破防", clue: "隐藏破防彩蛋：坚持不断招惹直到屏幕底部的超长禅定防线蓄满 100%！" },
     ],
   },
+  {
+    id: "snake",
+    series: "nature",
+    releasedAt: "2026-12-08T09:30:00+08:00",
+    name: "奶蛇",
+    en: "Nai-Snake",
+    emoji: "🐍",
+    habitat: "暖阳竹林苔石",
+    avatar: "assets/images/snake-idle.webp",
+    hint: "摸头吐信、吞肉鼓肚、吹笛摇摆与竹林神秘吃肉彩蛋",
+    shareHook: "新物种 NO.16 🐍 奶蛇入驻暖阳竹林！吹响催蛇小木笛还能跟着节奏一起摇摆 🐍🪈",
+    states: [
+      { key: "pet", label: "吐信撒娇", clue: "按住轻抚圆脑袋，看它眯眼吐出粉红小信子" },
+      { key: "eat", label: "吞肉鼓肚", clue: "切鲜嫩小肉块递给它，整块吞下肚皮鼓起圆球" },
+      { key: "dance", label: "闻笛起舞", clue: "切催蛇小木笛，顺着发光音孔吹完一段八拍小调" },
+      { key: "egg_snake", label: "贪吃奶蛇", clue: "隐藏奇遇彩蛋：顺着催蛇木笛的旋律，解锁草丛深处的神秘吃肉大作战…" },
+      { key: "laugh", label: "破防爆笑", clue: "拿肉块晃悠逗蛇或连戳盘起的尾巴试试看" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
@@ -316,7 +335,7 @@ export const NEXT_CANDIDATES = [
   { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
   { id: "panda", name: "奶熊猫", emoji: "🐼", vibe: "竹林滚圆 · 咔嚓啃嫩竹笋" },
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
-  { id: "snake", name: "奶蛇", emoji: "🐍", vibe: "盘成软乎乎一团 · 吐小信子" },
+  { id: "hedgehog", name: "奶刺猬", emoji: "🦔", vibe: "卷成圆刺球 · 咕噜滚着找浆果" },
 ];
 
 export function isEggStateKey(k) {
@@ -437,6 +456,12 @@ export const EGG_RIDDLES = {
   "capybara:laugh": {
     riddle: "都说它是全馆情绪最稳的佛系大师，可屏幕最底边似乎藏着一条极长的防线，真有人能把它惹到极限吗…",
   },
+  "snake:egg_snake": {
+    riddle: "切出竹木催蛇笛，顺着金色流光轻轻吹完一段八拍小调，草丛深处似乎会展开一场吃肉大作战…",
+  },
+  "snake:laugh": {
+    riddle: "拿鲜嫩肉块在它眼前反复晃悠却不给吃，或连戳盘起的尾巴，软萌小蛇也会原地绷不住…",
+  },
 };
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
@@ -444,6 +469,18 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.08",
+    badge: "新物种 · 体验优化",
+    title: "🐍 V3.3 NO.16 奶蛇入驻暖阳竹林 · 奶水豚与奶鸡难度优化 · 回访问卷",
+    items: [
+      "新物种 NO.16「🐍 奶蛇」入驻暖阳竹林苔石（日夜双景、专属竹绿卷袖手部），支持轻抚吐信、点击苔石贴地游动、投喂肉块俯身啃咬后鼓肚打嗝、以及 8 音孔催蛇小木笛奏响《小星星》《茉莉花》《欢乐颂》《送别》等经典名曲与过关挑战。",
+      "🏅 玩家总榜升级三维度排行：解锁态数 → 点亮物种数 → 🐍 贪吃奶蛇无尽最高分（全图鉴后按蛇榜高分决胜），三项全同分并列！",
+      "根据玩家难度问卷反馈，同步下调了「🦫 奶水豚」叠橘子上三层速度与「🐔 奶鸡」接蛋牧场第四、五关速度，并清理下线旧「服务恢复公告」。",
+      "「下一只」开启 V3.3 新一轮投票（奶蛇毕业上线，新增候选 🦔 奶刺猬）；「关于作者 · 反馈」上线新版难度回访问卷（答完全部问卷可额外获得 1 次迷雾提示机会）。",
+    ],
+  },
+  {
+    version: "v3.2.0",
     date: "2026.12.07",
     badge: "经典重做 · 全屏新玩法",
     title: "🐘 V3.2 奶象全面重做 · 全屏持久玻璃水滴 · 新期用户调研",
@@ -825,6 +862,7 @@ const LS_LOCAL_BOOKMARK_PROMPT = "nai_world_local_bookmark_prompt_v1";
 const LS_LOCAL_CLUE_STATS = "nai_world_local_clue_stats_v1";
 const LS_SCRATCHED_CLUES = "nai_world_scratched_clues_v1";
 const LS_LOCAL_LB = "nai_world_local_lb_v1";
+const LS_SNAKE_BEST = "nai_world_snake_best_v1";
 const LS_DEVICE_ID = "nai_world_device_id_v1";
 const LS_PLAYER_RECORDED = "nai_world_player_recorded_v1";
 const LS_LB_NAME = "nai_world_lb_name_v1";
@@ -897,6 +935,8 @@ function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
     if (stDiff !== 0) return stDiff;
     const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
     if (spDiff !== 0) return spDiff;
+    const snDiff = (Number(b.snakeBestScore) || 0) - (Number(a.snakeBestScore) || 0);
+    if (snDiff !== 0) return snDiff;
     return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
   });
   const ranked = [];
@@ -905,8 +945,14 @@ function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
     const cur = sorted[i];
     const sp = Number(cur.unlockedSpecies) || 0;
     const st = Number(cur.unlockedStates) || 0;
+    const sn = Number(cur.snakeBestScore) || 0;
     let rank = i + 1;
-    if (i > 0 && ranked[i - 1].unlockedSpecies === sp && ranked[i - 1].unlockedStates === st) {
+    if (
+      i > 0 &&
+      ranked[i - 1].unlockedSpecies === sp &&
+      ranked[i - 1].unlockedStates === st &&
+      ranked[i - 1].snakeBestScore === sn
+    ) {
       rank = ranked[i - 1].rank;
     }
     counts.set(rank, (counts.get(rank) || 0) + 1);
@@ -918,6 +964,7 @@ function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
       name: cur.name,
       unlockedSpecies: sp,
       unlockedStates: st,
+      snakeBestScore: sn,
       achievedAt: Number(cur.achievedAt) || 0,
       updatedAt: Number(cur.updatedAt) || 0,
     });
@@ -1000,6 +1047,14 @@ export class CommunityStore {
     this.leaderboard = [];
     this.leaderboardMe = null;
     this.leaderboardLoaded = false;
+    this.snakeBestScore = (() => {
+      try {
+        const n = Number.parseInt(localStorage.getItem(LS_SNAKE_BEST) || "0", 10);
+        return Number.isFinite(n) && n > 0 ? Math.min(999, n) : 0;
+      } catch {
+        return 0;
+      }
+    })();
     this._lbLastSynced = safeReadJson(LS_LB_SYNCED, null);
     this._lbSyncTimer = null;
     this._lbSyncPromise = null;
@@ -1788,28 +1843,59 @@ export class CommunityStore {
     return Boolean(this.leaderboardName);
   }
 
+  getSnakeBestScore() {
+    let stored = 0;
+    try {
+      const n = Number.parseInt(localStorage.getItem(LS_SNAKE_BEST) || "0", 10);
+      if (Number.isFinite(n) && n > 0) stored = Math.min(999, n);
+    } catch {
+      // ignore
+    }
+    return Math.max(this.snakeBestScore || 0, stored, Number(this.leaderboardMe?.snakeBestScore) || 0);
+  }
+
+  recordSnakeScore(rawScore) {
+    const score = Math.max(0, Math.min(999, Math.floor(Number(rawScore) || 0)));
+    if (score <= 0) return false;
+    if (score > this.snakeBestScore) {
+      this.snakeBestScore = score;
+      try {
+        localStorage.setItem(LS_SNAKE_BEST, String(score));
+      } catch {
+        // ignore
+      }
+      this._emit();
+      this._scheduleLeaderboardAutoSync();
+      return true;
+    }
+    return false;
+  }
+
   hasPendingLeaderboardSync() {
     if (!this.leaderboardName) return false;
     const prog = this.getDexProgress();
+    const snakeBest = this.getSnakeBestScore();
     if (!this._lbLastSynced || this._lbLastSynced.deviceId !== this.deviceId) return true;
     return (
       this._lbLastSynced.name !== this.leaderboardName ||
       prog.unlocked > (Number(this._lbLastSynced.unlockedSpecies) || 0) ||
-      prog.unlockedStates > (Number(this._lbLastSynced.unlockedStates) || 0)
+      prog.unlockedStates > (Number(this._lbLastSynced.unlockedStates) || 0) ||
+      snakeBest > (Number(this._lbLastSynced.snakeBestScore) || 0)
     );
   }
 
-  _markLeaderboardSynced(name, unlockedSpecies, unlockedStates) {
+  _markLeaderboardSynced(name, unlockedSpecies, unlockedStates, snakeBestScore = 0) {
     this._lbLastSynced = {
       deviceId: this.deviceId,
       name,
       unlockedSpecies: Number(unlockedSpecies) || 0,
       unlockedStates: Number(unlockedStates) || 0,
+      snakeBestScore: Number(snakeBestScore) || 0,
     };
     safeWriteJson(LS_LB_SYNCED, this._lbLastSynced);
   }
 
-  /** 拉取全网图鉴解锁排行榜（双指标 + 同分真并列） */
+  /** 拉取全网玩家总榜（解锁态数 → 物种数 → 🐍 蛇榜最高分 + 同分真并列） */
   async fetchLeaderboard() {
     if (IS_LOCAL_STATIC) {
       const raw = safeReadJson(LS_LOCAL_LB, []);
@@ -1818,10 +1904,12 @@ export class CommunityStore {
       this.leaderboard = ranked;
       this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
       if (this.leaderboardMe && this.leaderboardMe.name) {
+        this.snakeBestScore = Math.max(this.snakeBestScore, Number(this.leaderboardMe.snakeBestScore) || 0);
         this._markLeaderboardSynced(
           this.leaderboardMe.name,
           this.leaderboardMe.unlockedSpecies,
-          this.leaderboardMe.unlockedStates
+          this.leaderboardMe.unlockedStates,
+          this.leaderboardMe.snakeBestScore || 0
         );
       }
       this.leaderboardLoaded = true;
@@ -1840,15 +1928,20 @@ export class CommunityStore {
           // 若作者在后台将该设备记录重命名或删除，静默保持一致
           if (this.leaderboardMe && this.leaderboardMe.name) {
             this.leaderboardName = this.leaderboardMe.name;
+            this.snakeBestScore = Math.max(this.snakeBestScore, Number(this.leaderboardMe.snakeBestScore) || 0);
             try {
               localStorage.setItem(LS_LB_NAME, this.leaderboardName);
+              if (this.snakeBestScore > 0) {
+                localStorage.setItem(LS_SNAKE_BEST, String(this.snakeBestScore));
+              }
             } catch {
               // ignore
             }
             this._markLeaderboardSynced(
               this.leaderboardMe.name,
               this.leaderboardMe.unlockedSpecies,
-              this.leaderboardMe.unlockedStates
+              this.leaderboardMe.unlockedStates,
+              this.leaderboardMe.snakeBestScore || 0
             );
           }
         }
@@ -1861,7 +1954,7 @@ export class CommunityStore {
     return this.leaderboard;
   }
 
-  /** 首次主动登记上榜、修改昵称，或后续自动同步最新图鉴战绩（最多 8 字） */
+  /** 首次主动登记上榜、修改昵称，或后续自动同步最新战绩与蛇榜最高分（最多 8 字） */
   async submitLeaderboard(rawName, { silent = false, keepalive = false } = {}) {
     const name = sanitizeLeaderboardName(rawName);
     if (!name) return { ok: false, reason: "empty" };
@@ -1870,6 +1963,7 @@ export class CommunityStore {
     }
 
     const prog = this.getDexProgress();
+    const snakeBest = this.getSnakeBestScore();
     this.leaderboardName = name;
     try {
       localStorage.setItem(LS_LB_NAME, name);
@@ -1886,12 +1980,20 @@ export class CommunityStore {
         const prev = list[idx];
         const prevSp = Number(prev.unlockedSpecies) || 0;
         const prevSt = Number(prev.unlockedStates) || 0;
-        const improved = prog.unlockedStates > prevSt || (prog.unlockedStates === prevSt && prog.unlocked > prevSp);
+        const prevSnake = Number(prev.snakeBestScore) || 0;
+        const nextSp = Math.max(prevSp, prog.unlocked);
+        const nextSt = Math.max(prevSt, prog.unlockedStates);
+        const nextSnake = Math.max(prevSnake, snakeBest);
+        const improved =
+          nextSt > prevSt ||
+          (nextSt === prevSt && nextSp > prevSp) ||
+          (nextSt === prevSt && nextSp === prevSp && nextSnake > prevSnake);
         list[idx] = {
           deviceId: this.deviceId,
           name,
-          unlockedSpecies: Math.max(prevSp, prog.unlocked),
-          unlockedStates: Math.max(prevSt, prog.unlockedStates),
+          unlockedSpecies: nextSp,
+          unlockedStates: nextSt,
+          snakeBestScore: nextSnake,
           achievedAt: improved ? now : Number(prev.achievedAt) || now,
           updatedAt: now,
         };
@@ -1901,6 +2003,7 @@ export class CommunityStore {
           name,
           unlockedSpecies: prog.unlocked,
           unlockedStates: prog.unlockedStates,
+          snakeBestScore: snakeBest,
           achievedAt: now,
           updatedAt: now,
         });
@@ -1909,6 +2012,7 @@ export class CommunityStore {
       safeWriteJson(LS_LOCAL_LB, sorted.slice(0, 200));
       this.leaderboard = ranked;
       this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
+      this.snakeBestScore = Math.max(this.snakeBestScore, Number(this.leaderboardMe?.snakeBestScore) || 0);
       if (this._lbSyncTimer) {
         clearTimeout(this._lbSyncTimer);
         this._lbSyncTimer = null;
@@ -1916,7 +2020,8 @@ export class CommunityStore {
       this._markLeaderboardSynced(
         name,
         Math.max(prog.unlocked, this.leaderboardMe?.unlockedSpecies || 0),
-        Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0)
+        Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0),
+        this.snakeBestScore
       );
       this.leaderboardLoaded = true;
       this._emit();
@@ -1932,6 +2037,7 @@ export class CommunityStore {
           name,
           unlockedSpecies: prog.unlocked,
           unlockedStates: prog.unlockedStates,
+          snakeBestScore: snakeBest,
         }),
         keepalive: Boolean(keepalive),
       });
@@ -1943,6 +2049,7 @@ export class CommunityStore {
       if (Array.isArray(data.entries)) {
         this.leaderboard = data.entries;
         this.leaderboardMe = data.me || this.leaderboard.find((r) => r.isSelf) || null;
+        this.snakeBestScore = Math.max(this.snakeBestScore, Number(this.leaderboardMe?.snakeBestScore) || 0);
         this.leaderboardLoaded = true;
         this._emit();
       }
@@ -1953,7 +2060,8 @@ export class CommunityStore {
       this._markLeaderboardSynced(
         name,
         Math.max(prog.unlocked, this.leaderboardMe?.unlockedSpecies || 0),
-        Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0)
+        Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0),
+        this.snakeBestScore
       );
       return { ok: true, name, me: this.leaderboardMe };
     } catch {
