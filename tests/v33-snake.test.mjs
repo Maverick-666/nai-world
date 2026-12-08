@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SPECIES_IDS, MAX_TOTAL_STATES, CANDIDATE_IDS } from "../functions/api/_shared.js";
 import { onRequestPost as postDifficultyV2 } from "../functions/api/difficulty-v2-survey.js";
+import { onRequestPost as postDeviceSurvey } from "../functions/api/device-survey.js";
 import { onRequestGet as getLeaderboard, onRequestPost as postLeaderboard } from "../functions/api/leaderboard.js";
 import { onRequestGet as getAdmin, onRequestPost as postAdmin } from "../functions/api/admin.js";
 
@@ -536,4 +537,121 @@ test("Unified main leaderboard uses snakeBestScore as 3rd ranking tier for full-
   assert.equal(posted.length, 1);
   assert.equal(posted[0].url, "/api/leaderboard");
   assert.equal(posted[0].body.snakeBestScore, 28);
+});
+
+test("permanent device survey validates, allows optional note, deduplicates, isolates env, and moderates in admin", async () => {
+  const { PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS, FEEDBACK_REVISION } = await import("../js/release.js?device_test=1");
+  assert.deepEqual(PERMANENT_SURVEYS, ["source", "device"]);
+  assert.equal(SURVEY_RESPONSE_KEYS.device, "nai_world_device_survey_v1");
+  assert.equal(FEEDBACK_REVISION, "3.3.2");
+
+  const store = new Map();
+  const metaMap = new Map();
+  const kv = {
+    async get(k, type) {
+      const val = store.get(k);
+      if (val == null) return null;
+      return type === "json" ? JSON.parse(val) : val;
+    },
+    async put(k, v, opts = {}) {
+      store.set(k, v);
+      metaMap.set(k, opts.metadata || null);
+    },
+    async list({ prefix = "" } = {}) {
+      const keys = [];
+      for (const name of store.keys()) {
+        if (name.startsWith(prefix)) keys.push({ name, metadata: metaMap.get(name) });
+      }
+      return { keys, list_complete: true };
+    },
+  };
+  const env = { STATS_KV: kv, ADMIN_PASSWORD: "secret-admin-password" };
+
+  // Invalid choice & invalid deviceId -> 400
+  const badChoice = await postDeviceSurvey({
+    env,
+    request: new Request("https://nai-world.pages.dev/api/device-survey", {
+      method: "POST",
+      body: JSON.stringify({ deviceId: "d_devuser1", choice: "tv" }),
+    }),
+  });
+  assert.equal(badChoice.status, 400);
+
+  const badId = await postDeviceSurvey({
+    env,
+    request: new Request("https://nai-world.pages.dev/api/device-survey", {
+      method: "POST",
+      body: JSON.stringify({ deviceId: "bad", choice: "mobile" }),
+    }),
+  });
+  assert.equal(badId.status, 400);
+
+  // Valid choices including "other" with empty note and "other" with note
+  for (const [deviceId, choice, note] of [
+    ["d_devuser1", "mobile", ""],
+    ["d_devuser2", "desktop", ""],
+    ["d_devuser3", "both", ""],
+    ["d_devuser4", "other", ""],
+    ["d_devuser5", "other", "iPad Pro"],
+  ]) {
+    const res = await postDeviceSurvey({
+      env,
+      request: new Request("https://nai-world.pages.dev/api/device-survey", {
+        method: "POST",
+        body: JSON.stringify({ deviceId, choice, note }),
+      }),
+    });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).choice, choice);
+  }
+
+  // Deduplicates repeat submission per deviceId
+  const dup = await postDeviceSurvey({
+    env,
+    request: new Request("https://nai-world.pages.dev/api/device-survey", {
+      method: "POST",
+      body: JSON.stringify({ deviceId: "d_devuser1", choice: "desktop" }),
+    }),
+  });
+  assert.equal(dup.status, 200);
+  assert.equal((await dup.json()).choice, "mobile");
+
+  // Preview submission is isolated from production namespace
+  const previewRes = await postDeviceSurvey({
+    env,
+    request: new Request("https://preview.nai-world.pages.dev/api/device-survey", {
+      method: "POST",
+      body: JSON.stringify({ deviceId: "d_prevuser1", choice: "mobile" }),
+    }),
+  });
+  assert.equal(previewRes.status, 200);
+
+  const adminBefore = await (
+    await getAdmin({
+      env,
+      request: new Request("https://nai-world.pages.dev/api/admin", {
+        headers: { "X-Admin-Password": "secret-admin-password" },
+      }),
+    })
+  ).json();
+  assert.deepEqual(adminBefore.deviceSurvey.counts, { mobile: 1, desktop: 1, both: 1, other: 2 });
+  assert.equal(adminBefore.deviceSurvey.notes.length, 1);
+  assert.equal(adminBefore.deviceSurvey.notes[0].id, "d_devuser5");
+  assert.equal(adminBefore.deviceSurvey.notes[0].note, "iPad Pro");
+
+  const adminAfter = await (
+    await postAdmin({
+      env,
+      request: new Request("https://nai-world.pages.dev/api/admin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Password": "secret-admin-password",
+        },
+        body: JSON.stringify({ action: "delete_device_survey_note", id: "d_devuser5" }),
+      }),
+    })
+  ).json();
+  assert.equal(adminAfter.deviceSurvey.notes.length, 0);
+  assert.deepEqual(adminAfter.deviceSurvey.counts, { mobile: 1, desktop: 1, both: 1, other: 2 });
 });

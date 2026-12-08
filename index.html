@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉，收集 16 大物种 91 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=3.3.5" />
+  <link rel="stylesheet" href="css/style.css?v=3.3.6" />
 </head>
 <body>
   <main class="app">
@@ -1589,6 +1589,39 @@
             </section>
           </section>
           <hr />
+          <section data-permanent-survey="device">
+            <h3>永久问卷 · 游玩设备</h3>
+            <p class="survey-question" id="deviceSurveyQuestion">
+              平时你主要用<strong>什么设备逛 NAI 生态观察箱</strong>？（帮作者了解大家常用设备，合理分配手机端与电脑端的适配精力～）
+            </p>
+            <form id="deviceSurveyForm" class="survey-form" aria-labelledby="deviceSurveyQuestion">
+              <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="deviceSurveyQuestion">
+                <label class="survey-option">
+                  <input type="radio" name="deviceChoice" value="mobile" required />
+                  <span class="survey-option-label">📱 主要用手机</span>
+                </label>
+                <label class="survey-option">
+                  <input type="radio" name="deviceChoice" value="desktop" />
+                  <span class="survey-option-label">💻 主要用电脑</span>
+                </label>
+                <label class="survey-option">
+                  <input type="radio" name="deviceChoice" value="both" />
+                  <span class="survey-option-label">📱💻 手机和电脑都会玩</span>
+                </label>
+                <label class="survey-option">
+                  <input type="radio" name="deviceChoice" value="other" />
+                  <span class="survey-option-label">✨ 其他（可补充）</span>
+                </label>
+              </div>
+              <textarea class="survey-note-input" name="note" rows="2" maxlength="150"
+                aria-label="其他游玩设备说明" placeholder="欢迎告诉作者你用的是什么设备，如 iPad / 平板 / 掌机等（选填，最多 150 字）" hidden disabled></textarea>
+              <div class="survey-actions">
+                <span class="survey-total-hint" id="deviceSurveyStatus" role="status"></span>
+                <button class="survey-submit-btn" type="submit">提交给作者</button>
+              </div>
+            </form>
+          </section>
+          <hr />
           <h3>永久问卷 · 玩家来源</h3>
           <p class="survey-question">
             奶家人你是<strong>从哪里发现 NAI 生态观察箱</strong>的？（帮作者了解大家在哪聚集，方便后续同步更新动态与筹备粉丝群～）
@@ -1816,6 +1849,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=3.3.5"></script>
+  <script type="module" src="js/main.js?v=3.3.6"></script>
 </body>
 </html>

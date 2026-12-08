@@ -433,6 +433,9 @@
         <button class="tab" data-tab="survey" type="button">
           🧭 永久问卷 · 玩家来源 <span class="count" id="cntSurvey">0</span>
         </button>
+        <button class="tab" data-tab="device" type="button">
+          📱 永久问卷 · 游玩设备 <span class="count" id="cntDevice">0</span>
+        </button>
         <button class="tab" data-tab="content_dir" type="button">
           🗺️ 本期问卷 · 内容方向 <span class="count" id="cntContentDir">0</span>
         </button>
@@ -454,6 +457,15 @@
         <input class="input" id="searchInput" type="search" placeholder="输入关键词快速筛选昵称、留言或提名内容…" />
       </div>
 
+      <section class="kpi-card" id="deviceSurveySummary" aria-label="游玩设备调查票数" hidden>
+        <div class="kpi-head">平时你主要用什么设备逛 NAI 生态观察箱？</div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="kpi-box-label">📱 主要用手机</span><span class="kpi-box-val" data-device-count="mobile">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">💻 主要用电脑</span><span class="kpi-box-val" data-device-count="desktop">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">📱💻 手机和电脑都会玩</span><span class="kpi-box-val" data-device-count="both">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">✨ 其他设备</span><span class="kpi-box-val" data-device-count="other">0</span></div>
+        </div>
+      </section>
       <section class="kpi-card" id="contentDirSurveySummary" aria-label="内容方向调查票数" hidden>
         <div class="kpi-head">接下来你最期待奶之世界优先更新哪类内容？</div>
         <div class="kpi-grid">
@@ -516,7 +528,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=3.3.5";
+    import { generateRandomNaiName } from "./js/community.js?v=3.3.6";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -551,6 +563,8 @@
     const cntComments = document.getElementById("cntComments");
     const cntNoms = document.getElementById("cntNoms");
     const cntSurvey = document.getElementById("cntSurvey");
+    const cntDevice = document.getElementById("cntDevice");
+    const deviceSurveySummary = document.getElementById("deviceSurveySummary");
     const cntContentDir = document.getElementById("cntContentDir");
     const contentDirSurveySummary = document.getElementById("contentDirSurveySummary");
     const cntDifficultyV2 = document.getElementById("cntDifficultyV2");
@@ -578,6 +592,7 @@
       comments: [],
       customNominations: [],
       surveyNotes: [],
+      deviceSurvey: { counts: {}, notes: [] },
       contentDirSurvey: { counts: {} },
       difficultyV2Survey: { counts: {}, notes: [] },
       difficultySurvey: { counts: {}, notes: [] },
@@ -622,6 +637,7 @@
         comments: Array.isArray(comments) ? comments : [],
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
+        deviceSurvey: { counts: {}, notes: [] },
         contentDirSurvey: { counts: {} },
         difficultyV2Survey: { counts: {}, notes: [] },
         difficultySurvey: { counts: {}, notes: [] },
@@ -688,6 +704,7 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
         difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
@@ -725,6 +742,7 @@
         comments: data.comments || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
         difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
@@ -745,6 +763,17 @@
       cntComments.textContent = state.comments.length;
       cntNoms.textContent = state.customNominations.length;
       cntSurvey.textContent = state.surveyNotes.length;
+      const devCounts = state.deviceSurvey?.counts || {};
+      const devTotal = Object.values(devCounts).reduce((sum, c) => sum + (Number(c) || 0), 0);
+      if (cntDevice) cntDevice.textContent = devTotal;
+      if (deviceSurveySummary) {
+        deviceSurveySummary.hidden = activeTab !== "device";
+        for (const el of deviceSurveySummary.querySelectorAll("[data-device-count]")) {
+          const count = Number(devCounts[el.dataset.deviceCount]) || 0;
+          const pct = devTotal > 0 ? Math.round((count / devTotal) * 100) : 0;
+          el.innerHTML = `${count}<small>${pct}%</small>`;
+        }
+      }
       const cdCounts = state.contentDirSurvey?.counts || {};
       if (cntContentDir) {
         cntContentDir.textContent = Object.values(cdCounts).reduce((sum, c) => sum + (Number(c) || 0), 0);
@@ -826,6 +855,8 @@
         rows = state.customNominations.filter((n) => !kw || (n.name || "").toLowerCase().includes(kw));
       } else if (activeTab === "survey") {
         rows = state.surveyNotes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
+      } else if (activeTab === "device") {
+        rows = (state.deviceSurvey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "difficulty_v2") {
         rows = (state.difficultyV2Survey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "difficulty") {
@@ -931,7 +962,7 @@
             runAction({ action: "delete_nomination", name: row.name }, `已删除提名「${row.name}」`);
           });
           actions.append(delBtn);
-        } else if (activeTab === "survey" || activeTab === "voice" || activeTab === "difficulty" || activeTab === "difficulty_v2") {
+        } else if (activeTab === "survey" || activeTab === "device" || activeTab === "voice" || activeTab === "difficulty" || activeTab === "difficulty_v2") {
           const title = document.createElement("div");
           title.className = "item-title";
           const tag = document.createElement("span");
@@ -939,6 +970,8 @@
           tag.textContent =
             activeTab === "voice"
               ? "音效其他"
+              : activeTab === "device"
+              ? "设备补充"
               : activeTab === "difficulty_v2"
               ? "难度回访"
               : activeTab === "difficulty"
@@ -963,6 +996,8 @@
             const action =
               activeTab === "voice"
                 ? "delete_voice_survey_note"
+                : activeTab === "device"
+                ? "delete_device_survey_note"
                 : activeTab === "difficulty_v2"
                 ? "delete_difficulty_v2_survey_note"
                 : activeTab === "difficulty"

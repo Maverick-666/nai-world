@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.3.5";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.5";
+} from "./community.js?v=3.3.6";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.6";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -3075,6 +3075,44 @@ difficultyV2SurveyForm.addEventListener("submit", (event) => {
       note: difficultyV2Note.value.trim(),
     },
     finishDifficultyV2Survey
+  );
+});
+
+const deviceSurveyForm = document.getElementById("deviceSurveyForm");
+const deviceChoices = deviceSurveyForm.elements.namedItem("deviceChoice");
+const deviceNote = deviceSurveyForm.elements.namedItem("note");
+const deviceStatus = document.getElementById("deviceSurveyStatus");
+
+function finishDeviceSurvey(choice) {
+  deviceChoices.value = choice;
+  deviceNote.value = "";
+  deviceNote.hidden = true;
+  finishTemporarySurvey(deviceSurveyForm, deviceStatus);
+}
+
+const savedDeviceChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.device);
+if (savedDeviceChoice) finishDeviceSurvey(savedDeviceChoice);
+
+deviceSurveyForm.addEventListener("change", () => {
+  const showNote = deviceChoices.value === "other";
+  deviceNote.hidden = !showNote;
+  deviceNote.disabled = !showNote;
+  deviceNote.required = false;
+  if (showNote) deviceNote.focus();
+});
+
+deviceSurveyForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  sendTemporarySurvey(
+    deviceSurveyForm,
+    deviceStatus,
+    "device",
+    "device-survey",
+    {
+      choice: deviceChoices.value,
+      note: deviceNote.value.trim(),
+    },
+    finishDeviceSurvey
   );
 });
 

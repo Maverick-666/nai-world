@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.5";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.6";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -469,6 +469,15 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.08",
+    badge: "社区调研",
+    title: "📱 新增永久问卷「游玩设备」",
+    items: [
+      "「关于作者 · 反馈 → 用户调研」新增第二份永久问卷「游玩设备」，欢迎告诉作者你平时用手机还是电脑逛观察箱，帮助后续更精准地打磨双端体验！",
+    ],
+  },
+  {
+    version: "v3.3.1",
     date: "2026.12.08",
     badge: "手感打磨 · 手机沉浸升级",
     title: "🐍 V3.3.1 贪吃奶蛇配乐 · 无尽 3 命宝石心 · 手机全屏纯划屏",
@@ -1718,7 +1727,7 @@ export class CommunityStore {
   }
 
   getSurveyProgress() {
-    const current = ["source", ...ACTIVE_TEMPORARY_SURVEYS];
+    const current = [...PERMANENT_SURVEYS, ...ACTIVE_TEMPORARY_SURVEYS];
     const completed = current.filter((id) => {
       try { return Boolean(localStorage.getItem(SURVEY_RESPONSE_KEYS[id])); } catch { return false; }
     }).length;
