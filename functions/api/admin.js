@@ -10,6 +10,7 @@ import { readReworkSurvey } from "./rework-survey.js";
 import { readContentDirSurvey } from "./content-dir-survey.js";
 import { deleteDifficultySurveyNote, readDifficultySurvey } from "./difficulty-survey.js";
 import { deleteDifficultyV2SurveyNote, readDifficultyV2Survey } from "./difficulty-v2-survey.js";
+import { deleteDifficultyV3SurveyNote, readDifficultyV3Survey } from "./difficulty-v3-survey.js";
 import { deleteDeviceSurveyNote, readDeviceSurvey } from "./device-survey.js";
 import { deleteRoundNomination, readRoundNominations } from "./vote-round.js";
 
@@ -53,7 +54,7 @@ async function readJsonSafe(kv, key, fallback) {
 
 async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
-  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, deviceSurvey, visits, uniquePlayers] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, visits, uniquePlayers] = await Promise.all([
     readLeaderboardRaw(env),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
@@ -69,6 +70,7 @@ async function loadAllModerationData(env, request) {
     readContentDirSurvey(kv, request),
     readDifficultySurvey(kv, request),
     readDifficultyV2Survey(kv, request),
+    readDifficultyV3Survey(kv, request),
     readDeviceSurvey(kv, request),
     readCounter(env, "visits"),
     countPlayers(env, request).catch(() => null),
@@ -113,6 +115,7 @@ async function loadAllModerationData(env, request) {
     contentDirSurvey,
     difficultySurvey,
     difficultyV2Survey,
+    difficultyV3Survey,
     deviceSurvey,
     bookmarkPrompt,
     clueStats,
@@ -187,6 +190,8 @@ export async function onRequestPost({ request, env }) {
     await deleteDifficultySurveyNote(kv, request, String(body.id || ""));
   } else if (action === "delete_difficulty_v2_survey_note") {
     await deleteDifficultyV2SurveyNote(kv, request, String(body.id || ""));
+  } else if (action === "delete_difficulty_v3_survey_note") {
+    await deleteDifficultyV3SurveyNote(kv, request, String(body.id || ""));
   } else if (action === "delete_device_survey_note") {
     await deleteDeviceSurveyNote(kv, request, String(body.id || ""));
   } else {

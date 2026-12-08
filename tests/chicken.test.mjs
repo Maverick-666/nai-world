@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ChickenScene } from "../js/scenes/chickenScene.js";
-import { DROP_TYPES, LEVELS } from "../js/scenes/chickenCatch.js";
+import { DROP_TYPES, EGG_CATCH_RADIUS, GUEST_CATCH_RADIUS, LEVELS } from "../js/scenes/chickenCatch.js";
 globalThis.Image = class {};
 
 function scene(w = 900, h = 620) {
@@ -229,8 +229,8 @@ test("level targets reset and progression waits for an explicit next-level actio
   chicken.audio.playRaceVictory = () => wins.push(chicken.catchGame.level);
   chicken.music = { start: (rate) => rates.push(rate), stop() {}, sync() {} };
   start(chicken);
-  const targets = [5, 10, 20, 40, 90];
-  assert.deepEqual(LEVELS.map(level => level.moveRate), [1, 1.5, 2, 2.1, 2.25]);
+  const targets = [5, 10, 20, 36, 60];
+  assert.deepEqual(LEVELS.map(level => level.moveRate), [1, 1.45, 1.75, 1.9, 2]);
   const timings = [];
   for (const [i, target] of targets.entries()) {
     const game = chicken.catchGame;
@@ -245,7 +245,7 @@ test("level targets reset and progression waits for an explicit next-level actio
         last = launched;
         starts.push(frame * 0.02);
         assert.ok(Math.abs(launched.x - game.henX) < 0.001);
-        const expected = { egg: 1, faint: 1.5, warm: 1.75, bright: 2.25, guest: [1, 1, 1.5, 1.75, 2.25][i] };
+        const expected = { egg: 1, faint: 1.25, warm: 1.45, bright: 1.7, guest: 1 };
         assert.ok(Math.abs(launched.fall * expected[launched.kind] - 1.28) < 0.0001);
       }
       const item = game.items[0];
@@ -264,7 +264,7 @@ test("level targets reset and progression waits for an explicit next-level actio
     chicken.onKeyAction();
   }
   assert.ok(timings.every((time,i) => i === 0 || time < timings[i-1]));
-  assert.ok(timings[4] < 1, timings);
+  assert.ok(timings[4] <= 1.15, timings);
   assert.deepEqual(rates, [1, 1.2, 1.4, 1.55, 1.75]);
   assert.deepEqual(wins, [1, 2, 3, 4, 5]);
   assert.deepEqual([...tones].sort(), [1, 2, 3, 4]);
@@ -278,7 +278,9 @@ test("level targets reset and progression waits for an explicit next-level actio
   assert.equal(chicken.didAvoidGuestFlag, true);
 });
 
-test("the guest uses this level’s fastest egg speed and deducts the correct amount", () => {
+test("the guest uses gentle fixed speed, narrower hitbox, and deducts the correct amount", () => {
+  assert.equal(EGG_CATCH_RADIUS, 0.10);
+  assert.equal(GUEST_CATCH_RADIUS, 0.058);
   const chicken = scene();
   start(chicken);
   for (let level = 1; level <= 5; level++) {
@@ -290,9 +292,20 @@ test("the guest uses this level’s fastest egg speed and deducts the correct am
       guest = game.items.find(item => item.kind === "guest");
     }
     assert.ok(guest, `guest dropped in level ${level}`);
-    const rate = [1, 1, 1.5, 1.75, 2.25][level - 1];
     const loss = [1, 1, 2, 3, 4][level - 1];
-    assert.equal(guest.fall, 1.28 / rate);
+    assert.equal(guest.fall, 1.28);
+    // 0.095 offset misses guest (narrower 0.058 radius), while catching an egg (wider 0.10 radius)
+    game.score = 2;
+    game.caughtGuest = false;
+    game.items = [{ kind: "guest", x: 0.5, fall: 1.28, elapsed: 1.27, points: -loss }];
+    game.basket = 0.595;
+    tick(chicken, 0.02);
+    assert.equal(game.score, 2);
+    assert.equal(game.caughtGuest, false);
+    game.items = [{ kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 }];
+    tick(chicken, 0.02);
+    assert.equal(game.score, 3);
+    // Direct center hit catches guest and deducts points
     game.score = 4;
     game.items = [guest];
     game.basket = guest.x;
@@ -370,29 +383,24 @@ test("milk eggs and the guest always use their character art", () => {
   assert.deepEqual(art, ["egg", "egg", "egg", "egg-glow", "guest"]);
 });
 
-test("the fifth round settles the final regular egg before awarding the hidden entry", () => {
-  for (const catchLastEgg of [true, false]) {
-    const chicken = scene();
-    chicken.startCatch();
-    chicken.beginCatchLevel(5);
-    const game = chicken.catchGame;
-    game.phase = "playing";
-    game.clock = 3;
-    game.score = 89;
-    game.items = [
-      { kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 },
-      { kind: "egg", x: 0.69, fall: 1.28, elapsed: 0.82, points: 1 },
-    ];
-    tick(chicken, 0.02);
-    assert.equal(game.score, 90);
-    assert.equal(chicken.catchPhase, "playing");
-    assert.ok(!chicken.didPerfectCatchFlag);
-    chicken.onPointerDown({ x: (catchLastEgg ? 0.69 : 0.5) * chicken.w, y: 500 }, down);
-    tick(chicken, 0.48);
-    assert.equal(chicken.catchPhase, "complete");
-    assert.equal(chicken.didCatchFlag, true);
-    assert.equal(chicken.didPerfectCatchFlag, catchLastEgg);
-  }
+test("the fifth round completes immediately upon reaching target without airborne trap", () => {
+  const chicken = scene();
+  chicken.startCatch();
+  chicken.beginCatchLevel(5);
+  const game = chicken.catchGame;
+  game.phase = "playing";
+  game.clock = 3;
+  game.score = 59;
+  game.items = [
+    { kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 },
+    { kind: "egg", x: 0.69, fall: 1.28, elapsed: 0.82, points: 1 },
+  ];
+  tick(chicken, 0.02);
+  assert.equal(game.score, 60);
+  assert.equal(chicken.catchPhase, "complete");
+  assert.deepEqual(game.items, []);
+  assert.equal(chicken.didCatchFlag, true);
+  assert.equal(chicken.didPerfectCatchFlag, true);
 });
 
 test("an earlier missed glowing egg disqualifies the run and a retry clears it", () => {
@@ -405,32 +413,46 @@ test("an earlier missed glowing egg disqualifies the run and a retry clears it",
   game.items = [{ kind: "bright", x: 0.88, fall: 0.42, elapsed: 0.41, points: 4 }];
   tick(chicken, 0.02);
   assert.equal(game.missedEgg, true);
-  game.score = 89;
+  game.score = 59;
   game.items = [{ kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 }];
   tick(chicken, 0.02);
   assert.equal(chicken.catchPhase, "complete");
   assert.equal(chicken.didPerfectCatchFlag, false);
-  chicken.beginCatchLevel(5);
+  assert.equal(chicken.restartCurrentLevel(), true);
   assert.equal(game.missedEgg, false);
 });
 
-
-test("catching a guest even at zero disqualifies the full run across retries", () => {
+test("retrying current level rolls back guest penalty from this level only, while keeping prior level state", () => {
   const chicken = scene();
   chicken.startCatch();
-  const game = chicken.catchGame;
+  // Catching guest in Level 5 then calling restartCurrentLevel() rolls back clean status
+  chicken.beginCatchLevel(5);
+  let game = chicken.catchGame;
+  game.phase = "playing";
+  game.clock = 3;
+  game.items = [{ kind: "guest", x: 0.50, fall: 1.28, elapsed: 1.27, points: -4 }];
+  tick(chicken, 0.02);
+  assert.equal(game.caughtGuest, true);
+  assert.equal(chicken.restartCurrentLevel(), true);
+  assert.equal(chicken.catchGame.caughtGuest, false);
+
+  // Catching guest in Level 1 and advancing to Level 5 still keeps caughtGuest true across Level 5 retries
+  chicken.exitCatch();
+  chicken.startCatch();
+  game = chicken.catchGame;
   game.phase = "playing";
   game.clock = 3;
   game.items = [{ kind: "guest", x: 0.50, fall: 1.28, elapsed: 1.27, points: -1 }];
   tick(chicken, 0.02);
   assert.equal(game.score, 0);
-  game.remaining = 0.01;
-  tick(chicken, 0.02);
-  assert.equal(chicken.tryAgain(), true);
+  assert.equal(game.caughtGuest, true);
   chicken.beginCatchLevel(5);
+  assert.equal(game.caughtGuest, true);
+  assert.equal(chicken.restartCurrentLevel(), true);
+  assert.equal(game.caughtGuest, true);
   game.phase = "playing";
   game.clock = 3;
-  game.score = 89;
+  game.score = 59;
   game.items = [{ kind: "egg", x: 0.5, fall: 1.28, elapsed: 1.27, points: 1 }];
   tick(chicken, 0.02);
   assert.equal(chicken.catchPhase, "complete");

@@ -444,15 +444,16 @@ test("CommunityStore V3.2+ resets altered elephant states once and catalog sums 
 
   const { CommunityStore, SPECIES_CATALOG, isSpeciesNew } = await import("../js/community.js?v32_test=1");
   assert.equal(RELEASE_ROUND, "3.3");
-  assert.equal(FEEDBACK_REVISION, "3.3.2");
-  assert.deepEqual(ACTIVE_TEMPORARY_SURVEYS, ["content_dir", "difficulty_v2"]);
+  assert.equal(FEEDBACK_REVISION, "3.3.3");
+  assert.deepEqual(ACTIVE_TEMPORARY_SURVEYS, ["content_dir", "difficulty_v3"]);
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
   assert.equal(totalStates, MAX_TOTAL_STATES);
   assert.equal(MAX_TOTAL_STATES, 91);
 
   const elephant = SPECIES_CATALOG.find((s) => s.id === "elephant");
-  assert.equal(isSpeciesNew(elephant), true);
+  assert.equal(isSpeciesNew({ releasedAt: new Date(Date.now() - 3600 * 1000).toISOString() }), true);
+  assert.equal(isSpeciesNew({ releasedAt: new Date(Date.now() - 25 * 3600 * 1000).toISOString() }), false);
   assert.equal(elephant.states.length, 7);
   assert.equal(elephant.states.some((st) => st.key === "egg_melon"), true);
   assert.equal(elephant.states.some((st) => st.key === "egg_rainbow"), false);

@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.6";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.7";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -351,8 +351,8 @@ export function isEggStateKey(k) {
 export const EGG_RIDDLES = {
   "egg:duo_catch": { isCross: true, riddle: "等院子里安静下来，草窝才有新的故事。", jumpSpecies: "chicken", jumpLabel: "去奶鸡的院子 →" },
   "chicken:duo_catch": { isCross: true, riddle: "睡着的那一位，会不会听见木门外的小动静？" },
-  "chicken:egg_catch_master": { riddle: "最后一场收工时，地上连一颗奶蛋也没留下。" },
-  "chicken:egg_clean_catch": { riddle: "从开场到谢幕，草窝里始终只有奶蛋。" },
+  "chicken:egg_catch_master": { riddle: "在「接蛋牧场」小游戏里，第 5 关通关且本关掉落的每一颗奶蛋都稳稳接住、一颗不漏（漏了可点右上角重开本关）。" },
+  "chicken:egg_clean_catch": { riddle: "在「接蛋牧场」小游戏里，从第 1 关一路通关到第 5 关，全程躲开所有「奶屎」、一坨都不接进草窝。" },
   "chicken:egg_wake": { riddle: "太阳还没动，是谁先把睡觉的它叫醒了？" },
   "crab:prop": {
     riddle: "小树枝被蟹钳夹住后别松手，紧跟满沙滩乱跑的它坚持拔河，远方海平面似乎会涌起滔天巨浪…",
@@ -469,6 +469,17 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.08",
+    badge: "手感度减负",
+    title: "🐔 奶鸡接蛋难度大幅减负 · 线索更直白 · 难度回访问卷 v3",
+    items: [
+      "根据问卷反馈，大幅下调「🐔 奶鸡」接蛋牧场的难度与高压感：奶屎固定慢速飘落、接蛋判定略放宽而接屎判定收窄，下调第 4/5 关目标分（第 5 关 90→60 分）并放缓超亮蛋速度，达标即刻通关不再留半空残蛋。",
+      "接蛋画面新增「全程零奶屎 / 本关全接中」实时状态条，以及右上角「↻ 重开本关」快捷按钮——失手漏蛋或沾到奶屎可一键重刷本关，无需退出重喂玉米重打！",
+      "两枚奶鸡接蛋迷雾线索改为白话直白描述；「关于作者 · 反馈 → 用户调研」上线「奶鸡彩蛋难度回访问卷 v3」，欢迎告诉作者现在好不好拿～",
+    ],
+  },
+  {
+    version: "v3.3.2",
     date: "2026.12.08",
     badge: "社区调研",
     title: "📱 新增永久问卷「游玩设备」",

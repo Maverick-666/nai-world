@@ -3601,6 +3601,16 @@ html[data-theme="night"] .lb-score-snake {
   animation: communityPulse 2.2s ease-in-out infinite;
 }
 
+.chicken-retry-pill {
+  background: rgba(68, 44, 22, 0.88);
+  border-color: rgba(255, 226, 165, 0.78);
+  color: #fff3d6;
+}
+
+.chicken-retry-pill:hover {
+  background: rgba(90, 58, 28, 0.96);
+}
+
 .quest-exit-pill[hidden] {
   display: none !important;
 }

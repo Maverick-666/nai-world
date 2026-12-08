@@ -439,8 +439,11 @@
         <button class="tab" data-tab="content_dir" type="button">
           🗺️ 本期问卷 · 内容方向 <span class="count" id="cntContentDir">0</span>
         </button>
+        <button class="tab" data-tab="difficulty_v3" type="button">
+          🐔 本期问卷 · 奶鸡难度v3 <span class="count" id="cntDifficultyV3">0</span>
+        </button>
         <button class="tab" data-tab="difficulty_v2" type="button">
-          🎮 本期问卷 · 难度回访 <span class="count" id="cntDifficultyV2">0</span>
+          🎮 归档 · 难度回访v2 <span class="count" id="cntDifficultyV2">0</span>
         </button>
         <button class="tab" data-tab="difficulty" type="button">
           🎮 归档 · 旧难度手感 <span class="count" id="cntDifficulty">0</span>
@@ -473,6 +476,14 @@
           <div class="kpi-box"><span class="kpi-box-label">🔗 更多跨图隐藏联动</span><span class="kpi-box-val" data-content-dir-count="cross_quest">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">✨ 扩充其他系列</span><span class="kpi-box-val" data-content-dir-count="other_series">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">🔧 继续重做早期老物种</span><span class="kpi-box-val" data-content-dir-count="rework_old">0</span></div>
+        </div>
+      </section>
+      <section class="kpi-card" id="difficultyV3SurveySummary" aria-label="奶鸡难度回访v3票数" hidden>
+        <div class="kpi-head">又又又做完调整以后，现在奶鸡彩蛋难度如何？</div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><span class="kpi-box-label">😌 好多了，轻松拿到</span><span class="kpi-box-val" data-difficulty-v3-count="much_better">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">😅 还是有一点难，可以再简单</span><span class="kpi-box-val" data-difficulty-v3-count="still_hard">0</span></div>
+          <div class="kpi-box"><span class="kpi-box-label">💬 其他（可填写建议）</span><span class="kpi-box-val" data-difficulty-v3-count="other">0</span></div>
         </div>
       </section>
       <section class="kpi-card" id="difficultyV2SurveySummary" aria-label="难度回访调查票数" hidden>
@@ -528,7 +539,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=3.3.6";
+    import { generateRandomNaiName } from "./js/community.js?v=3.3.7";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -567,6 +578,8 @@
     const deviceSurveySummary = document.getElementById("deviceSurveySummary");
     const cntContentDir = document.getElementById("cntContentDir");
     const contentDirSurveySummary = document.getElementById("contentDirSurveySummary");
+    const cntDifficultyV3 = document.getElementById("cntDifficultyV3");
+    const difficultyV3SurveySummary = document.getElementById("difficultyV3SurveySummary");
     const cntDifficultyV2 = document.getElementById("cntDifficultyV2");
     const difficultyV2SurveySummary = document.getElementById("difficultyV2SurveySummary");
     const cntDifficulty = document.getElementById("cntDifficulty");
@@ -594,6 +607,7 @@
       surveyNotes: [],
       deviceSurvey: { counts: {}, notes: [] },
       contentDirSurvey: { counts: {} },
+      difficultyV3Survey: { counts: {}, notes: [] },
       difficultyV2Survey: { counts: {}, notes: [] },
       difficultySurvey: { counts: {}, notes: [] },
       voiceSurvey: { counts: {}, notes: [] },
@@ -639,6 +653,7 @@
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
         deviceSurvey: { counts: {}, notes: [] },
         contentDirSurvey: { counts: {} },
+        difficultyV3Survey: { counts: {}, notes: [] },
         difficultyV2Survey: { counts: {}, notes: [] },
         difficultySurvey: { counts: {}, notes: [] },
         voiceSurvey: { counts: {}, notes: [] },
@@ -706,6 +721,7 @@
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
+        difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
         difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
@@ -744,6 +760,7 @@
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
+        difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
         difficultySurvey: data.difficultySurvey || { counts: {}, notes: [] },
         voiceSurvey: data.voiceSurvey || { counts: {}, notes: [] },
@@ -782,6 +799,17 @@
         contentDirSurveySummary.hidden = activeTab !== "content_dir";
         for (const el of contentDirSurveySummary.querySelectorAll("[data-content-dir-count]")) {
           el.textContent = Number(cdCounts[el.dataset.contentDirCount]) || 0;
+        }
+      }
+      const diffV3Counts = state.difficultyV3Survey?.counts || {};
+      const diffV3Total = Object.values(diffV3Counts).reduce((sum, c) => sum + (Number(c) || 0), 0);
+      if (cntDifficultyV3) cntDifficultyV3.textContent = diffV3Total;
+      if (difficultyV3SurveySummary) {
+        difficultyV3SurveySummary.hidden = activeTab !== "difficulty_v3";
+        for (const el of difficultyV3SurveySummary.querySelectorAll("[data-difficulty-v3-count]")) {
+          const count = Number(el.dataset.difficultyV3Count ? diffV3Counts[el.dataset.difficultyV3Count] : 0) || 0;
+          const pct = diffV3Total > 0 ? Math.round((count / diffV3Total) * 100) : 0;
+          el.innerHTML = `${count}<small>${pct}%</small>`;
         }
       }
       const diffV2Counts = state.difficultyV2Survey?.counts || {};
@@ -857,6 +885,8 @@
         rows = state.surveyNotes.filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "device") {
         rows = (state.deviceSurvey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
+      } else if (activeTab === "difficulty_v3") {
+        rows = (state.difficultyV3Survey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "difficulty_v2") {
         rows = (state.difficultyV2Survey?.notes || []).filter((n) => !kw || (n.note || "").toLowerCase().includes(kw));
       } else if (activeTab === "difficulty") {
@@ -962,7 +992,7 @@
             runAction({ action: "delete_nomination", name: row.name }, `已删除提名「${row.name}」`);
           });
           actions.append(delBtn);
-        } else if (activeTab === "survey" || activeTab === "device" || activeTab === "voice" || activeTab === "difficulty" || activeTab === "difficulty_v2") {
+        } else if (activeTab === "survey" || activeTab === "device" || activeTab === "voice" || activeTab === "difficulty" || activeTab === "difficulty_v2" || activeTab === "difficulty_v3") {
           const title = document.createElement("div");
           title.className = "item-title";
           const tag = document.createElement("span");
@@ -972,8 +1002,10 @@
               ? "音效其他"
               : activeTab === "device"
               ? "设备补充"
+              : activeTab === "difficulty_v3"
+              ? "奶鸡难度v3"
               : activeTab === "difficulty_v2"
-              ? "难度回访"
+              ? "难度回访v2"
               : activeTab === "difficulty"
               ? "旧难度建议"
               : SURVEY_LABELS[row.choice] || "反馈";
@@ -998,6 +1030,8 @@
                 ? "delete_voice_survey_note"
                 : activeTab === "device"
                 ? "delete_device_survey_note"
+                : activeTab === "difficulty_v3"
+                ? "delete_difficulty_v3_survey_note"
                 : activeTab === "difficulty_v2"
                 ? "delete_difficulty_v2_survey_note"
                 : activeTab === "difficulty"

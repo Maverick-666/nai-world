@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉，收集 16 大物种 91 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=3.3.6" />
+  <link rel="stylesheet" href="css/style.css?v=3.3.7" />
 </head>
 <body>
   <main class="app">
@@ -61,6 +61,16 @@
 
         <!-- 右上角极简组合：追捕退出按钮（仅联动剧场显示）+ 榜单入口 + 日夜切换 -->
         <div class="stage-top-right">
+          <button
+            class="quest-exit-pill chicken-retry-pill"
+            id="chickenRetryLevelBtn"
+            type="button"
+            aria-label="重新开始当前接蛋关卡"
+            title="重新开始本关"
+            hidden
+          >
+            ↻ 重开本关
+          </button>
           <button
             class="quest-exit-pill"
             id="questExitBtn"
@@ -1560,29 +1570,29 @@
                 </div>
               </form>
             </section>
-            <section data-temporary-survey="difficulty_v2">
-              <p class="survey-question" id="difficultyV2SurveyQuestion">
-                <strong>做完调整以后，现在新物种（奶鸡，奶水豚）彩蛋难度如何？</strong>
+            <section data-temporary-survey="difficulty_v3">
+              <p class="survey-question" id="difficultyV3SurveyQuestion">
+                <strong>又又又做完调整以后，现在奶鸡彩蛋难度如何？</strong>
               </p>
-              <form id="difficultyV2SurveyForm" class="survey-form" aria-labelledby="difficultyV2SurveyQuestion">
-                <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="difficultyV2SurveyQuestion">
+              <form id="difficultyV3SurveyForm" class="survey-form" aria-labelledby="difficultyV3SurveyQuestion">
+                <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="difficultyV3SurveyQuestion">
                   <label class="survey-option">
-                    <input type="radio" name="difficultyV2Choice" value="much_better" required />
-                    <span class="survey-option-label">😌 好多了</span>
+                    <input type="radio" name="difficultyV3Choice" value="much_better" required />
+                    <span class="survey-option-label">😌 好多了，轻松拿到</span>
                   </label>
                   <label class="survey-option">
-                    <input type="radio" name="difficultyV2Choice" value="still_hard" />
+                    <input type="radio" name="difficultyV3Choice" value="still_hard" />
                     <span class="survey-option-label">😅 还是有一点难，可以再简单</span>
                   </label>
                   <label class="survey-option">
-                    <input type="radio" name="difficultyV2Choice" value="other" />
+                    <input type="radio" name="difficultyV3Choice" value="other" />
                     <span class="survey-option-label">💬 其他（可填写建议）</span>
                   </label>
                 </div>
                 <textarea class="survey-note-input" name="note" rows="2" maxlength="150"
-                  aria-label="难度调整建议" placeholder="把你对调整后难度的想法写给作者（最多 150 字）" hidden disabled></textarea>
+                  aria-label="奶鸡难度建议" placeholder="把你对奶鸡接蛋难度调整的想法写给作者（最多 150 字）" hidden disabled></textarea>
                 <div class="survey-actions">
-                  <span class="survey-total-hint" id="difficultyV2SurveyStatus" role="status"></span>
+                  <span class="survey-total-hint" id="difficultyV3SurveyStatus" role="status"></span>
                   <button class="survey-submit-btn" type="submit">提交给作者</button>
                 </div>
               </form>
@@ -1849,6 +1859,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=3.3.6"></script>
+  <script type="module" src="js/main.js?v=3.3.7"></script>
 </body>
 </html>

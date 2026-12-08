@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.3.6";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.6";
+} from "./community.js?v=3.3.7";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.7";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -32,7 +32,7 @@ import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
-import { ChickenScene } from "./scenes/chickenScene.js?v=3.3.2";
+import { ChickenScene } from "./scenes/chickenScene.js?v=3.3.7";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=3.3.2";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.3.5";
 
@@ -57,6 +57,7 @@ const toolTertiaryBtn = document.getElementById("toolTertiary");
 const toolQuaternaryBtn = document.getElementById("toolQuaternary");
 const toolQuestBallBtn = document.getElementById("toolQuestBall");
 const questExitBtn = document.getElementById("questExitBtn");
+const chickenRetryLevelBtn = document.getElementById("chickenRetryLevelBtn");
 const chickenSexBtn = document.getElementById("chickenSexBtn");
 const chickenCatchAction = document.getElementById("chickenCatchAction");
 const raceControls = document.getElementById("raceControls");
@@ -397,6 +398,16 @@ function syncChickenControls() {
   const label = inCatch ? CHICKEN_CATCH_ACTIONS[activeScene.catchPhase] : "";
   chickenCatchAction.hidden = !label;
   if (label) chickenCatchAction.textContent = label;
+  if (chickenRetryLevelBtn) {
+    const showRetry = inCatch && ["prep", "playing", "complete"].includes(activeScene.catchPhase);
+    chickenRetryLevelBtn.hidden = !showRetry;
+    if (showRetry) {
+      chickenRetryLevelBtn.textContent =
+        activeScene.catchGame?.level === 5 && activeScene.catchPhase === "complete"
+          ? "↻ 重玩第5关"
+          : "↻ 重开本关";
+    }
+  }
   if (inYard && !inCatch) {
     const hen = activeScene.sex === "hen";
     chickenSexBtn.textContent = hen ? "♀️" : "♂️";
@@ -420,6 +431,16 @@ chickenCatchAction.addEventListener("click", () => {
   syncChickenControls();
   stageFrame.focus({ preventScroll: true });
 });
+
+if (chickenRetryLevelBtn) {
+  chickenRetryLevelBtn.addEventListener("click", () => {
+    if (!isChickenCatchActive()) return;
+    autoUnlockAudioOnFirstGesture();
+    activeScene.restartCurrentLevel();
+    syncChickenControls();
+    stageFrame.focus({ preventScroll: true });
+  });
+}
 
 chickenSexBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
@@ -2985,10 +3006,10 @@ surveyForm.addEventListener("submit", async (e) => {
 const contentDirSurveyForm = document.getElementById("contentDirSurveyForm");
 const contentDirChoices = contentDirSurveyForm.elements.namedItem("contentDirChoice");
 const contentDirStatus = document.getElementById("contentDirSurveyStatus");
-const difficultyV2SurveyForm = document.getElementById("difficultyV2SurveyForm");
-const difficultyV2Choices = difficultyV2SurveyForm.elements.namedItem("difficultyV2Choice");
-const difficultyV2Note = difficultyV2SurveyForm.elements.namedItem("note");
-const difficultyV2Status = document.getElementById("difficultyV2SurveyStatus");
+const difficultyV3SurveyForm = document.getElementById("difficultyV3SurveyForm");
+const difficultyV3Choices = difficultyV3SurveyForm.elements.namedItem("difficultyV3Choice");
+const difficultyV3Note = difficultyV3SurveyForm.elements.namedItem("note");
+const difficultyV3Status = document.getElementById("difficultyV3SurveyStatus");
 for (const section of document.querySelectorAll("[data-temporary-survey]")) {
   section.hidden = !ACTIVE_TEMPORARY_SURVEYS.includes(section.dataset.temporarySurvey);
 }
@@ -3045,36 +3066,36 @@ contentDirSurveyForm.addEventListener("submit", (event) => {
   );
 });
 
-function finishDifficultyV2Survey(choice) {
-  difficultyV2Choices.value = choice;
-  difficultyV2Note.value = "";
-  difficultyV2Note.hidden = true;
-  finishTemporarySurvey(difficultyV2SurveyForm, difficultyV2Status);
+function finishDifficultyV3Survey(choice) {
+  difficultyV3Choices.value = choice;
+  difficultyV3Note.value = "";
+  difficultyV3Note.hidden = true;
+  finishTemporarySurvey(difficultyV3SurveyForm, difficultyV3Status);
 }
 
-const savedDifficultyV2Choice = localStorage.getItem(SURVEY_RESPONSE_KEYS.difficulty_v2);
-if (savedDifficultyV2Choice) finishDifficultyV2Survey(savedDifficultyV2Choice);
+const savedDifficultyV3Choice = localStorage.getItem(SURVEY_RESPONSE_KEYS.difficulty_v3);
+if (savedDifficultyV3Choice) finishDifficultyV3Survey(savedDifficultyV3Choice);
 
-difficultyV2SurveyForm.addEventListener("change", () => {
-  const showNote = difficultyV2Choices.value === "other";
-  difficultyV2Note.hidden = !showNote;
-  difficultyV2Note.disabled = !showNote;
-  difficultyV2Note.required = showNote;
-  if (showNote) difficultyV2Note.focus();
+difficultyV3SurveyForm.addEventListener("change", () => {
+  const showNote = difficultyV3Choices.value === "other";
+  difficultyV3Note.hidden = !showNote;
+  difficultyV3Note.disabled = !showNote;
+  difficultyV3Note.required = showNote;
+  if (showNote) difficultyV3Note.focus();
 });
 
-difficultyV2SurveyForm.addEventListener("submit", (event) => {
+difficultyV3SurveyForm.addEventListener("submit", (event) => {
   event.preventDefault();
   sendTemporarySurvey(
-    difficultyV2SurveyForm,
-    difficultyV2Status,
-    "difficulty_v2",
-    "difficulty-v2-survey",
+    difficultyV3SurveyForm,
+    difficultyV3Status,
+    "difficulty_v3",
+    "difficulty-v3-survey",
     {
-      choice: difficultyV2Choices.value,
-      note: difficultyV2Note.value.trim(),
+      choice: difficultyV3Choices.value,
+      note: difficultyV3Note.value.trim(),
     },
-    finishDifficultyV2Survey
+    finishDifficultyV3Survey
   );
 });
 

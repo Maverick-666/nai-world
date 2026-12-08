@@ -1,6 +1,6 @@
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=2.7.0";
-import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.2.2";
+import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.3.7";
 import { ChickenCatchMusic, ChickenVoice } from "./chickenVoice.js";
 
 const ART = [
@@ -368,6 +368,13 @@ export class ChickenScene {
     return true;
   }
 
+  restartCurrentLevel() {
+    const game = this.catchGame;
+    if (!game) return false;
+    this.beginCatchLevel(game.level);
+    return true;
+  }
+
   moveBasket(direction) {
     if (this.catchGame) stepBasket(this.catchGame, direction);
   }
@@ -599,6 +606,13 @@ export class ChickenScene {
     ctx.save();
     panel(ctx, 10, 10, Math.min(w - 110, 216), 35);
     label(ctx, `第 ${game.level}/${LAST_LEVEL} 关 · ${game.score}/${game.target} 分 · ${Math.ceil(game.remaining)}s`, 21, 28, w < 360 ? 13 : 14, "#fff3d6", "left");
+    const cleanText = game.caughtGuest ? "💩 已沾奶屎" : "✨ 全程零奶屎";
+    const statusText = game.level === LAST_LEVEL
+      ? `${cleanText} · ${game.missedEgg ? "🥚 本关已漏蛋" : "🥚 本关全接中"}`
+      : cleanText;
+    const statusWidth = Math.min(w - 20, game.level === LAST_LEVEL ? 204 : 112);
+    panel(ctx, 10, 49, statusWidth, 22, game.caughtGuest ? "rgba(74,34,26,.82)" : "rgba(40,35,25,.78)");
+    label(ctx, statusText, 18, 60, 11, game.caughtGuest ? "#ffd2b8" : "#ffe9b8", "left");
 
     if (game.feedback) {
       const { x, time, text } = game.feedback;
