@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=2.7.0";
+import { viewport } from "../viewport.js?v=4.0.0-p0";
 import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.3.7";
 import { ChickenCatchMusic, ChickenVoice } from "./chickenVoice.js";
 

@@ -443,7 +443,7 @@ test("CommunityStore V3.2+ resets altered elephant states once and catalog sums 
   );
 
   const { CommunityStore, SPECIES_CATALOG, isSpeciesNew } = await import("../js/community.js?v32_test=1");
-  assert.equal(RELEASE_ROUND, "3.4");
+  assert.equal(RELEASE_ROUND, "4.0");
   assert.equal(FEEDBACK_REVISION, "3.4.0");
   assert.deepEqual(ACTIVE_TEMPORARY_SURVEYS, ["content_dir", "difficulty_v3"]);
 

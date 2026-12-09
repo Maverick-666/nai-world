@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=3.1.0-3";
+import { viewport } from "../viewport.js?v=4.0.0-p0";
 
 /**
  * NO. 15「🦫 奶水豚」日式露天柚子温泉生态场景（Hydrochoerus nailongus · v3.1.0）
@@ -1963,6 +1963,41 @@ export class CapybaraScene {
     ctx.restore();
   }
 
+  _drawTowerAlignmentGuide(ctx, m) {
+    const t = this.tower;
+    if (!t || (t.mode !== "swinging" && t.mode !== "dropping")) return;
+    const targetY = this._getTierLandY(m, t.tierIdx);
+    const yStart = t.activeY + m.tangSize * 0.44;
+    const yEnd = targetY - m.tangSize * 0.08;
+    if (yEnd <= yStart + 4) return;
+
+    const topSt = t.stacked.length > 0 ? t.stacked[t.stacked.length - 1] : null;
+    const refX = topSt ? this._getStackedCenter(m, topSt).x : m.foreheadX;
+    const aligned = Math.abs(t.activeX - refX) <= m.tangSize * 0.45;
+    const alphaScale = t.mode === "dropping" ? 0.45 : 1.0;
+
+    ctx.save();
+    ctx.strokeStyle = aligned
+      ? `rgba(255, 241, 178, ${(0.78 * alphaScale).toFixed(3)})`
+      : `rgba(255, 250, 236, ${(0.44 * alphaScale).toFixed(3)})`;
+    ctx.lineWidth = Math.max(1.3, 1.8 * m.s);
+    ctx.lineCap = "round";
+    ctx.setLineDash([5 * m.s, 5 * m.s]);
+    ctx.beginPath();
+    ctx.moveTo(t.activeX, yStart);
+    ctx.lineTo(t.activeX, yEnd);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.fillStyle = aligned
+      ? `rgba(255, 232, 138, ${(0.62 * alphaScale).toFixed(3)})`
+      : `rgba(255, 248, 224, ${(0.34 * alphaScale).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(t.activeX, targetY, 7.5 * m.s, 2.6 * m.s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   _drawTower(ctx, m, w, h) {
     if (this.activeTool !== "secondary") return;
     const t = this.tower;
@@ -1977,8 +2012,9 @@ export class CapybaraScene {
       }
     }
 
-    // 正在左右横移或垂直下落的当层橘子排
+    // 正在左右横移或垂直下落的当层橘子排（P2：先画对齐参照虚线与落点光点，再画橘子）
     if (t.mode === "swinging" || t.mode === "dropping") {
+      this._drawTowerAlignmentGuide(ctx, m);
       const count = TIER_COUNTS[t.tierIdx];
       const startX = t.activeX - ((count - 1) * 0.5) * m.dxStep;
       for (let i = 0; i < count; i++) {

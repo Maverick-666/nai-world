@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "../imgLoader.js";
-import { viewport } from "../viewport.js?v=3.4.0";
+import { viewport } from "../viewport.js?v=4.0.0-p0";
 
 const DROP_DURATION = 1.43; // 与 quest-tomato-hit.mp3 0.22s 后 1.43s 处 BOOM! 完全同步
 const POUR_DURATION = 4.87; // 与倒水音效 teabag-pour.mp3 时长精确匹配

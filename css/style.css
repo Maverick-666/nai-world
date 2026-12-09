@@ -393,11 +393,37 @@ body {
 }
 
 .stage-shell {
+  position: relative;
   width: min(100%, 1060px);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
+}
+
+/* 桌面端：HUD 与画布内顶部持平并左右悬浮；竖屏外移画布上方；横屏收敛至左侧 */
+.stage-hud-rail {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 8;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.stage-hud-rail .guide-anchor,
+.stage-hud-rail .stage-hud-right {
+  pointer-events: auto;
+}
+
+.stage-hud-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .stage-frame {
@@ -431,9 +457,7 @@ body {
 
 /* 左上角显眼且克制的「物种档案 · 玩法」+「🔗 隐藏联动 / 🔮 神秘彩蛋」胶囊组合 */
 .guide-anchor {
-  position: absolute;
-  top: 14px;
-  left: 14px;
+  position: relative;
   z-index: 6;
   display: inline-flex;
   align-items: center;
@@ -523,15 +547,25 @@ body {
   white-space: nowrap;
 }
 
-/* 右上角组合：「下一只 · 榜单」胶囊 + 月光切换按钮 */
+/* 右上角画布内轻控制区（移动端横屏钮 & 小游戏/联动退出重开） */
 .stage-top-right {
   position: absolute;
   top: 14px;
   right: 14px;
-  z-index: 6;
+  z-index: 7;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+@media (min-width: 641px) and (min-height: 541px) {
+  body:not(.is-forced-landscape).is-quest-mode .stage-top-right {
+    right: 60px;
+  }
+
+  body:not(.is-forced-landscape).is-chicken-catch .stage-top-right {
+    right: 14px;
+  }
 }
 
 /* 右上角「！」作者体验小问卷圆形按钮 */
@@ -1140,6 +1174,23 @@ html[data-habitat="teabag"] #toolSecondary.is-kettle-mode .icon-tool-teabag-kett
   transform: translateY(-1px);
 }
 
+/* 移动端触控按钮全局禁用双击缩放，确保快速连按交互流畅 */
+.tool-btn,
+.like-btn,
+.tool-btn.like-pill,
+.species-btn,
+.icon-fab,
+.guide-pill,
+.clue-pill,
+.community-pill,
+.gallery-fab,
+.chicken-catch-action,
+.snake-flute-btn,
+.race-step-btn,
+.race-carrot-btn {
+  touch-action: manipulation;
+}
+
 /* 当前物种实时点赞胶囊按钮 */
 .tool-btn.like-pill {
   position: relative;
@@ -1152,6 +1203,18 @@ html[data-habitat="teabag"] #toolSecondary.is-kettle-mode .icon-tool-teabag-kett
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tool-btn.like-pill.is-holding,
+.like-btn.is-holding {
+  transform: scale(0.95);
+  border-color: rgba(236, 72, 108, 0.72);
+  box-shadow: 0 0 0 4px rgba(236, 72, 108, 0.22);
 }
 
 .tool-btn.like-pill.has-liked {
@@ -2738,21 +2801,52 @@ html[data-theme="night"] .comment-author-reply-head {
   width: min(100%, calc((100vh - 104px) * 1.6));
 }
 
-/* 移动端竖屏优化 */
+.stage-shell:fullscreen .stage-hud-rail {
+  width: min(100%, calc((100vh - 104px) * 1.6));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 0 14px;
+  top: 30px;
+}
+
+/* 移动端竖屏优化：HUD 移出画布上方，释放零遮挡 4:3 画布 */
 @media (max-width: 640px) {
   .app {
-    padding: 10px 10px 18px;
+    padding: 8px 10px 16px;
+  }
+
+  .stage-shell {
+    gap: 8px;
+  }
+
+  .stage-hud-rail {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+    align-items: center;
+    padding: 0 2px;
+    z-index: 14;
+    pointer-events: auto;
   }
 
   .stage-frame {
-    aspect-ratio: 16 / 11;
+    aspect-ratio: 4 / 3;
+    max-height: 44dvh;
     border-radius: 16px;
   }
 
   .stage-top-right {
-    top: 10px;
-    right: 10px;
+    top: 8px;
+    right: 8px;
     gap: 6px;
+  }
+
+  body.is-quest-mode .stage-hud-rail,
+  body.is-snake-arcade .stage-hud-rail {
+    display: none !important;
   }
 
   .community-pill {
@@ -2782,17 +2876,20 @@ html[data-theme="night"] .comment-author-reply-head {
   }
 
   .guide-anchor {
-    top: 10px;
-    left: 10px;
+    position: relative;
+    top: auto;
+    left: auto;
+    gap: 5px;
+  }
+
+  .stage-hud-right {
+    gap: 5px;
   }
 
   .guide-pill {
     height: 32px;
     padding: 0 9px 0 8px;
     font-size: 11px;
-    max-width: calc(100vw - 272px);
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -2910,6 +3007,7 @@ html[data-theme="night"] .comment-author-reply-head {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   touch-action: pan-x;
   padding: 7px 6px 5px;
   max-width: 296px;
@@ -4472,13 +4570,44 @@ body.is-forced-landscape .landscape-toggle {
   }
 }
 
+/* V4 P1：竖屏单手拇指区主次分层（高频互动/声音/点赞 44px，低频调节/分享/拍照 36px）+ 防误滑返回 */
+@media (max-width: 640px) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  body:not(.is-forced-landscape) .toolbar #toolPrimary,
+  body:not(.is-forced-landscape) .toolbar #toolSecondary,
+  body:not(.is-forced-landscape) .toolbar #toolTertiary,
+  body:not(.is-forced-landscape) .toolbar #toolQuaternary,
+  body:not(.is-forced-landscape) .toolbar #soundBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  body:not(.is-forced-landscape) .toolbar #likeBtn {
+    height: 44px;
+    min-width: 58px;
+    padding: 0 11px;
+  }
+
+  body:not(.is-forced-landscape) .toolbar #sizeBtn,
+  body:not(.is-forced-landscape) .toolbar #shareBtn,
+  body:not(.is-forced-landscape) .toolbar #photoBtn {
+    width: 36px;
+    height: 36px;
+    opacity: 0.88;
+  }
+}
+
 @media (max-width: 920px) and (pointer: coarse) {
   .landscape-toggle {
     display: inline-flex;
   }
 }
 
-/* 原生横置手机：自动进入满屏 16:10 沉浸画布 + 右侧精简竖向悬浮工具栏 */
+/* 原生横置手机：对称掌机三栏（左功能栏 + 中央纯净 16:10 画布 + 右道具栏） */
 @media (max-height: 540px) and (orientation: landscape) {
   .app {
     padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
@@ -4497,27 +4626,72 @@ body.is-forced-landscape .landscape-toggle {
     max-width: 100%;
   }
 
+  .stage-hud-rail {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: 52px;
+    max-height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 6px 4px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--frame-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    pointer-events: auto;
+    flex-shrink: 0;
+    z-index: 16;
+  }
+
+  .stage-hud-rail .guide-anchor,
+  .stage-hud-rail .stage-hud-right {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
   .stage-frame {
     height: 100%;
     width: auto;
-    max-width: calc(100vw - 74px);
+    max-width: calc(100vw - 130px);
     aspect-ratio: 16 / 10;
     border-radius: 14px;
     flex-shrink: 1;
   }
 
-  .guide-pill-full {
+  .stage-top-right {
+    top: 8px;
+    right: 8px;
+    gap: 5px;
+  }
+
+  .guide-pill-full,
+  .clue-pill-full {
     display: none;
   }
 
-  .guide-pill-compact {
+  .guide-pill-compact,
+  .clue-pill-compact {
     display: inline;
   }
 
-  .guide-pill {
-    height: 30px;
-    padding: 0 9px;
-    font-size: 11px;
+  .guide-pill,
+  .clue-pill {
+    width: 42px;
+    height: auto;
+    min-height: 38px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    font-size: 9.5px;
+    line-height: 1.05;
     max-width: none;
   }
 
@@ -4526,15 +4700,44 @@ body.is-forced-landscape .landscape-toggle {
   }
 
   .community-pill {
-    height: 30px;
-    padding: 0 8px;
-    gap: 4px;
+    width: 42px;
+    height: auto;
+    min-height: 40px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
   }
 
-  .icon-fab,
+  .community-pill .dex-mini-badge {
+    font-size: 9px;
+    padding: 1px 4px;
+    line-height: 1.1;
+  }
+
+  .stage-hud-rail .theme-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .stage-hud-rail .popover.guide-popover {
+    left: calc(100% + 10px);
+    right: auto;
+    top: 0;
+    bottom: auto;
+    transform: none;
+    width: min(320px, 58vw);
+    max-height: calc(100dvh - 20px);
+  }
+
   .landscape-toggle {
     width: 30px;
     height: 30px;
+  }
+
+  body.is-snake-arcade .stage-hud-rail {
+    display: none !important;
   }
 
   .toolbar {
@@ -4591,15 +4794,18 @@ body.is-forced-landscape .landscape-toggle {
     height: 40px;
   }
 
-  .toolbar .like-btn {
+  .toolbar .like-btn,
+  .toolbar #likeBtn {
     width: 40px;
+    min-width: 40px;
     height: 40px;
     padding: 0;
     flex-direction: column;
     gap: 0;
   }
 
-  .toolbar .like-btn .like-count {
+  .toolbar .like-btn .like-count,
+  .toolbar #likeBtn .like-count {
     font-size: 9px;
     line-height: 1;
   }
@@ -4654,27 +4860,72 @@ body.is-forced-landscape .stage-shell {
   background: var(--bg);
 }
 
+body.is-forced-landscape .stage-hud-rail {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: 52px;
+  max-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 6px 4px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--frame-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  pointer-events: auto;
+  flex-shrink: 0;
+  z-index: 16;
+}
+
+body.is-forced-landscape .stage-hud-rail .guide-anchor,
+body.is-forced-landscape .stage-hud-rail .stage-hud-right {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
 body.is-forced-landscape .stage-frame {
   height: 100%;
   width: auto;
-  max-width: calc(100dvh - 76px);
+  max-width: calc(100dvh - 130px);
   aspect-ratio: 16 / 10;
   border-radius: 14px;
   flex-shrink: 1;
 }
 
-body.is-forced-landscape .guide-pill-full {
+body.is-forced-landscape .stage-top-right {
+  top: 8px;
+  right: 8px;
+  gap: 5px;
+}
+
+body.is-forced-landscape .guide-pill-full,
+body.is-forced-landscape .clue-pill-full {
   display: none;
 }
 
-body.is-forced-landscape .guide-pill-compact {
+body.is-forced-landscape .guide-pill-compact,
+body.is-forced-landscape .clue-pill-compact {
   display: inline;
 }
 
-body.is-forced-landscape .guide-pill {
-  height: 30px;
-  padding: 0 9px;
-  font-size: 11px;
+body.is-forced-landscape .guide-pill,
+body.is-forced-landscape .clue-pill {
+  width: 42px;
+  height: auto;
+  min-height: 38px;
+  padding: 4px 2px;
+  border-radius: 12px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-size: 9.5px;
+  line-height: 1.05;
   max-width: none;
 }
 
@@ -4683,13 +4934,39 @@ body.is-forced-landscape .community-pill-label {
 }
 
 body.is-forced-landscape .community-pill {
-  height: 30px;
-  padding: 0 8px;
-  gap: 4px;
+  width: 42px;
+  height: auto;
+  min-height: 40px;
+  padding: 4px 2px;
+  border-radius: 12px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 
-body.is-forced-landscape .icon-fab,
+body.is-forced-landscape .community-pill .dex-mini-badge {
+  font-size: 9px;
+  padding: 1px 4px;
+  line-height: 1.1;
+}
+
+body.is-forced-landscape .stage-hud-rail .theme-toggle {
+  width: 40px;
+  height: 40px;
+}
+
+body.is-forced-landscape .stage-hud-rail .popover.guide-popover {
+  left: calc(100% + 10px);
+  right: auto;
+  top: 0;
+  bottom: auto;
+  transform: none;
+  width: min(320px, calc(100dvh - 150px));
+  max-height: calc(100vw - 24px);
+}
+
 body.is-forced-landscape .landscape-toggle {
+  display: inline-flex;
   width: 30px;
   height: 30px;
 }
@@ -4748,15 +5025,18 @@ body.is-forced-landscape .toolbar .tool-btn {
   height: 40px;
 }
 
-body.is-forced-landscape .toolbar .like-btn {
+body.is-forced-landscape .toolbar .like-btn,
+body.is-forced-landscape .toolbar #likeBtn {
   width: 40px;
+  min-width: 40px;
   height: 40px;
   padding: 0;
   flex-direction: column;
   gap: 0;
 }
 
-body.is-forced-landscape .toolbar .like-btn .like-count {
+body.is-forced-landscape .toolbar .like-btn .like-count,
+body.is-forced-landscape .toolbar #likeBtn .like-count {
   font-size: 9px;
   line-height: 1;
 }
@@ -4774,7 +5054,7 @@ body.is-forced-landscape .play-env-tip {
   display: none !important;
 }
 
-/* 强制横屏模式下，弹窗与轻提示自动同步旋转 90°，玩家无需歪头 */
+/* 强制横屏模式下，所有弹窗与轻提示自动同步旋转 90°，玩家无需歪头 */
 body.is-forced-landscape .modal-backdrop {
   top: 50%;
   left: 50%;
@@ -4783,21 +5063,35 @@ body.is-forced-landscape .modal-backdrop {
   width: 100dvh;
   height: 100vw;
   transform: translate(-50%, -50%) rotate(90deg);
-  padding: 12px;
-  z-index: 65;
+  transform-origin: center center;
+  padding: 10px 14px;
+  z-index: 80;
 }
 
-body.is-forced-landscape .modal-card {
-  max-height: calc(100vw - 24px);
-  width: min(560px, calc(100dvh - 28px));
+body.is-forced-landscape .modal-card,
+body.is-forced-landscape .community-modal {
+  max-height: calc(100vw - 22px);
+  width: min(640px, calc(100dvh - 32px));
+}
+
+body.is-forced-landscape .gallery-modal {
+  max-height: calc(100vw - 20px);
+  width: min(740px, calc(100dvh - 28px));
+}
+
+body.is-forced-landscape .polaroid-modal {
+  max-height: calc(100vw - 22px);
+  width: min(500px, calc(100dvh - 32px));
 }
 
 body.is-forced-landscape .toast {
   top: 50%;
-  left: 22px;
+  left: 24px;
   bottom: auto;
   transform: translate(-50%, -50%) rotate(90deg);
-  z-index: 80;
+  transform-origin: center center;
+  max-width: calc(100dvh - 48px);
+  z-index: 95;
 }
 
 body.is-forced-landscape .toast.is-visible {
@@ -5325,9 +5619,12 @@ body.is-chicken-catch #themeToggle { display: none; }
   position: absolute;
   z-index: 5;
   top: calc(50% + 36px);
+  bottom: auto;
+  height: auto;
   left: 50%;
   min-width: 130px;
   min-height: 42px;
+  padding: 8px 18px;
   transform: translateX(-50%);
   border: 1px solid #f8dfad;
   border-radius: 10px;
@@ -5671,13 +5968,13 @@ html.is-water-hover-wet * {
     width: 100vw;
     overflow: hidden;
   }
-  body.is-snake-arcade .stage-shell {
+  body:not(.is-forced-landscape).is-snake-arcade .stage-shell {
     width: 100%;
     height: 100%;
     max-width: none;
     gap: 0;
   }
-  body.is-snake-arcade .stage-frame {
+  body:not(.is-forced-landscape).is-snake-arcade .stage-frame {
     width: 100%;
     height: 100%;
     aspect-ratio: auto;
@@ -5752,33 +6049,46 @@ html.is-water-hover-wet * {
 }
 
 body.is-forced-landscape.is-snake-arcade .stage-shell {
+  width: 100dvh;
+  height: 100vw;
   padding: 0;
   gap: 0;
 }
 body.is-forced-landscape.is-snake-arcade .stage-frame {
   width: 100%;
+  height: 100%;
   max-width: none;
+  max-height: none;
   aspect-ratio: auto;
   border-radius: 0;
   border: 0;
+  box-shadow: none;
 }
+body.is-forced-landscape.is-snake-arcade .stage-hud-rail,
 body.is-forced-landscape.is-snake-arcade .toolbar {
   display: none !important;
 }
 body.is-forced-landscape.is-snake-arcade .stage-top-right {
-  top: 6px;
-  right: 8px;
-  gap: 5px;
+  top: 8px;
+  right: max(12px, env(safe-area-inset-bottom));
+  gap: 6px;
+  z-index: 12;
 }
 body.is-forced-landscape.is-snake-arcade .quest-exit-pill {
-  height: 24px;
-  padding: 0 9px;
-  font-size: 10.5px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
 }
 body.is-forced-landscape.is-snake-arcade .landscape-toggle,
 body.is-forced-landscape.is-snake-arcade .icon-fab {
-  width: 24px;
-  height: 24px;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+}
+body.is-forced-landscape.is-snake-arcade .landscape-toggle svg,
+body.is-forced-landscape.is-snake-arcade .icon-fab svg {
+  width: 15px;
+  height: 15px;
 }
 
 @media (max-width: 360px) {
@@ -5792,4 +6102,201 @@ body.is-forced-landscape.is-snake-arcade .icon-fab {
   .flute-note-name {
     font-size: 10px;
   }
+}
+
+/* =====================================================================
+ * V4 P1 + P2：触屏道具 1.8s 微引导胶囊 & 奶鸡接蛋牧场移动端全屏沉浸
+ * ===================================================================== */
+.tool-hint-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%) translateY(6px);
+  z-index: 9;
+  pointer-events: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-border);
+  background: rgba(255, 251, 242, 0.9);
+  color: #362717;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 18px rgba(34, 24, 12, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.tool-hint-pill.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.tool-hint-pill[hidden] {
+  display: none !important;
+}
+
+[data-theme="night"] .tool-hint-pill {
+  background: rgba(18, 28, 42, 0.88);
+  color: #f3f6fb;
+  border-color: rgba(178, 210, 236, 0.28);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+body.is-quest-mode .tool-hint-pill,
+body.is-snake-arcade .tool-hint-pill,
+body.is-chicken-catch .tool-hint-pill {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  html:has(body.is-chicken-catch),
+  body.is-chicken-catch {
+    overflow: hidden;
+    height: 100dvh;
+    overscroll-behavior: none;
+  }
+  body.is-chicken-catch .app {
+    padding: 0;
+    min-height: 100dvh;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+  }
+  body:not(.is-forced-landscape).is-chicken-catch .stage-shell {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    gap: 0;
+  }
+  body:not(.is-forced-landscape).is-chicken-catch .stage-frame {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  body.is-chicken-catch .stage-hud-rail,
+  body.is-chicken-catch .toolbar,
+  body.is-chicken-catch .play-env-tip,
+  body.is-chicken-catch .footer {
+    display: none !important;
+  }
+  body:not(.is-forced-landscape).is-chicken-catch .stage-top-right {
+    top: max(8px, env(safe-area-inset-top));
+    right: 6px;
+    gap: 4px;
+  }
+  body:not(.is-forced-landscape).is-chicken-catch .quest-exit-pill {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+  body:not(.is-forced-landscape).is-chicken-catch .landscape-toggle,
+  body:not(.is-forced-landscape).is-chicken-catch .icon-fab {
+    width: 24px;
+    height: 24px;
+  }
+  body:not(.is-forced-landscape).is-chicken-catch .landscape-toggle svg,
+  body:not(.is-forced-landscape).is-chicken-catch .icon-fab svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  body.is-chicken-catch .app {
+    padding: 0;
+  }
+  body.is-chicken-catch .stage-shell {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    gap: 0;
+  }
+  body.is-chicken-catch .stage-frame {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: 0;
+  }
+  body.is-chicken-catch .stage-hud-rail,
+  body.is-chicken-catch .toolbar,
+  body.is-chicken-catch .play-env-tip,
+  body.is-chicken-catch .footer {
+    display: none !important;
+  }
+  body.is-chicken-catch .stage-top-right {
+    top: 6px;
+    right: 8px;
+    gap: 5px;
+  }
+  body.is-chicken-catch .quest-exit-pill {
+    height: 24px;
+    padding: 0 9px;
+    font-size: 10.5px;
+  }
+  body.is-chicken-catch .landscape-toggle,
+  body.is-chicken-catch .icon-fab {
+    width: 24px;
+    height: 24px;
+  }
+  body.is-chicken-catch .landscape-toggle svg,
+  body.is-chicken-catch .icon-fab svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+body.is-forced-landscape.is-chicken-catch .stage-shell {
+  width: 100dvh;
+  height: 100vw;
+  padding: 0;
+  gap: 0;
+}
+body.is-forced-landscape.is-chicken-catch .stage-frame {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+body.is-forced-landscape.is-chicken-catch .stage-hud-rail,
+body.is-forced-landscape.is-chicken-catch .toolbar {
+  display: none !important;
+}
+body.is-forced-landscape.is-chicken-catch .stage-top-right {
+  top: 8px;
+  right: max(12px, env(safe-area-inset-bottom));
+  gap: 6px;
+  z-index: 12;
+}
+body.is-forced-landscape.is-chicken-catch .quest-exit-pill {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+body.is-forced-landscape.is-chicken-catch .landscape-toggle,
+body.is-forced-landscape.is-chicken-catch .icon-fab {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+}
+body.is-forced-landscape.is-chicken-catch .landscape-toggle svg,
+body.is-forced-landscape.is-chicken-catch .icon-fab svg {
+  width: 15px;
+  height: 15px;
 }

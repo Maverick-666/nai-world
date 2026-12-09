@@ -9,15 +9,13 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包，收集 17 大物种 96 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=3.4.3" />
+  <link rel="stylesheet" href="css/style.css?v=4.0.0" />
 </head>
 <body>
   <main class="app">
     <section class="stage-shell" id="stageShell">
-      <div class="stage-frame" id="stageFrame" tabindex="0" role="application" aria-label="NAI 生态微景观画布">
-        <canvas id="scene"></canvas>
-
-        <!-- 左上角显眼极简「物种档案 & 玩法指南」胶囊入口 -->
+      <!-- 桌面端浮于画布顶部两侧；手机竖屏外移至画布正上方释放画布空间；手机横屏收敛为左侧对称掌机功能栏 -->
+      <div class="stage-hud-rail" id="stageHudRail">
         <div class="guide-anchor">
           <button
             class="guide-pill is-hinting"
@@ -59,7 +57,49 @@
           </div>
         </div>
 
-        <!-- 右上角极简组合：追捕退出按钮（仅联动剧场显示）+ 榜单入口 + 日夜切换 -->
+        <div class="stage-hud-right">
+          <button
+            class="community-pill"
+            id="communityBtn"
+            type="button"
+            aria-label="打开物种人气榜、下一只投票与破功图鉴"
+            title="物种人气榜 · 投票下一只 · 破功图鉴"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg>
+            <span class="community-pill-label">榜单 · 下一只</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/17</span>
+          </button>
+
+          <button
+            class="icon-fab theme-toggle"
+            id="themeToggle"
+            type="button"
+            aria-label="切换白昼与月光夜色"
+            aria-pressed="false"
+            title="白昼 / 月光夜色"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage-frame" id="stageFrame" tabindex="0" role="application" aria-label="NAI 生态微景观画布">
+        <canvas id="scene"></canvas>
+
+        <!-- 画布内仅留最轻量的手机横屏切换钮（及小游戏/联动临时退出重开钮） -->
         <div class="stage-top-right">
           <button
             class="quest-exit-pill chicken-retry-pill"
@@ -83,25 +123,6 @@
           </button>
 
           <button
-            class="community-pill"
-            id="communityBtn"
-            type="button"
-            aria-label="打开物种人气榜、下一只投票与破功图鉴"
-            title="物种人气榜 · 投票下一只 · 破功图鉴"
-          >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-              <path d="M4 22h16" />
-              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-            </svg>
-            <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/17</span>
-          </button>
-
-          <button
             class="icon-fab landscape-toggle"
             id="landscapeBtn"
             type="button"
@@ -116,23 +137,6 @@
             </svg>
             <svg class="icon-landscape-exit" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-
-          <button
-            class="icon-fab theme-toggle"
-            id="themeToggle"
-            type="button"
-            aria-label="切换白昼与月光夜色"
-            aria-pressed="false"
-            title="白昼 / 月光夜色"
-          >
-            <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-            </svg>
-            <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
             </svg>
           </button>
         </div>
@@ -199,6 +203,9 @@
           </button>
           <button class="egg-oracle-submit" id="eggOracleSubmitBtn" type="submit">问奶蛋</button>
         </form>
+
+        <!-- V4 P1：触屏/窄屏切换道具 1.8 秒非阻断轻引导条 -->
+        <div class="tool-hint-pill" id="toolHintPill" role="status" aria-live="polite" hidden></div>
 
         <!-- NO.16 奶蛇专属「催蛇小木笛」8 音孔经典曲目连奏条（兼容触屏与键盘 1~8 / A~K） -->
         <div class="snake-flute-bar" id="snakeFluteBar" hidden>
@@ -1879,13 +1886,13 @@
     </div>
   </div>
 
-  <!-- V3.4 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- V4.0 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">NAI WORLD · V3.4 MASHUP</div>
-          <h2 class="modal-title" id="announceModalTitle">🧋 V3.4 万物可奶开启 · 奶茶包 &amp; 排行榜特权</h2>
+          <div class="modal-kicker">NAI WORLD · V4.0 HANDHELD</div>
+          <h2 class="modal-title" id="announceModalTitle">📱 V4.0 移动端掌机体验全面重做 · 全屏与手感升级</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1896,20 +1903,20 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">V3.4 · 万物可奶</span>
-          <p class="announce-lead">第三展厅「✨ 万物可奶」正式开启，NO.17「🧋 奶茶包」登场（原型图取自小红书「奶mo大王」）！支持提绳轻揉、加黑糖珍珠，还有茶杯外隐藏的神秘机关～</p>
+          <span class="announce-badge">V4.0 · 手机端体验重构</span>
+          <p class="announce-lead">根据大家在「游玩设备」问卷的真实反馈，V4.0 把手机端做成了真正的零遮挡掌机：竖屏顶栏外移并放大 4:3 画布，横屏变身「左功能 + 右道具」双手对称布局，连所有弹窗与迷雾卡也一起横过来了！</p>
         </div>
 
         <ul class="announce-list">
-          <li><strong>🏅 玩家总榜 Top 10 专属排面与话语权</strong>
-            <span>榜前 10 名「下一只」享 2× 投票权重，Top 3 提名自带金框高亮，留言箱自动佩戴皇冠徽章，导出纪念卡/拍立得直接解锁黑金尊享版！</span></li>
-          <li><strong>💌 作者来信 &amp; 留言回复上线</strong>
-            <span>公开留言区支持作者官方翻牌回复与双向沟通，快来留言区或图鉴广场看看新变化吧！</span></li>
+          <li><strong>💖 长按连赞 + 道具 1.8 秒轻引导 + 防连点放大</strong>
+            <span>再也不用一下一下怕放大屏幕了！现在按住 ❤️ 即可自动连赞到满；触屏切换任何道具还会贴心弹出 1.8 秒一行操作小提示。</span></li>
+          <li><strong>🍊 叠橘对齐参照线 · 🐔 接蛋牧场手机全屏沉浸</strong>
+            <span>奶水豚叠橘子新增垂直落点对齐虚线，奶鸡接蛋牧场手机端自动放大全屏畅玩；V4.0 新一轮「下一只」投票与 4 次迷雾提示已同步开启！</span></li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去看新伙伴奶茶包 🧋</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">立即体验新版 ✨</button>
         </div>
       </div>
     </div>
@@ -1917,6 +1924,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=3.4.5"></script>
+  <script type="module" src="js/main.js?v=4.0.0"></script>
 </body>
 </html>

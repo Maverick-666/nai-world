@@ -1,5 +1,5 @@
 import { SoundEngine } from "./audio.js?v=3.4.2";
-import { viewport } from "./viewport.js?v=3.4.0";
+import { viewport } from "./viewport.js?v=4.0.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
 import { HabitatHandController } from "./hands.js?v=3.4.0";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.4.5";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.4.0";
+} from "./community.js?v=4.0.0";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.0.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -32,10 +32,10 @@ import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
 import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
 import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
-import { ChickenScene } from "./scenes/chickenScene.js?v=3.3.7";
-import { CapybaraScene } from "./scenes/capybaraScene.js?v=3.3.2";
+import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
+import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
-import { TeabagScene } from "./scenes/teabagScene.js?v=3.4.4";
+import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -70,6 +70,7 @@ const raceRetryBtn = document.getElementById("raceRetryBtn");
 const eggOracleBar = document.getElementById("eggOracleBar");
 const eggOracleInput = document.getElementById("eggOracleInput");
 const eggOracleRandomBtn = document.getElementById("eggOracleRandomBtn");
+const toolHintPill = document.getElementById("toolHintPill");
 const snakeFluteBar = document.getElementById("snakeFluteBar");
 const snakeFluteSong = document.getElementById("snakeFluteSong");
 const snakeSongSwitchBtn = document.getElementById("snakeSongSwitchBtn");
@@ -222,9 +223,17 @@ const community = new CommunityStore();
 
 let didNudgeLbThisSession = false;
 
+function triggerHaptic(pattern = 10) {
+  if (!viewport.isTouch || typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {}
+}
+
 function handleStateDiscovery(speciesId, stateKey) {
   const res = community.recordState(speciesId, stateKey);
   if (!res) return;
+  triggerHaptic([14, 35, 22]);
   syncSecretCluePill();
   const prog = community.getDexProgress();
   if (res.justMastered) {
@@ -267,6 +276,7 @@ const crossQuest = new CrossQuestManager(audio, {
       toolQuestBallBtn.hidden = !(st.active && st.ballToolActive);
     }
     if (st.active) {
+      hideToolHint();
       closePopovers();
       if (!communityModal.hidden) closeCommunityModal();
       if (!galleryModal.hidden) closeGalleryModal();
@@ -348,6 +358,7 @@ const raceQuest = new RaceQuestManager(audio, {
       }
     }
     if (st.active) {
+      hideToolHint();
       closePopovers();
       if (!communityModal.hidden) closeCommunityModal();
       if (!galleryModal.hidden) closeGalleryModal();
@@ -403,6 +414,7 @@ const CHICKEN_CATCH_ACTIONS = {
 function syncChickenControls() {
   const inYard = currentSpeciesId === "chicken";
   const inCatch = isChickenCatchActive();
+  const compactMobile = window.innerWidth <= 640 || window.innerHeight <= 540;
   chickenSexBtn.hidden = !inYard || inCatch;
   const label = inCatch ? CHICKEN_CATCH_ACTIONS[activeScene.catchPhase] : "";
   chickenCatchAction.hidden = !label;
@@ -411,10 +423,10 @@ function syncChickenControls() {
     const showRetry = inCatch && ["prep", "playing", "complete"].includes(activeScene.catchPhase);
     chickenRetryLevelBtn.hidden = !showRetry;
     if (showRetry) {
-      chickenRetryLevelBtn.textContent =
-        activeScene.catchGame?.level === 5 && activeScene.catchPhase === "complete"
-          ? "↻ 重玩第5关"
-          : "↻ 重开本关";
+      const isLevel5Complete = activeScene.catchGame?.level === 5 && activeScene.catchPhase === "complete";
+      chickenRetryLevelBtn.textContent = compactMobile
+        ? (isLevel5Complete ? "↻ 第5关" : "↻ 重开")
+        : (isLevel5Complete ? "↻ 重玩第5关" : "↻ 重开本关");
     }
   }
   if (inYard && !inCatch) {
@@ -424,13 +436,19 @@ function syncChickenControls() {
   }
   const wasInCatch = document.body.classList.contains("is-chicken-catch");
   document.body.classList.toggle("is-chicken-catch", inCatch);
+  if (inCatch && questExitBtn && !crossQuest.active && !raceQuest.active && !isSnakeArcadeActive()) {
+    questExitBtn.textContent = compactMobile ? "✕ 返回" : "✕ 返回鸡舍";
+  }
   if (inCatch === wasInCatch) return;
+  if (inCatch) hideToolHint();
   document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
   questExitBtn.hidden = !inCatch;
   questExitBtn.classList.remove("is-complete");
-  questExitBtn.textContent = "✕ 返回鸡舍";
+  questExitBtn.textContent = compactMobile ? "✕ 返回" : "✕ 返回鸡舍";
   questExitBtn.setAttribute("aria-label", "退出接蛋，返回鸡舍");
   questExitBtn.title = "返回鸡舍";
+  resizeCanvas();
+  requestAnimationFrame(() => resizeCanvas());
 }
 
 chickenCatchAction.addEventListener("click", () => {
@@ -933,6 +951,8 @@ if (landscapeBtn) {
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
 function applySpeciesUI(speciesId, withFade = true) {
+  stopLikeHold();
+  hideToolHint();
   if (currentSpeciesId === "chicken" && speciesId !== "chicken") activeScene?.onPointerUp(true);
   currentSpeciesId = speciesId;
   activeScene = getOrCreateScene(speciesId);
@@ -1286,6 +1306,78 @@ function syncTeabagControls() {
   }
 }
 
+const MOBILE_TOOL_HINTS = {
+  primary: {
+    teabag: "✋ 拖茶包泡茶 / 点右杯柄吓它 / 甩出杯外",
+    egg: "✋ 轻捏蛋身 QQ 弹、按住揉一揉或轻点哄睡",
+    capybara: "✋ 轻抚水豚脑门、按压潜汤或连戳试探禅定",
+    chicken: "✋ 轻抚奶鸡或拖出左侧进入接蛋小游戏",
+    snake: "✋ 轻抚奶蛇吐信，点击苔石空地让它游过来",
+    penguin: "🧤 轻抚企鹅滑冰，按住同向画圈或雪坡蓄力",
+    default: "✋ 轻点互动、按住拖动逗弄",
+  },
+  secondary: {
+    capybara: "🍊 轻点画面落下橘子，试着叠满 5 层",
+    snake: "🥩 轻点竹林喂肉块，在蛇前晃动可以逗它",
+    bird: "🌾 轻点木桩撒小米，或在空中晃动逗鸟",
+    rabbit: "🥕 按住胡萝卜喂奶兔，或悬空晃动逗跳",
+    crab: "🪵 举树枝贴近蟹钳逗它拔河",
+    dog: "🥏 轻点草坪甩出飞盘，按住不放假扔骗狗",
+    egg: "🔮 在上方输入框提问，让奶蛋举 ✅ / ❌ 决定",
+    mouse: "🧀 放奶酪引奶鼠出洞，或悬空晃动逗它",
+    chicken: "🌾 轻点院子撒玉米粒喂奶鸡",
+  },
+  tertiary: {
+    capybara: "🪵 拖入泉水舀汤，提到头顶脑门淋水",
+    snake: "🪈 点击下方音孔吹响名曲，唤醒贪吃奶蛇",
+    chicken: "🪨 轻点画面丢出小石子逗奶鸡",
+    shrimp: "🕸️ 拖动大抄网，把双奶虾逼向角落捕捞",
+    dog: "🦴 轻点地面抛骨头，或悬空晃动逗狗",
+    penguin: "❄️ 轻点冰面砸雪球，左侧雪坡按住蓄力大雪球",
+  },
+  quaternary: {
+    penguin: "🎣 轻点冰洞下竿，浮标下沉时再点提竿",
+    elephant: "🍉 轻点抛出大西瓜，配合节奏长鼻连颠 5 次",
+    scorpion: "🥢 空旷处用镊子逗钳，靠近石穴试着碰它",
+  },
+};
+
+let toolHintTimer = null;
+
+function hideToolHint() {
+  if (toolHintTimer) {
+    clearTimeout(toolHintTimer);
+    toolHintTimer = null;
+  }
+  if (!toolHintPill) return;
+  toolHintPill.classList.remove("is-visible");
+  toolHintPill.hidden = true;
+}
+
+function showToolHint(text) {
+  if (!toolHintPill || !text || isAnyQuestActive()) return;
+  if (toolHintTimer) clearTimeout(toolHintTimer);
+  toolHintPill.textContent = text;
+  toolHintPill.hidden = false;
+  void toolHintPill.offsetWidth;
+  toolHintPill.classList.add("is-visible");
+  toolHintTimer = setTimeout(hideToolHint, 1800);
+}
+
+function getToolActionHint(speciesId, tool) {
+  if (speciesId === "teabag" && tool === "secondary") {
+    const mode = activeScene?.getSecondaryToolMode?.() || "none";
+    if (mode === "kettle") return "🫖 点击空茶杯，注入热水";
+    if (mode === "teabag") return "🧋 点击水杯中央，投入奶茶包";
+  }
+  const byTool = MOBILE_TOOL_HINTS[tool];
+  if (byTool?.[speciesId]) return byTool[speciesId];
+  if (tool === "primary") return MOBILE_TOOL_HINTS.primary.default;
+  const titleKey = `${tool}ToolTitle`;
+  const titleText = activeScene?.meta?.[titleKey];
+  return titleText || MOBILE_TOOL_HINTS.primary.default;
+}
+
 function setTool(tool) {
   if (isAnyQuestActive()) return;
   input.tool = tool;
@@ -1306,26 +1398,31 @@ function setTool(tool) {
   updateCursorMode();
 }
 
-toolPrimaryBtn.addEventListener("click", () => {
+function handleToolbarToolSelect(tool) {
   autoUnlockAudioOnFirstGesture();
-  setTool("primary");
+  triggerHaptic(10);
+  setTool(tool);
+  if (viewport.isTouch || viewport.isCompact) {
+    showToolHint(getToolActionHint(currentSpeciesId, tool));
+  }
+}
+
+toolPrimaryBtn.addEventListener("click", () => {
+  handleToolbarToolSelect("primary");
 });
 
 toolSecondaryBtn.addEventListener("click", () => {
   if (toolSecondaryBtn.disabled) return;
-  autoUnlockAudioOnFirstGesture();
-  setTool("secondary");
+  handleToolbarToolSelect("secondary");
 });
 
 toolTertiaryBtn.addEventListener("click", () => {
-  autoUnlockAudioOnFirstGesture();
-  setTool("tertiary");
+  handleToolbarToolSelect("tertiary");
 });
 
 if (toolQuaternaryBtn) {
   toolQuaternaryBtn.addEventListener("click", () => {
-    autoUnlockAudioOnFirstGesture();
-    setTool("quaternary");
+    handleToolbarToolSelect("quaternary");
   });
 }
 
@@ -1532,22 +1629,76 @@ function spawnFloatingHeart() {
   setTimeout(() => el.remove(), 750);
 }
 
-likeBtn.addEventListener("click", () => {
-  if (isAnyQuestActive()) return;
+let likeHoldDelayTimer = null;
+let likeHoldInterval = null;
+let likeSuppressClickUntil = 0;
+let likeLimitToasted = false;
+
+function stopLikeHold() {
+  if (likeHoldDelayTimer) {
+    clearTimeout(likeHoldDelayTimer);
+    likeHoldDelayTimer = null;
+  }
+  if (likeHoldInterval) {
+    clearInterval(likeHoldInterval);
+    likeHoldInterval = null;
+  }
+  likeBtn.classList.remove("is-holding");
+}
+
+function performSpeciesLike(fromHold = false) {
+  if (isAnyQuestActive()) return false;
   autoUnlockAudioOnFirstGesture();
   const res = community.likeSpecies(currentSpeciesId);
   if (!res.ok) {
-    if (res.reason === "limit") {
+    if (res.reason === "limit" && !likeLimitToasted) {
+      likeLimitToasted = true;
       const sp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId);
       showToast(`已给${sp ? sp.name : "它"}狂点满 ${res.max} 个赞啦！`);
     }
-    return;
+    return false;
   }
   audio.playLikePop(res.used);
+  triggerHaptic(fromHold ? 8 : 12);
   likeBtn.classList.remove("is-popping");
   void likeBtn.offsetWidth;
   likeBtn.classList.add("is-popping");
   spawnFloatingHeart();
+  return true;
+}
+
+likeBtn.addEventListener("pointerdown", (e) => {
+  if (isAnyQuestActive()) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  if (e.pointerType !== "mouse") {
+    e.preventDefault();
+  }
+  stopLikeHold();
+  likeLimitToasted = false;
+  likeSuppressClickUntil = performance.now() + 450;
+  const ok = performSpeciesLike(false);
+  if (!ok) return;
+  likeHoldDelayTimer = setTimeout(() => {
+    likeHoldDelayTimer = null;
+    likeBtn.classList.add("is-holding");
+    likeHoldInterval = setInterval(() => {
+      if (!performSpeciesLike(true)) {
+        stopLikeHold();
+      }
+    }, 130);
+  }, 240);
+});
+
+for (const evName of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) {
+  likeBtn.addEventListener(evName, stopLikeHold);
+}
+window.addEventListener("blur", stopLikeHold);
+likeBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+
+likeBtn.addEventListener("click", () => {
+  if (performance.now() < likeSuppressClickUntil) return;
+  likeLimitToasted = false;
+  performSpeciesLike(false);
 });
 
 shareBtn.addEventListener("click", async () => {
@@ -2207,8 +2358,8 @@ function syncSecretCluePill() {
 
 function mountScratchCanvas(canvasEl, onProgress, onReveal) {
   const rect = canvasEl.getBoundingClientRect();
-  const w = Math.max(220, Math.round(rect.width || 460));
-  const h = Math.max(80, Math.round(rect.height || 86));
+  const w = Math.max(220, Math.round(canvasEl.clientWidth || rect.width || 460));
+  const h = Math.max(80, Math.round(canvasEl.clientHeight || rect.height || 86));
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   canvasEl.width = w * ratio;
   canvasEl.height = h * ratio;
@@ -3020,10 +3171,6 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!isAnyQuestActive() && currentSpeciesId !== "teabag" && SCENE_FACTORIES.teabag) {
-    hasUserInteracted = true;
-    applySpeciesUI("teabag", true);
-  }
 });
 announceOpenLogBtn.addEventListener("click", () => {
   dismissAnnounceModal();

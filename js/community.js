@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.4.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.0.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -491,6 +491,17 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.09",
+    badge: "移动端掌机重构",
+    title: "📱 V4.0 移动端掌机体验全面重做 · 长按连赞 · 小游戏手机沉浸升级",
+    items: [
+      "竖屏「零遮挡」大画布升级：顶部「📖 玩法 / 🔮 彩蛋 / 🏆 榜单 / 🌙 夜间」全面外移至画布正上方，画布增高为 4:3 且画面内仅留最轻量的 📱 横屏按钮；横屏与一键强制横屏升级为「左功能栏 + 中央纯净画布 + 右道具栏」对称掌机结构，图册、榜单、迷雾刮刮卡、关于作者及 Toast 提示同步 90° 旋转。",
+      "触屏操作全套打磨：全站交互按钮禁用连击误放大，物种爱心支持按住 240ms 自动连赞；触屏/窄屏切换主副道具时底部弹出 1.8 秒轻引导（覆盖全部 17 物种）；竖屏底栏按高频 44px / 低频 36px 单手分层，物种栏强化防边缘误返回，并补全全部物种指尖防遮挡偏移与轻量震动反馈。",
+      "高精度小游戏手机专项优化：「🦫 奶水豚」叠橘子新增垂直对齐虚线与落点光斑；「🐔 奶鸡」接蛋牧场移动端自动全屏沉浸放大并收起多余底栏，同步修复强制横屏下「🐍 贪吃奶蛇」与奶鸡接蛋的右上角退出按钮可达性；「下一只」开启 V4.0 新一轮投票与 4 次初始迷雾线索。",
+    ],
+  },
+  {
+    version: "v3.4.0",
     date: "2026.12.09",
     badge: "新展厅 · 排行榜特权",
     title: "🧋 V3.4 开启第三展厅「万物可奶」NO.17 奶茶包 · 玩家榜特权与作者来信",
