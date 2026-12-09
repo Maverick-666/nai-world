@@ -122,7 +122,7 @@ export async function onRequestGet({ request, env }) {
   const counterKeys = ["visits", ...SPECIES_IDS.map((id) => `like:${id}`)];
   const [counters, round] = await Promise.all([
     readCountersBatch(env, counterKeys),
-    readRoundSnapshot(kv, request, deviceId),
+    readRoundSnapshot(kv, request, deviceId, env),
   ]);
 
   const visits = counters.visits || 0;

@@ -295,6 +295,23 @@ const HAND_RIGS = {
     shadowOffX: 10,
     shadowOffY: 12,
   },
+  teabag: {
+    src: "assets/images/hand-teabag.webp",
+    baseWidth: 420,
+    hotX: 0.16,
+    hotY: 0.34,
+    entryDx: 156,
+    entryDy: 132,
+    entryRot: 0.14,
+    enterSpeed: 11.8,
+    exitSpeed: 14.2,
+    pressDropY: 12,
+    tiltScale: 0.0042,
+    tiltSign: 1,
+    arcLift: 12,
+    shadowOffX: 10,
+    shadowOffY: 12,
+  },
 };
 
 function easeOutCubic(t) {

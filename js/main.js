@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=3.3.5";
-import { viewport } from "./viewport.js?v=3.3.4";
+import { SoundEngine } from "./audio.js?v=3.4.2";
+import { viewport } from "./viewport.js?v=3.4.0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=3.3.2";
+import { HabitatHandController } from "./hands.js?v=3.4.0";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import { ScreenWaterOverlay } from "./screenWater.js?v=3.2.0";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=3.3.7";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.7";
+} from "./community.js?v=3.4.5";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.4.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -34,7 +34,8 @@ import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
 import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=3.3.7";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=3.3.2";
-import { SnakeScene } from "./scenes/snakeScene.js?v=3.3.5";
+import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
+import { TeabagScene } from "./scenes/teabagScene.js?v=3.4.4";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -78,6 +79,13 @@ const snakeArcadeControls = document.getElementById("snakeArcadeControls");
 const snakeArcadeContinue = document.getElementById("snakeArcadeContinue");
 const snakeArcadeAction = document.getElementById("snakeArcadeAction");
 const snakeArcadeLbBtn = document.getElementById("snakeArcadeLbBtn");
+const authorInboxModal = document.getElementById("authorInboxModal");
+const authorInboxCloseBtn = document.getElementById("authorInboxCloseBtn");
+const authorInboxMessage = document.getElementById("authorInboxMessage");
+const authorInboxForm = document.getElementById("authorInboxForm");
+const authorInboxReplyInput = document.getElementById("authorInboxReplyInput");
+const authorInboxDismissBtn = document.getElementById("authorInboxDismissBtn");
+const authorInboxSubmitBtn = document.getElementById("authorInboxSubmitBtn");
 const sizeBtn = document.getElementById("sizeBtn");
 const sizePopover = document.getElementById("sizePopover");
 const sizePopoverTitle = document.getElementById("sizePopoverTitle");
@@ -182,6 +190,7 @@ const commentAuthorInput = document.getElementById("commentAuthorInput");
 const commentSpeciesTag = document.getElementById("commentSpeciesTag");
 const commentTextInput = document.getElementById("commentTextInput");
 const commentList = document.getElementById("commentList");
+const votePerkBanner = document.getElementById("votePerkBanner");
 const votesLeftPill = document.getElementById("votesLeftPill");
 const nextPollGrid = document.getElementById("nextPollGrid");
 const nomsLeftPill = document.getElementById("nomsLeftPill");
@@ -671,6 +680,7 @@ const SCENE_FACTORIES = {
     };
     return sc;
   },
+  teabag: () => new TeabagScene(audio),
 };
 const scenes = {};
 
@@ -992,6 +1002,7 @@ function applySpeciesUI(speciesId, withFade = true) {
   speciesWarnEl.hidden = !m.warn;
 
   setTool("primary");
+  syncTeabagControls();
   syncLikeButtonUI();
   syncSecretCluePill();
   if (!communityModal.hidden) {
@@ -1110,6 +1121,7 @@ canvas.addEventListener("pointerdown", (e) => {
   activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow);
   if (currentSpeciesId === "chicken") syncChickenControls();
   if (currentSpeciesId === "snake") syncSnakeControls();
+  if (currentSpeciesId === "teabag") syncTeabagControls();
   updateCursorMode();
 });
 
@@ -1149,7 +1161,7 @@ function handlePointerUp(event) {
     activeScene?.onPointerUp(cancelled, cancelled ? undefined : getCanvasPoint(event));
   } else if (currentSpeciesId === "chicken") {
     activeScene?.onPointerUp?.(event.type !== "pointerup");
-  } else if (currentSpeciesId === "snake") {
+  } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag") {
     activeScene?.onPointerUp?.();
   }
   input.down = false;
@@ -1169,13 +1181,13 @@ function handlePointerUp(event) {
 canvas.addEventListener("pointerup", handlePointerUp);
 canvas.addEventListener("pointercancel", handlePointerUp);
 canvas.addEventListener("lostpointercapture", (event) => {
-  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara")) handlePointerUp(event);
+  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag")) handlePointerUp(event);
 });
 window.addEventListener("blur", (event) => {
-  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara") handlePointerUp(event);
+  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag") handlePointerUp(event);
 });
 document.addEventListener("visibilitychange", (event) => {
-  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara")) handlePointerUp(event);
+  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag")) handlePointerUp(event);
 });
 canvas.addEventListener("pointerleave", () => {
   if (!input.down) {
@@ -1250,6 +1262,30 @@ if (eggOracleRandomBtn && eggOracleInput) {
   });
 }
 
+function syncTeabagControls() {
+  if (!toolSecondaryBtn) return;
+  if (currentSpeciesId !== "teabag") {
+    toolSecondaryBtn.disabled = false;
+    toolSecondaryBtn.classList.remove("is-consumed", "is-teabag-ready", "is-kettle-mode");
+    return;
+  }
+  const mode = activeScene?.getSecondaryToolMode?.() || "none";
+  const avail = mode !== "none";
+  const isKettle = mode === "kettle";
+  toolSecondaryBtn.disabled = !avail;
+  toolSecondaryBtn.classList.toggle("is-kettle-mode", isKettle);
+  toolSecondaryBtn.classList.toggle("is-consumed", !avail);
+  toolSecondaryBtn.classList.toggle("is-teabag-ready", avail && input.tool !== "secondary");
+  toolSecondaryBtn.setAttribute("aria-label", isKettle ? "热水壶" : "奶茶包");
+  toolSecondaryBtn.setAttribute(
+    "title",
+    isKettle ? "热水壶 · 给空茶杯加满清水" : "投入奶茶包（一次性）"
+  );
+  if (!avail && input.tool === "secondary") {
+    setTool("primary");
+  }
+}
+
 function setTool(tool) {
   if (isAnyQuestActive()) return;
   input.tool = tool;
@@ -1266,6 +1302,7 @@ function setTool(tool) {
   activeScene.onToolChange(tool);
   syncEggOracleBar();
   syncSnakeControls();
+  syncTeabagControls();
   updateCursorMode();
 }
 
@@ -1275,6 +1312,7 @@ toolPrimaryBtn.addEventListener("click", () => {
 });
 
 toolSecondaryBtn.addEventListener("click", () => {
+  if (toolSecondaryBtn.disabled) return;
   autoUnlockAudioOnFirstGesture();
   setTool("secondary");
 });
@@ -1408,20 +1446,34 @@ photoBtn.addEventListener("click", () => {
   const og = out.getContext("2d");
 
   const m = activeScene.meta;
-  og.fillStyle = isNight ? "#122026" : "#FFFDF7";
+  const myRank = community.getMyPrivilegeRank();
+  const isTop10 = Boolean(myRank && myRank <= 10);
+  og.fillStyle = isTop10 ? "#16120E" : isNight ? "#122026" : "#FFFDF7";
   og.fillRect(0, 0, out.width, out.height);
   og.drawImage(canvas, pad, pad);
 
-  og.strokeStyle = isNight ? "rgba(160, 210, 215, 0.2)" : "rgba(96, 72, 46, 0.16)";
-  og.lineWidth = 2;
+  og.strokeStyle = isTop10
+    ? "#E4B548"
+    : isNight
+      ? "rgba(160, 210, 215, 0.2)"
+      : "rgba(96, 72, 46, 0.16)";
+  og.lineWidth = isTop10 ? 3 : 2;
   og.strokeRect(pad, pad, canvas.width, canvas.height);
 
   const textY = pad + canvas.height + footerH * 0.56;
-  og.fillStyle = isNight ? "#98D0C8" : currentSpeciesId === "bird" ? "#6C993C" : "#D49E24";
+  og.fillStyle = isTop10 ? "#F2CA66" : isNight ? "#98D0C8" : currentSpeciesId === "bird" ? "#6C993C" : "#D49E24";
   og.font = `700 ${Math.round(13 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-  og.fillText(isAnyQuestActive() ? "NAI · CROSS-HABITAT QUEST" : m.tag, pad, textY - 8 * dpr);
+  og.fillText(
+    isAnyQuestActive()
+      ? "NAI · CROSS-HABITAT QUEST"
+      : isTop10
+        ? `${m.tag} · TOP ${myRank}`
+        : m.tag,
+    pad,
+    textY - 8 * dpr
+  );
 
-  og.fillStyle = isNight ? "#E2EFFD" : "#3E3224";
+  og.fillStyle = isTop10 ? "#FFF4D6" : isNight ? "#E2EFFD" : "#3E3224";
   og.font = `600 ${Math.round(15 * dpr)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
   const photoTitle = raceQuest.active
     ? `龟兔跨图赛跑 · 第${raceQuest.day === 2 ? "二" : "一"}天名场面`
@@ -1435,10 +1487,14 @@ photoBtn.addEventListener("click", () => {
   const now = new Date();
   const stamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
   og.textAlign = "right";
-  og.fillStyle = isNight ? "#93B7D4" : "#7A6A58";
-  og.font = `600 ${Math.round(12 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
-  og.fillText("nai-world.pages.dev · NAI WORLD", out.width - pad, textY - 8 * dpr);
-  og.fillStyle = isNight ? "#7A9AB8" : "#8F8272";
+  og.fillStyle = isTop10 ? "#FFD978" : isNight ? "#93B7D4" : "#7A6A58";
+  og.font = `700 ${Math.round(12 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  og.fillText(
+    isTop10 ? `👑 全服第 ${myRank} 名 · NAI WORLD` : "nai-world.pages.dev · NAI WORLD",
+    out.width - pad,
+    textY - 8 * dpr
+  );
+  og.fillStyle = isTop10 ? "#C9B189" : isNight ? "#7A9AB8" : "#8F8272";
   og.font = `500 ${Math.round(12 * dpr)}px -apple-system, sans-serif`;
   og.fillText(`${isNight ? m.nightTag : m.dayTag} · ${stamp}`, out.width - pad, textY + 13 * dpr);
 
@@ -1769,7 +1825,8 @@ function renderCommentsPanel() {
 
   for (const c of community.comments) {
     const card = document.createElement("article");
-    card.className = "comment-card";
+    const tier = Number(c.rankTier);
+    card.className = `comment-card${tier === 1 || tier === 3 ? " is-rank-top3" : ""}`;
 
     const meta = document.createElement("div");
     meta.className = "comment-card-meta";
@@ -1781,6 +1838,13 @@ function renderCommentsPanel() {
     authorEl.className = "comment-author";
     authorEl.textContent = c.author || "匿名观察员";
     authorWrap.appendChild(authorEl);
+
+    if (tier === 1 || tier === 3 || tier === 10) {
+      const rankBadge = document.createElement("span");
+      rankBadge.className = `comment-rank-badge is-rank-${tier}`;
+      rankBadge.textContent = tier === 1 ? "👑 全服第 1" : tier === 3 ? "🥇 榜前 3" : "🏅 榜前 10";
+      authorWrap.appendChild(rankBadge);
+    }
 
     const sp = SPECIES_CATALOG.find((s) => s.id === c.species);
     if (sp) {
@@ -1811,6 +1875,32 @@ function renderCommentsPanel() {
 
     card.appendChild(meta);
     card.appendChild(bodyEl);
+
+    if (c.authorReply?.text) {
+      const replyBox = document.createElement("div");
+      replyBox.className = "comment-author-reply";
+
+      const replyHead = document.createElement("div");
+      replyHead.className = "comment-author-reply-head";
+      const replyTitle = document.createElement("span");
+      replyTitle.textContent = "✍️ 作者官方回复";
+      const replyBackBtn = document.createElement("button");
+      replyBackBtn.type = "button";
+      replyBackBtn.className = "comment-reply-btn";
+      replyBackBtn.dataset.replyToAuthor = c.author || "作者";
+      replyBackBtn.textContent = "💬 回复作者";
+      replyHead.appendChild(replyTitle);
+      replyHead.appendChild(replyBackBtn);
+
+      const replyText = document.createElement("div");
+      replyText.className = "comment-author-reply-text";
+      replyText.textContent = c.authorReply.text;
+
+      replyBox.appendChild(replyHead);
+      replyBox.appendChild(replyText);
+      card.appendChild(replyBox);
+    }
+
     commentList.appendChild(card);
   }
 }
@@ -1869,6 +1959,18 @@ function renderCommunityModal() {
   // 1. 「下一只」实时投票网格
   const remaining = community.getRemainingVotes();
   votesLeftPill.textContent = remaining > 0 ? `剩余 ${remaining} 票` : "票已投完 ✓";
+  const myPrivRank = community.getMyPrivilegeRank();
+  if (votePerkBanner) {
+    if (myPrivRank && myPrivRank <= 3) {
+      votePerkBanner.hidden = false;
+      votePerkBanner.textContent = `👑 全服第 ${myPrivRank} 名专属特权已激活：你投出的每 1 票记为 2 票，发起自定义提名自带金色高亮！`;
+    } else if (myPrivRank && myPrivRank <= 10) {
+      votePerkBanner.hidden = false;
+      votePerkBanner.textContent = `🏅 榜前 10 特权已激活（当前第 ${myPrivRank} 名）：你的每 1 票在本轮计为 2 票权重！`;
+    } else {
+      votePerkBanner.hidden = true;
+    }
+  }
   const rankedCandidates = community.getRankedCandidates();
   nextPollGrid.innerHTML = rankedCandidates
     .map((c) => {
@@ -1917,18 +2019,26 @@ function renderCommunityModal() {
   } else {
     for (const item of community.customNominations.slice(0, 24)) {
       const voted = community.userNominations.has(item.name);
+      const topRank = Number(item.topRank);
+      const isTopNom = Number.isFinite(topRank) && topRank >= 1 && topRank <= 3;
       const chip = document.createElement("button");
       chip.type = "button";
-      chip.className = `custom-nom-chip${voted ? " is-voted" : ""}`;
+      chip.className = `custom-nom-chip${voted ? " is-voted" : ""}${isTopNom ? " is-top-nom" : ""}`;
       chip.dataset.customNom = item.name;
       chip.disabled = !voted && nomsLeft <= 0;
-      chip.title = voted ? "你已支持该提名" : "点击 +1 支持该提名";
+      chip.title = voted ? "你已支持该提名" : "点击支持该提名";
 
+      if (isTopNom) {
+        const rankPill = document.createElement("span");
+        rankPill.className = "custom-nom-rank-pill";
+        rankPill.textContent = `👑 榜#${topRank}`;
+        chip.appendChild(rankPill);
+      }
       const labelSpan = document.createElement("span");
       labelSpan.textContent = item.name;
       const countSpan = document.createElement("span");
       countSpan.className = "custom-nom-chip-count";
-      countSpan.textContent = voted ? `${formatCount(item.votes)} ✓` : `${formatCount(item.votes)} +1`;
+      countSpan.textContent = voted ? `${formatCount(item.votes)} ✓` : `${formatCount(item.votes)}`;
 
       chip.appendChild(labelSpan);
       chip.appendChild(countSpan);
@@ -2414,6 +2524,7 @@ if (clueCardList) {
 let activeGallerySeries = "all";
 
 const GALLERY_SERIES_META = [
+  { id: "mashup", title: "✨ 万物可奶", sub: "万物皆可奶龙化！脑洞共创展厅（奶茶包原型：小红书「奶mo大王」）" },
   { id: "ancient", title: "🦖 远古奶物", sub: "史前生态展厅 · 白垩纪天空与远古宇宙" },
   { id: "nature", title: "🌿 自然生境", sub: "按前 1 小时爱心增量实时排位" },
 ];
@@ -2426,8 +2537,10 @@ function renderGalleryCardHTML(s, rankIdx) {
   const isCur = s.id === currentSpeciesId;
   const isFresh = isSpeciesNew(s);
   const isAncient = s.series === "ancient";
+  const isMashup = s.series === "mashup";
 
   const badges = [];
+  if (isMashup) badges.push(`<span class="gallery-badge is-mashup">万物可奶</span>`);
   if (isAncient) badges.push(`<span class="gallery-badge is-ancient">远古奶物</span>`);
   if (isFresh) badges.push(`<span class="gallery-badge is-new">NEW</span>`);
   else if (rankIdx >= 0 && rankIdx < 3) badges.push(`<span class="gallery-badge is-hot">#${rankIdx + 1}</span>`);
@@ -2435,7 +2548,7 @@ function renderGalleryCardHTML(s, rankIdx) {
   if (spProg.mastered) badges.push(`<span class="gallery-badge is-mastered">🏆 已点亮</span>`);
 
   return `
-    <button class="gallery-card ${isCur ? "is-current" : ""} ${spProg.mastered ? "is-mastered" : ""} ${isAncient ? "is-ancient" : ""}" type="button" data-jump-species="${s.id}">
+    <button class="gallery-card ${isCur ? "is-current" : ""} ${spProg.mastered ? "is-mastered" : ""} ${isAncient ? "is-ancient" : ""} ${isMashup ? "is-mashup" : ""}" type="button" data-jump-species="${s.id}">
       <div class="gallery-card-top">
         <span class="gallery-card-avatar" aria-hidden="true">${s.avatar ? `<img class="species-chicken-icon" src="${s.avatar}" width="32" height="32" alt="">` : s.emoji}</span>
         <div class="gallery-card-badges">${badges.join("")}</div>
@@ -2480,6 +2593,8 @@ function renderGalleryModal() {
   if (galleryOrderNote) {
     if (activeGallerySeries === "ancient") {
       galleryOrderNote.textContent = "🦖 远古奶物展厅 · 史前奶系宇宙正式开启，点卡片直达观察箱";
+    } else if (activeGallerySeries === "mashup") {
+      galleryOrderNote.textContent = "✨ 万物可奶展厅 · 万物皆可奶龙化（奶茶包原型：小红书「奶mo大王」）";
     } else {
       galleryOrderNote.textContent =
         community.hourlyUpdatedAt > 0
@@ -2881,6 +2996,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape") {
     if (!announceModal.hidden) dismissAnnounceModal();
+    else if (authorInboxModal && !authorInboxModal.hidden) authorInboxModal.hidden = true;
     else if (clueModal && !clueModal.hidden) closeClueModal();
     else if (followPromptModal && !followPromptModal.hidden) completeFollowPrompt("");
     else if (!aboutModal.hidden) closeAboutModal();
@@ -2904,9 +3020,9 @@ announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (!isAnyQuestActive() && currentSpeciesId !== "snake" && SCENE_FACTORIES.snake) {
+  if (!isAnyQuestActive() && currentSpeciesId !== "teabag" && SCENE_FACTORIES.teabag) {
     hasUserInteracted = true;
-    applySpeciesUI("snake", true);
+    applySpeciesUI("teabag", true);
   }
 });
 announceOpenLogBtn.addEventListener("click", () => {
@@ -3203,6 +3319,19 @@ commentForm.addEventListener("submit", async (e) => {
 });
 
 commentList.addEventListener("click", async (e) => {
+  const replyBtn = e.target.closest("[data-reply-to-author]");
+  if (replyBtn) {
+    autoUnlockAudioOnFirstGesture();
+    if (commentPrivateInput) {
+      commentPrivateInput.checked = true;
+      commentPrivateInput.dispatchEvent(new Event("change"));
+    }
+    if (commentTextInput) {
+      commentTextInput.placeholder = "回应作者的追问或补充说明，仅作者可见…";
+      commentTextInput.focus();
+    }
+    return;
+  }
   const btn = e.target.closest("[data-like-comment]");
   if (!btn) return;
   autoUnlockAudioOnFirstGesture();
@@ -3211,6 +3340,71 @@ commentList.addEventListener("click", async (e) => {
     audio.playLikePop(3);
   }
 });
+
+// 恢复上次留言署名，并自动检查是否有作者 1v1 来信
+if (commentAuthorInput && !commentAuthorInput.value) {
+  const savedAuthor = community.getSavedCommentAuthor();
+  if (savedAuthor) commentAuthorInput.value = savedAuthor;
+}
+
+let activeInboxLetter = null;
+function showNextAuthorLetter() {
+  if (!authorInboxModal || !community.authorInbox?.length) return;
+  activeInboxLetter = community.authorInbox[0];
+  if (authorInboxMessage) authorInboxMessage.textContent = activeInboxLetter.message;
+  if (authorInboxReplyInput) authorInboxReplyInput.value = "";
+  authorInboxModal.hidden = false;
+}
+
+if (authorInboxCloseBtn) {
+  authorInboxCloseBtn.addEventListener("click", () => {
+    authorInboxModal.hidden = true;
+  });
+}
+if (authorInboxDismissBtn) {
+  authorInboxDismissBtn.addEventListener("click", async () => {
+    const id = activeInboxLetter?.id;
+    authorInboxModal.hidden = true;
+    activeInboxLetter = null;
+    if (id) await community.dismissAuthorInbox(id);
+  });
+}
+if (authorInboxForm) {
+  authorInboxForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activeInboxLetter || authorInboxSubmitBtn?.disabled) return;
+    autoUnlockAudioOnFirstGesture();
+    if (authorInboxSubmitBtn) authorInboxSubmitBtn.disabled = true;
+    const res = await community.replyAuthorInbox(activeInboxLetter.id, authorInboxReplyInput.value);
+    if (authorInboxSubmitBtn) authorInboxSubmitBtn.disabled = false;
+    if (res.ok) {
+      audio.playLikePop(6);
+      authorInboxModal.hidden = true;
+      activeInboxLetter = null;
+      showToast("💌 你的回复已直接寄回作者后台，非常感谢！");
+      if (community.authorInbox.length > 0) setTimeout(showNextAuthorLetter, 450);
+    } else if (res.reason === "too_short") {
+      showToast("请至少写 2 个字哦～");
+    } else if (res.reason === "spam_blocked") {
+      showToast("暂不支持发送链接或广告内容");
+    } else {
+      showToast("发送失败，请稍后重试");
+    }
+  });
+}
+
+setTimeout(async () => {
+  const msgs = await community.fetchAuthorInbox();
+  if (
+    msgs.length > 0 &&
+    !isAnyQuestActive() &&
+    announceModal.hidden &&
+    communityModal.hidden &&
+    aboutModal.hidden
+  ) {
+    showNextAuthorLetter();
+  }
+}, 1300);
 
 for (const tabBtn of modalTabs) {
   tabBtn.addEventListener("click", () => {
@@ -3227,7 +3421,8 @@ nextPollGrid.addEventListener("click", async (e) => {
   const res = await community.voteNext(candidateId);
   if (res.ok) {
     audio.playLikePop(4);
-    showToast("投票成功！已记入全网实时榜单");
+    const w = community.voteWeight || (community.getMyPrivilegeRank() <= 10 ? 2 : 1);
+    showToast(w === 2 ? "👑 榜前 10 双倍票权生效！已记入 +2 票" : "投票成功！已记入全网实时榜单");
   } else if (res.reason === "already") {
     showToast("已经给这只投过票啦");
   } else if (res.reason === "limit") {
@@ -3243,7 +3438,8 @@ async function submitCustomNomination(name) {
   if (res.ok) {
     audio.playLikePop(6);
     customNomInput.value = "";
-    showToast(`已成功提名「${res.name}」并 +1 票！`);
+    const w = community.voteWeight || (community.getMyPrivilegeRank() <= 10 ? 2 : 1);
+    showToast(w === 2 ? `👑 榜前 10 双倍票权生效！已提名「${res.name}」并 +2 票` : `已成功提名「${res.name}」并 +1 票！`);
   } else if (res.reason === "empty") {
     showToast("请先输入你想看的物种名称");
   } else if (res.reason === "already") {
@@ -3429,6 +3625,14 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didArcadeWinFlag) handleStateDiscovery("snake", "egg_snake");
       break;
     }
+    case "teabag": {
+      if (scene.didDropFlag) handleStateDiscovery("teabag", "drop");
+      if (scene.didSteepFlag) handleStateDiscovery("teabag", "steep");
+      if (scene.didDrinkEggFlag) handleStateDiscovery("teabag", "egg_drink");
+      if (scene.didAbandonedFlag) handleStateDiscovery("teabag", "abandoned");
+      if (scene.didComebackFlag) handleStateDiscovery("teabag", "comeback");
+      break;
+    }
     default:
       break;
   }
@@ -3506,6 +3710,7 @@ function drawCustomToolCursor(ctx) {
       currentSpeciesId === "cat" ||
       currentSpeciesId === "capybara" ||
       currentSpeciesId === "snake" ||
+      currentSpeciesId === "teabag" ||
       (currentSpeciesId === "crab" && activeScene.crab?.state === "pinched");
     wrapScale(() => activeScene.drawSecondaryCursor(ctx, input, canvasW, canvasH), selfScaled);
     return;
@@ -3524,6 +3729,10 @@ function drawCustomToolCursor(ctx) {
   if (input.tool === "quaternary" && showPropCursor && activeScene.drawQuaternaryCursor) {
     const selfScaled = currentSpeciesId === "elephant" || currentSpeciesId === "penguin";
     wrapScale(() => activeScene.drawQuaternaryCursor(ctx, input, canvasW, canvasH), selfScaled);
+    return;
+  }
+
+  if (currentSpeciesId === "teabag" && activeScene?.isCupTilting?.()) {
     return;
   }
 
@@ -3578,7 +3787,8 @@ function loop(now) {
     return;
   }
 
-  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive();
+  const hideTeabagHand = currentSpeciesId === "teabag" && Boolean(activeScene?.isCupTilting?.());
+  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive() && !hideTeabagHand;
   handController.update(dt, input, showHand);
 
   const wasCatching = isChickenCatchActive();
@@ -3586,8 +3796,20 @@ function loop(now) {
   const wasSnakePortal = currentSpeciesId === "snake" && Boolean(activeScene?.portalActive);
   const wasSnakeArcade = isSnakeArcadeActive();
   const oldSnakeArcadePhase = wasSnakeArcade ? activeScene.arcadePhase : "idle";
+  const wasTeabagMode = currentSpeciesId === "teabag" ? (activeScene?.getSecondaryToolMode?.() || "none") : "none";
   if (currentSpeciesId === "chicken") activeScene.update(dt, input, canvasW, canvasH, isNight, Math.max(0, elapsed));
   else activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
+  if (currentSpeciesId === "teabag") {
+    const modeNow = activeScene?.getSecondaryToolMode?.() || "none";
+    const availNow = modeNow !== "none";
+    if (
+      wasTeabagMode !== modeNow ||
+      toolSecondaryBtn?.disabled !== !availNow ||
+      toolSecondaryBtn?.classList.contains("is-kettle-mode") !== (modeNow === "kettle")
+    ) {
+      syncTeabagControls();
+    }
+  }
   if (!wasCatching && isChickenCatchActive()) {
     closePopovers();
     closeClueModal();

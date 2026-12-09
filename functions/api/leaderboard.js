@@ -32,6 +32,24 @@ export async function readLeaderboardRaw(storage) {
   return Array.isArray(parsed) ? parsed : [];
 }
 
+export async function getLeaderboardRankMap(storage) {
+  const raw = await readLeaderboardRaw(storage);
+  const { sorted, ranked } = buildRankedEntries(raw);
+  const map = new Map();
+  for (let i = 0; i < sorted.length; i++) {
+    const did = sorted[i]?.deviceId;
+    if (did) map.set(did, ranked[i]?.rank ?? i + 1);
+  }
+  return map;
+}
+
+export async function getPlayerRank(storage, deviceId) {
+  const cleanId = sanitizeDeviceId(deviceId);
+  if (!cleanId) return null;
+  const map = await getLeaderboardRankMap(storage);
+  return map.get(cleanId) ?? null;
+}
+
 /**
  * V3.3 排序规则：三指标排序 + 同数字真并列
  * - 1) 已解锁态数（unlockedStates）降序
@@ -130,9 +148,9 @@ export async function onRequestPost(context) {
   let unlockedStates = Math.max(0, Math.min(MAX_TOTAL_STATES, Math.floor(Number(body.unlockedStates) || 0)));
   let unlockedSpecies = Math.max(0, Math.min(maxSpecies, Math.floor(Number(body.unlockedSpecies) || 0)));
   const snakeBestScore = Math.max(0, Math.min(999, Math.floor(Number(body.snakeBestScore) || 0)));
-  // 合理性防刷校验：每只物种至少包含 5 项动作/彩蛋
-  if (unlockedSpecies > Math.floor(unlockedStates / 5)) {
-    unlockedSpecies = Math.floor(unlockedStates / 5);
+  // 合理性防刷校验：每个物种最少包含 3 项动作/彩蛋
+  if (unlockedSpecies > Math.floor(unlockedStates / 3)) {
+    unlockedSpecies = Math.floor(unlockedStates / 3);
   }
 
   const now = Date.now();

@@ -60,25 +60,28 @@ function createMockAudio() {
   };
 }
 
-test("V3.3 catalog & backend constants register 16 species, 91 states, and hedgehog candidate", async () => {
+test("V3.3+ catalog & backend constants register 17 species, 94 states, and hedgehog candidate", async () => {
   const storage = createStorage();
   installSceneStubs(storage);
   const { SPECIES_CATALOG, NEXT_CANDIDATES, isSpeciesNew, generateRandomNaiName } = await import("../js/community.js?v33_test=2");
 
-  assert.equal(SPECIES_IDS.length, 16);
+  assert.equal(SPECIES_IDS.length, 17);
   assert.equal(SPECIES_IDS.includes("snake"), true);
-  assert.equal(MAX_TOTAL_STATES, 91);
+  assert.equal(SPECIES_IDS.includes("teabag"), true);
+  assert.equal(MAX_TOTAL_STATES, 96);
   assert.equal(CANDIDATE_IDS.length, 8);
   assert.equal(CANDIDATE_IDS.includes("hedgehog"), true);
   assert.equal(CANDIDATE_IDS.includes("snake"), false);
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
-  assert.equal(totalStates, 91);
-
+  assert.equal(totalStates, 96);
   const snake = SPECIES_CATALOG.find((s) => s.id === "snake");
+  const teabag = SPECIES_CATALOG.find((s) => s.id === "teabag");
   assert.ok(snake);
+  assert.ok(teabag);
   assert.equal(snake.states.length, 5);
-  assert.equal(isSpeciesNew(snake), true);
+  assert.equal(teabag.states.length, 5);
+  assert.equal(isSpeciesNew(teabag), true);
   assert.equal(NEXT_CANDIDATES.some((c) => c.id === "hedgehog"), true);
   assert.equal(NEXT_CANDIDATES.some((c) => c.id === "snake"), false);
 
@@ -660,7 +663,7 @@ test("difficulty_v3 survey & clearer chicken fog clues validate cleanly", async 
   const { EGG_RIDDLES } = await import("../js/community.js?v33_clues_check=1");
   const { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION } = await import("../js/release.js?v33_clues_check=1");
   assert.deepEqual(ACTIVE_TEMPORARY_SURVEYS, ["content_dir", "difficulty_v3"]);
-  assert.equal(FEEDBACK_REVISION, "3.3.3");
+  assert.equal(FEEDBACK_REVISION, "3.4.0");
   assert.ok(EGG_RIDDLES["chicken:egg_catch_master"].riddle.includes("接蛋牧场"));
   assert.ok(EGG_RIDDLES["chicken:egg_catch_master"].riddle.includes("第 5 关"));
   assert.ok(EGG_RIDDLES["chicken:egg_clean_catch"].riddle.includes("奶屎"));

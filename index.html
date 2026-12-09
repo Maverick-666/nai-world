@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
-  <meta name="description" content="NAI 生态观察箱 — 16大实拍微缩生态（自然生境 + 远古奶物）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
-  <meta property="og:title" content="NAI 生态观察箱 · 16大实拍微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉，收集 16 大物种 91 态全图鉴！" />
+  <meta name="description" content="NAI 生态观察箱 — 17大实拍微缩生态（自然生境 + 远古奶物 + 万物可奶）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 17大实拍微缩生态 × 3D奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包，收集 17 大物种 96 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=3.3.7" />
+  <link rel="stylesheet" href="css/style.css?v=3.4.3" />
 </head>
 <body>
   <main class="app">
@@ -98,7 +98,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/16</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/17</span>
           </button>
 
           <button
@@ -826,6 +826,11 @@
             <img class="species-snake-icon" src="assets/images/snake-idle.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
+          <button class="species-btn" id="speciesTeabag" data-species="teabag" type="button"
+            role="radio" aria-checked="false" aria-label="奶茶包 · 万物可奶" title="NO.17 奶茶包 · 午后暖阳玻璃茶杯">
+            <img class="species-teabag-icon" src="assets/images/teabag-idle.webp" width="32" height="32" alt="" />
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           </div>
 
             <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
@@ -961,6 +966,20 @@
             <svg class="icon-tool-snake" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4.5 14.2c-.8-3.4 2-6.8 6.4-7.4 3.2-.4 5.8.6 7.5-1.6.9-1.1 2.7-.2 2.2 1.2-.5 1.4-1.8 2.2-1.8 3.6 0 4.2-3.4 8.2-8.4 8.4-3.4.2-5.2-1.6-5.9-4.2Z" />
               <circle cx="10.2" cy="12.5" r="1.8" />
+            </svg>
+            <!-- 奶茶包副工具：从天而降泡茶的一次性奶茶包 / 喝光空杯后的细嘴热水壶 -->
+            <svg class="icon-tool-teabag" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 6c0-2.5 2.4-3.8 4.4-2.8 1.5.7 2.1 2.2 2.1 4.1" />
+              <rect x="16.8" y="7.5" width="3.8" height="4.4" rx="0.9" fill="#f4cb42" stroke="currentColor" stroke-width="1.3" />
+              <path d="M6.2 9.4 7.7 6.2h8.6l1.5 3.2v9.4a2 2 0 0 1-2 2H8.2a2 2 0 0 1-2-2V9.4Z" fill="#f3c75a" fill-opacity="0.28" />
+              <path d="M8.5 14.2c1.2-.8 5.8-.8 7 0" opacity="0.65" />
+            </svg>
+            <svg class="icon-tool-teabag-kettle" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.5 9.5h7.8l1 8.5a2 2 0 0 1-2 2.2h-5.8a2 2 0 0 1-2-2.2l1-8.5Z" fill="#efe2c8" fill-opacity="0.45" />
+              <path d="M9.4 9.5c0-1.2 1.4-2 3-2s3 .8 3 2" />
+              <circle cx="12.4" cy="6.4" r="1.1" fill="currentColor" stroke="none" />
+              <path d="M8.4 15.2c-2.6-.1-3.4-3.6-5-5.1" />
+              <path d="M16.7 10.6c2.6 0 3.3 5 1 6.4" />
             </svg>
             <!-- 奶蛋副工具 1：问问奶蛋（问号决策气泡图标） -->
             <svg class="icon-tool-egg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1292,7 +1311,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/16</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/17</span>
         </button>
         <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
           🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
@@ -1303,9 +1322,10 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 新物种 NO.16 <strong>🐍 奶蛇</strong>入驻暖阳竹林苔石！</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="snake">去看奶蛇 →</button>
+            <span>🎉 新展厅「✨ 万物可奶」首位伙伴 NO.17 <strong>🧋 奶茶包</strong>上线！</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="teabag">去看奶茶包 →</button>
           </div>
+          <div class="vote-perk-banner" id="votePerkBanner" hidden></div>
           <div class="panel-intro">
             <span>每个大版本开启一轮。候选投票和自定义提名共用 2 票。</span>
             <span class="panel-pill" id="votesLeftPill">剩余 2 票</span>
@@ -1335,7 +1355,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>16 大生态物种全网实时点赞排行</span>
+            <span>17 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -1436,12 +1456,15 @@
         <button class="gallery-series-tab" type="button" role="tab" aria-selected="false" data-gallery-series="nature">
           🌿 自然生境
         </button>
+        <button class="gallery-series-tab" type="button" role="tab" aria-selected="false" data-gallery-series="mashup">
+          ✨ 万物可奶
+        </button>
       </div>
 
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
-          <span class="panel-pill" id="galleryCountPill">已收录 16 种</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 17 种</span>
         </div>
         <div class="gallery-grid" id="galleryGrid"></div>
       </div>
@@ -1797,6 +1820,41 @@
     </div>
   </div>
 
+  <!-- 💌 作者定向来信弹窗（支持直接追问并回传作者后台） -->
+  <div class="modal-backdrop" id="authorInboxModal" role="dialog" aria-modal="true" aria-labelledby="authorInboxTitle" hidden>
+    <div class="community-modal author-inbox-modal">
+      <header class="modal-header">
+        <div>
+          <div class="modal-kicker">LETTER FROM THE AUTHOR</div>
+          <h2 class="modal-title" id="authorInboxTitle">💌 收到一封来自作者的小信</h2>
+        </div>
+        <button class="modal-close" id="authorInboxCloseBtn" type="button" aria-label="暂不回复">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body author-inbox-body">
+        <div class="author-inbox-quote" id="authorInboxMessage"></div>
+        <form id="authorInboxForm" class="author-inbox-form">
+          <textarea
+            class="survey-note-input author-inbox-input"
+            id="authorInboxReplyInput"
+            rows="3"
+            maxlength="300"
+            required
+            placeholder="把你的真实想法直接写给作者（仅作者后台可见，最多 300 字）"
+          ></textarea>
+          <div class="author-inbox-actions">
+            <button class="announce-secondary-btn" id="authorInboxDismissBtn" type="button">知道了，不回了</button>
+            <button class="announce-primary-btn" id="authorInboxSubmitBtn" type="submit">寄回给作者 ✉️</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- 版本更新日志独立弹窗 -->
   <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle" hidden>
     <div class="community-modal changelog-modal">
@@ -1821,13 +1879,13 @@
     </div>
   </div>
 
-  <!-- V3.3 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- V3.4 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">NAI WORLD · BAMBOO GROVE</div>
-          <h2 class="modal-title" id="announceModalTitle">🐍 V3.3 NO.16 奶蛇入驻暖阳竹林 · 难度优化</h2>
+          <div class="modal-kicker">NAI WORLD · V3.4 MASHUP</div>
+          <h2 class="modal-title" id="announceModalTitle">🧋 V3.4 万物可奶开启 · 奶茶包 &amp; 排行榜特权</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1838,20 +1896,20 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">V3.3 · 奶蛇登场</span>
-          <p class="announce-lead">全新物种 NO.16「🐍 奶蛇」入驻暖阳竹林苔石！支持轻抚吐信、投喂肉块鼓肚、催蛇小木笛双端音孔连奏；同步响应玩家反馈下调了奶水豚与奶鸡的彩蛋速度难度！</p>
+          <span class="announce-badge">V3.4 · 万物可奶</span>
+          <p class="announce-lead">第三展厅「✨ 万物可奶」正式开启，NO.17「🧋 奶茶包」登场（原型图取自小红书「奶mo大王」）！支持提绳轻揉、加黑糖珍珠，还有茶杯外隐藏的神秘机关～</p>
         </div>
 
         <ul class="announce-list">
-          <li><strong>🐍 暖阳竹林 · 奶蛇上线</strong>
-            <span>摸摸圆脑袋、喂块鲜肉看它鼓起小肚皮，还能切出催蛇小木笛用手指或键盘吹奏竹林小调！</span></li>
-          <li><strong>📝 新轮投票 &amp; 难度回访问卷</strong>
-            <span>「下一只」迎来新候选 🦔 奶刺猬；完成「关于作者 · 反馈」里的全部调查问卷即可额外获得 1 次迷雾提示机会！</span></li>
+          <li><strong>🏅 玩家总榜 Top 10 专属排面与话语权</strong>
+            <span>榜前 10 名「下一只」享 2× 投票权重，Top 3 提名自带金框高亮，留言箱自动佩戴皇冠徽章，导出纪念卡/拍立得直接解锁黑金尊享版！</span></li>
+          <li><strong>💌 作者来信 &amp; 留言回复上线</strong>
+            <span>公开留言区支持作者官方翻牌回复与双向沟通，快来留言区或图鉴广场看看新变化吧！</span></li>
         </ul>
 
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去看新物种奶蛇 🐍</button>
+          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">去看新伙伴奶茶包 🧋</button>
         </div>
       </div>
     </div>
@@ -1859,6 +1917,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=3.3.7"></script>
+  <script type="module" src="js/main.js?v=3.4.5"></script>
 </body>
 </html>

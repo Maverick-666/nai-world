@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('v3.3 round starts with 1 clue, grants +1 after completing all surveys, and preserves scratched clues', async () => {
-  const usedKey = 'nai_world_used_clues:3.3';
+test('v3.4 round starts with 4 clues, grants +1 after completing all surveys, and preserves scratched clues', async () => {
+  const usedKey = 'nai_world_used_clues:3.4';
   const scratchedKey = 'nai_world_scratched_clues_v1';
   const storage = new Map();
   globalThis.window = { location: { hostname: 'localhost' } };
@@ -14,24 +14,28 @@ test('v3.3 round starts with 1 clue, grants +1 after completing all surveys, and
     },
   });
 
-  const { CommunityStore } = await import('../js/community.js?clue_test=3.3');
-  const { SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=3.3');
-  assert.equal(RELEASE_ROUND, '3.3');
-  assert.equal(new CommunityStore().getRemainingClues(), 1);
+  const { CommunityStore } = await import('../js/community.js?clue_test=3.4');
+  const { SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=3.4');
+  assert.equal(RELEASE_ROUND, '3.4');
+  assert.equal(new CommunityStore().getRemainingClues(), 4);
 
-  // Scratch 1 clue uses up base allowance (1 -> 0), then already-scratched stays viewable
+  // Scratch 4 distinct clues uses up base allowance (4 -> 0), already-scratched stays viewable, 5th hits limit
   const store1 = new CommunityStore();
   assert.equal((await store1.recordClueReveal('capybara', 'egg_tower')).ok, true);
-  assert.equal(store1.getRemainingClues(), 0);
+  assert.equal(store1.getRemainingClues(), 3);
   assert.deepEqual(await store1.recordClueReveal('capybara', 'egg_tower'), { ok: true, already: true });
+  assert.equal((await store1.recordClueReveal('crab', 'prop')).ok, true);
+  assert.equal((await store1.recordClueReveal('bird', 'prop')).ok, true);
+  assert.equal((await store1.recordClueReveal('snake', 'egg_snake')).ok, true);
+  assert.equal(store1.getRemainingClues(), 0);
   assert.deepEqual(await store1.recordClueReveal('cat', 'duo_laugh'), { ok: false, reason: 'limit' });
 
-  // Completing all active surveys adds +1 bonus clue
+  // Completing all active surveys adds +1 bonus clue (total 5)
   for (const key of Object.values(SURVEY_RESPONSE_KEYS)) storage.set(key, 'submitted');
   const returning = new CommunityStore();
   assert.equal(returning.getRemainingClues(), 1);
   assert.equal((await returning.recordClueReveal('turtle', 'duo_race')).ok, true);
   assert.equal(new CommunityStore().getRemainingClues(), 0);
-  assert.equal(JSON.parse(storage.get(usedKey)).length, 2);
+  assert.equal(JSON.parse(storage.get(usedKey)).length, 5);
   assert.equal(JSON.parse(storage.get(scratchedKey)).includes('capybara:egg_tower'), true);
 });

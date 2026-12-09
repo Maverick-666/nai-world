@@ -31,10 +31,10 @@ function installDomStubs() {
   return storage;
 }
 
-test("v3.1+ shared config exposes 16 species, 91 states, and pufferfish in candidates", () => {
-  assert.equal(SPECIES_IDS.length, 16);
+test("v3.1+ shared config exposes 17 species, 94 states, and pufferfish in candidates", () => {
+  assert.equal(SPECIES_IDS.length, 17);
   assert.equal(SPECIES_IDS.includes("capybara"), true);
-  assert.equal(MAX_TOTAL_STATES, 91);
+  assert.equal(MAX_TOTAL_STATES, 96);
   assert.equal(CANDIDATE_IDS.length, 8);
   assert.equal(CANDIDATE_IDS.includes("pufferfish"), true);
   assert.equal(CANDIDATE_IDS.includes("capybara"), false);
@@ -98,13 +98,13 @@ test("CommunityStore local leaderboard sorts by unlockedStates first and include
   const storage = installDomStubs();
   const { CommunityStore, SPECIES_CATALOG, NEXT_CANDIDATES } = await import("../js/community.js?v31_test=1");
 
-  assert.equal(SPECIES_CATALOG.length, 16);
+  assert.equal(SPECIES_CATALOG.length, 17);
   const capy = SPECIES_CATALOG.find((s) => s.id === "capybara");
   assert.ok(capy);
   assert.equal(capy.states.length, 5);
   assert.equal(capy.states.some((st) => st.key === "tangerine"), false);
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + (s.states?.length || 0), 0);
-  assert.equal(totalStates, 91);
+  assert.equal(totalStates, 96);
   assert.equal(NEXT_CANDIDATES.some((c) => c.id === "pufferfish"), true);
 
   storage.set(

@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.3.7";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=3.4.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -325,6 +325,25 @@ export const SPECIES_CATALOG = [
       { key: "laugh", label: "破防爆笑", clue: "拿肉块晃悠逗蛇或连戳盘起的尾巴试试看" },
     ],
   },
+  {
+    id: "teabag",
+    series: "mashup",
+    releasedAt: "2026-12-09T11:15:00+08:00",
+    name: "奶茶包",
+    en: "Nai-Teabag",
+    emoji: "🧋",
+    habitat: "午后暖阳玻璃茶杯",
+    avatar: "assets/images/teabag-idle.webp",
+    hint: "从天而降入清水、手捏泡茶、3D 前倾惊魂、被抛弃喝光再烧水重泡；原型图取自小红书「奶mo大王」",
+    shareHook: "新展厅「万物可奶」首位伙伴 🧋 奶茶包上线！原型来自小红书「奶mo大王」，从天而降泡茶、喝光重泡超解压！",
+    states: [
+      { key: "drop", label: "初见端倪", clue: "选中底部奶茶包图标点击清澈玻璃杯中央，看它从天而降扑通入水" },
+      { key: "steep", label: "茶香四溢", clue: "用手掌在清水中捏着奶茶包来回晃动，把清水慢慢泡成浓郁琥珀茶色" },
+      { key: "egg_drink", label: "逃离虎口", clue: "隐藏奇遇彩蛋：泡好茶后点击透明玻璃杯右侧的大杯柄，杯子前倾要喝茶时小心茶包跳出来！" },
+      { key: "abandoned", label: "被抛弃了", clue: "茶包跳出摔趴在木桌上后，用手掌把它快速划出屏幕" },
+      { key: "comeback", label: "重返战场", clue: "把茶包划飞后点击茶杯喝光，再用热水壶加满清水，让奶茶包第二次从天而降入杯" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
@@ -462,6 +481,9 @@ export const EGG_RIDDLES = {
   "snake:laugh": {
     riddle: "拿鲜嫩肉块在它眼前反复晃悠却不给吃，或连戳盘起的尾巴，软萌小蛇也会原地绷不住…",
   },
+  "teabag:egg_drink": {
+    riddle: "等奶茶包泡进杯里后，轻轻点一下玻璃杯最右侧的大杯柄（别跟茶包搞混哦），杯子好像会凌空前倾要喝茶，跳出来后还能用手捡回或直接划飞它…",
+  },
 };
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
@@ -469,6 +491,17 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.09",
+    badge: "新展厅 · 排行榜特权",
+    title: "🧋 V3.4 开启第三展厅「万物可奶」NO.17 奶茶包 · 玩家榜特权与作者来信",
+    items: [
+      "全新第三展厅「✨ 万物可奶」上线，首位伙伴 NO.17「🧋 奶茶包」入住午后清澈玻璃水杯（原型图取自小红书「奶mo大王」）：奶茶包从天而降扑通入水溅起立体水花、用手捏晃渐渐把清水泡成琥珀红茶；点右侧大杯柄还会凌空 3D 前倾吓跳茶包，摔趴桌后可捡回或划飞「被抛弃了」，还能把整杯茶喝光再提热水壶加满重泡「重返战场」！",
+      "🏅 玩家总榜 Top 10 专属特权正式上线：享「下一只」投票双倍权重、Top 3 自定义提名亮金高亮；留言箱自动佩戴「👑 全服第 1 / 🥇 榜前 3 / 🏅 榜前 10」皇冠徽章；导出全态纪念卡与拍立得解锁黑金尊享边框与排名烫金印章！",
+      "上线「✍️ 留言区作者官方回复」与「💌 作者来信」互动机制；本轮「🔮 迷雾刮刮卡」初始线索提升至 4 次（完成全部问卷再 +1 次）；「下一只」同步开启 V3.4 新一轮投票。",
+    ],
+  },
+  {
+    version: "v3.3.3",
     date: "2026.12.08",
     badge: "手感度减负",
     title: "🐔 奶鸡接蛋难度大幅减负 · 线索更直白 · 难度回访问卷 v3",
@@ -906,6 +939,8 @@ const LS_USER_NOMS = `nai_world_user_noms:${RELEASE_ROUND}`;
 const LS_USED_CLUES = `nai_world_used_clues:${RELEASE_ROUND}`;
 const CLUE_RECOVERY_BONUS = RELEASE_ROUND === "3.0" ? 2 : 0;
 const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
+const LS_COMMENT_AUTHOR = "nai_world_comment_author_v1";
+const LS_DISMISSED_INBOX = "nai_world_dismissed_inbox_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const LS_STATE_DEX = "nai_world_state_dex_v2";
 const LS_HOURLY_ORDER = "nai_world_hourly_order_v1";
@@ -1078,6 +1113,9 @@ export class CommunityStore {
     this.leaderboard = [];
     this.leaderboardMe = null;
     this.leaderboardLoaded = false;
+    this.myServerRank = null;
+    this.voteWeight = 1;
+    this.authorInbox = [];
     this.snakeBestScore = (() => {
       try {
         const n = Number.parseInt(localStorage.getItem(LS_SNAKE_BEST) || "0", 10);
@@ -1332,7 +1370,15 @@ export class CommunityStore {
         if (Array.isArray(stats.customNominations)) {
           this.customNominations = stats.customNominations;
         }
-        if (Array.isArray(stats.hourlyOrder) && stats.hourlyOrder.length > 0) {
+        if (typeof stats.myRank === "number" && stats.myRank >= 1) {
+        this.myServerRank = stats.myRank;
+      } else if (stats.myRank === null) {
+        this.myServerRank = null;
+      }
+      if (typeof stats.voteWeight === "number") {
+        this.voteWeight = stats.voteWeight;
+      }
+      if (Array.isArray(stats.hourlyOrder) && stats.hourlyOrder.length > 0) {
           const clean = stats.hourlyOrder.filter((id) => SPECIES_CATALOG.some((s) => s.id === id));
           for (const s of SPECIES_CATALOG) {
             if (!clean.includes(s.id)) clean.push(s.id);
@@ -1404,6 +1450,14 @@ export class CommunityStore {
       }
       if (Array.isArray(stats.customNominations)) {
         this.customNominations = stats.customNominations;
+      }
+      if (typeof stats.myRank === "number" && stats.myRank >= 1) {
+        this.myServerRank = stats.myRank;
+      } else if (stats.myRank === null) {
+        this.myServerRank = null;
+      }
+      if (typeof stats.voteWeight === "number") {
+        this.voteWeight = stats.voteWeight;
       }
       if (Array.isArray(stats.hourlyOrder) && stats.hourlyOrder.length > 0) {
         const clean = stats.hourlyOrder.filter((id) => SPECIES_CATALOG.some((s) => s.id === id));
@@ -1559,6 +1613,8 @@ export class CommunityStore {
       if (!res.ok) return { ok: false, reason: data.reason || data.error || "network", max: MAX_VOTES_PER_USER, name };
       if (candidate && typeof data.count === "number") this.votes[candidate] = Math.max(this.votes[candidate], data.count);
       if (Array.isArray(data.customNominations)) this.customNominations = data.customNominations;
+      if (typeof data.myRank === "number") this.myServerRank = data.myRank;
+      if (typeof data.voteWeight === "number") this.voteWeight = data.voteWeight;
       return { ok: true, name };
     } catch {
       return { ok: false, reason: "network" };
@@ -1617,12 +1673,19 @@ export class CommunityStore {
         .trim()
         .slice(0, 16) || "匿名观察员";
     const validSpecies = SPECIES_CATALOG.some((s) => s.id === species) ? species : "all";
+    if (!isPrivate && cleanAuthor !== "匿名观察员") {
+      try {
+        localStorage.setItem(LS_COMMENT_AUTHOR, cleanAuthor);
+      } catch {
+        // ignore
+      }
+    }
     if (isPrivate) {
       try {
         const res = await fetch("/api/private-comment", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: cleanText, species: validSpecies }),
+          body: JSON.stringify({ text: cleanText, species: validSpecies, deviceId: this.deviceId }),
         });
         const data = await res.json();
         if (!res.ok || data.ok !== true) return { ok: false, reason: data.error || "failed" };
@@ -1633,6 +1696,7 @@ export class CommunityStore {
       }
     }
 
+    const myRank = this.getMyPrivilegeRank();
     const optimistic = {
       id: `local-${now.toString(36)}`,
       author: cleanAuthor,
@@ -1640,6 +1704,8 @@ export class CommunityStore {
       species: validSpecies,
       likes: 0,
       createdAt: now,
+      rankTier: myRank === 1 ? 1 : myRank && myRank <= 3 ? 3 : myRank && myRank <= 10 ? 10 : null,
+      authorReply: null,
     };
 
     this.lastCommentAt = now;
@@ -1656,7 +1722,13 @@ export class CommunityStore {
       const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "post", author: cleanAuthor, text: cleanText, species: validSpecies }),
+        body: JSON.stringify({
+          action: "post",
+          author: cleanAuthor,
+          text: cleanText,
+          species: validSpecies,
+          deviceId: this.deviceId,
+        }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -1747,7 +1819,7 @@ export class CommunityStore {
 
   getRemainingClues() {
     const survey = this.getSurveyProgress();
-    const allowance = 1 + CLUE_RECOVERY_BONUS + Number(survey.completed === survey.total);
+    const allowance = 4 + CLUE_RECOVERY_BONUS + Number(survey.completed === survey.total);
     return Math.max(0, allowance - safeReadJson(LS_USED_CLUES, []).length);
   }
 
@@ -2250,7 +2322,75 @@ export class CommunityStore {
       .sort((a, b) => b.votes - a.votes);
   }
 
-  /** 生成可保存分享的「NAI 生态观察员 · 破功图鉴纪念卡」PNG */
+  getMyPrivilegeRank() {
+    const r = Number(this.leaderboardMe?.rank ?? this.myServerRank);
+    return Number.isFinite(r) && r >= 1 ? r : null;
+  }
+
+  getSavedCommentAuthor() {
+    try {
+      return localStorage.getItem(LS_COMMENT_AUTHOR) || this.leaderboardName || "";
+    } catch {
+      return this.leaderboardName || "";
+    }
+  }
+
+  async fetchAuthorInbox() {
+    if (IS_LOCAL_STATIC) return [];
+    const name = this.getSavedCommentAuthor();
+    try {
+      const url = `/api/inbox?deviceId=${encodeURIComponent(this.deviceId)}&name=${encodeURIComponent(name)}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const dismissed = new Set(safeReadJson(LS_DISMISSED_INBOX, []));
+      const list = Array.isArray(data.messages) ? data.messages.filter((m) => !dismissed.has(m.id)) : [];
+      this.authorInbox = list;
+      return list;
+    } catch {
+      return [];
+    }
+  }
+
+  async replyAuthorInbox(id, text) {
+    const cleanText = String(text || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (cleanText.length < 2) return { ok: false, reason: "too_short" };
+    const name = this.getSavedCommentAuthor();
+    try {
+      const res = await fetch("/api/inbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reply", id, text: cleanText, deviceId: this.deviceId, name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, reason: data.error || "failed" };
+      this.authorInbox = this.authorInbox.filter((m) => m.id !== id);
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  }
+
+  async dismissAuthorInbox(id) {
+    const dismissed = new Set(safeReadJson(LS_DISMISSED_INBOX, []));
+    dismissed.add(id);
+    safeWriteJson(LS_DISMISSED_INBOX, [...dismissed]);
+    this.authorInbox = this.authorInbox.filter((m) => m.id !== id);
+    if (IS_LOCAL_STATIC) return { ok: true };
+    const name = this.getSavedCommentAuthor();
+    try {
+      await fetch("/api/inbox", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "dismiss", id, deviceId: this.deviceId, name }),
+      });
+    } catch {
+      // ignore
+    }
+    return { ok: true };
+  }
+
+  /** 生成可保存分享的「NAI 生态观察员 · 破功图鉴纪念卡」PNG（榜前 10 自动解锁黑金尊享卡面） */
   exportCertificatePNG() {
     const W = 1080;
     const H = 680;
@@ -2261,10 +2401,16 @@ export class CommunityStore {
 
     const prog = this.getLaughProgress();
     const isComplete = prog.complete;
+    const myRank = this.getMyPrivilegeRank();
+    const isTop10 = Boolean(myRank && myRank <= 10);
 
-    // 温暖复古博物手账底色
+    // 底色：榜前 10 享黑金尊享边框与质感卡面
     const bgGrad = g.createLinearGradient(0, 0, W, H);
-    if (isComplete) {
+    if (isTop10) {
+      bgGrad.addColorStop(0, "#1D1712");
+      bgGrad.addColorStop(0.5, "#15110E");
+      bgGrad.addColorStop(1, "#261D13");
+    } else if (isComplete) {
       bgGrad.addColorStop(0, "#FFF9E4");
       bgGrad.addColorStop(0.5, "#FFFDF5");
       bgGrad.addColorStop(1, "#F7E9C4");
@@ -2276,29 +2422,39 @@ export class CommunityStore {
     g.fillRect(0, 0, W, H);
 
     // 外框与内描边
-    g.strokeStyle = isComplete ? "#D49B26" : "rgba(116, 86, 52, 0.36)";
-    g.lineWidth = 4;
+    g.strokeStyle = isTop10 ? "#E6B84D" : isComplete ? "#D49B26" : "rgba(116, 86, 52, 0.36)";
+    g.lineWidth = isTop10 ? 5 : 4;
     g.strokeRect(26, 26, W - 52, H - 52);
-    g.strokeStyle = isComplete ? "rgba(212, 155, 38, 0.45)" : "rgba(116, 86, 52, 0.16)";
+    g.strokeStyle = isTop10 ? "rgba(244, 206, 114, 0.45)" : isComplete ? "rgba(212, 155, 38, 0.45)" : "rgba(116, 86, 52, 0.16)";
     g.lineWidth = 1.5;
     g.strokeRect(38, 38, W - 76, H - 76);
 
     // 顶部角标
-    g.fillStyle = isComplete ? "#C88A16" : "#8D6D48";
+    g.fillStyle = isTop10 ? "#F2CA66" : isComplete ? "#C88A16" : "#8D6D48";
     g.font = '700 18px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    g.fillText("NAI WORLD · FIELD OBSERVER CERTIFICATE", 68, 92);
+    g.fillText(
+      isTop10 ? `NAI WORLD · BLACK-GOLD HONORS · TOP ${myRank}` : "NAI WORLD · FIELD OBSERVER CERTIFICATE",
+      68,
+      92
+    );
 
     // 主标题
-    g.fillStyle = "#3E2C1B";
+    g.fillStyle = isTop10 ? "#FFF4D6" : "#3E2C1B";
     g.font = '800 42px "PingFang SC", "Microsoft YaHei", sans-serif';
     g.fillText(
-      isComplete ? "🏆 NAI 首席生态全态观察员" : "📘 NAI 生态观察员 · 全态图鉴",
+      isTop10
+        ? myRank === 1
+          ? "👑 NAI 全服第一首席观察员"
+          : `🏅 NAI 荣誉榜前 ${myRank <= 3 ? "三" : "十"}观察员`
+        : isComplete
+          ? "🏆 NAI 首席生态全态观察员"
+          : "📘 NAI 生态观察员 · 全态图鉴",
       68,
       148
     );
 
     // 副标题
-    g.fillStyle = "#7D664E";
+    g.fillStyle = isTop10 ? "#D9C398" : "#7D664E";
     g.font = '500 20px "PingFang SC", "Microsoft YaHei", sans-serif';
     g.fillText(
       isComplete
@@ -2308,30 +2464,30 @@ export class CommunityStore {
       188
     );
 
-    // 右上角进度印章
+    // 右上角进度/排名印章
     g.save();
     g.translate(W - 150, 128);
     g.rotate(-0.1);
     g.beginPath();
     g.arc(0, 0, 58, 0, Math.PI * 2);
-    g.fillStyle = isComplete ? "rgba(234, 185, 56, 0.22)" : "rgba(116, 86, 52, 0.1)";
+    g.fillStyle = isTop10 ? "rgba(234, 185, 56, 0.24)" : isComplete ? "rgba(234, 185, 56, 0.22)" : "rgba(116, 86, 52, 0.1)";
     g.fill();
     g.lineWidth = 3;
-    g.strokeStyle = isComplete ? "#D49B26" : "#8D6D48";
+    g.strokeStyle = isTop10 ? "#F2CA66" : isComplete ? "#D49B26" : "#8D6D48";
     g.stroke();
     g.textAlign = "center";
-    g.fillStyle = isComplete ? "#A87008" : "#5D4630";
-    g.font = '800 32px -apple-system, BlinkMacSystemFont, sans-serif';
-    g.fillText(`${prog.unlocked}/${prog.total}`, 0, 8);
+    g.fillStyle = isTop10 ? "#FFE294" : isComplete ? "#A87008" : "#5D4630";
+    g.font = '800 30px -apple-system, BlinkMacSystemFont, sans-serif';
+    g.fillText(isTop10 ? `NO.${myRank}` : `${prog.unlocked}/${prog.total}`, 0, 8);
     g.font = '700 13px "PingFang SC", sans-serif';
-    g.fillText(isComplete ? "全图鉴通关" : "已点亮物种", 0, 30);
+    g.fillText(isTop10 ? "荣誉排名" : isComplete ? "全图鉴通关" : "已点亮物种", 0, 30);
     g.restore();
 
     // 图鉴印章卡片网格（自适应 SPECIES_CATALOG 数量，超过 8 只自动切换双排高可读排版）
     const count = SPECIES_CATALOG.length;
     const rows = count > 8 ? 2 : 1;
     const perRow = Math.ceil(count / rows);
-    const gapX = rows === 2 ? 14 : 12;
+    const gapX = rows === 2 ? 12 : 12;
     const gapY = 14;
     const cardW = Math.floor((W - 108 - gapX * (perRow - 1)) / perRow);
     const cardH = rows === 2 ? 104 : 190;
@@ -2350,30 +2506,34 @@ export class CommunityStore {
       g.save();
       g.beginPath();
       g.roundRect(x, y, cardW, cardH, rows === 2 ? 15 : 18);
-      g.fillStyle = unlocked ? "#FFFFFF" : "rgba(116, 86, 52, 0.06)";
+      g.fillStyle = isTop10
+        ? unlocked ? "rgba(255, 224, 146, 0.14)" : "rgba(255, 255, 255, 0.04)"
+        : unlocked ? "#FFFFFF" : "rgba(116, 86, 52, 0.06)";
       g.fill();
       g.lineWidth = unlocked ? 2.5 : 1.5;
-      g.strokeStyle = unlocked ? "#E2AA2C" : "rgba(116, 86, 52, 0.2)";
+      g.strokeStyle = isTop10
+        ? unlocked ? "#E6B84D" : "rgba(230, 184, 77, 0.22)"
+        : unlocked ? "#E2AA2C" : "rgba(116, 86, 52, 0.2)";
       g.stroke();
 
       g.textAlign = "center";
-      g.font = rows === 2 ? "32px serif" : "44px serif";
+      g.font = rows === 2 ? "30px serif" : "44px serif";
       g.globalAlpha = unlocked ? 1 : spProg.unlocked > 0 ? 0.62 : 0.28;
       g.fillText(unlocked || spProg.unlocked > 0 ? sp.emoji : "❔", x + cardW / 2, y + (rows === 2 ? 42 : 84));
       g.globalAlpha = 1;
 
-      g.fillStyle = unlocked ? "#3E2C1B" : "#9C8A76";
-      g.font = rows === 2 ? '700 16px "PingFang SC", sans-serif' : '700 19px "PingFang SC", sans-serif';
+      g.fillStyle = isTop10 ? (unlocked ? "#FFF4D6" : "#8F7D66") : (unlocked ? "#3E2C1B" : "#9C8A76");
+      g.font = rows === 2 ? '700 15px "PingFang SC", sans-serif' : '700 19px "PingFang SC", sans-serif';
       g.fillText(sp.name, x + cardW / 2, y + (rows === 2 ? 70 : 128));
 
-      g.fillStyle = unlocked ? "#C88A16" : "#8F7B66";
-      g.font = rows === 2 ? '600 12px "PingFang SC", sans-serif' : '600 13px "PingFang SC", sans-serif';
+      g.fillStyle = isTop10 ? (unlocked ? "#F2CA66" : "#7B6B58") : (unlocked ? "#C88A16" : "#8F7B66");
+      g.font = rows === 2 ? '600 11.5px "PingFang SC", sans-serif' : '600 13px "PingFang SC", sans-serif';
       g.fillText(unlocked ? "✓ 已点亮" : `${spProg.unlocked}/${spProg.total} 态`, x + cardW / 2, y + (rows === 2 ? 92 : 158));
       g.restore();
     });
 
     // 底部信息条
-    g.strokeStyle = "rgba(116, 86, 52, 0.2)";
+    g.strokeStyle = isTop10 ? "rgba(230, 184, 77, 0.28)" : "rgba(116, 86, 52, 0.2)";
     g.lineWidth = 1.5;
     g.beginPath();
     g.moveTo(68, 476);
@@ -2385,20 +2545,26 @@ export class CommunityStore {
       now.getDate()
     ).padStart(2, "0")}`;
 
-    g.fillStyle = "#5B4631";
+    g.fillStyle = isTop10 ? "#F5E4BF" : "#5B4631";
     g.font = '600 20px "PingFang SC", sans-serif';
-    g.fillText(`全网累计打开：${this.visits === null ? "—" : formatCount(this.visits)} 次`, 68, 530);
+    g.fillText(
+      isTop10 && this.leaderboardName
+        ? `观察员：${this.leaderboardName}  ·  全服第 ${myRank} 名`
+        : `全网累计打开：${this.visits === null ? "—" : formatCount(this.visits)} 次`,
+      68,
+      530
+    );
 
-    g.fillStyle = "#8C745B";
+    g.fillStyle = isTop10 ? "#C9B189" : "#8C745B";
     g.font = '500 17px "PingFang SC", sans-serif';
     g.fillText(`颁发日期：${dateStr}  ·  下一只由你投票决定`, 68, 566);
 
     g.textAlign = "right";
-    g.fillStyle = "#3E2C1B";
+    g.fillStyle = isTop10 ? "#FFE294" : "#3E2C1B";
     g.font = '700 22px -apple-system, BlinkMacSystemFont, sans-serif';
     g.fillText("nai-world.pages.dev", W - 68, 530);
 
-    g.fillStyle = "#8C745B";
+    g.fillStyle = isTop10 ? "#C9B189" : "#8C745B";
     g.font = '500 16px "PingFang SC", sans-serif';
     g.fillText("NAI 生态观察箱 · 写实微缩奶系生物", W - 68, 566);
 

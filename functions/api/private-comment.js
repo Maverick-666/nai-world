@@ -1,6 +1,8 @@
 import { SPECIES_IDS, jsonResponse } from "./_shared.js";
 import { hasSpamUrl, sanitizeText } from "./comments.js";
 
+const DEVICE_ID_RE = /^d_[a-z0-9]{6,32}$/;
+
 function inboxPrefix(request) {
   const production = new URL(request.url).hostname === "nai-world.pages.dev";
   return production ? "guestbook_private:" : "guestbook_private_preview:";
@@ -40,10 +42,12 @@ export async function onRequestPost({ request, env }) {
   if (text.length < 2) return jsonResponse({ error: "too_short" }, 400);
   if (hasSpamUrl(text)) return jsonResponse({ error: "spam_blocked" }, 400);
 
+  const deviceId = typeof body.deviceId === "string" && DEVICE_ID_RE.test(body.deviceId) ? body.deviceId : "";
   const note = {
     text,
     species: SPECIES_IDS.includes(body.species) ? body.species : "all",
     createdAt: Date.now(),
+    ...(deviceId ? { deviceId } : {}),
   };
   try {
     await kv.put(inboxPrefix(request) + crypto.randomUUID(), "", { metadata: note });

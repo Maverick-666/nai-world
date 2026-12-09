@@ -13,5 +13,5 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "invalid_json", ballot: emptyBallot() }, 400);
   }
 
-  return submitRoundChoice(env?.STATS_KV, request, body?.deviceId, "nominations", sanitizeNomination(body?.name));
+  return submitRoundChoice(env?.STATS_KV, request, body?.deviceId, "nominations", sanitizeNomination(body?.name), env);
 }

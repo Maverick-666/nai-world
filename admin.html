@@ -427,6 +427,9 @@
         <button class="tab" data-tab="comments" type="button">
           💬 留言箱 <span class="count" id="cntComments">0</span>
         </button>
+        <button class="tab" data-tab="inbox" type="button">
+          💌 作者来信 <span class="count" id="cntInbox">0</span>
+        </button>
         <button class="tab" data-tab="nominations" type="button">
           🗳️ 自定义提名 <span class="count" id="cntNoms">0</span>
         </button>
@@ -460,6 +463,21 @@
         <input class="input" id="searchInput" type="search" placeholder="输入关键词快速筛选昵称、留言或提名内容…" />
       </div>
 
+      <section class="kpi-card" id="authorInboxPanel" aria-label="发送作者来信追问" hidden>
+        <div class="kpi-head">💌 给玩家发一封追问小信（对方下次打开游戏自动弹出并可回传后台）</div>
+        <form id="adminInboxForm" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input class="input" id="inboxTargetDeviceInput" type="text" placeholder="精准设备 ID（可选，如 d_abc123）" style="flex:1;min-width:180px;" />
+            <input class="input" id="inboxTargetNameInput" type="text" maxlength="16" placeholder="昵称兜底匹配（如：哈哈）" style="flex:1;min-width:160px;" />
+          </div>
+          <textarea class="input" id="inboxMessageInput" rows="3" maxlength="300" required
+            placeholder="例如：感谢你的留言，我想知道奶蛇吃肉彩蛋具体哪里不好玩，我可以怎么改进？" style="resize:vertical;"></textarea>
+          <div style="display:flex;justify-content:flex-end;gap:8px;align-items:center;">
+            <span style="font-size:12px;opacity:.75;">若填写了设备 ID 则优先按设备精准投递；未捕获设备 ID 的历史留言可留空设备 ID，只填昵称。</span>
+            <button class="btn btn-soft" type="submit">✉️ 立即发出小信</button>
+          </div>
+        </form>
+      </section>
       <section class="kpi-card" id="deviceSurveySummary" aria-label="游玩设备调查票数" hidden>
         <div class="kpi-head">平时你主要用什么设备逛 NAI 生态观察箱？</div>
         <div class="kpi-grid">
@@ -539,7 +557,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { generateRandomNaiName } from "./js/community.js?v=3.3.7";
+    import { generateRandomNaiName } from "./js/community.js?v=3.4.0";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -572,6 +590,12 @@
 
     const cntLb = document.getElementById("cntLb");
     const cntComments = document.getElementById("cntComments");
+    const cntInbox = document.getElementById("cntInbox");
+    const authorInboxPanel = document.getElementById("authorInboxPanel");
+    const adminInboxForm = document.getElementById("adminInboxForm");
+    const inboxTargetDeviceInput = document.getElementById("inboxTargetDeviceInput");
+    const inboxTargetNameInput = document.getElementById("inboxTargetNameInput");
+    const inboxMessageInput = document.getElementById("inboxMessageInput");
     const cntNoms = document.getElementById("cntNoms");
     const cntSurvey = document.getElementById("cntSurvey");
     const cntDevice = document.getElementById("cntDevice");
@@ -603,6 +627,7 @@
     let state = {
       leaderboard: [],
       comments: [],
+      authorMessages: [],
       customNominations: [],
       surveyNotes: [],
       deviceSurvey: { counts: {}, notes: [] },
@@ -649,6 +674,7 @@
           ? lbRaw.map((r, i) => ({ ...r, rank: i + 1, tied: false }))
           : [],
         comments: Array.isArray(comments) ? comments : [],
+        authorMessages: [],
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
         deviceSurvey: { counts: {}, notes: [] },
@@ -717,6 +743,7 @@
       state = {
         leaderboard: data.leaderboard || [],
         comments: data.comments || [],
+        authorMessages: data.authorMessages || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
@@ -756,6 +783,7 @@
       state = {
         leaderboard: data.leaderboard || [],
         comments: data.comments || [],
+        authorMessages: data.authorMessages || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
@@ -778,6 +806,8 @@
       trafficPlayersVal.textContent = state.traffic?.uniquePlayers?.toLocaleString("zh-CN") ?? "—";
       cntLb.textContent = state.leaderboard.length;
       cntComments.textContent = state.comments.length;
+      if (cntInbox) cntInbox.textContent = (state.authorMessages || []).length;
+      if (authorInboxPanel) authorInboxPanel.hidden = activeTab !== "inbox";
       cntNoms.textContent = state.customNominations.length;
       cntSurvey.textContent = state.surveyNotes.length;
       const devCounts = state.deviceSurvey?.counts || {};
@@ -877,7 +907,11 @@
         rows = state.leaderboard.filter((r) => !kw || (r.name || "").toLowerCase().includes(kw));
       } else if (activeTab === "comments") {
         rows = state.comments.filter(
-          (c) => !kw || `${c.author || ""} ${c.text || ""}`.toLowerCase().includes(kw)
+          (c) => !kw || `${c.author || ""} ${c.text || ""} ${c.authorReply?.text || ""}`.toLowerCase().includes(kw)
+        );
+      } else if (activeTab === "inbox") {
+        rows = (state.authorMessages || []).filter(
+          (m) => !kw || `${m.targetName || ""} ${m.targetDeviceId || ""} ${m.message || ""} ${m.reply?.text || ""}`.toLowerCase().includes(kw)
         );
       } else if (activeTab === "nominations") {
         rows = state.customNominations.filter((n) => !kw || (n.name || "").toLowerCase().includes(kw));
@@ -924,8 +958,16 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `${row.unlockedStates}/91 态 · 点亮 ${row.unlockedSpecies}/16 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `${row.unlockedStates}/94 态 · 点亮 ${row.unlockedSpecies}/17 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
+
+          const letterBtn = document.createElement("button");
+          letterBtn.className = "btn btn-soft";
+          letterBtn.type = "button";
+          letterBtn.textContent = "✉️ 发来信";
+          letterBtn.addEventListener("click", () => {
+            openInboxCompose({ targetDeviceId: row.deviceId || "", targetName: row.name || "" });
+          });
 
           const renameBtn = document.createElement("button");
           renameBtn.className = "btn btn-soft";
@@ -943,7 +985,7 @@
           delBtn.addEventListener("click", () => {
             runAction({ action: "delete_leaderboard", deviceId: row.deviceId }, `已删除「${row.name}」`);
           });
-          actions.append(renameBtn, delBtn);
+          actions.append(letterBtn, renameBtn, delBtn);
         } else if (activeTab === "comments") {
           const title = document.createElement("div");
           title.className = "item-title";
@@ -953,6 +995,12 @@
           spPill.className = "pill";
           spPill.textContent = row.species || "all";
           title.append(author, spPill);
+          if (row.deviceId) {
+            const didPill = document.createElement("span");
+            didPill.className = "pill";
+            didPill.textContent = `设备 ..${row.deviceId.slice(-6)}`;
+            title.append(didPill);
+          }
 
           const body = document.createElement("div");
           body.className = "item-body";
@@ -965,12 +1013,98 @@
             : `👍 ${row.likes || 0} · ${fmtTime(row.createdAt)}`;
           main.append(title, body, meta);
 
+          if (row.authorReply?.text) {
+            const replyDiv = document.createElement("div");
+            replyDiv.className = "item-body";
+            replyDiv.style.cssText = "margin-top:6px;padding:6px 10px;border-left:3px solid #d9961c;background:rgba(217,150,28,0.08);border-radius:8px;";
+            replyDiv.textContent = `✍️ 作者官方回复：${row.authorReply.text}`;
+            main.append(replyDiv);
+          }
+
+          if (!row.private) {
+            const replyBtn = document.createElement("button");
+            replyBtn.className = "btn btn-soft";
+            replyBtn.type = "button";
+            replyBtn.textContent = row.authorReply?.text ? "✍️ 改公开回复" : "✍️ 公开回复";
+            replyBtn.addEventListener("click", () => {
+              const txt = window.prompt("输入展示在这条留言下方的作者官方回复（最多 240 字）：", row.authorReply?.text || "");
+              if (txt === null) return;
+              const clean = txt.trim();
+              if (!clean) return;
+              runAction({ action: "reply_public_comment", id: row.id, text: clean }, "已挂上作者官方回复");
+            });
+            actions.append(replyBtn);
+
+            if (row.authorReply?.text) {
+              const delReplyBtn = document.createElement("button");
+              delReplyBtn.className = "btn btn-soft";
+              delReplyBtn.type = "button";
+              delReplyBtn.textContent = "删回复";
+              delReplyBtn.addEventListener("click", () => {
+                runAction({ action: "delete_public_comment_reply", id: row.id }, "已撤下公开回复");
+              });
+              actions.append(delReplyBtn);
+            }
+          }
+
+          if (row.deviceId || !row.private) {
+            const dmBtn = document.createElement("button");
+            dmBtn.className = "btn btn-soft";
+            dmBtn.type = "button";
+            dmBtn.textContent = "✉️ 私信追问";
+            dmBtn.addEventListener("click", () => {
+              openInboxCompose({
+                targetDeviceId: row.deviceId || "",
+                targetName: row.private ? "" : row.author || "",
+              });
+            });
+            actions.append(dmBtn);
+          }
+
           const delBtn = document.createElement("button");
           delBtn.className = "btn btn-danger";
           delBtn.type = "button";
           delBtn.textContent = "一键删除";
           delBtn.addEventListener("click", () => {
             runAction({ action: row.private ? "delete_private_comment" : "delete_comment", id: row.id }, "已删除该条留言");
+          });
+          actions.append(delBtn);
+        } else if (activeTab === "inbox") {
+          const title = document.createElement("div");
+          title.className = "item-title";
+          const targetPill = document.createElement("span");
+          targetPill.className = "pill";
+          targetPill.textContent = row.targetDeviceId
+            ? `精准设备 ..${row.targetDeviceId.slice(-6)}${row.targetName ? ` (${row.targetName})` : ""}`
+            : `昵称匹配：${row.targetName || "未指定"}`;
+          const statusPill = document.createElement("span");
+          statusPill.className = "pill";
+          statusPill.textContent = row.reply?.text ? "✅ 玩家已回信" : "⏳ 待对方下次打开";
+          title.append(targetPill, statusPill);
+
+          const body = document.createElement("div");
+          body.className = "item-body";
+          body.textContent = row.message || "";
+
+          const meta = document.createElement("div");
+          meta.className = "item-meta";
+          meta.textContent = `发出时间：${fmtTime(row.createdAt)}`;
+          main.append(title, body, meta);
+
+          if (row.reply?.text) {
+            const replyDiv = document.createElement("div");
+            replyDiv.className = "item-body";
+            replyDiv.style.cssText = "margin-top:6px;padding:7px 10px;border-left:3px solid #2b8a3e;background:rgba(43,138,62,0.09);border-radius:8px;";
+            replyDiv.textContent = `💬 玩家回复（${fmtTime(row.reply.repliedAt)}）：${row.reply.text}`;
+            main.append(replyDiv);
+          }
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn btn-danger";
+          delBtn.type = "button";
+          delBtn.textContent = "一键删除";
+          delBtn.addEventListener("click", () => {
+            runAction({ action: "delete_author_message", id: row.id }, "已删除该封作者来信");
           });
           actions.append(delBtn);
         } else if (activeTab === "nominations") {
@@ -1063,6 +1197,37 @@
       appSection.hidden = false;
       render();
       return true;
+    }
+
+    function openInboxCompose({ targetDeviceId = "", targetName = "" } = {}) {
+      activeTab = "inbox";
+      for (const t of tabs) t.classList.toggle("is-active", t.dataset.tab === "inbox");
+      if (inboxTargetDeviceInput) inboxTargetDeviceInput.value = targetDeviceId;
+      if (inboxTargetNameInput) inboxTargetNameInput.value = targetName;
+      render();
+      if (inboxMessageInput) inboxMessageInput.focus();
+    }
+
+    if (adminInboxForm) {
+      adminInboxForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const targetDeviceId = inboxTargetDeviceInput?.value.trim() || "";
+        const targetName = inboxTargetNameInput?.value.trim() || "";
+        const message = inboxMessageInput?.value.trim() || "";
+        if (!targetDeviceId && !targetName) {
+          showToast("请填写设备 ID 或昵称（二选一）");
+          return;
+        }
+        if (message.length < 2) {
+          showToast("请写至少 2 个字追问内容");
+          return;
+        }
+        await runAction(
+          { action: "send_author_message", targetDeviceId, targetName, message },
+          "已发出作者来信，对方下次打开即见！"
+        );
+        if (inboxMessageInput) inboxMessageInput.value = "";
+      });
     }
 
     loginForm.addEventListener("submit", async (e) => {

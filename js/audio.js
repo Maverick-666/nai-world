@@ -288,6 +288,10 @@ export class SoundEngine {
       this.preloadAudioClip("assets/audio/nailong-laugh.mp3");
     } else if (habitat === "snake") {
       this.preloadAudioClip("assets/audio/nailong-laugh.mp3");
+    } else if (habitat === "teabag") {
+      this.preloadAudioClip("assets/audio/quest-tomato-hit.mp3?v=2.3.1");
+      this.preloadAudioClip("assets/audio/crab-scream.mp3");
+      this.preloadAudioClip("assets/audio/teabag-pour.mp3");
     }
   }
 
@@ -378,10 +382,10 @@ export class SoundEngine {
           }
         }
       }
-    } else if (this.habitat === "egg") {
-      // 温暖乡村草窝：极轻柔的窗外微风与静谧暖窝氛围
+    } else if (this.habitat === "egg" || this.habitat === "teabag") {
+      // 温暖室内窗边氛围：极轻柔的窗外微风与静谧暖意
       const windFreq = (420 + phaseMetric * 160) * (this.isNight ? 0.72 : 1.0);
-      const windVol = (0.032 + phaseMetric * 0.018) * nightScale * this.duckFactor;
+      const windVol = (this.habitat === "teabag" ? 0.026 : 0.032 + phaseMetric * 0.018) * nightScale * this.duckFactor;
       this.oceanGain.gain.setTargetAtTime(0.0001, now, 0.2);
       this.forestFilter.frequency.setTargetAtTime(windFreq, now, 0.22);
       this.forestGain.gain.setTargetAtTime(Math.max(0.0001, windVol), now, 0.22);
@@ -3236,5 +3240,167 @@ export class SoundEngine {
     this._snakeBgm.pause();
     this._snakeBgm.currentTime = 0;
     this._syncSnakeBgm();
+  }
+
+  playTeaDip(intensity = 1) {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(240 + intensity * 70, now);
+    osc.frequency.exponentialRampToValueAtTime(420 + intensity * 90, now + 0.085);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(Math.min(0.14, 0.08 * intensity), now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  playPearlPlop(pitchBoost = 0) {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    const base = 360 + pitchBoost * 35;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.9, now + 0.055);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.15, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  playCupLift() {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(460, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.23);
+  }
+
+  /** 热水壶倒水入空玻璃杯（精确匹配倒水.mp3 4.87s 时长） */
+  playTeaPour() {
+    this.playAudioClip("assets/audio/teabag-pour.mp3", 0.92, 0);
+  }
+
+  /** 端起茶杯真喝光：吸溜声 + 三声咕噜下咽 + 满足叹气（~2.2s） */
+  playTeaDrink() {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    const now = this.ctx.currentTime;
+
+    // 1. 起始抿茶吸溜声 (0.10s..0.38s)
+    if (this.noiseBuffer) {
+      const sipSrc = this.ctx.createBufferSource();
+      sipSrc.buffer = this.noiseBuffer;
+      sipSrc.loop = true;
+      const sipBp = this.ctx.createBiquadFilter();
+      sipBp.type = "bandpass";
+      sipBp.Q.value = 3.2;
+      sipBp.frequency.setValueAtTime(860, now + 0.1);
+      sipBp.frequency.exponentialRampToValueAtTime(1480, now + 0.36);
+      const sipG = this.ctx.createGain();
+      sipG.gain.setValueAtTime(0.0001, now + 0.1);
+      sipG.gain.linearRampToValueAtTime(0.12, now + 0.18);
+      sipG.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      sipSrc.connect(sipBp);
+      sipBp.connect(sipG);
+      sipG.connect(this.masterGain);
+      sipSrc.start(now + 0.1);
+      sipSrc.stop(now + 0.4);
+    }
+
+    // 2. 三次“咕噜咕噜”喝茶吞咽共振
+    const gulpTimes = [0.42, 0.94, 1.44];
+    for (const dt of gulpTimes) {
+      const t0 = now + dt;
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+
+      osc.type = "sine";
+      osc2.type = "triangle";
+      osc.frequency.setValueAtTime(215, t0);
+      osc.frequency.exponentialRampToValueAtTime(430, t0 + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(165, t0 + 0.24);
+      osc2.frequency.setValueAtTime(320, t0);
+      osc2.frequency.exponentialRampToValueAtTime(590, t0 + 0.08);
+      osc2.frequency.exponentialRampToValueAtTime(230, t0 + 0.22);
+
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(760, t0);
+
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.22, t0 + 0.055);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
+
+      osc.connect(lp);
+      osc2.connect(lp);
+      lp.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t0);
+      osc2.start(t0);
+      osc.stop(t0 + 0.28);
+      osc2.stop(t0 + 0.28);
+    }
+
+    // 3. 喝完心满意足长呼一声（1.78s..2.22s）
+    if (this.noiseBuffer) {
+      const sighSrc = this.ctx.createBufferSource();
+      sighSrc.buffer = this.noiseBuffer;
+      sighSrc.loop = true;
+      const sighBp = this.ctx.createBiquadFilter();
+      sighBp.type = "bandpass";
+      sighBp.Q.value = 1.9;
+      sighBp.frequency.setValueAtTime(680, now + 1.78);
+      sighBp.frequency.exponentialRampToValueAtTime(410, now + 2.2);
+      const sighG = this.ctx.createGain();
+      sighG.gain.setValueAtTime(0.0001, now + 1.78);
+      sighG.gain.linearRampToValueAtTime(0.11, now + 1.9);
+      sighG.gain.exponentialRampToValueAtTime(0.0001, now + 2.22);
+      sighSrc.connect(sighBp);
+      sighBp.connect(sighG);
+      sighG.connect(this.masterGain);
+      sighSrc.start(now + 1.78);
+      sighSrc.stop(now + 2.24);
+    }
+  }
+
+  playTeabagJump() {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.24);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.18, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.28);
   }
 }

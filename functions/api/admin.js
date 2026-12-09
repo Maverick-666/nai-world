@@ -5,6 +5,8 @@ import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 import { readClueRevealStats } from "./clue-reveal.js";
 import { deleteVoiceSurveyNote, readVoiceSurvey } from "./voice-survey.js";
 import { deletePrivateComment, readPrivateComments } from "./private-comment.js";
+import { sanitizeText } from "./comments.js";
+import { createAuthorMessage, deleteAuthorMessage, readAuthorMessages } from "./inbox.js";
 import { countPlayers } from "./player.js";
 import { readReworkSurvey } from "./rework-survey.js";
 import { readContentDirSurvey } from "./content-dir-survey.js";
@@ -54,7 +56,7 @@ async function readJsonSafe(kv, key, fallback) {
 
 async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
-  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, visits, uniquePlayers] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, authorMessages, visits, uniquePlayers] = await Promise.all([
     readLeaderboardRaw(env),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
@@ -72,6 +74,7 @@ async function loadAllModerationData(env, request) {
     readDifficultyV2Survey(kv, request),
     readDifficultyV3Survey(kv, request),
     readDeviceSurvey(kv, request),
+    readAuthorMessages(kv, request),
     readCounter(env, "visits"),
     countPlayers(env, request).catch(() => null),
   ]);
@@ -117,6 +120,7 @@ async function loadAllModerationData(env, request) {
     difficultyV2Survey,
     difficultyV3Survey,
     deviceSurvey,
+    authorMessages,
     bookmarkPrompt,
     clueStats,
     traffic: { visits, uniquePlayers },
@@ -194,6 +198,28 @@ export async function onRequestPost({ request, env }) {
     await deleteDifficultyV3SurveyNote(kv, request, String(body.id || ""));
   } else if (action === "delete_device_survey_note") {
     await deleteDeviceSurveyNote(kv, request, String(body.id || ""));
+  } else if (action === "reply_public_comment") {
+    const id = String(body.id || "");
+    const replyText = sanitizeText(body.text || "", 240);
+    if (replyText.length < 1) return jsonResponse({ error: "empty_reply" }, 400);
+    const comments = await readJsonSafe(kv, COMMENTS_KEY, []);
+    const target = Array.isArray(comments) ? comments.find((c) => c?.id === id) : null;
+    if (!target) return jsonResponse({ error: "not_found" }, 404);
+    target.authorReply = { text: replyText, updatedAt: Date.now() };
+    if (kv) await kv.put(COMMENTS_KEY, JSON.stringify(comments));
+  } else if (action === "delete_public_comment_reply") {
+    const id = String(body.id || "");
+    const comments = await readJsonSafe(kv, COMMENTS_KEY, []);
+    const target = Array.isArray(comments) ? comments.find((c) => c?.id === id) : null;
+    if (target) {
+      delete target.authorReply;
+      if (kv) await kv.put(COMMENTS_KEY, JSON.stringify(comments));
+    }
+  } else if (action === "send_author_message") {
+    const created = await createAuthorMessage(kv, request, body);
+    if (!created.ok) return jsonResponse({ error: created.error }, created.error === "storage_unavailable" ? 503 : 400);
+  } else if (action === "delete_author_message") {
+    await deleteAuthorMessage(kv, request, String(body.id || ""));
   } else {
     return jsonResponse({ error: "unknown_action" }, 400);
   }

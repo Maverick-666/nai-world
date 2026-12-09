@@ -1,5 +1,6 @@
 import { MAX_VOTES_PER_USER, RELEASE_ROUND } from "../../js/release.js";
 import { CANDIDATE_IDS, jsonResponse } from "./_shared.js";
+import { getPlayerRank } from "./leaderboard.js";
 
 const DEVICE_ID = /^d_[a-z0-9]{6,32}$/;
 const PUBLIC_NOMINATIONS_LIMIT = 60;
@@ -42,24 +43,40 @@ async function readRound(kv, request, deviceId) {
 function summarizeRound({ ballot, others, removed }) {
   const votes = Object.fromEntries(CANDIDATE_IDS.map((id) => [id, 0]));
   const nominations = new Map();
+  const nomTopRanks = new Map();
   for (const entry of [ballot, ...others]) {
-    for (const id of entry.candidates) votes[id] += 1;
-    for (const name of entry.nominations) {
-      if (!removed.has(name)) nominations.set(name, (nominations.get(name) ?? 0) + 1);
+    const w = Number(entry?.weight) === 2 ? 2 : 1;
+    const rank = Number(entry?.rank);
+    for (const id of entry?.candidates || []) votes[id] += w;
+    for (const name of entry?.nominations || []) {
+      if (!removed.has(name)) {
+        nominations.set(name, (nominations.get(name) ?? 0) + w);
+        if (Number.isFinite(rank) && rank >= 1 && rank <= 3) {
+          const prevRank = nomTopRanks.get(name);
+          if (!prevRank || rank < prevRank) nomTopRanks.set(name, rank);
+        }
+      }
     }
   }
-  const customNominations = Array.from(nominations, ([name, votes]) => ({ name, votes }))
-    .sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
+  const customNominations = Array.from(nominations, ([name, votes]) => ({
+    name,
+    votes,
+    topRank: nomTopRanks.get(name) ?? null,
+  })).sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
   return { votes, nominations, customNominations };
 }
 
-export async function readRoundSnapshot(kv, request, deviceId) {
+export async function readRoundSnapshot(kv, request, deviceId, env = null) {
   const round = await readRound(kv, request, deviceId);
   const { votes, customNominations } = summarizeRound(round);
+  const myRank = env && validDeviceId(deviceId) ? await getPlayerRank(env, deviceId).catch(() => null) : null;
+  const voteWeight = myRank && myRank <= 10 ? 2 : 1;
   return {
     votes,
     customNominations: customNominations.slice(0, PUBLIC_NOMINATIONS_LIMIT),
     ballot: round.ballot,
+    myRank,
+    voteWeight,
   };
 }
 
@@ -82,7 +99,7 @@ export function sanitizeNomination(raw) {
     .slice(0, MAX_NOMINATION_LENGTH);
 }
 
-export async function submitRoundChoice(kv, request, deviceId, kind, choice) {
+export async function submitRoundChoice(kv, request, deviceId, kind, choice, env = null) {
   if (!validDeviceId(deviceId)) {
     return jsonResponse({ error: "invalid_device_id", ballot: emptyBallot() }, 400);
   }
@@ -97,6 +114,9 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice) {
     return jsonResponse({ error, ballot }, 400);
   }
 
+  const myRank = env ? await getPlayerRank(env, deviceId).catch(() => null) : null;
+  const voteWeight = myRank && myRank <= 10 ? 2 : 1;
+
   let conflict;
   if (!ballot[kind].includes(choice)) {
     if (isNomination && removed.has(choice)) {
@@ -105,6 +125,8 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice) {
       conflict = { error: "vote_limit_reached", reason: "limit" };
     } else {
       ballot[kind].push(choice);
+      if (voteWeight === 2) ballot.weight = 2;
+      if (myRank && myRank <= 3) ballot.rank = myRank;
       // Each player writes their own ballot. KV list metadata serves the public tally.
       try {
         await kv.put(ballotKey, JSON.stringify(ballot), { metadata: ballot });
@@ -120,5 +142,5 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice) {
     count: nominations.get(choice) ?? 0,
     customNominations: customNominations.slice(0, PUBLIC_NOMINATIONS_LIMIT),
   } : { candidate: choice, count: votes[choice] };
-  return jsonResponse({ ...result, ballot, ...conflict }, conflict ? 409 : 200);
+  return jsonResponse({ ...result, ballot, myRank, voteWeight, ...conflict }, conflict ? 409 : 200);
 }
