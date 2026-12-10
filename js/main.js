@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=3.4.2";
-import { viewport } from "./viewport.js?v=4.0.0";
+import { SoundEngine } from "./audio.js?v=4.1.0-lamp-tuning";
+import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=3.4.0";
+import { HabitatHandController } from "./hands.js?v=4.1.0";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import { ScreenWaterOverlay } from "./screenWater.js?v=3.2.0";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.0.0";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.0.0";
+} from "./community.js?v=4.1.0-lamp-release";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -35,6 +35,7 @@ import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
+import { LampScene } from "./scenes/lampScene.js?v=4.1.0-lamp-release";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
 const stageShell = document.getElementById("stageShell");
@@ -115,6 +116,7 @@ const clueModalTitle = document.getElementById("clueModalTitle");
 const clueIntroBanner = document.getElementById("clueIntroBanner");
 const clueCardList = document.getElementById("clueCardList");
 const clueAllowance = document.getElementById("clueAllowance");
+const clueInviteBtn = document.getElementById("clueInviteBtn");
 const clueSurveyBtn = document.getElementById("clueSurveyBtn");
 const infoPopover = document.getElementById("infoPopover");
 const fieldTagEl = document.getElementById("fieldTag");
@@ -401,8 +403,31 @@ function isSnakeArcadeActive() {
   return currentSpeciesId === "snake" && Boolean(activeScene?.arcadeActive);
 }
 
+function isLampAdventureActive() {
+  return currentSpeciesId === "lamp" && Boolean(activeScene?.adventureActive);
+}
+
+function syncLampControls() {
+  const active = isLampAdventureActive();
+  if (document.body.classList.contains("is-lamp-adventure") === active) return;
+  document.body.classList.toggle("is-lamp-adventure", active);
+  document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
+  questExitBtn.hidden = !active;
+  if (active) {
+    hideToolHint();
+    closePopovers();
+    questExitBtn.classList.remove("is-complete");
+    questExitBtn.textContent = "✕";
+    questExitBtn.title = "退出冒险，返回书桌";
+    questExitBtn.setAttribute("aria-label", questExitBtn.title);
+    if (viewport.isTouch || viewport.isCompact) showToast("💡 暗夜桌面视野较广，建议用平板/电脑或切换横屏体验更佳");
+  }
+  resizeCanvas();
+  updateCursorMode();
+}
+
 function isAnyQuestActive() {
-  return Boolean(crossQuest.active || raceQuest.active || isChickenCatchActive() || isSnakeArcadeActive());
+  return Boolean(crossQuest.active || raceQuest.active || isChickenCatchActive() || isSnakeArcadeActive() || isLampAdventureActive());
 }
 
 const CHICKEN_CATCH_ACTIONS = {
@@ -484,6 +509,9 @@ if (questExitBtn) {
       raceQuest.exitRace(false);
     } else if (crossQuest.active) {
       crossQuest.abort();
+    } else if (isLampAdventureActive()) {
+      activeScene.exitAdventure();
+      syncLampControls();
     } else if (isChickenCatchActive()) {
       activeScene.exitCatch();
       syncChickenControls();
@@ -698,6 +726,7 @@ const SCENE_FACTORIES = {
     };
     return sc;
   },
+  lamp: () => new LampScene(audio),
   teabag: () => new TeabagScene(audio),
 };
 const scenes = {};
@@ -954,6 +983,11 @@ function applySpeciesUI(speciesId, withFade = true) {
   stopLikeHold();
   hideToolHint();
   if (currentSpeciesId === "chicken" && speciesId !== "chicken") activeScene?.onPointerUp(true);
+  if (currentSpeciesId === "lamp" && speciesId !== "lamp") {
+    activeScene.onPointerUp();
+    if (isLampAdventureActive()) activeScene.exitAdventure();
+    syncLampControls();
+  }
   currentSpeciesId = speciesId;
   activeScene = getOrCreateScene(speciesId);
   document.documentElement.setAttribute("data-habitat", speciesId);
@@ -986,8 +1020,15 @@ function applySpeciesUI(speciesId, withFade = true) {
   }
 
   const m = activeScene.meta;
-  toolSecondaryBtn.setAttribute("aria-label", m.secondaryToolLabel);
-  toolSecondaryBtn.setAttribute("title", m.secondaryToolTitle);
+  toolPrimaryBtn.title = m.primaryToolTitle || "手掌抚摸";
+  toolPrimaryBtn.setAttribute("aria-label", m.primaryToolLabel || "手掌抚摸模式");
+  if (m.secondaryToolTitle) {
+    toolSecondaryBtn.hidden = false;
+    toolSecondaryBtn.setAttribute("aria-label", m.secondaryToolLabel || m.secondaryToolTitle);
+    toolSecondaryBtn.setAttribute("title", m.secondaryToolTitle);
+  } else {
+    toolSecondaryBtn.hidden = true;
+  }
   if (m.tertiaryToolTitle) {
     toolTertiaryBtn.hidden = false;
     toolTertiaryBtn.setAttribute("aria-label", m.tertiaryToolLabel || m.tertiaryToolTitle);
@@ -1067,7 +1108,7 @@ function getCanvasPoint(e) {
 }
 
 function updateCursorMode() {
-  if (raceQuest.active || isChickenCatchActive() || isSnakeArcadeActive()) {
+  if (raceQuest.active || isChickenCatchActive() || isSnakeArcadeActive() || isLampAdventureActive()) {
     stageFrame.removeAttribute("data-cursor");
     return;
   }
@@ -1102,6 +1143,7 @@ function updateCursorMode() {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (currentSpeciesId === "lamp" && !e.isPrimary) return;
   e.preventDefault();
   hasUserInteracted = true;
   try {
@@ -1134,7 +1176,7 @@ canvas.addEventListener("pointerdown", (e) => {
     return;
   }
 
-  if (input.tool === "primary" && !isChickenCatchActive()) {
+  if (input.tool === "primary" && !isLampAdventureActive() && !isChickenCatchActive()) {
     handController.onPointerDown(p.x, p.y, input.isTouch);
   }
 
@@ -1146,6 +1188,7 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
+  if (currentSpeciesId === "lamp" && !e.isPrimary) return;
   const p = getCanvasPoint(e);
   input.isTouch = e.pointerType === "touch";
   input.active = true;
@@ -1176,12 +1219,13 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 function handlePointerUp(event) {
+  if (currentSpeciesId === "lamp" && event.isPrimary === false) return;
   if (currentSpeciesId === "capybara") {
     const cancelled = event.type !== "pointerup";
     activeScene?.onPointerUp(cancelled, cancelled ? undefined : getCanvasPoint(event));
   } else if (currentSpeciesId === "chicken") {
     activeScene?.onPointerUp?.(event.type !== "pointerup");
-  } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag") {
+  } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp") {
     activeScene?.onPointerUp?.();
   }
   input.down = false;
@@ -1201,13 +1245,15 @@ function handlePointerUp(event) {
 canvas.addEventListener("pointerup", handlePointerUp);
 canvas.addEventListener("pointercancel", handlePointerUp);
 canvas.addEventListener("lostpointercapture", (event) => {
-  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag")) handlePointerUp(event);
+  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp")) handlePointerUp(event);
 });
 window.addEventListener("blur", (event) => {
-  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag") handlePointerUp(event);
+  if (isLampAdventureActive()) activeScene.clearAdventureInput();
+  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp") handlePointerUp(event);
 });
 document.addEventListener("visibilitychange", (event) => {
-  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag")) handlePointerUp(event);
+  if (document.hidden && isLampAdventureActive()) activeScene.clearAdventureInput();
+  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp")) handlePointerUp(event);
 });
 canvas.addEventListener("pointerleave", () => {
   if (!input.down) {
@@ -1308,6 +1354,7 @@ function syncTeabagControls() {
 
 const MOBILE_TOOL_HINTS = {
   primary: {
+    lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚",
     teabag: "✋ 拖茶包泡茶 / 点右杯柄吓它 / 甩出杯外",
     egg: "✋ 轻捏蛋身 QQ 弹、按住揉一揉或轻点哄睡",
     capybara: "✋ 轻抚水豚脑门、按压潜汤或连戳试探禅定",
@@ -1701,33 +1748,57 @@ likeBtn.addEventListener("click", () => {
   performSpeciesLike(false);
 });
 
-shareBtn.addEventListener("click", async () => {
+async function copySpeciesInvite() {
   const sp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId) || SPECIES_CATALOG[0];
   const base =
-    window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost"
+    window.location.protocol === "file:" || ["127.0.0.1", "localhost"].includes(window.location.hostname)
       ? LIVE_URL
       : window.location.origin;
-  const shareUrl = `${base}/?species=${sp.id}`;
-  const shareText = `${sp.shareHook}\n直达观察箱：${shareUrl}`;
+  const invitation = community.ensureReferralCode().then((code) => {
+    const params = new URLSearchParams({ species: sp.id });
+    if (code) params.set("ref", code);
+    const url = `${base}/?${params}`;
+    return { code, url, text: `${sp.shareHook}\n直达观察箱：${url}` };
+  });
 
   try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(shareText);
+    // Safari requires initiating the write during the click, before registration resolves.
+    if (navigator.clipboard?.write && window.ClipboardItem) {
+      const blob = invitation.then(({ text }) => new Blob([text], { type: "text/plain" }));
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
     } else {
-      const ta = document.createElement("textarea");
-      ta.value = shareText;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
+      await navigator.clipboard.writeText((await invitation).text);
     }
-    showToast(`已复制「${sp.name}」分享文案与直达链接`);
+    const { code } = await invitation;
+    showToast(code
+      ? `已复制「${sp.name}」分享链接！好友首次打开后双方各得 +1 迷雾线索（邀请奖励 ${community.referralBonus.inviterBonus}/2）`
+      : `已复制「${sp.name}」分享文案与直达链接`);
   } catch {
-    showToast("复制失败，请直接复制浏览器地址栏分享");
+    window.prompt("长按或选中下方链接复制给好友", (await invitation).url);
   }
-});
+}
+shareBtn.addEventListener("click", copySpeciesInvite);
+clueInviteBtn.addEventListener("click", copySpeciesInvite);
+
+async function syncReferralOnArrival() {
+  const ref = urlParams.get("ref");
+  const notices = [];
+  if (ref) {
+    const result = await community.claimReferral(ref);
+    if (result?.rewarded) notices.push("🎁 通过好友邀请来到观察箱，已获得 +1 迷雾提示次数！");
+    if (result?.rewarded || ["already_claimed", "self_referral", "invalid_ref"].includes(result?.reason)) {
+      const url = new URL(location.href);
+      url.searchParams.delete("ref");
+      history.replaceState(history.state, "", url);
+    }
+  }
+  const status = await community.fetchReferralStatus();
+  if (status?.newInviterBonus) {
+    notices.push(`🎁 有新好友通过你的分享来到观察箱！迷雾提示 +${status.newInviterBonus}（${status.inviterBonus}/2）`);
+  }
+  if (notices.length) showToast(notices.join(" "));
+  if (notices.length && !clueModal.hidden) openClueModal();
+}
 
 function setModalTab(tabId) {
   activeModalTab = tabId;
@@ -2497,6 +2568,9 @@ function renderClueAllowance() {
   const remaining = community.getRemainingClues();
   const progress = community.getSurveyProgress();
   clueAllowance.textContent = remaining ? `本轮剩余 ${remaining} 次迷雾提示` : "本轮迷雾提示已用完，已刮开的线索仍可回看。";
+  const { inviterBonus } = community.referralBonus;
+  clueInviteBtn.textContent = `🔗 邀请好友领提示 · 本轮邀请已领 ${inviterBonus}/2`;
+  clueInviteBtn.toggleAttribute("data-complete", inviterBonus >= 2);
   clueSurveyBtn.hidden = remaining > 0 || progress.completed === progress.total;
   if (remaining === 0) {
     for (const canvasEl of clueCardList.querySelectorAll(".clue-scratch-canvas:not(.is-revealed)")) {
@@ -2675,7 +2749,7 @@ if (clueCardList) {
 let activeGallerySeries = "all";
 
 const GALLERY_SERIES_META = [
-  { id: "mashup", title: "✨ 万物可奶", sub: "万物皆可奶龙化！脑洞共创展厅（奶茶包原型：小红书「奶mo大王」）" },
+  { id: "mashup", title: "✨ 万物可奶", sub: "万物皆可奶龙化！脑洞共创展厅（奶灯由 V4.0 榜一「蒋介蛙」提名，奶灯和奶茶包原型图取自小红书「奶mo大王」）" },
   { id: "ancient", title: "🦖 远古奶物", sub: "史前生态展厅 · 白垩纪天空与远古宇宙" },
   { id: "nature", title: "🌿 自然生境", sub: "按前 1 小时爱心增量实时排位" },
 ];
@@ -2691,6 +2765,7 @@ function renderGalleryCardHTML(s, rankIdx) {
   const isMashup = s.series === "mashup";
 
   const badges = [];
+  if (s.id === "lamp") badges.push('<span class="gallery-badge is-mashup">👑 蒋介蛙 提名</span>');
   if (isMashup) badges.push(`<span class="gallery-badge is-mashup">万物可奶</span>`);
   if (isAncient) badges.push(`<span class="gallery-badge is-ancient">远古奶物</span>`);
   if (isFresh) badges.push(`<span class="gallery-badge is-new">NEW</span>`);
@@ -2745,7 +2820,7 @@ function renderGalleryModal() {
     if (activeGallerySeries === "ancient") {
       galleryOrderNote.textContent = "🦖 远古奶物展厅 · 史前奶系宇宙正式开启，点卡片直达观察箱";
     } else if (activeGallerySeries === "mashup") {
-      galleryOrderNote.textContent = "✨ 万物可奶展厅 · 万物皆可奶龙化（奶茶包原型：小红书「奶mo大王」）";
+      galleryOrderNote.textContent = "✨ 万物可奶展厅 · 万物皆可奶龙化（奶灯由 V4.0 榜一「蒋介蛙」提名，奶灯和奶茶包原型图取自小红书「奶mo大王」）";
     } else {
       galleryOrderNote.textContent =
         community.hourlyUpdatedAt > 0
@@ -3045,7 +3120,15 @@ communityModal.addEventListener("click", (e) => {
   if (e.target === communityModal) closeCommunityModal();
 });
 
+document.addEventListener("keyup", (e) => {
+  if (isLampAdventureActive() && activeScene.setAdventureKey(e.code, false)) e.preventDefault();
+});
 document.addEventListener("keydown", (e) => {
+  if (isLampAdventureActive() && !document.querySelector('.modal-backdrop:not([hidden])')) {
+    if (e.key === "Escape") questExitBtn.click();
+    else if (activeScene.setAdventureKey(e.code, true)) e.preventDefault();
+    return;
+  }
   if (isSnakeArcadeActive()) {
     if (!communityModal.hidden) {
       if (e.key === "Escape") closeCommunityModal();
@@ -3772,6 +3855,14 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didArcadeWinFlag) handleStateDiscovery("snake", "egg_snake");
       break;
     }
+    case "lamp": {
+      if (scene.didLightFlag) handleStateDiscovery("lamp", "light");
+      if (scene.didPetFlag) handleStateDiscovery("lamp", "pet");
+      if (scene.didTripRunFlag) handleStateDiscovery("lamp", "trip_run");
+      if (scene.didNightmareFlag) handleStateDiscovery("lamp", "egg_nightmare");
+      if (scene.didFlawlessFlag) handleStateDiscovery("lamp", "egg_flawless");
+      break;
+    }
     case "teabag": {
       if (scene.didDropFlag) handleStateDiscovery("teabag", "drop");
       if (scene.didSteepFlag) handleStateDiscovery("teabag", "steep");
@@ -3797,6 +3888,7 @@ function getActiveEntityPos(speciesId, scene) {
 
 community.subscribe(syncCommunityUI);
 community.init();
+syncReferralOnArrival();
 syncVolumeUI();
 if (changelogBtn) changelogBtn.textContent = `更新日志 ${APP_VERSION}`;
 if (modalChangelogBtn) modalChangelogBtn.textContent = `📋 ${APP_VERSION} 日志`;
@@ -3825,7 +3917,7 @@ try {
 
 /** 绘制当前生境专属写实人手或场景副道具光标（统一接入 ViewportMetrics 等比缩放） */
 function drawCustomToolCursor(ctx) {
-  if (isChickenCatchActive() || isSnakeArcadeActive()) return;
+  if (isChickenCatchActive() || isSnakeArcadeActive() || isLampAdventureActive()) return;
   const showPropCursor = input.active && (!input.isTouch || input.down);
   // 多数老场景的副道具光标按 1.0 桌面基准像素绘制；此处统一绕 (input.x, input.y) 等比缩放到 viewport.cursorScale
   // 已自行按画布宽等比缩放的场景（penguin / cat 逗猫棒 / crab 拔河态 / shrimp 抄网）直接传 canvasW 自行精准缩放
@@ -3935,7 +4027,7 @@ function loop(now) {
   }
 
   const hideTeabagHand = currentSpeciesId === "teabag" && Boolean(activeScene?.isCupTilting?.());
-  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive() && !hideTeabagHand;
+  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive() && !isLampAdventureActive() && !hideTeabagHand;
   handController.update(dt, input, showHand);
 
   const wasCatching = isChickenCatchActive();
@@ -3946,6 +4038,7 @@ function loop(now) {
   const wasTeabagMode = currentSpeciesId === "teabag" ? (activeScene?.getSecondaryToolMode?.() || "none") : "none";
   if (currentSpeciesId === "chicken") activeScene.update(dt, input, canvasW, canvasH, isNight, Math.max(0, elapsed));
   else activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
+  if (currentSpeciesId === "lamp") syncLampControls();
   if (currentSpeciesId === "teabag") {
     const modeNow = activeScene?.getSecondaryToolMode?.() || "none";
     const availNow = modeNow !== "none";

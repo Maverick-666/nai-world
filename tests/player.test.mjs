@@ -28,7 +28,7 @@ test('unique opens deduplicate browsers, preserve total opens and separate previ
   });
   const stats = async origin => (await (await read(origin)).json()).traffic;
   await visit({ env });
-  assert.deepEqual(await stats(production), { visits: 1, uniquePlayers: 0 });
+  assert.deepEqual(await stats(production), { visits: 1, uniquePlayers: 0, referrals: null });
   const { onRequestPost: player } = await import('../functions/api/player.js');
   const play = (origin, deviceId) => player({
     env,
@@ -39,8 +39,8 @@ test('unique opens deduplicate browsers, preserve total opens and separate previ
     play(production, 'd_browsera'), play(production, 'd_browsera'),
     play(production, 'd_browserb'), play(preview, 'd_browserc'),
   ]).then(responses => responses.forEach(response => assert.equal(response.status, 200)));
-  assert.deepEqual(await stats(production), { visits: 1, uniquePlayers: 2 });
-  assert.deepEqual(await stats(preview), { visits: 1, uniquePlayers: 1 });
+  assert.deepEqual(await stats(production), { visits: 1, uniquePlayers: 2, referrals: null });
+  assert.deepEqual(await stats(preview), { visits: 1, uniquePlayers: 1, referrals: null });
   assert.equal((await read(production, '')).status, 401);
 });
 
@@ -67,7 +67,7 @@ test('statistics retain accumulated opens when hourly ranking cannot write', asy
     assert.equal(response.status, 200);
     const data = await response.json();
     assert.equal(data.visits, 1395);
-    assert.equal(data.hourlyOrder.length, 17);
+    assert.equal(data.hourlyOrder.length, 18);
     if (rank) {
       assert.equal(data.hourlyOrder[0], 'dog');
       assert.equal(data.hourlyDeltas.dog, 2);

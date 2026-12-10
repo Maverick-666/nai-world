@@ -1,5 +1,5 @@
 import { loadImageWithRetry } from "./imgLoader.js";
-import { viewport } from "./viewport.js?v=3.3.2";
+import { viewport } from "./viewport.js?v=4.0.0-p0";
 
 /**
  * 7 大生境专属写实手部渲染与差异化入场物理引擎
@@ -313,6 +313,8 @@ const HAND_RIGS = {
     shadowOffY: 12,
   },
 };
+
+HAND_RIGS.lamp = HAND_RIGS.teabag;
 
 function easeOutCubic(t) {
   const u = 1 - Math.max(0, Math.min(1, t));

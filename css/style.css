@@ -6300,3 +6300,73 @@ body.is-forced-landscape.is-chicken-catch .icon-fab svg {
   width: 15px;
   height: 15px;
 }
+
+html[data-habitat="lamp"] .tool-group[aria-label="互动工具"] {
+  justify-content: center;
+}
+#clueInviteBtn[data-complete] { opacity: .72; }
+
+body.is-lamp-adventure #themeToggle { display: none; }
+
+@media (max-width: 640px), (max-height: 540px) and (orientation: landscape), (hover: none) {
+  html:has(body.is-lamp-adventure), body.is-lamp-adventure {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body:not(.is-forced-landscape).is-lamp-adventure .app,
+  body:not(.is-forced-landscape).is-lamp-adventure .stage-shell {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    padding: 0;
+    gap: 0;
+  }
+  body:not(.is-forced-landscape).is-lamp-adventure .stage-frame {
+    height: 100%;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+  }
+  body.is-lamp-adventure :is(.stage-hud-rail, .toolbar, .footer, .play-env-tip) {
+    display: none !important;
+  }
+  body:not(.is-forced-landscape).is-lamp-adventure .stage-top-right {
+    top: max(8px, env(safe-area-inset-top));
+    right: 8px;
+    gap: 4px;
+  }
+}
+body.is-forced-landscape.is-lamp-adventure .stage-shell {
+  width: 100dvh;
+  height: 100vw;
+  padding: 0;
+  gap: 0;
+}
+body.is-forced-landscape.is-lamp-adventure .stage-frame {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+body.is-forced-landscape.is-lamp-adventure :is(.stage-hud-rail, .toolbar) { display: none !important; }
+body.is-forced-landscape.is-lamp-adventure .stage-top-right {
+  top: 8px;
+  right: max(12px, env(safe-area-inset-bottom));
+  gap: 6px;
+  z-index: 12;
+}
+body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 30px;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+}

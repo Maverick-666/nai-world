@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
-  <meta name="description" content="NAI 生态观察箱 — 17大实拍微缩生态（自然生境 + 远古奶物 + 万物可奶）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
-  <meta property="og:title" content="NAI 生态观察箱 · 17大实拍微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包，收集 17 大物种 96 态全图鉴！" />
+  <meta name="description" content="NAI 生态观察箱 — 18 大实拍微缩生态（自然生境 + 远古奶物 + 万物可奶）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 18 大实拍微缩生态 × 3D奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包与暖光奶灯，收集 18 物种 101 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=4.0.0" />
+  <link rel="stylesheet" href="css/style.css?v=4.1.0" />
 </head>
 <body>
   <main class="app">
@@ -74,7 +74,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/17</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/18</span>
           </button>
 
           <button
@@ -838,6 +838,11 @@
             <img class="species-teabag-icon" src="assets/images/teabag-idle.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
+          <button class="species-btn" id="speciesLamp" data-species="lamp" type="button"
+            role="radio" aria-checked="false" aria-label="奶灯 · 万物可奶" title="NO.18 奶灯 · 暖光书桌">
+            <img class="species-teabag-icon" src="assets/images/lamp-on.webp" width="32" height="32" alt="" />
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           </div>
 
             <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
@@ -1318,7 +1323,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/17</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/18</span>
         </button>
         <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
           🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
@@ -1329,8 +1334,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 新展厅「✨ 万物可奶」首位伙伴 NO.17 <strong>🧋 奶茶包</strong>上线！</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="teabag">去看奶茶包 →</button>
+            <span>🎉 V4.0 榜一「蒋介蛙」提名的 NO.18 <strong>💡 奶灯</strong>来到「✨ 万物可奶」！</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="lamp">去看奶灯 →</button>
           </div>
           <div class="vote-perk-banner" id="votePerkBanner" hidden></div>
           <div class="panel-intro">
@@ -1362,7 +1367,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>17 大生态物种全网实时点赞排行</span>
+            <span>18 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -1377,7 +1382,7 @@
           <div id="dexMyView">
             <div class="dex-banner">
               <div>
-                <strong id="dexStatusTitle">已点亮 0 / 16 个物种图鉴</strong>
+                <strong id="dexStatusTitle">已点亮 0 / 18 个物种图鉴</strong>
                 <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
               </div>
               <button class="cert-btn" id="exportCertBtn" type="button">
@@ -1395,7 +1400,7 @@
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">共 0/91 姿态/彩蛋 · 0/16 物种 · 🐍 0 分</span>
+                  <span id="lbMeStats">共 0/101 姿态/彩蛋 · 0/18 物种 · 🐍 0 分</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
@@ -1471,7 +1476,7 @@
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
-          <span class="panel-pill" id="galleryCountPill">已收录 17 种</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 18 种</span>
         </div>
         <div class="gallery-grid" id="galleryGrid"></div>
       </div>
@@ -1822,6 +1827,7 @@
         </div>
         <p id="clueAllowance" role="status"></p>
         <button id="clueSurveyBtn" class="clue-jump-btn" type="button" hidden>去完成问卷 →</button>
+        <button id="clueInviteBtn" class="clue-jump-btn" type="button">🔗 邀请好友领提示 · 本轮邀请已领 0/2</button>
         <div class="clue-card-list" id="clueCardList"></div>
       </div>
     </div>
@@ -1886,13 +1892,13 @@
     </div>
   </div>
 
-  <!-- V4.0 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- V4.1 重大版本更新公告弹窗（仅大版本主动展示一次） -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">NAI WORLD · V4.0 HANDHELD</div>
-          <h2 class="modal-title" id="announceModalTitle">📱 V4.0 移动端掌机体验全面重做 · 全屏与手感升级</h2>
+          <div class="modal-kicker">NAI WORLD · V4.1 NAI-LAMP</div>
+          <h2 class="modal-title" id="announceModalTitle">💡 V4.1 奶灯来到观察箱</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1903,15 +1909,12 @@
       </header>
       <div class="modal-body announce-body">
         <div class="announce-hero">
-          <span class="announce-badge">V4.0 · 手机端体验重构</span>
-          <p class="announce-lead">根据大家在「游玩设备」问卷的真实反馈，V4.0 把手机端做成了真正的零遮挡掌机：竖屏顶栏外移并放大 4:3 画布，横屏变身「左功能 + 右道具」双手对称布局，连所有弹窗与迷雾卡也一起横过来了！</p>
+          <span class="announce-badge">NO.18 · 万物可奶</span>
+          <p class="announce-lead">V4.0 榜一「蒋介蛙」提名的奶灯搬上了书桌。原型图取自小红书「奶mo大王」。</p>
         </div>
-
         <ul class="announce-list">
-          <li><strong>💖 长按连赞 + 道具 1.8 秒轻引导 + 防连点放大</strong>
-            <span>再也不用一下一下怕放大屏幕了！现在按住 ❤️ 即可自动连赞到满；触屏切换任何道具还会贴心弹出 1.8 秒一行操作小提示。</span></li>
-          <li><strong>🍊 叠橘对齐参照线 · 🐔 接蛋牧场手机全屏沉浸</strong>
-            <span>奶水豚叠橘子新增垂直落点对齐虚线，奶鸡接蛋牧场手机端自动放大全屏畅玩；V4.0 新一轮「下一只」投票与 4 次迷雾提示已同步开启！</span></li>
+          <li><strong>🔗 邀好友领迷雾提示</strong>
+            <span>复制物种分享链接，好友本轮首次通过邀请领取时可得 1 次提示。你每成功邀请一位好友也可得 1 次，本轮最多 2 次。</span></li>
         </ul>
 
         <div class="announce-actions">
@@ -1924,6 +1927,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=4.0.0"></script>
+  <script type="module" src="js/main.js?v=4.1.0-lamp-release"></script>
 </body>
 </html>

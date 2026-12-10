@@ -199,7 +199,7 @@ test("high-frequency endpoints read/write D1 with zero KV puts", async () => {
     }),
   });
   const admData = await adm1.json();
-  assert.deepEqual(admData.traffic, { visits: 2, uniquePlayers: 2 });
+  assert.deepEqual(admData.traffic, { visits: 2, uniquePlayers: 2, referrals: { successful: 0, awards: 0 } });
   assert.equal(admData.bookmarkPrompt.got_it, 1);
   assert.equal(admData.clueStats.total, 1);
   assert.equal(admData.leaderboard[0].name, "摸鱼的奶蟹");

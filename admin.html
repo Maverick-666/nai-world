@@ -377,6 +377,14 @@
             <span class="kpi-box-label">独立打开</span>
             <span class="kpi-box-val" id="trafficPlayersVal">—</span>
           </div>
+          <div class="kpi-box">
+            <span class="kpi-box-label">本轮成功邀请</span>
+            <span class="kpi-box-val" id="referralsSuccessful">—</span>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-box-label">本轮迷雾奖励人次</span>
+            <span class="kpi-box-val" id="referralsAwards">—</span>
+          </div>
         </div>
       </section>
 
@@ -802,6 +810,8 @@
     }
 
     function render() {
+      document.getElementById("referralsSuccessful").textContent = state.traffic?.referrals?.successful?.toLocaleString("zh-CN") ?? "—";
+      document.getElementById("referralsAwards").textContent = state.traffic?.referrals?.awards?.toLocaleString("zh-CN") ?? "—";
       trafficVisitsVal.textContent = state.traffic?.visits?.toLocaleString("zh-CN") ?? "—";
       trafficPlayersVal.textContent = state.traffic?.uniquePlayers?.toLocaleString("zh-CN") ?? "—";
       cntLb.textContent = state.leaderboard.length;
@@ -958,7 +968,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `${row.unlockedStates}/94 态 · 点亮 ${row.unlockedSpecies}/17 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `${row.unlockedStates}/101 态 · 点亮 ${row.unlockedSpecies}/18 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const letterBtn = document.createElement("button");

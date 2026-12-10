@@ -382,10 +382,10 @@ export class SoundEngine {
           }
         }
       }
-    } else if (this.habitat === "egg" || this.habitat === "teabag") {
+    } else if (this.habitat === "egg" || this.habitat === "teabag" || this.habitat === "lamp") {
       // 温暖室内窗边氛围：极轻柔的窗外微风与静谧暖意
       const windFreq = (420 + phaseMetric * 160) * (this.isNight ? 0.72 : 1.0);
-      const windVol = (this.habitat === "teabag" ? 0.026 : 0.032 + phaseMetric * 0.018) * nightScale * this.duckFactor;
+      const windVol = (this.habitat === "egg" ? 0.032 + phaseMetric * 0.018 : 0.026) * nightScale * this.duckFactor;
       this.oceanGain.gain.setTargetAtTime(0.0001, now, 0.2);
       this.forestFilter.frequency.setTargetAtTime(windFreq, now, 0.22);
       this.forestGain.gain.setTargetAtTime(Math.max(0.0001, windVol), now, 0.22);
@@ -3240,6 +3240,81 @@ export class SoundEngine {
     this._snakeBgm.pause();
     this._snakeBgm.currentTime = 0;
     this._syncSnakeBgm();
+  }
+
+  _lampTone(type, startHz, endHz, duration, volume, attack, delay = 0, output = this.masterGain) {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(startHz, now);
+    osc.frequency.exponentialRampToValueAtTime(endHz, now + duration);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + attack);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(output);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  playLampSwitch() {
+    this._lampTone("triangle", 1800, 370, 0.055, 0.15, 0.002);
+  }
+
+  playLampPurr() {
+    this._lampTone("sine", 130, 118, 0.65, 0.10, 0.13);
+  }
+
+  playLampTrip() {
+    this._lampTone("sawtooth", 275, 48, 0.19, 0.09, 0.005);
+  }
+
+
+  playLampAdventureBeat(beat) {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    if (!this._lampMusicGain) {
+      this._lampMusicGain = this.ctx.createGain();
+      this._lampMusicGain.connect(this.masterGain);
+    }
+    const now = this.ctx.currentTime;
+    this._lampMusicGain.gain.setTargetAtTime(1, now, .04);
+    const phrase = [
+      293.66, 0, 440, 0, 392, 0, 349.23, 0,
+      261.63, 0, 392, 0, 349.23, 293.66, 0, 0,
+    ];
+    const i = beat % phrase.length;
+    const note = phrase[i];
+    const output = this._lampMusicGain;
+    if (i % 4 === 0) {
+      const bass = i < 8 ? 73.42 : 65.41;
+      this._lampTone("sine", bass, bass, 2.05, .061, .44, 0, output);
+    }
+    if (note) {
+      this._lampTone("sine", note, note, 1.35, .045, .035, 0, output);
+      this._lampTone("sine", note * 2, note * 2, .55, .018, .018, 0, output);
+    }
+  }
+
+  stopLampAdventureMusic() {
+    const output = this._lampMusicGain;
+    if (!output) return;
+    this._lampMusicGain = null;
+    output.gain.setTargetAtTime(0, this.ctx.currentTime, .035);
+    setTimeout(() => output.disconnect(), 180);
+  }
+
+  playLampPickup() {
+    this._lampTone("sine", 784, 784, .2, .085, .012);
+    this._lampTone("triangle", 1174.66, 1174.66, .27, .066, .014, .055);
+  }
+
+  playLampStageClear(final) {
+    const notes = final ? [392, 523.25, 659.25, 783.99, 1046.5] : [392, 493.88, 587.33, 783.99];
+    notes.forEach((note, i) => {
+      this._lampTone("triangle", note, note, .56, .085, .023, i * .12);
+    });
   }
 
   playTeaDip(intensity = 1) {

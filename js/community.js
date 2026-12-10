@@ -344,6 +344,26 @@ export const SPECIES_CATALOG = [
       { key: "comeback", label: "重返战场", clue: "把茶包划飞后点击茶杯喝光，再用热水壶加满清水，让奶茶包第二次从天而降入杯" },
     ],
   },
+  {
+    id: "lamp",
+    series: "mashup",
+    releasedAt: "2026-12-10T15:42:25+08:00",
+    name: "奶灯",
+    en: "Nai-Lamp",
+    emoji: "💡",
+    habitat: "胡桃木书桌",
+    avatar: "assets/images/lamp-on.webp",
+    nominatedBy: "蒋介蛙",
+    hint: "由 V4.0 榜一「蒋介蛙」提名诞生 · 原型图取自小红书「奶mo大王」",
+    shareHook: "桌角那盏灯长了两只小短脚。来我的书桌摸摸它！",
+    states: [
+      { key: "light", label: "暖光点亮", clue: "轻拍灯罩，听听开关的声音" },
+      { key: "pet", label: "安心贴贴", clue: "按住圆肚皮，看看暖光里的小表情" },
+      { key: "trip_run", label: "跳闸狂奔", clue: "白天连续轻拍灯罩，留心它的两只小短脚" },
+      { key: "egg_nightmare", label: "暗夜微光", clue: "走过四张暗夜书桌，重新合上电闸" },
+      { key: "egg_flawless", label: "绝电灯王", clue: "连续四关全程保持满电" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
@@ -481,6 +501,8 @@ export const EGG_RIDDLES = {
   "snake:laugh": {
     riddle: "拿鲜嫩肉块在它眼前反复晃悠却不给吃，或连戳盘起的尾巴，软萌小蛇也会原地绷不住…",
   },
+  "lamp:egg_nightmare": { riddle: "夜深以后，灯罩还是经不起连拍。要是整间屋子都停了电，谁来照亮桌角？" },
+  "lamp:egg_flawless": { riddle: "暗处有眼睛。回到亮光里时，你还能带回出发时的每一格电吗？" },
   "teabag:egg_drink": {
     riddle: "等奶茶包泡进杯里后，轻轻点一下玻璃杯最右侧的大杯柄（别跟茶包搞混哦），杯子好像会凌空前倾要喝茶，跳出来后还能用手捡回或直接划飞它…",
   },
@@ -491,6 +513,16 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.10",
+    badge: "万物可奶",
+    title: "💡 书桌上的新住客",
+    items: [
+      "由 V4.0 榜一「蒋介蛙」提名的奶灯搬进了万物可奶展厅。原型图取自小红书「奶mo大王」。",
+      "分享物种给朋友，对方首次通过邀请打开即可各得一次迷雾提示。每轮最多获得两次邀请奖励。",
+    ],
+  },
+  {
+    version: "v4.0.0",
     date: "2026.12.09",
     badge: "移动端掌机重构",
     title: "📱 V4.0 移动端掌机体验全面重做 · 长按连赞 · 小游戏手机沉浸升级",
@@ -947,6 +979,8 @@ const LS_USER_SURVEY = SURVEY_RESPONSE_KEYS.source;
 const LS_USER_LIKES = "nai_world_user_likes_v1";
 const LS_USER_VOTES = `nai_world_user_votes:${RELEASE_ROUND}`;
 const LS_USER_NOMS = `nai_world_user_noms:${RELEASE_ROUND}`;
+const LS_REFERRAL_BONUS = `nai_world_referral_bonus:${RELEASE_ROUND}`;
+const LS_CLAIMED_REF = `nai_world_claimed_ref:${RELEASE_ROUND}`;
 const LS_USED_CLUES = `nai_world_used_clues:${RELEASE_ROUND}`;
 const CLUE_RECOVERY_BONUS = RELEASE_ROUND === "3.0" ? 2 : 0;
 const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
@@ -1114,6 +1148,7 @@ export class CommunityStore {
       }
     })();
     this.deviceId = getOrCreateDeviceId();
+    this.referralBonus = { code: null, inviterBonus: 0, claimerBonus: 0, seenInviterBonus: 0, ...safeReadJson(LS_REFERRAL_BONUS, {}) };
     this.leaderboardName = (() => {
       try {
         return sanitizeLeaderboardName(localStorage.getItem(LS_LB_NAME) || "");
@@ -1247,6 +1282,23 @@ export class CommunityStore {
           );
         }
         localStorage.setItem(LS_DEX_MIG_V32_ELEPHANT, "1");
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const lampMigration = "nai_world_dex_mig_v4_1_lamp_four_levels";
+    try {
+      if (!localStorage.getItem(lampMigration)) {
+        const lamp = this.stateDex.lamp;
+        const cleared = lamp.delete("egg_nightmare");
+        const flawless = lamp.delete("egg_flawless");
+        if (cleared || flawless) {
+          safeWriteJson(LS_STATE_DEX, Object.fromEntries(
+            Object.entries(this.stateDex).map(([id, states]) => [id, [...states]])
+          ));
+        }
+        localStorage.setItem(lampMigration, "1");
       }
     } catch {
       // ignore storage errors
@@ -1828,9 +1880,73 @@ export class CommunityStore {
     return { completed, total: current.length };
   }
 
+  getReferralClueBonus() {
+    return Math.min(2, Number(this.referralBonus.inviterBonus) || 0) + Number(Boolean(this.referralBonus.claimerBonus));
+  }
+
+  async referralRequest(action, ref) {
+    if (IS_LOCAL_STATIC) return null;
+    const params = { deviceId: this.deviceId, round: RELEASE_ROUND };
+    try {
+      const response = action
+        ? await fetch("/api/referral", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...params, action, ref }),
+          })
+        : await fetch(`/api/referral?${new URLSearchParams(params)}`, { cache: "no-store" });
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  saveReferralStatus(data) {
+    const state = this.referralBonus;
+    const cached = safeReadJson(LS_REFERRAL_BONUS, {});
+    state.code = data.code || cached.code || state.code;
+    state.inviterBonus = Math.max(state.inviterBonus, cached.inviterBonus || 0, data.inviterBonus || 0);
+    state.claimerBonus = Math.max(state.claimerBonus, cached.claimerBonus || 0, data.claimerBonus || 0);
+    state.seenInviterBonus = Math.max(state.seenInviterBonus, cached.seenInviterBonus || 0);
+    safeWriteJson(LS_REFERRAL_BONUS, state);
+  }
+
+  async ensureReferralCode() {
+    if (IS_LOCAL_STATIC || globalThis.navigator?.onLine === false) return null;
+    if (this.referralBonus.code) return this.referralBonus.code;
+    const data = await this.referralRequest("register");
+    if (data?.ok) this.saveReferralStatus(data);
+    return this.referralBonus.code;
+  }
+
+  async claimReferral(ref) {
+    if (!/^[a-zA-Z0-9]{8}$/.test(ref || "")) return { rewarded: false, reason: "invalid_ref" };
+    if (ref === this.referralBonus.code) return { rewarded: false, reason: "self_referral" };
+    if (safeReadJson(LS_CLAIMED_REF, null)) return { rewarded: false, reason: "already_claimed" };
+    const data = await this.referralRequest("claim", ref);
+    if (data?.rewarded || data?.reason === "already_claimed") {
+      // A successful claim reports the link owner's inviterBonus.
+      this.saveReferralStatus({ claimerBonus: data.claimerBonus });
+      safeWriteJson(LS_CLAIMED_REF, { ref });
+    }
+    return data || { rewarded: false, reason: "unavailable" };
+  }
+
+  async fetchReferralStatus() {
+    const data = await this.referralRequest();
+    if (!data?.ok) return null;
+    const state = this.referralBonus;
+    this.saveReferralStatus(data);
+    const newInviterBonus = state.inviterBonus - state.seenInviterBonus;
+    if (newInviterBonus > 0) {
+      state.seenInviterBonus = state.inviterBonus;
+      safeWriteJson(LS_REFERRAL_BONUS, state);
+    }
+    return { ...state, totalReferrals: data.totalReferrals, maxBonus: data.maxBonus, newInviterBonus };
+  }
+
   getRemainingClues() {
     const survey = this.getSurveyProgress();
-    const allowance = 4 + CLUE_RECOVERY_BONUS + Number(survey.completed === survey.total);
+    const allowance = 4 + CLUE_RECOVERY_BONUS + Number(survey.completed === survey.total) + this.getReferralClueBonus();
     return Math.max(0, allowance - safeReadJson(LS_USED_CLUES, []).length);
   }
 

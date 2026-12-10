@@ -60,28 +60,28 @@ function createMockAudio() {
   };
 }
 
-test("V3.3+ catalog & backend constants register 17 species, 94 states, and hedgehog candidate", async () => {
+test("V3.3+ catalog & backend constants register 18 species, 101 states, and hedgehog candidate", async () => {
   const storage = createStorage();
   installSceneStubs(storage);
   const { SPECIES_CATALOG, NEXT_CANDIDATES, isSpeciesNew, generateRandomNaiName } = await import("../js/community.js?v33_test=2");
 
-  assert.equal(SPECIES_IDS.length, 17);
+  assert.equal(SPECIES_IDS.length, 18);
   assert.equal(SPECIES_IDS.includes("snake"), true);
   assert.equal(SPECIES_IDS.includes("teabag"), true);
-  assert.equal(MAX_TOTAL_STATES, 96);
+  assert.equal(MAX_TOTAL_STATES, 101);
   assert.equal(CANDIDATE_IDS.length, 8);
   assert.equal(CANDIDATE_IDS.includes("hedgehog"), true);
   assert.equal(CANDIDATE_IDS.includes("snake"), false);
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
-  assert.equal(totalStates, 96);
+  assert.equal(totalStates, 101);
   const snake = SPECIES_CATALOG.find((s) => s.id === "snake");
   const teabag = SPECIES_CATALOG.find((s) => s.id === "teabag");
   assert.ok(snake);
   assert.ok(teabag);
   assert.equal(snake.states.length, 5);
   assert.equal(teabag.states.length, 5);
-  assert.equal(isSpeciesNew(teabag), true);
+  assert.equal(isSpeciesNew({ ...teabag, releasedAt: new Date().toISOString() }), true);
   assert.equal(NEXT_CANDIDATES.some((c) => c.id === "hedgehog"), true);
   assert.equal(NEXT_CANDIDATES.some((c) => c.id === "snake"), false);
 
