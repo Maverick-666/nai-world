@@ -12,6 +12,17 @@ export const CANDIDATE_IDS = [
   "hedgehog",
 ];
 
+export const CANDIDATE_NAME_TO_ID = {
+  奶河豚: "pufferfish",
+  奶狐狸: "fox",
+  奶猪: "pig",
+  奶章鱼: "octopus",
+  奶海豹: "seal",
+  奶熊猫: "panda",
+  奶鸭: "duck",
+  奶刺猬: "hedgehog",
+};
+
 export function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,

@@ -3260,15 +3260,82 @@ export class SoundEngine {
   }
 
   playLampSwitch() {
-    this._lampTone("triangle", 1800, 370, 0.055, 0.15, 0.002);
+    this._lampTone("triangle", 1950, 420, 0.055, 0.14, 0.002);
+    if (this.ctx && this.enabled && this.masterGain && this.noiseBuffer) {
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(2200, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.012);
+      src.connect(hp);
+      hp.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now);
+      src.stop(now + 0.015);
+    }
   }
 
   playLampPurr() {
     this._lampTone("sine", 130, 118, 0.65, 0.10, 0.13);
+    this._lampTone("sine", 260, 236, 0.52, 0.035, 0.14, 0.04);
   }
 
   playLampTrip() {
-    this._lampTone("sawtooth", 275, 48, 0.19, 0.09, 0.005);
+    this._lampTone("sawtooth", 275, 48, 0.22, 0.10, 0.005);
+    this._lampTone("square", 140, 42, 0.16, 0.045, 0.003, 0.02);
+    if (this.ctx && this.enabled && this.masterGain && this.noiseBuffer) {
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1100, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now);
+      src.stop(now + 0.095);
+    }
+  }
+
+  playLampHit() {
+    this._lampTone("sawtooth", 190, 58, 0.20, 0.11, 0.004);
+    this._lampTone("square", 620, 210, 0.11, 0.045, 0.002, 0.015);
+    if (this.ctx && this.enabled && this.masterGain && this.noiseBuffer) {
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(2400, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.075, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now);
+      src.stop(now + 0.10);
+    }
+  }
+
+  playLampFail() {
+    const notes = [329.63, 277.18, 220, 146.83];
+    notes.forEach((note, i) => {
+      this._lampTone("triangle", note, note * 0.92, 0.24, 0.07, 0.01, i * 0.11);
+    });
+  }
+
+  playLampSwitchReady() {
+    this._lampTone("triangle", 659.25, 659.25, 0.22, 0.08, 0.012);
+    this._lampTone("sine", 987.77, 987.77, 0.34, 0.09, 0.014, 0.09);
   }
 
 
@@ -3290,10 +3357,12 @@ export class SoundEngine {
     if (i % 4 === 0) {
       const bass = i < 8 ? 73.42 : 65.41;
       this._lampTone("sine", bass, bass, 2.05, .061, .44, 0, output);
+    } else if (i % 4 === 2) {
+      this._lampTone("sine", 110, 98, 0.28, .022, .02, 0, output);
     }
     if (note) {
       this._lampTone("sine", note, note, 1.35, .045, .035, 0, output);
-      this._lampTone("sine", note * 2, note * 2, .55, .018, .018, 0, output);
+      this._lampTone("triangle", note * 2, note * 2, .45, .016, .012, 0.01, output);
     }
   }
 

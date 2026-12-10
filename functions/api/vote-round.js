@@ -1,14 +1,17 @@
 import { MAX_VOTES_PER_USER, RELEASE_ROUND } from "../../js/release.js";
-import { CANDIDATE_IDS, jsonResponse } from "./_shared.js";
+import { CANDIDATE_IDS, CANDIDATE_NAME_TO_ID, jsonResponse } from "./_shared.js";
 import { getPlayerRank } from "./leaderboard.js";
 
 const DEVICE_ID = /^d_[a-z0-9]{6,32}$/;
 const PUBLIC_NOMINATIONS_LIMIT = 60;
 const MAX_NOMINATION_LENGTH = 12;
 
+function getScope(request) {
+  return new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
+}
+
 function roundPrefix(request) {
-  const scope = new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
-  return `next_vote:${RELEASE_ROUND}:${scope}:`;
+  return `next_vote:${RELEASE_ROUND}:${getScope(request)}:`;
 }
 
 function validDeviceId(deviceId) {
@@ -20,36 +23,77 @@ export function emptyBallot() {
 }
 
 async function readRound(kv, request, deviceId) {
+  const scope = getScope(request);
   const prefix = roundPrefix(request);
   const ballotKey = validDeviceId(deviceId) ? `${prefix}ballot:${deviceId}` : null;
-  const removedPrefix = `${prefix}removed:`;
   const others = [];
   const removed = new Set();
+  const legacyVotes = {};
+  let legacyNominations = {};
   const ballot = (kv && ballotKey && await kv.get(ballotKey, "json")) || emptyBallot();
   if (kv) {
     let cursor;
     do {
-      const page = await kv.list({ prefix, cursor });
+      const page = await kv.list({ prefix: "next_vote:", cursor });
       for (const { name, metadata } of page.keys) {
-        if (name.startsWith(removedPrefix)) removed.add(JSON.parse(name.slice(removedPrefix.length)));
-        else if (name !== ballotKey && metadata) others.push(metadata);
+        const m = /^next_vote:([^:]+):([^:]+):(.+)$/.exec(name);
+        if (!m || m[2] !== scope) continue;
+        const rest = m[3];
+        if (rest.startsWith("removed:")) {
+          try {
+            removed.add(JSON.parse(rest.slice(8)));
+          } catch {
+            // 忽略畸形删除标记
+          }
+        } else if (rest.startsWith("ballot:") && name !== ballotKey && metadata) {
+          others.push(metadata);
+        }
       }
       cursor = page.list_complete ? undefined : page.cursor;
     } while (cursor);
+
+    if (scope === "prod") {
+      const [rawNoms, ...rawVotes] = await Promise.all([
+        kv.get("custom_nominations", "json").catch(() => null),
+        ...CANDIDATE_IDS.map((id) => kv.get(`vote:${id}`).catch(() => null)),
+      ]);
+      if (rawNoms && typeof rawNoms === "object" && !Array.isArray(rawNoms)) {
+        legacyNominations = rawNoms;
+      }
+      CANDIDATE_IDS.forEach((id, i) => {
+        const n = Number.parseInt(rawVotes[i] || "0", 10);
+        if (Number.isFinite(n) && n > 0) legacyVotes[id] = n;
+      });
+    }
   }
-  return { ballotKey, ballot, others, removed };
+  return { ballotKey, ballot, others, removed, legacyVotes, legacyNominations };
 }
 
-function summarizeRound({ ballot, others, removed }) {
-  const votes = Object.fromEntries(CANDIDATE_IDS.map((id) => [id, 0]));
+function summarizeRound({ ballot, others, removed, legacyVotes = {}, legacyNominations = {} }) {
+  const votes = Object.fromEntries(CANDIDATE_IDS.map((id) => [id, Number(legacyVotes[id]) || 0]));
   const nominations = new Map();
   const nomTopRanks = new Map();
+  for (const [name, rawCount] of Object.entries(legacyNominations)) {
+    const count = Number(rawCount) || 0;
+    if (count <= 0) continue;
+    const mappedId = CANDIDATE_NAME_TO_ID[name];
+    if (mappedId && Object.hasOwn(votes, mappedId)) {
+      votes[mappedId] += count;
+    } else if (!removed.has(name)) {
+      nominations.set(name, count);
+    }
+  }
   for (const entry of [ballot, ...others]) {
     const w = Number(entry?.weight) === 2 ? 2 : 1;
     const rank = Number(entry?.rank);
-    for (const id of entry?.candidates || []) votes[id] += w;
+    for (const id of entry?.candidates || []) {
+      if (Object.hasOwn(votes, id)) votes[id] += w;
+    }
     for (const name of entry?.nominations || []) {
-      if (!removed.has(name)) {
+      const mappedId = CANDIDATE_NAME_TO_ID[name];
+      if (mappedId && Object.hasOwn(votes, mappedId)) {
+        votes[mappedId] += w;
+      } else if (!removed.has(name)) {
         nominations.set(name, (nominations.get(name) ?? 0) + w);
         if (Number.isFinite(rank) && rank >= 1 && rank <= 3) {
           const prevRank = nomTopRanks.get(name);
@@ -86,7 +130,7 @@ export async function readRoundNominations(kv, request) {
 
 export async function deleteRoundNomination(kv, request, name) {
   if (!kv || typeof name !== "string" || !name || name.length > MAX_NOMINATION_LENGTH) return;
-  const key = `${roundPrefix(request)}removed:${JSON.stringify(name)}`;
+  const key = `next_vote:all:${getScope(request)}:removed:${JSON.stringify(name)}`;
   if (await kv.get(key) === null) await kv.put(key, "1");
 }
 
@@ -105,11 +149,20 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice, env
   }
   if (!kv) return jsonResponse({ error: "storage_unavailable" }, 503);
 
-  const isNomination = kind === "nominations";
+  let targetKind = kind;
+  let targetChoice = choice;
+  let mergedName = null;
+  if (targetKind === "nominations" && CANDIDATE_NAME_TO_ID[targetChoice]) {
+    mergedName = targetChoice;
+    targetKind = "candidates";
+    targetChoice = CANDIDATE_NAME_TO_ID[targetChoice];
+  }
+
+  const isNomination = targetKind === "nominations";
   const round = await readRound(kv, request, deviceId).catch(() => null);
   if (!round) return jsonResponse({ error: "storage_unavailable" }, 503);
   const { ballotKey, ballot, removed } = round;
-  if (isNomination ? !choice : !CANDIDATE_IDS.includes(choice)) {
+  if (isNomination ? !targetChoice : !CANDIDATE_IDS.includes(targetChoice)) {
     const error = isNomination ? "empty_name" : "Unknown candidate";
     return jsonResponse({ error, ballot }, 400);
   }
@@ -118,13 +171,13 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice, env
   const voteWeight = myRank && myRank <= 10 ? 2 : 1;
 
   let conflict;
-  if (!ballot[kind].includes(choice)) {
-    if (isNomination && removed.has(choice)) {
+  if (!ballot[targetKind].includes(targetChoice)) {
+    if (isNomination && removed.has(targetChoice)) {
       conflict = { error: "nomination_removed" };
     } else if (ballot.candidates.length + ballot.nominations.length >= MAX_VOTES_PER_USER) {
       conflict = { error: "vote_limit_reached", reason: "limit" };
     } else {
-      ballot[kind].push(choice);
+      ballot[targetKind].push(targetChoice);
       if (voteWeight === 2) ballot.weight = 2;
       if (myRank && myRank <= 3) ballot.rank = myRank;
       // Each player writes their own ballot. KV list metadata serves the public tally.
@@ -138,9 +191,13 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice, env
 
   const { votes, nominations, customNominations } = summarizeRound(round);
   const result = isNomination ? {
-    name: choice,
-    count: nominations.get(choice) ?? 0,
+    name: targetChoice,
+    count: nominations.get(targetChoice) ?? 0,
     customNominations: customNominations.slice(0, PUBLIC_NOMINATIONS_LIMIT),
-  } : { candidate: choice, count: votes[choice] };
+  } : {
+    candidate: targetChoice,
+    count: votes[targetChoice],
+    ...(mergedName ? { mergedCandidate: targetChoice, name: mergedName } : {}),
+  };
   return jsonResponse({ ...result, ballot, myRank, voteWeight, ...conflict }, conflict ? 409 : 200);
 }

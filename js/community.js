@@ -514,6 +514,16 @@ export const CHANGELOG = [
   {
     version: APP_VERSION,
     date: "2026.12.10",
+    badge: "紧急修复 · 体验打磨",
+    title: "🗳️ 恢复「下一只」全部历史投票与提名 · 奶灯音效手感升级",
+    items: [
+      "紧急恢复并永久累计「下一只」自 V3.0 以来全部历史候选投票与玩家自定义提名（与预设 8 大候选完全同名的提名自动并入对应候选），今后每次大版本更新仅重置你手里的 2 票额度，不再清零大家投过的票。",
+      "全面打磨「💡 奶灯」交互手感与视听反馈：增强机械开关咔哒与跳闸断电声效，补齐受击短路、电量耗尽与集齐通电铃声；优化奶灯档案介绍、圆角信息卡片与集齐后左下角合闸指引，结算界面支持空格/回车快捷确认。",
+    ],
+  },
+  {
+    version: "v4.1.0",
+    date: "2026.12.10",
     badge: "万物可奶",
     title: "💡 书桌上的新住客",
     items: [
@@ -1335,12 +1345,10 @@ export class CommunityStore {
       for (const s of SPECIES_CATALOG) {
         this.likes[s.id] = Number(cached.likes?.[s.id]) || 0;
       }
-      if (cached.voteRound === RELEASE_ROUND) {
-        for (const c of NEXT_CANDIDATES) {
-          this.votes[c.id] = Number(cached.votes?.[c.id]) || 0;
-        }
-        if (Array.isArray(cached.customNominations)) this.customNominations = cached.customNominations;
+      for (const c of NEXT_CANDIDATES) {
+        this.votes[c.id] = Number(cached.votes?.[c.id]) || 0;
       }
+      if (Array.isArray(cached.customNominations)) this.customNominations = cached.customNominations;
     }
   }
 
@@ -1631,6 +1639,11 @@ export class CommunityStore {
   async nominateCustom(rawName) {
     const name = String(rawName || "").replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
     if (!name) return { ok: false, reason: "empty" };
+    const matched = NEXT_CANDIDATES.find((c) => c.name === name);
+    if (matched) {
+      const res = await this.voteNext(matched.id);
+      return { ...res, name: matched.name, mergedCandidate: matched.id };
+    }
     return this.submitBallot("nominate", { name });
   }
 

@@ -25,6 +25,15 @@ function glow(ctx, x, y, r, color) {
   ctx.fillRect(x-r,y-r,2*r,2*r);
 }
 
+function roundedBox(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+}
+
 export class LampAdventureGame {
   constructor(audio, sprites) {
     this.audio = audio;
@@ -89,7 +98,15 @@ export class LampAdventureGame {
   }
 
   setKey(code, down) {
-    if (!Object.hasOwn(dirs,code) || this.phase === "idle") return false;
+    if (this.phase === "idle") return false;
+    if (down && (code === "Space" || code === "Enter")) {
+      const btn = this.buttons()[0];
+      if (btn) {
+        this[btn.action]();
+        return true;
+      }
+    }
+    if (!Object.hasOwn(dirs,code)) return false;
     if (down && this.phase === "playing") this.keys.add(code);
     else this.keys.delete(code);
     return true;
@@ -189,18 +206,25 @@ export class LampAdventureGame {
         if (!this.charge) {
           this.phase = "lost";
           this.audio?.stopLampAdventureMusic?.();
+          this.audio?.playLampHit?.();
+          this.audio?.playLampFail?.();
           this.clearInput();
           return;
         }
+        this.audio?.playLampHit?.();
       }
     }
     const reach = this.radius*2*viewport.hitMult();
+    const hadAllBefore = this.items.every(i=>i.taken);
     for (const item of this.items) {
       if (!item.taken && this.distance(this.player,item) <= reach) {
         item.taken = true;
         this.flash = .45;
         this.audio?.playLampPickup?.();
       }
+    }
+    if (!hadAllBefore && this.items.every(i=>i.taken)) {
+      this.audio?.playLampSwitchReady?.();
     }
     if (this.items.every(i=>i.taken) && this.distance(this.player,this.switch) <= reach) {
       this.phase = this.level === names.length ? "won" : "complete";
@@ -310,13 +334,23 @@ export class LampAdventureGame {
   drawControls(ctx) {
     const {w,h} = this;
     ctx.save();
-    ctx.fillStyle = "#151523df"; ctx.fillRect(10,10,180,52);
+    const collected = this.items.filter(i=>i.taken).length;
+    const allReady = collected === this.items.length;
+    const hudW = allReady ? 216 : 188;
+    roundedBox(ctx,10,10,hudW,52,12);
+    ctx.fillStyle = "rgba(21,21,35,.88)"; ctx.fill();
+    ctx.strokeStyle = "rgba(244,210,138,.36)"; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = "#fff2cd"; ctx.font = "bold 14px sans-serif";
     ctx.fillText(this.level+" · "+names[this.level-1],19,30);
     ctx.strokeStyle = "#f4d28a"; ctx.strokeRect(19,39,51,13);
     ctx.fillRect(70,43,3,5);
     for (let i=0;i<this.charge;i++) ctx.fillRect(22+i*16,42,13,7);
-    ctx.fillText("已收集 "+this.items.filter(i=>i.taken).length+" / "+this.items.length,88,51);
+    if (allReady) {
+      ctx.fillStyle = "#ffe58f";
+      ctx.fillText("⚡ 去左下角合闸！",84,51);
+    } else {
+      ctx.fillText("已收集 "+collected+" / "+this.items.length,88,51);
+    }
     if (this.stick) {
       const s = this.stick,r=this.stickRadius;
       for (const [x,y,radius] of [[s.x,s.y,r],[s.x+s.dx*r,s.y+s.dy*r,r*.39]]) {
@@ -326,12 +360,24 @@ export class LampAdventureGame {
     }
     const buttons = this.buttons();
     if (buttons.length) {
-      ctx.fillStyle = "#161321eb";
-      ctx.fillRect(w/2-Math.min(144,w*.45),h/2-62,Math.min(288,w*.9),76+48*buttons.length);
-      ctx.textAlign = "center"; ctx.fillStyle="#fff0cc"; ctx.font="bold 21px sans-serif";
-      ctx.fillText({lost:"电量耗尽，歇一会儿",complete:"本关通电！",won:"整张书桌重新亮起来了！"}[this.phase],w/2,h/2-22);
+      const cardW = Math.min(300,w*.9);
+      const cardH = 98+48*buttons.length;
+      const cardY = h/2-74;
+      roundedBox(ctx,w/2-cardW/2,cardY,cardW,cardH,16);
+      ctx.fillStyle = "rgba(22,19,33,.94)"; ctx.fill();
+      ctx.strokeStyle = "rgba(244,210,138,.45)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillStyle="#fff0cc"; ctx.font="bold 20px sans-serif";
+      ctx.fillText({lost:"电量耗尽，歇一会儿",complete:"本关通电！",won:"整张书桌重新亮起来了！"}[this.phase],w/2,cardY+36);
+      const subText = this.phase === "won"
+        ? (this.flawlessRun ? "✨ 全程满电 · 绝电灯王！" : "💡 书桌重回温暖光明")
+        : this.phase === "complete"
+          ? "准备进入下一张暗夜书桌"
+          : "避开暗处绿眼，再试一次吧";
+      ctx.font = "13px sans-serif"; ctx.fillStyle = "rgba(255,236,184,.8)";
+      ctx.fillText(subText,w/2,cardY+60);
       for (const b of buttons) {
-        ctx.fillStyle="#f3d79d"; ctx.fillRect(b.x,b.y,b.w,b.h);
+        roundedBox(ctx,b.x,b.y,b.w,b.h,10);
+        ctx.fillStyle="#f3d79d"; ctx.fill();
         ctx.font="bold 16px sans-serif"; ctx.fillStyle="#352b28"; ctx.fillText(b.label,w/2,b.y+26);
       }
     }

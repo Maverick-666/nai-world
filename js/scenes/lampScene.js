@@ -1,6 +1,6 @@
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
-import { LampAdventureGame } from "./lampAdventure.js?v=4.1.0-lamp-release";
+import { LampAdventureGame } from "./lampAdventure.js?v=4.1.1";
 
 const RUN_DURATION = .95;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -24,7 +24,7 @@ export class LampScene {
     this.habitat = { bgLoaded: false, spritesReady: false };
     this.meta = {
       id: "lamp", tag: "NAI MASHUP SERIES · 万物可奶", name: "奶灯", latin: "Nai-Lamp",
-      desc: "木桌上的小夜灯有两只脚。它把暖光投在桌面上，任你摸摸圆肚皮。" + credit,
+      desc: "书桌角落长着两只橄榄绿小短脚的复古小台灯，拍拍灯罩咔哒亮灯，摸摸圆肚皮就会暖光偷乐。 " + credit,
       tips: [
         { label: "💡 轻拍", text: "点一下头顶的灯罩，听听开关清脆的咔哒声。" },
         { label: "✋ 轻抚", text: "按住脸颊或肚皮，让这束光暖一会儿。" },

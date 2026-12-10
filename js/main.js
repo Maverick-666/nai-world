@@ -1,4 +1,4 @@
-import { SoundEngine } from "./audio.js?v=4.1.0-lamp-tuning";
+import { SoundEngine } from "./audio.js?v=4.1.1";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.1.0-lamp-release";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.0";
+} from "./community.js?v=4.1.1";
+import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -35,7 +35,7 @@ import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
-import { LampScene } from "./scenes/lampScene.js?v=4.1.0-lamp-release";
+import { LampScene } from "./scenes/lampScene.js?v=4.1.1";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
 const stageShell = document.getElementById("stageShell");
@@ -3669,7 +3669,11 @@ async function submitCustomNomination(name) {
     audio.playLikePop(6);
     customNomInput.value = "";
     const w = community.voteWeight || (community.getMyPrivilegeRank() <= 10 ? 2 : 1);
-    showToast(w === 2 ? `👑 榜前 10 双倍票权生效！已提名「${res.name}」并 +2 票` : `已成功提名「${res.name}」并 +1 票！`);
+    if (res.mergedCandidate) {
+      showToast(`「${res.name}」已在候选中，已直接并入该物种 +${w} 票！`);
+    } else {
+      showToast(w === 2 ? `👑 榜前 10 双倍票权生效！已提名「${res.name}」并 +2 票` : `已成功提名「${res.name}」并 +1 票！`);
+    }
   } else if (res.reason === "empty") {
     showToast("请先输入你想看的物种名称");
   } else if (res.reason === "already") {

@@ -250,11 +250,43 @@ test("unhurt four-level run awards both discoveries and plays four clear cues", 
   }
   assert.equal(sounds.filter(s => s === "playLampStageClear").length,4);
   assert.equal(sounds.filter(s => s === "playLampPickup").length,17);
+  assert.equal(sounds.filter(s => s === "playLampSwitchReady").length,4);
   assert.equal(sounds.includes("playLampSwitch"),false);
   assert.equal(scene.didFlawlessFlag,true);
   assert.equal(scene.didNightmareFlag,true);
   scene.exitAdventure();
   assert.equal(scene.adventureActive,false);
+});
+
+test("adventure plays hit/fail audio and supports Space/Enter shortcuts on end cards", () => {
+  const {scene,game,sounds} = fixture();
+  game.start();
+  scene.update(1);
+  // First 2 hits emit playLampHit without playLampFail
+  for (let i=0;i<2;i++) {
+    game.invincible = 0;
+    Object.assign(game.player,game.enemies[0]);
+    scene.update(0);
+  }
+  assert.equal(sounds.filter(s => s === "playLampHit").length,2);
+  assert.equal(sounds.includes("playLampFail"),false);
+  // Third hit depletes charge -> lost + playLampFail
+  game.invincible = 0;
+  Object.assign(game.player,game.enemies[0]);
+  scene.update(0);
+  assert.equal(game.phase,"lost");
+  assert.equal(sounds.filter(s => s === "playLampHit").length,3);
+  assert.equal(sounds.filter(s => s === "playLampFail").length,1);
+  // Enter retries level
+  assert.equal(scene.setAdventureKey("Enter",true),true);
+  assert.equal(game.phase,"intro");
+  scene.update(1);
+  for (const item of game.items) { Object.assign(game.player,item); scene.update(0); }
+  Object.assign(game.player,game.switch); scene.update(0);
+  assert.equal(game.phase,"complete");
+  // Space advances to level 2
+  assert.equal(scene.setAdventureKey("Space",true),true);
+  assert.equal(game.level,2);
 });
 
 
