@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.1.2";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.2";
+} from "./community.js?v=4.1.3-lamp-run";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.3";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -36,7 +36,7 @@ import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
-import { LampScene } from "./scenes/lampScene.js?v=4.1.1";
+import { LampScene } from "./scenes/lampScene.js?v=4.1.3-lamp-run";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
 const stageShell = document.getElementById("stageShell");
@@ -51,7 +51,6 @@ const speciesDockTrack = document.getElementById("speciesDockTrack");
 const dockPrevBtn = document.getElementById("dockPrevBtn");
 const dockNextBtn = document.getElementById("dockNextBtn");
 const dockScrollTrack = document.getElementById("dockScrollTrack");
-const dockScrollThumb = document.getElementById("dockScrollThumb");
 const galleryBtn = document.getElementById("galleryBtn");
 const speciesBtns = Array.from(document.querySelectorAll("#speciesDockTrack [data-species]"));
 const toolPrimaryBtn = document.getElementById("toolPrimary");
@@ -783,15 +782,13 @@ function updateDockArrows() {
     speciesDock.classList.toggle("has-scroll-left", canLeft);
     speciesDock.classList.toggle("has-scroll-right", canRight);
   }
-  if (dockScrollTrack && dockScrollThumb) {
+  if (dockScrollTrack) {
     dockScrollTrack.hidden = !hasOverflow;
+    dockScrollTrack.max = maxScroll;
+    dockScrollTrack.value = Math.round(left);
     if (hasOverflow) {
       const ratio = Math.min(0.85, Math.max(0.22, clientW / scrollW));
-      const thumbPct = ratio * 100;
-      const progress = maxScroll > 0 ? left / maxScroll : 0;
-      const travelPct = (1 - ratio) * 100;
-      dockScrollThumb.style.width = `${thumbPct.toFixed(1)}%`;
-      dockScrollThumb.style.transform = `translateX(${((progress * travelPct) / ratio).toFixed(1)}%)`;
+      dockScrollTrack.style.setProperty("--dock-thumb-width", `${ratio * 100}%`);
     }
   }
 }
@@ -832,17 +829,64 @@ if (speciesDock && speciesDockTrack) {
   speciesDockTrack.addEventListener("scroll", updateDockArrows, { passive: true });
 }
 
-if (dockPrevBtn && speciesDockTrack) {
-  dockPrevBtn.addEventListener("click", () => {
-    speciesDockTrack.scrollBy({ left: -156, behavior: "smooth" });
+if (dockScrollTrack && speciesDockTrack) {
+  dockScrollTrack.addEventListener("input", () => {
+    speciesDockTrack.scrollTo({ left: dockScrollTrack.valueAsNumber, behavior: "instant" });
+    updateDockArrows();
   });
 }
 
-if (dockNextBtn && speciesDockTrack) {
-  dockNextBtn.addEventListener("click", () => {
-    speciesDockTrack.scrollBy({ left: 156, behavior: "smooth" });
+function bindDockArrow(button, direction) {
+  if (!button || !speciesDockTrack) return;
+
+  let activePointer = null;
+  let repeatTimer;
+  let repeated = false;
+
+  function stop() {
+    clearTimeout(repeatTimer);
+    activePointer = null;
+  }
+
+  function repeat() {
+    if (button.disabled) {
+      stop();
+      return;
+    }
+    repeated = true;
+    speciesDockTrack.scrollBy({ left: direction * 48, behavior: "instant" });
+    updateDockArrows();
+    if (button.disabled) stop();
+    else repeatTimer = setTimeout(repeat, 65);
+  }
+
+  button.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || button.disabled) return;
+    stop();
+    repeated = false;
+    activePointer = event.pointerId;
+    repeatTimer = setTimeout(repeat, 280);
+  });
+
+  for (const type of ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"]) {
+    button.addEventListener(type, (event) => {
+      if (event.pointerId === activePointer) stop();
+    });
+  }
+  window.addEventListener("blur", stop);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+  });
+  button.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  button.addEventListener("click", (event) => {
+    if (event.detail > 0 && repeated) return;
+    speciesDockTrack.scrollBy({ left: direction * 156, behavior: "smooth" });
   });
 }
+
+bindDockArrow(dockPrevBtn, -1);
+bindDockArrow(dockNextBtn, 1);
 
 // 7 大生境专属实拍手部与差异化入场控制器
 const handController = new HabitatHandController();

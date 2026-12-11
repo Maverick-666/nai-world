@@ -2984,6 +2984,8 @@ html[data-theme="night"] .comment-author-reply-head {
   cursor: pointer;
   padding: 0;
   transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  touch-action: manipulation;
+  user-select: none;
 }
 
 .dock-arrow:disabled {
@@ -3038,27 +3040,54 @@ html[data-theme="night"] .comment-author-reply-head {
 }
 
 .dock-scroll-track {
+  -webkit-appearance: none;
+  appearance: none;
   width: 112px;
-  height: 4px;
+  height: 24px;
+  margin: -3px 0 -9px;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
-  background: rgba(128, 128, 128, 0.18);
-  position: relative;
-  overflow: hidden;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
 }
 
 .dock-scroll-track[hidden] {
   display: none;
 }
 
-.dock-scroll-thumb {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 45%;
+.dock-scroll-track:active {
+  cursor: grabbing;
+}
+
+.dock-scroll-track::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.dock-scroll-track::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.dock-scroll-track::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--dock-thumb-width, 22%);
+  height: 6px;
+  border: 0;
   border-radius: 999px;
   background: linear-gradient(90deg, #e5a928, #f2c84b);
-  transition: transform 0.08s linear, width 0.15s ease;
+}
+
+.dock-scroll-track::-moz-range-thumb {
+  width: var(--dock-thumb-width, 22%);
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e5a928, #f2c84b);
 }
 
 .species-new-badge {

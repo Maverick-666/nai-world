@@ -57,6 +57,27 @@ test("single tool, switch, pet, release and day overload", () => {
   assert.deepEqual(sounds,["playLampSwitch","playLampPurr",...Array(4).fill("playLampSwitch"),"playLampTrip","playCrabStep","playCrabStep"]);
 });
 
+test("day overload alternates running frames at a fixed table height", () => {
+  const {scene,tap} = fixture();
+  scene.sprites.run = {naturalWidth:584,src:"lamp-run.webp"};
+  scene.sprites.run2 = {naturalWidth:584,src:"lamp-run2.webp"};
+  const drawn = [];
+  const ctx = {
+    save(){}, restore(){}, translate(){}, scale(){}, fillRect(){},
+    createRadialGradient(){ return {addColorStop(){}}; },
+    drawImage(img){ drawn.push(img); }
+  };
+  for (let i=0;i<5;i++) tap();
+  const ground = scene.layout().y;
+  scene.drawEntity(ctx);
+  scene.update(.16);
+  assert.equal(scene.layout().y,ground);
+  scene.drawEntity(ctx);
+  scene.update(.14);
+  scene.drawEntity(ctx);
+  assert.deepEqual(drawn,[scene.sprites.run,scene.sprites.run2,scene.sprites.run]);
+});
+
 test("night overload, pickup light pulse and switch gate", () => {
   const {scene,game,tap,sounds} = fixture();
   scene.setNightMode(true);

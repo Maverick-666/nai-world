@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.2";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.3";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -511,6 +511,16 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.1.3",
+    date: "2026.12.11",
+    badge: "体验优化",
+    title: "更轻松地浏览物种",
+    items: [
+      "物种栏下方的黄色滑块现在可以拖动，按住左右箭头可连续滚动。点选物种图标即可切换场景。",
+      "补了一帧奶灯在白天短路后的跑步动作，两步之间更连贯。",
+    ],
+  },
   {
     version: "v4.1.2",
     date: "2026.12.11",

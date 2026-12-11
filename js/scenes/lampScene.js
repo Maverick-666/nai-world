@@ -53,7 +53,7 @@ export class LampScene {
     this.onResize(this.w, this.h, w, h);
     if (this.sprites.on) return;
     const backgrounds = { "bg-day": "bg-lamp-day", "bg-night": "bg-lamp-night", "bg-desk": "bg-lamp-desk-topdown" };
-    for (const key of [...Object.keys(backgrounds), "on", "off", "pet", "run", "mini-walk1", "mini-walk2",
+    for (const key of [...Object.keys(backgrounds), "on", "off", "pet", "run", "run2", "mini-walk1", "mini-walk2",
       "enemy-snake", "enemy-scorpion", "item-battery", "item-bulb", "item-bolt", "prop-book", "prop-mug", "prop-switch"]) {
       const img = this.sprites[key] = new Image();
       loadImageWithRetry(img, "assets/images/" + (backgrounds[key] || "lamp-" + key) + ".webp", {
@@ -106,7 +106,7 @@ export class LampScene {
     const height = Math.min(this.h * .47, 285 * viewport.getEntityScale(this.w), this.w * .67) * this.scale;
     const width = height * 577 / 780 * this.plump;
     const x = this.w * this.deskX;
-    const y = this.h*.79 - Math.abs(Math.sin(this.runTime*18))*height*.035;
+    const y = this.h*.79;
     return { x, y, width, height };
   }
   getEntityPosition() {
@@ -209,7 +209,8 @@ export class LampScene {
       halo(ctx,bulbX,bulbY,w*.75,h*.45,"rgba(255,216,135,.52)");
       halo(ctx,x,y-h*.34,w*(.72+.05*Math.sin(this.time*3)),h*.4,this.petting?"#ffa55b99":"#ffda8555");
     }
-    const img = this.sprites[this.state];
+    const alternateStride = this.runTime && Math.floor((RUN_DURATION - this.runTime)*8) % 2;
+    const img = alternateStride && this.sprites.run2?.naturalWidth ? this.sprites.run2 : this.sprites[this.state];
     if (!img?.naturalWidth) return;
     ctx.save();
     ctx.translate(x,y);
