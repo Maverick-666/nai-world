@@ -447,11 +447,14 @@
         <button class="tab" data-tab="device" type="button">
           📱 永久问卷 · 游玩设备 <span class="count" id="cntDevice">0</span>
         </button>
+        <button class="tab" data-tab="player_interview" type="button">
+          奶家人专访 <span class="count" id="cntPlayerInterview">0</span>
+        </button>
         <button class="tab" data-tab="content_dir" type="button">
-          🗺️ 本期问卷 · 内容方向 <span class="count" id="cntContentDir">0</span>
+          🗺️ 归档 · 内容方向 <span class="count" id="cntContentDir">0</span>
         </button>
         <button class="tab" data-tab="difficulty_v3" type="button">
-          🐔 本期问卷 · 奶鸡难度v3 <span class="count" id="cntDifficultyV3">0</span>
+          🐔 归档 · 奶鸡难度v3 <span class="count" id="cntDifficultyV3">0</span>
         </button>
         <button class="tab" data-tab="difficulty_v2" type="button">
           🎮 归档 · 难度回访v2 <span class="count" id="cntDifficultyV2">0</span>
@@ -494,6 +497,13 @@
           <div class="kpi-box"><span class="kpi-box-label">📱💻 手机和电脑都会玩</span><span class="kpi-box-val" data-device-count="both">0</span></div>
           <div class="kpi-box"><span class="kpi-box-label">✨ 其他设备</span><span class="kpi-box-val" data-device-count="other">0</span></div>
         </div>
+      </section>
+      <section class="kpi-card" id="playerInterviewSummary" aria-label="奶家人专访统计和提案" hidden>
+        <div id="playerInterviewCounts"></div>
+        <h3>奖励提案（最早提交在前）</h3>
+        <div id="playerInterviewProposals"></div>
+        <h3>体验与分享补充</h3>
+        <div id="playerInterviewNotes"></div>
       </section>
       <section class="kpi-card" id="contentDirSurveySummary" aria-label="内容方向调查票数" hidden>
         <div class="kpi-head">接下来你最期待奶之世界优先更新哪类内容？</div>
@@ -565,6 +575,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
+    import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
     import { generateRandomNaiName } from "./js/community.js?v=3.4.0";
 
     const IS_LOCAL =
@@ -608,6 +619,11 @@
     const cntSurvey = document.getElementById("cntSurvey");
     const cntDevice = document.getElementById("cntDevice");
     const deviceSurveySummary = document.getElementById("deviceSurveySummary");
+    const cntPlayerInterview = document.getElementById("cntPlayerInterview");
+    const playerInterviewSummary = document.getElementById("playerInterviewSummary");
+    const playerInterviewCounts = document.getElementById("playerInterviewCounts");
+    const playerInterviewProposals = document.getElementById("playerInterviewProposals");
+    const playerInterviewNotes = document.getElementById("playerInterviewNotes");
     const cntContentDir = document.getElementById("cntContentDir");
     const contentDirSurveySummary = document.getElementById("contentDirSurveySummary");
     const cntDifficultyV3 = document.getElementById("cntDifficultyV3");
@@ -755,6 +771,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
+        playerInterview: data.playerInterview,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
@@ -795,6 +812,7 @@
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
+        playerInterview: data.playerInterview,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
@@ -809,7 +827,45 @@
       showToast(successMsg);
     }
 
+    function renderPlayerInterview() {
+      const { total = 0, counts = {}, proposals = [], notes = [] } = state.playerInterview || {};
+      cntPlayerInterview.textContent = total;
+      playerInterviewSummary.hidden = activeTab !== "player_interview";
+      if (playerInterviewSummary.hidden) return;
+
+      playerInterviewCounts.innerHTML = INTERVIEW_QUESTIONS.map(({ id, title, choices }) => `
+        <div class="kpi-head">${title}</div>
+        <div class="kpi-grid">
+          ${Object.entries(choices).map(([key, label]) => {
+            const count = Number(counts[id]?.[key]) || 0;
+            const percent = total ? Math.round(count * 100 / total) : 0;
+            return `<div class="kpi-box"><span class="kpi-box-label">${label}</span>
+              <span class="kpi-box-val">${count}<small>${percent}%</small></span></div>`;
+          }).join("")}
+        </div>`).join("");
+
+      function renderTexts(container, rows, emptyLabel) {
+        container.replaceChildren();
+        if (!rows.length) container.textContent = emptyLabel;
+        for (const row of rows) {
+          const text = document.createElement("p");
+          text.textContent = [row.proposal, row.frictionNote && `体验：${row.frictionNote}`,
+            row.shareNote && `分享：${row.shareNote}`].filter(Boolean).join(" · ");
+          const meta = document.createElement("small");
+          meta.textContent = `${new Date(row.createdAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })} (北京时间) · ${row.deviceId}`;
+          const item = document.createElement("article");
+          item.className = "kpi-box";
+          item.append(text, meta);
+          container.append(item);
+        }
+      }
+
+      renderTexts(playerInterviewProposals, proposals, "还没有奖励提案");
+      renderTexts(playerInterviewNotes, notes, "还没有文字补充");
+    }
+
     function render() {
+      renderPlayerInterview();
       document.getElementById("referralsSuccessful").textContent = state.traffic?.referrals?.successful?.toLocaleString("zh-CN") ?? "—";
       document.getElementById("referralsAwards").textContent = state.traffic?.referrals?.awards?.toLocaleString("zh-CN") ?? "—";
       trafficVisitsVal.textContent = state.traffic?.visits?.toLocaleString("zh-CN") ?? "—";
@@ -881,7 +937,7 @@
       const reworkCounts = state.reworkSurvey.counts;
       cntRework.textContent = Object.values(reworkCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
       reworkSurveySummary.hidden = activeTab !== "rework";
-      searchRow.hidden = activeTab === "rework" || activeTab === "content_dir";
+      searchRow.hidden = ["rework", "content_dir", "player_interview"].includes(activeTab);
       for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
         count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }
@@ -910,7 +966,7 @@
 
       const kw = searchInput.value.trim().toLowerCase();
       contentList.innerHTML = "";
-      if (activeTab === "rework" || activeTab === "content_dir") return;
+      if (searchRow.hidden) return;
 
       let rows = [];
       if (activeTab === "leaderboard") {

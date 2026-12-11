@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, ACTIVE_TEMPORARY_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.0.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.2";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -512,7 +512,18 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 
 export const CHANGELOG = [
   {
-    version: APP_VERSION,
+    version: "v4.1.2",
+    date: "2026.12.11",
+    badge: "玩家调研",
+    title: "奶家人专访",
+    items: [
+      "这次想听听你们怎么玩。新版专访有五道小问题，欢迎说说你的游玩习惯、卡住的地方和分享经历。",
+      "最后可以提议一份给大家的礼物。采纳结果会在选定后公布。错过邀请也可以从「关于作者 · 反馈 → 用户调研」进入。",
+      "奶鸡难度和内容方向问卷已结束，历史答卷已归档。",
+    ],
+  },
+  {
+    version: "v4.1.1",
     date: "2026.12.10",
     badge: "紧急修复 · 体验打磨",
     title: "🗳️ 恢复「下一只」全部历史投票与提名 · 奶灯音效手感升级",
@@ -1886,7 +1897,7 @@ export class CommunityStore {
   }
 
   getSurveyProgress() {
-    const current = [...PERMANENT_SURVEYS, ...ACTIVE_TEMPORARY_SURVEYS];
+    const current = PERMANENT_SURVEYS;
     const completed = current.filter((id) => {
       try { return Boolean(localStorage.getItem(SURVEY_RESPONSE_KEYS[id])); } catch { return false; }
     }).length;
@@ -1958,8 +1969,11 @@ export class CommunityStore {
   }
 
   getRemainingClues() {
-    const survey = this.getSurveyProgress();
-    const allowance = 4 + CLUE_RECOVERY_BONUS + Number(survey.completed === survey.total) + this.getReferralClueBonus();
+    // Keep the bonus earned under the archived four-survey campaign.
+    const legacySurveyBonus = Object.values(SURVEY_RESPONSE_KEYS).every((key) => {
+      try { return Boolean(localStorage.getItem(key)); } catch { return false; }
+    });
+    const allowance = 4 + CLUE_RECOVERY_BONUS + Number(legacySurveyBonus) + this.getReferralClueBonus();
     return Math.max(0, allowance - safeReadJson(LS_USED_CLUES, []).length);
   }
 

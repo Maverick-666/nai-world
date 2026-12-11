@@ -5611,9 +5611,6 @@ html[data-habitat="chicken"] .icon-tool-chicken { display: inline; }
 }
 
 body.is-chicken-catch #themeToggle { display: none; }
-#temporarySurveySection > section + section { margin-top: 18px; }
-#clueSurveyBtn { margin-bottom: 12px; }
-#clueSurveyBtn[hidden] { display: none; }
 
 .chicken-catch-action {
   position: absolute;
@@ -6370,3 +6367,16 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
   height: 30px;
   padding: 0;
 }
+
+.interview-question {
+  border: 0;
+  margin: 0 0 16px;
+  min-width: 0;
+  padding: 0;
+}
+
+.interview-question .survey-note-input {
+  margin-top: 8px;
+}
+
+#playerInterviewForm[hidden] { display: none; }

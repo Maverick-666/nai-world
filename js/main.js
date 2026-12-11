@@ -17,8 +17,9 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.1.1";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.1";
+} from "./community.js?v=4.1.2";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.2";
+import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -103,7 +104,7 @@ const volumeMuteBtn = document.getElementById("volumeMuteBtn");
 const announceModal = document.getElementById("announceModal");
 const announceCloseBtn = document.getElementById("announceCloseBtn");
 const announceConfirmBtn = document.getElementById("announceConfirmBtn");
-const announceOpenLogBtn = document.getElementById("announceOpenLogBtn");
+const announceInterviewBtn = document.getElementById("announceInterviewBtn");
 const infoBtn = document.getElementById("infoBtn");
 const guidePillText = document.getElementById("guidePillText");
 const secretClueBtn = document.getElementById("secretClueBtn");
@@ -117,7 +118,6 @@ const clueIntroBanner = document.getElementById("clueIntroBanner");
 const clueCardList = document.getElementById("clueCardList");
 const clueAllowance = document.getElementById("clueAllowance");
 const clueInviteBtn = document.getElementById("clueInviteBtn");
-const clueSurveyBtn = document.getElementById("clueSurveyBtn");
 const infoPopover = document.getElementById("infoPopover");
 const fieldTagEl = document.getElementById("fieldTag");
 const speciesTitleEl = document.getElementById("speciesTitle");
@@ -2566,12 +2566,10 @@ function mountScratchCanvas(canvasEl, onProgress, onReveal) {
 
 function renderClueAllowance() {
   const remaining = community.getRemainingClues();
-  const progress = community.getSurveyProgress();
   clueAllowance.textContent = remaining ? `本轮剩余 ${remaining} 次迷雾提示` : "本轮迷雾提示已用完，已刮开的线索仍可回看。";
   const { inviterBonus } = community.referralBonus;
   clueInviteBtn.textContent = `🔗 邀请好友领提示 · 本轮邀请已领 ${inviterBonus}/2`;
   clueInviteBtn.toggleAttribute("data-complete", inviterBonus >= 2);
-  clueSurveyBtn.hidden = remaining > 0 || progress.completed === progress.total;
   if (remaining === 0) {
     for (const canvasEl of clueCardList.querySelectorAll(".clue-scratch-canvas:not(.is-revealed)")) {
       const tip = canvasEl.closest(".clue-card").querySelector(".clue-progress-hint");
@@ -2580,11 +2578,6 @@ function renderClueAllowance() {
     }
   }
 }
-
-clueSurveyBtn.addEventListener("click", () => {
-  closeClueModal();
-  openAboutModal("survey");
-});
 
 function openClueModal(speciesId = currentSpeciesId) {
   if (!clueModal || !clueCardList) return;
@@ -3059,7 +3052,7 @@ function syncCommunityUI() {
   dexMiniBadge.classList.toggle("is-complete", prog.complete);
   if (aboutDot) aboutDot.hidden = feedbackSeen;
   const progress = community.getSurveyProgress();
-  if (aboutSurveyDot) aboutSurveyDot.hidden = progress.completed === progress.total;
+  if (aboutSurveyDot) aboutSurveyDot.hidden = interviewSubmitted && progress.completed === progress.total;
   syncNewBadges();
 
   // 会话首次拿到服务端 1 小时增量排名后重排一次 Dock（会话中途绝不跳动）
@@ -3240,24 +3233,17 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_ANNOUNCE_V2 = `nai_world_announce:${RELEASE_ROUND}`;
+const LS_INTERVIEW_INVITE_SEEN = "nai_world_player_interview_invite_v1";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
-  try {
-    localStorage.setItem(LS_ANNOUNCE_V2, "1");
-  } catch {
-    // ignore
-  }
 }
 
 announceCloseBtn.addEventListener("click", dismissAnnounceModal);
-announceConfirmBtn.addEventListener("click", () => {
-  autoUnlockAudioOnFirstGesture();
+announceConfirmBtn.addEventListener("click", dismissAnnounceModal);
+announceInterviewBtn.addEventListener("click", () => {
   dismissAnnounceModal();
-});
-announceOpenLogBtn.addEventListener("click", () => {
-  dismissAnnounceModal();
-  openChangelogModal();
+  openAboutModal("survey");
+  document.getElementById("playerInterviewTitle").focus();
 });
 announceModal.addEventListener("click", (e) => {
   if (e.target === announceModal) dismissAnnounceModal();
@@ -3274,10 +3260,6 @@ const SURVEY_LABELS = {
 };
 
 function renderSurveyModal() {
-  const surveyProgress = community.getSurveyProgress();
-  document.getElementById("surveyRewardStatus").textContent = surveyProgress.completed === surveyProgress.total
-    ? `问卷已全部完成 · 本轮剩余 ${community.getRemainingClues()} 次迷雾提示`
-    : `已完成 ${surveyProgress.completed}/${surveyProgress.total} 份问卷 · 全部完成可多得一次迷雾提示`;
   const { counts, total, notes } = community.survey;
   const answered = Boolean(community.userSurveyChoice);
 
@@ -3349,17 +3331,68 @@ surveyForm.addEventListener("submit", async (e) => {
   }
 });
 
-const contentDirSurveyForm = document.getElementById("contentDirSurveyForm");
-const contentDirChoices = contentDirSurveyForm.elements.namedItem("contentDirChoice");
-const contentDirStatus = document.getElementById("contentDirSurveyStatus");
-const difficultyV3SurveyForm = document.getElementById("difficultyV3SurveyForm");
-const difficultyV3Choices = difficultyV3SurveyForm.elements.namedItem("difficultyV3Choice");
-const difficultyV3Note = difficultyV3SurveyForm.elements.namedItem("note");
-const difficultyV3Status = document.getElementById("difficultyV3SurveyStatus");
-for (const section of document.querySelectorAll("[data-temporary-survey]")) {
-  section.hidden = !ACTIVE_TEMPORARY_SURVEYS.includes(section.dataset.temporarySurvey);
+const playerInterviewForm = document.getElementById("playerInterviewForm");
+const playerInterviewStatus = document.getElementById("playerInterviewStatus");
+let interviewSubmitted = localStorage.getItem(INTERVIEW_RESPONSE_KEY) === "1";
+document.getElementById("playerInterviewQuestions").innerHTML = INTERVIEW_QUESTIONS.map(({ id, title, choices }, index) => `
+  <fieldset class="interview-question">
+    <legend class="survey-question"><strong>${index + 1}. ${title}</strong></legend>
+    <div class="survey-options survey-options-grid">
+      ${Object.entries(choices).map(([value, label], i) => `
+        <label class="survey-option">
+          <input type="radio" name="${id}" value="${value}" ${i === 0 ? "required" : ""} />
+          <span class="survey-option-label">${label}</span>
+        </label>`).join("")}
+    </div>
+    ${id === "friction" ? `<textarea class="survey-note-input" name="frictionNote" rows="2" maxlength="150"
+      aria-label="体验补充" placeholder="选填：方便的话，说说是哪个物种、哪个动作"></textarea>` : ""}
+    ${id === "share" ? `<textarea class="survey-note-input" name="shareNote" rows="2" maxlength="150"
+      aria-label="分享补充" placeholder="选填：当时为什么没发？" hidden disabled></textarea>` : ""}
+  </fieldset>`).join("");
+
+function finishPlayerInterview() {
+  playerInterviewForm.hidden = true;
+  playerInterviewStatus.textContent = "收到啦，谢谢你愿意聊聊！礼物选定后会在更新日志里公布。";
 }
-document.getElementById("temporarySurveySection").hidden = ACTIVE_TEMPORARY_SURVEYS.length === 0;
+if (interviewSubmitted) finishPlayerInterview();
+
+playerInterviewForm.addEventListener("change", () => {
+  const shareNote = playerInterviewForm.elements.namedItem("shareNote");
+  shareNote.hidden = shareNote.disabled = playerInterviewForm.elements.namedItem("share").value !== "considered";
+});
+
+playerInterviewForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submit = playerInterviewForm.querySelector('button[type="submit"]');
+  if (interviewSubmitted || submit.disabled) return;
+  const fields = new FormData(playerInterviewForm);
+  const answers = Object.fromEntries(INTERVIEW_QUESTIONS.map(({ id }) => [id, fields.get(id)]));
+
+  submit.disabled = true;
+  playerInterviewStatus.textContent = "正在提交…";
+  try {
+    const result = await fetch("/api/player-interview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deviceId: community.deviceId, answers,
+        frictionNote: fields.get("frictionNote") || "",
+        shareNote: fields.get("shareNote") || "",
+        proposal: fields.get("proposal") || "",
+      }),
+    });
+    if (!result.ok || !(await result.json()).ok) throw new Error("Interview submission failed");
+    interviewSubmitted = true;
+    try { localStorage.setItem(INTERVIEW_RESPONSE_KEY, "1"); } catch { /* storage unavailable */ }
+    finishPlayerInterview();
+    syncCommunityUI();
+    showToast("收到啦，谢谢奶家人分享游玩感受！");
+  } catch {
+    playerInterviewStatus.textContent = "提交失败，请重试。";
+    showToast("提交失败，请重试。");
+    submit.disabled = false;
+  }
+});
 
 function finishTemporarySurvey(form, status) {
   for (const control of form.elements) control.disabled = true;
@@ -3392,58 +3425,6 @@ async function sendTemporarySurvey(form, status, surveyId, endpoint, payload, on
     submit.disabled = false;
   }
 }
-
-function finishContentDirSurvey(choice) {
-  contentDirChoices.value = choice;
-  finishTemporarySurvey(contentDirSurveyForm, contentDirStatus);
-}
-
-const savedContentDirChoice = localStorage.getItem(SURVEY_RESPONSE_KEYS.content_dir);
-if (savedContentDirChoice) finishContentDirSurvey(savedContentDirChoice);
-contentDirSurveyForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  sendTemporarySurvey(
-    contentDirSurveyForm,
-    contentDirStatus,
-    "content_dir",
-    "content-dir-survey",
-    { choice: contentDirChoices.value },
-    finishContentDirSurvey
-  );
-});
-
-function finishDifficultyV3Survey(choice) {
-  difficultyV3Choices.value = choice;
-  difficultyV3Note.value = "";
-  difficultyV3Note.hidden = true;
-  finishTemporarySurvey(difficultyV3SurveyForm, difficultyV3Status);
-}
-
-const savedDifficultyV3Choice = localStorage.getItem(SURVEY_RESPONSE_KEYS.difficulty_v3);
-if (savedDifficultyV3Choice) finishDifficultyV3Survey(savedDifficultyV3Choice);
-
-difficultyV3SurveyForm.addEventListener("change", () => {
-  const showNote = difficultyV3Choices.value === "other";
-  difficultyV3Note.hidden = !showNote;
-  difficultyV3Note.disabled = !showNote;
-  difficultyV3Note.required = showNote;
-  if (showNote) difficultyV3Note.focus();
-});
-
-difficultyV3SurveyForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  sendTemporarySurvey(
-    difficultyV3SurveyForm,
-    difficultyV3Status,
-    "difficulty_v3",
-    "difficulty-v3-survey",
-    {
-      choice: difficultyV3Choices.value,
-      note: difficultyV3Note.value.trim(),
-    },
-    finishDifficultyV3Survey
-  );
-});
 
 const deviceSurveyForm = document.getElementById("deviceSurveyForm");
 const deviceChoices = deviceSurveyForm.elements.namedItem("deviceChoice");
@@ -3906,12 +3887,13 @@ if (window.location.hostname.startsWith("preview.")) {
   document.body.appendChild(pill);
 }
 
-// 重大版本公告：每个浏览器仅在大版本主动弹出一次，随时可在底部更新日志重看
+// 本期专访邀请每个浏览器展示一次
 try {
-  if (!localStorage.getItem(LS_ANNOUNCE_V2)) {
+  if (!interviewSubmitted && !localStorage.getItem(LS_INTERVIEW_INVITE_SEEN)) {
     setTimeout(() => {
       if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
         announceModal.hidden = false;
+        localStorage.setItem(LS_INTERVIEW_INVITE_SEEN, "1");
       }
     }, 520);
   }

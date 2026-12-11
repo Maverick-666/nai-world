@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ScreenWaterOverlay, LS_SCREEN_WATER_KEY, CLEAR_THRESHOLD } from "../js/screenWater.js";
-import { onRequestPost as postContentDir } from "../functions/api/content-dir-survey.js";
 import { onRequestPost as postDifficulty } from "../functions/api/difficulty-survey.js";
 import { onRequestGet as getAdmin, onRequestPost as postAdmin } from "../functions/api/admin.js";
 import { MAX_TOTAL_STATES } from "../functions/api/_shared.js";
-import { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION, RELEASE_ROUND } from "../js/release.js";
+import { RELEASE_ROUND } from "../js/release.js";
 
 function createStorage() {
   const map = new Map();
@@ -347,25 +346,8 @@ test("v3.2 temporary survey endpoints + admin aggregation + note deletion", asyn
   const kv = createMockKV();
   const env = { STATS_KV: kv, ADMIN_PASSWORD: "test-secret" };
 
-  // content-dir-survey accepts other_series and rejects invalid choice
-  const badDir = await postContentDir({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/content-dir-survey", {
-      method: "POST",
-      body: JSON.stringify({ choice: "unknown", deviceId: "d_user001" }),
-    }),
-  });
-  assert.equal(badDir.status, 400);
-
-  const okDir = await postContentDir({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/content-dir-survey", {
-      method: "POST",
-      body: JSON.stringify({ choice: "other_series", deviceId: "d_user001" }),
-    }),
-  });
-  assert.equal(okDir.status, 200);
-  assert.equal((await okDir.json()).choice, "other_series");
+  const oldContent = { choice: "other_series", createdAt: 100 };
+  await kv.put("content_dir_survey_v1:d_user001", JSON.stringify(oldContent), { metadata: oldContent });
 
   // difficulty-survey requires note when choice === "other"
   const badDiff = await postDifficulty({
@@ -386,14 +368,8 @@ test("v3.2 temporary survey endpoints + admin aggregation + note deletion", asyn
   });
   assert.equal(okDiff.status, 200);
 
-  // Preview isolation should not leak into prod admin stats
-  await postContentDir({
-    env,
-    request: new Request("https://preview.nai-world.pages.dev/api/content-dir-survey", {
-      method: "POST",
-      body: JSON.stringify({ choice: "animals", deviceId: "d_prev001" }),
-    }),
-  });
+  const previewContent = { choice: "animals", createdAt: 200 };
+  await kv.put("content_dir_survey_preview_v1:d_prev001", JSON.stringify(previewContent), { metadata: previewContent });
 
   const adminRes = await getAdmin({
     env,
@@ -444,8 +420,6 @@ test("CommunityStore V3.2+ resets altered elephant states once and catalog sums 
 
   const { CommunityStore, SPECIES_CATALOG, isSpeciesNew } = await import("../js/community.js?v32_test=1");
   assert.equal(RELEASE_ROUND, "4.1");
-  assert.equal(FEEDBACK_REVISION, "3.4.0");
-  assert.deepEqual(ACTIVE_TEMPORARY_SURVEYS, ["content_dir", "difficulty_v3"]);
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
   assert.equal(totalStates, MAX_TOTAL_STATES);

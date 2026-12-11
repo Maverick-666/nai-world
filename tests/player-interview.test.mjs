@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { test } from 'node:test';
+import { onRequestGet as getAdmin } from '../functions/api/admin.js';
+import { onRequestPost as submitOldDifficulty } from '../functions/api/difficulty-v3-survey.js';
+import { onRequestPost as submitOldContent } from '../functions/api/content-dir-survey.js';
+
+const prod = 'https://nai-world.pages.dev';
+const preview = 'https://preview.nai-world.pages.dev';
+const password = 'interview-test-admin';
+const valid = {
+  deviceId: 'd_interview1',
+  answers: { play: 'minigames', return: 'first_time', friction: 'none', discovery: 'self', share: 'considered' },
+};
+
+function setup() {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE kv_json (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
+  const env = {
+    ADMIN_PASSWORD: password,
+    STATS_DB: { prepare(sql) {
+      const stmt = db.prepare(sql);
+      return { bind(...params) {
+        return {
+          run: async () => stmt.run(...params),
+          all: async () => ({ results: stmt.all(...params) }),
+          first: async () => stmt.get(...params) || null,
+        };
+      } };
+    } },
+  };
+  return { db, env };
+}
+
+function submit(handler, env, origin, data) {
+  return handler({ env, request: new Request(`${origin}/api/player-interview`, {
+    method: 'POST', body: JSON.stringify(data),
+  }) });
+}
+
+test('interview validates five answers and keeps the original private submission per browser and environment', async () => {
+  const { onRequestPost, readPlayerInterview } = await import('../functions/api/player-interview.js');
+  const { db, env } = setup();
+  const send = (origin, data) => submit(onRequestPost, env, origin, data);
+  const read = origin => readPlayerInterview(env.STATS_DB, new Request(origin));
+
+  const { play, ...incomplete } = valid.answers;
+  assert.equal((await send(prod, { ...valid, answers: incomplete })).status, 400);
+  assert.equal((await send(prod, { ...valid, proposal: 42 })).status, 400);
+  const result = await send(prod, { ...valid, proposal: '拍立得边框', frictionNote: '接蛋时手会挡住落点' });
+  assert.deepEqual(await result.json(), { ok: true });
+  const first = await read(prod);
+  assert.equal((await send(prod, { ...valid, proposal: '另一件礼物' })).status, 200);
+  assert.equal((await send(prod, { ...valid, deviceId: 'd_interview2', proposal: '拍立得边框' })).status, 200);
+  assert.equal((await send(prod, { ...valid, deviceId: 'd_interview3' })).status, 200);
+  assert.equal((await send(preview, { ...valid, proposal: '灰度用' })).status, 200);
+  const stats = await read(prod);
+  assert.equal(stats.total, 3);
+  assert.equal(stats.counts.play.minigames, 3);
+  assert.equal(stats.counts.return.first_time, 3);
+  assert.deepEqual(stats.proposals.map(p => p.deviceId), ['d_interview1', 'd_interview2']);
+  assert.equal(stats.proposals[0].proposal, '拍立得边框');
+  assert.equal(stats.proposals[0].createdAt, first.proposals[0].createdAt);
+  assert.equal(stats.notes[0].frictionNote, '接蛋时手会挡住落点');
+  assert.equal((await read(preview)).proposals[0].proposal, '灰度用');
+  assert.equal(db.prepare('SELECT COUNT(*) AS total FROM kv_json').get().total, 4);
+  assert.equal((await getAdmin({ request: new Request(`${prod}/api/admin`), env })).status, 401);
+  const admin = await getAdmin({ env, request: new Request(`${prod}/api/admin`, {
+    headers: { "X-Admin-Password": password },
+  }) });
+  assert.deepEqual((await admin.json()).playerInterview, stats);
+});
+
+test('archived content and chicken surveys reject new submissions', async () => {
+  for (const handler of [submitOldDifficulty, submitOldContent]) {
+    assert.equal((await submit(handler, {}, prod, valid)).status, 410);
+  }
+});

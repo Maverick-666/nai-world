@@ -10,6 +10,7 @@ import { createAuthorMessage, deleteAuthorMessage, readAuthorMessages } from "./
 import { readReferralTotals } from "./referral.js";
 import { countPlayers } from "./player.js";
 import { readReworkSurvey } from "./rework-survey.js";
+import { readPlayerInterview } from "./player-interview.js";
 import { readContentDirSurvey } from "./content-dir-survey.js";
 import { deleteDifficultySurveyNote, readDifficultySurvey } from "./difficulty-survey.js";
 import { deleteDifficultyV2SurveyNote, readDifficultyV2Survey } from "./difficulty-v2-survey.js";
@@ -57,7 +58,7 @@ async function readJsonSafe(kv, key, fallback) {
 
 async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
-  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, authorMessages, visits, uniquePlayers, referrals] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, authorMessages, visits, uniquePlayers, referrals, playerInterview] = await Promise.all([
     readLeaderboardRaw(env),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
@@ -79,6 +80,7 @@ async function loadAllModerationData(env, request) {
     readCounter(env, "visits"),
     countPlayers(env, request).catch(() => null),
     readReferralTotals(env, request),
+    readPlayerInterview(env?.STATS_DB, request),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -121,6 +123,7 @@ async function loadAllModerationData(env, request) {
     difficultySurvey,
     difficultyV2Survey,
     difficultyV3Survey,
+    playerInterview,
     deviceSurvey,
     authorMessages,
     bookmarkPrompt,

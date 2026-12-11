@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SPECIES_IDS, MAX_TOTAL_STATES, CANDIDATE_IDS } from "../functions/api/_shared.js";
 import { onRequestPost as postDifficultyV2 } from "../functions/api/difficulty-v2-survey.js";
-import { onRequestPost as postDifficultyV3 } from "../functions/api/difficulty-v3-survey.js";
 import { onRequestPost as postDeviceSurvey } from "../functions/api/device-survey.js";
 import { onRequestGet as getLeaderboard, onRequestPost as postLeaderboard } from "../functions/api/leaderboard.js";
 import { onRequestGet as getAdmin, onRequestPost as postAdmin } from "../functions/api/admin.js";
@@ -659,11 +658,8 @@ test("permanent device survey validates, allows optional note, deduplicates, iso
   assert.deepEqual(adminAfter.deviceSurvey.counts, { mobile: 1, desktop: 1, both: 1, other: 2 });
 });
 
-test("difficulty_v3 survey & clearer chicken fog clues validate cleanly", async () => {
+test("archived difficulty_v3 responses and chicken fog clues remain available", async () => {
   const { EGG_RIDDLES } = await import("../js/community.js?v33_clues_check=1");
-  const { ACTIVE_TEMPORARY_SURVEYS, FEEDBACK_REVISION } = await import("../js/release.js?v33_clues_check=1");
-  assert.deepEqual(ACTIVE_TEMPORARY_SURVEYS, ["content_dir", "difficulty_v3"]);
-  assert.equal(FEEDBACK_REVISION, "3.4.0");
   assert.ok(EGG_RIDDLES["chicken:egg_catch_master"].riddle.includes("接蛋牧场"));
   assert.ok(EGG_RIDDLES["chicken:egg_catch_master"].riddle.includes("第 5 关"));
   assert.ok(EGG_RIDDLES["chicken:egg_clean_catch"].riddle.includes("奶屎"));
@@ -690,32 +686,11 @@ test("difficulty_v3 survey & clearer chicken fog clues validate cleanly", async 
   };
   const env = { STATS_KV: kv, ADMIN_PASSWORD: "secret-admin-password" };
 
-  const badRes = await postDifficultyV3({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-v3-survey", {
-      method: "POST",
-      body: JSON.stringify({ deviceId: "d_chkuser1", choice: "other", note: "  " }),
-    }),
-  });
-  assert.equal(badRes.status, 400);
-
-  const okRes1 = await postDifficultyV3({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-v3-survey", {
-      method: "POST",
-      body: JSON.stringify({ deviceId: "d_chkuser1", choice: "much_better" }),
-    }),
-  });
-  assert.equal(okRes1.status, 200);
-
-  const okRes2 = await postDifficultyV3({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-v3-survey", {
-      method: "POST",
-      body: JSON.stringify({ deviceId: "d_chkuser2", choice: "other", note: "第5关好多了" }),
-    }),
-  });
-  assert.equal(okRes2.status, 200);
+  const prefix = "difficulty_v3_survey_v1:";
+  const first = { choice: "much_better", note: "", createdAt: 100 };
+  const second = { choice: "other", note: "第5关好多了", createdAt: 200 };
+  await kv.put(prefix + "d_chkuser1", JSON.stringify(first), { metadata: first });
+  await kv.put(prefix + "d_chkuser2", JSON.stringify(second), { metadata: second });
 
   const adminBefore = await (
     await getAdmin({

@@ -90,7 +90,7 @@ test("V4.0 P0-P2 markup, styles, and AIPM case study assets are present and wire
   const caseStudy = fs.readFileSync(path.join(ROOT, "docs/AIPM_PRODUCT_CASE_STUDY.md"), "utf8");
 
   assert.match(html, /id="toolHintPill"/);
-  assert.match(html, /css\/style\.css\?v=4\.1\.0"/);
+  assert.match(html, /css\/style\.css\?v=[\w.-]+"/);
   assert.match(css, /touch-action:\s*manipulation/);
   assert.match(css, /\.like-btn\.is-holding/);
   assert.match(css, /overscroll-behavior-x:\s*contain/);

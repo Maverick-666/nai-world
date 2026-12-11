@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('v4.1 round starts with 4 clues, grants +1 after completing all surveys, and preserves scratched clues', async () => {
+test('v4.1 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
   const usedKey = 'nai_world_used_clues:4.1';
   const scratchedKey = 'nai_world_scratched_clues_v1';
   const storage = new Map();
@@ -15,7 +15,7 @@ test('v4.1 round starts with 4 clues, grants +1 after completing all surveys, an
   });
 
   const { CommunityStore } = await import('../js/community.js?clue_test=4.1');
-  const { SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=4.1');
+  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=4.1');
   assert.equal(RELEASE_ROUND, '4.1');
   assert.equal(new CommunityStore().getRemainingClues(), 4);
 
@@ -30,7 +30,12 @@ test('v4.1 round starts with 4 clues, grants +1 after completing all surveys, an
   assert.equal(store1.getRemainingClues(), 0);
   assert.deepEqual(await store1.recordClueReveal('cat', 'duo_laugh'), { ok: false, reason: 'limit' });
 
-  // Completing all active surveys adds +1 bonus clue (total 5)
+  storage.set(INTERVIEW_RESPONSE_KEY, '1');
+  storage.set(SURVEY_RESPONSE_KEYS.source, 'friend');
+  storage.set(SURVEY_RESPONSE_KEYS.device, 'mobile');
+  assert.equal(new CommunityStore().getRemainingClues(), 0);
+
+  // Players who earned the bonus under the old campaign keep it.
   for (const key of Object.values(SURVEY_RESPONSE_KEYS)) storage.set(key, 'submitted');
   const returning = new CommunityStore();
   assert.equal(returning.getRemainingClues(), 1);

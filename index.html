@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包与暖光奶灯，收集 18 物种 101 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=4.1.0" />
+  <link rel="stylesheet" href="css/style.css?v=4.1.2" />
 </head>
 <body>
   <main class="app">
@@ -1573,65 +1573,20 @@
 
         <!-- About Tab 2: 用户调研 -->
         <section class="about-panel" id="aboutPanelSurvey" role="tabpanel" aria-labelledby="aboutTabSurvey" hidden>
-          <p class="survey-question" id="surveyRewardStatus" role="status"></p>
-          <section id="temporarySurveySection" aria-label="本期临时问卷">
-            <h3>本期临时问卷</h3>
-            <section data-temporary-survey="content_dir">
-              <p class="survey-question" id="contentDirSurveyQuestion">
-                <strong>接下来你最期待奶之世界优先更新哪类内容？</strong>
-              </p>
-              <form id="contentDirSurveyForm" class="survey-form" aria-labelledby="contentDirSurveyQuestion">
-                <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="contentDirSurveyQuestion">
-                  <label class="survey-option">
-                    <input type="radio" name="contentDirChoice" value="animals" required />
-                    <span class="survey-option-label">🐾 更多自然界新动物</span>
-                  </label>
-                  <label class="survey-option">
-                    <input type="radio" name="contentDirChoice" value="cross_quest" />
-                    <span class="survey-option-label">🔗 更多跨图隐藏联动（如猫鼠、龟兔）</span>
-                  </label>
-                  <label class="survey-option">
-                    <input type="radio" name="contentDirChoice" value="other_series" />
-                    <span class="survey-option-label">✨ 扩充其他系列</span>
-                  </label>
-                  <label class="survey-option">
-                    <input type="radio" name="contentDirChoice" value="rework_old" />
-                    <span class="survey-option-label">🔧 继续重做早期老物种</span>
-                  </label>
-                </div>
-                <div class="survey-actions">
-                  <span class="survey-total-hint" id="contentDirSurveyStatus" role="status"></span>
-                  <button class="survey-submit-btn" type="submit">提交给作者</button>
-                </div>
-              </form>
-            </section>
-            <section data-temporary-survey="difficulty_v3">
-              <p class="survey-question" id="difficultyV3SurveyQuestion">
-                <strong>又又又做完调整以后，现在奶鸡彩蛋难度如何？</strong>
-              </p>
-              <form id="difficultyV3SurveyForm" class="survey-form" aria-labelledby="difficultyV3SurveyQuestion">
-                <div class="survey-options survey-options-grid" role="radiogroup" aria-labelledby="difficultyV3SurveyQuestion">
-                  <label class="survey-option">
-                    <input type="radio" name="difficultyV3Choice" value="much_better" required />
-                    <span class="survey-option-label">😌 好多了，轻松拿到</span>
-                  </label>
-                  <label class="survey-option">
-                    <input type="radio" name="difficultyV3Choice" value="still_hard" />
-                    <span class="survey-option-label">😅 还是有一点难，可以再简单</span>
-                  </label>
-                  <label class="survey-option">
-                    <input type="radio" name="difficultyV3Choice" value="other" />
-                    <span class="survey-option-label">💬 其他（可填写建议）</span>
-                  </label>
-                </div>
-                <textarea class="survey-note-input" name="note" rows="2" maxlength="150"
-                  aria-label="奶鸡难度建议" placeholder="把你对奶鸡接蛋难度调整的想法写给作者（最多 150 字）" hidden disabled></textarea>
-                <div class="survey-actions">
-                  <span class="survey-total-hint" id="difficultyV3SurveyStatus" role="status"></span>
-                  <button class="survey-submit-btn" type="submit">提交给作者</button>
-                </div>
-              </form>
-            </section>
+          <section aria-labelledby="playerInterviewTitle">
+            <h3 id="playerInterviewTitle" tabindex="-1">奶家人专访</h3>
+            <p class="survey-question">五道小问题，聊聊你最近怎么玩。第一次来可以先玩一会儿再回来答。</p>
+            <p id="playerInterviewStatus" class="survey-total-hint" role="status"></p>
+            <form id="playerInterviewForm" class="survey-form" aria-labelledby="playerInterviewTitle">
+              <div id="playerInterviewQuestions"></div>
+              <label for="playerInterviewProposal"><strong>如果给全体奶家人送一份小礼物，你想收到什么？（选填）</strong></label>
+              <p class="survey-total-hint">作者会选一项可实现的提案做成礼物送给大家。若有相同建议，最早提出的人可额外获得 3 次迷雾提示。</p>
+              <textarea class="survey-note-input" id="playerInterviewProposal" name="proposal" rows="2" maxlength="150"
+                placeholder="比如一款拍立得边框，或者别的脑洞"></textarea>
+              <div class="survey-actions">
+                <button class="survey-submit-btn" type="submit">提交给作者</button>
+              </div>
+            </form>
           </section>
           <hr />
           <section data-permanent-survey="device">
@@ -1826,7 +1781,6 @@
           <span>🌫️ 用鼠标或手指在下方星空迷雾上轻轻搓擦，刮开一句不剧透的谜语线索！</span>
         </div>
         <p id="clueAllowance" role="status"></p>
-        <button id="clueSurveyBtn" class="clue-jump-btn" type="button" hidden>去完成问卷 →</button>
         <button id="clueInviteBtn" class="clue-jump-btn" type="button">🔗 邀请好友领提示 · 本轮邀请已领 0/2</button>
         <div class="clue-card-list" id="clueCardList"></div>
       </div>
@@ -1892,15 +1846,15 @@
     </div>
   </div>
 
-  <!-- V4.1 重大版本更新公告弹窗（仅大版本主动展示一次） -->
+  <!-- 本期玩家专访开屏邀请 -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">NAI WORLD · V4.1 NAI-LAMP</div>
-          <h2 class="modal-title" id="announceModalTitle">💡 V4.1 奶灯来到观察箱</h2>
+          <div class="modal-kicker">奶家人专访</div>
+          <h2 class="modal-title" id="announceModalTitle">奶家人，想听听你们怎么玩</h2>
         </div>
-        <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
+        <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭专访邀请">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
@@ -1908,18 +1862,11 @@
         </button>
       </header>
       <div class="modal-body announce-body">
-        <div class="announce-hero">
-          <span class="announce-badge">NO.18 · 万物可奶</span>
-          <p class="announce-lead">V4.0 榜一「蒋介蛙」提名的奶灯搬上了书桌。原型图取自小红书「奶mo大王」。</p>
-        </div>
-        <ul class="announce-list">
-          <li><strong>🔗 邀好友领迷雾提示</strong>
-            <span>复制物种分享链接，好友本轮首次通过邀请领取时可得 1 次提示。你每成功邀请一位好友也可得 1 次，本轮最多 2 次。</span></li>
-        </ul>
-
+        <p class="announce-lead">今天不更新新物种，想请教奶家人们 5 个小问题。你平时最爱玩哪一块、哪里玩着不顺，都可以告诉我。大约 1 分钟，你的反馈会帮我决定接下来先改哪里。</p>
+        <p>第一次打开奶之世界？先逛逛、玩一会儿。之后可以在「关于作者 · 反馈 → 用户调研」里回来回答。</p>
         <div class="announce-actions">
-          <button class="announce-secondary-btn" id="announceOpenLogBtn" type="button">查看更新日志</button>
-          <button class="announce-primary-btn" id="announceConfirmBtn" type="button">立即体验新版 ✨</button>
+          <button class="announce-secondary-btn" id="announceConfirmBtn" type="button">先去玩</button>
+          <button class="announce-primary-btn" id="announceInterviewBtn" type="button">聊两句</button>
         </div>
       </div>
     </div>
@@ -1927,6 +1874,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=4.1.1"></script>
+  <script type="module" src="js/main.js?v=4.1.2"></script>
 </body>
 </html>
