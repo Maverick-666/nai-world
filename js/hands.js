@@ -314,7 +314,7 @@ const HAND_RIGS = {
   },
 };
 
-HAND_RIGS.lamp = HAND_RIGS.teabag;
+HAND_RIGS.lamp = { ...HAND_RIGS.teabag, baseWidth:365, hotX:.04, hotY:.17 };
 
 function easeOutCubic(t) {
   const u = 1 - Math.max(0, Math.min(1, t));
@@ -435,7 +435,7 @@ export class HabitatHandController {
     }
   }
 
-  draw(ctx, canvasW, isNight) {
+  draw(ctx, canvasW, isNight, grip) {
     if (this.progress <= 0.008) return;
 
     const rig = HAND_RIGS[this.speciesId] || HAND_RIGS.crab;
@@ -458,8 +458,8 @@ export class HabitatHandController {
     const microCautionX = rig.cautiousHover ? Math.sin(this.time * 7.5) * 1.4 * eased : 0;
     const microCautionY = rig.cautiousHover ? Math.cos(this.time * 6.2) * 1.2 * eased : 0;
 
-    const posX = this.x + rig.entryDx * remain * scale + microCautionX;
-    const posY = this.y + rig.entryDy * remain * scale + arcY + hoverLift + microCautionY;
+    const posX = (grip?.x ?? this.x) + rig.entryDx * remain * scale + microCautionX;
+    const posY = (grip?.y ?? this.y) + rig.entryDy * remain * scale + arcY + hoverLift + microCautionY;
     const rot = this.tilt + rig.entryRot * remain;
     const alpha = Math.min(1, this.progress * 2.2);
 

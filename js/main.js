@@ -1,8 +1,8 @@
-import { SoundEngine } from "./audio.js?v=4.1.1";
+import { SoundEngine } from "./audio.js?v=4.1.4-sleep";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
-import { HabitatHandController } from "./hands.js?v=4.1.0";
+import { HabitatHandController } from "./hands.js?v=4.1.4";
 import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
 import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import { ScreenWaterOverlay } from "./screenWater.js?v=3.2.0";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.1.3-lamp-run";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.3";
+} from "./community.js?v=4.1.4";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.4";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -36,7 +36,7 @@ import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
-import { LampScene } from "./scenes/lampScene.js?v=4.1.3-lamp-run";
+import { LampScene } from "./scenes/lampScene.js?v=4.1.4-sleep";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
 const stageShell = document.getElementById("stageShell");
@@ -1028,8 +1028,7 @@ function applySpeciesUI(speciesId, withFade = true) {
   hideToolHint();
   if (currentSpeciesId === "chicken" && speciesId !== "chicken") activeScene?.onPointerUp(true);
   if (currentSpeciesId === "lamp" && speciesId !== "lamp") {
-    activeScene.onPointerUp();
-    if (isLampAdventureActive()) activeScene.exitAdventure();
+    activeScene.exitAdventure();
     syncLampControls();
   }
   currentSpeciesId = speciesId;
@@ -1267,9 +1266,9 @@ function handlePointerUp(event) {
   if (currentSpeciesId === "capybara") {
     const cancelled = event.type !== "pointerup";
     activeScene?.onPointerUp(cancelled, cancelled ? undefined : getCanvasPoint(event));
-  } else if (currentSpeciesId === "chicken") {
+  } else if (currentSpeciesId === "chicken" || currentSpeciesId === "lamp") {
     activeScene?.onPointerUp?.(event.type !== "pointerup");
-  } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp") {
+  } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag") {
     activeScene?.onPointerUp?.();
   }
   input.down = false;
@@ -1398,7 +1397,7 @@ function syncTeabagControls() {
 
 const MOBILE_TOOL_HINTS = {
   primary: {
-    lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚",
+    lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚，往上拖提起",
     teabag: "✋ 拖茶包泡茶 / 点右杯柄吓它 / 甩出杯外",
     egg: "✋ 轻捏蛋身 QQ 弹、按住揉一揉或轻点哄睡",
     capybara: "✋ 轻抚水豚脑门、按压潜汤或连戳试探禅定",
@@ -3890,6 +3889,7 @@ function pollSpeciesStates(speciesId, scene) {
       if (scene.didTripRunFlag) handleStateDiscovery("lamp", "trip_run");
       if (scene.didNightmareFlag) handleStateDiscovery("lamp", "egg_nightmare");
       if (scene.didFlawlessFlag) handleStateDiscovery("lamp", "egg_flawless");
+      if (scene.didNightlightFlag) handleStateDiscovery("lamp", "egg_nightlight");
       break;
     }
     case "teabag": {
@@ -4005,7 +4005,8 @@ function drawCustomToolCursor(ctx) {
     return;
   }
 
-  handController.draw(ctx, canvasW, isNight);
+  const grip = currentSpeciesId === "lamp" ? activeScene.getGripPosition() : undefined;
+  handController.draw(ctx, canvasW, isNight, grip);
 }
 
 // 初始化初始物种 UI

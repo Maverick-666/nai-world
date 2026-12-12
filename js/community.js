@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.3";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.4";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -362,6 +362,7 @@ export const SPECIES_CATALOG = [
       { key: "trip_run", label: "跳闸狂奔", clue: "白天连续轻拍灯罩，留心它的两只小短脚" },
       { key: "egg_nightmare", label: "暗夜微光", clue: "走过四张暗夜书桌，重新合上电闸" },
       { key: "egg_flawless", label: "绝电灯王", clue: "连续四关全程保持满电" },
+      { key: "egg_nightlight", label: "晚安，小夜灯", clue: "灯关了，它还是喜欢有人陪。" },
     ],
   },
 ];
@@ -503,6 +504,7 @@ export const EGG_RIDDLES = {
   },
   "lamp:egg_nightmare": { riddle: "夜深以后，灯罩还是经不起连拍。要是整间屋子都停了电，谁来照亮桌角？" },
   "lamp:egg_flawless": { riddle: "暗处有眼睛。回到亮光里时，你还能带回出发时的每一格电吗？" },
+  "lamp:egg_nightlight": { riddle: "夜里关了灯，它还是喜欢有人陪。摸摸它的肚子，多陪它一会儿。" },
   "teabag:egg_drink": {
     riddle: "等奶茶包泡进杯里后，轻轻点一下玻璃杯最右侧的大杯柄（别跟茶包搞混哦），杯子好像会凌空前倾要喝茶，跳出来后还能用手捡回或直接划飞它…",
   },
@@ -511,6 +513,13 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.1.4",
+    date: "2026.12.12",
+    badge: "体验优化",
+    title: "陪奶灯坐一会儿",
+    items: ["奶灯摸起来更有反应了，也可以轻轻提起来再放下。书桌上还藏了一幕新彩蛋，等你来发现。"],
+  },
   {
     version: "v4.1.3",
     date: "2026.12.11",

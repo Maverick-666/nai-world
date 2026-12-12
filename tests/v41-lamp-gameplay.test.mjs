@@ -78,6 +78,97 @@ test("day overload alternates running frames at a fixed table height", () => {
   assert.deepEqual(drawn,[scene.sprites.run,scene.sprites.run2,scene.sprites.run]);
 });
 
+test("nightlight snores until a belly poke wakes the lamp", () => {
+  const {scene,tap,input,sounds} = fixture();
+  scene.setNightMode(true);
+  tap();
+  const belly = scene.getEntityPosition();
+  scene.onPointerDown(belly,input);
+  scene.update(.9);
+  const firstGlow = scene.lightLevel;
+  assert.ok(firstGlow > 0);
+  scene.update(1.9);
+  assert.ok(scene.lightLevel > firstGlow);
+  scene.onPointerUp();
+  assert.equal(scene.didNightlightFlag,false);
+  scene.onPointerDown(belly,input);
+  scene.update(3.1);
+  assert.equal(scene.didNightlightFlag,false);
+  scene.onPointerUp();
+  assert.equal(scene.state,"sleep");
+  assert.equal(scene.didNightlightFlag,true);
+  assert.equal(scene.adventureActive,false);
+  assert.equal(scene.lit,false);
+  for (let i=0;i<4;i++) scene.update(2.55);
+  assert.equal(scene.state,"sleep");
+  assert.ok(scene.lightLevel > 0);
+  const snores = sounds.filter(sound=>sound==="playLampSnore").length;
+  assert.ok(snores > 1);
+  tap();
+  scene.onKeyAction();
+  scene.onPointerDown({x:0,y:0},input);
+  assert.equal(scene.state,"sleep");
+  assert.equal(scene.lit,false);
+  scene.exitAdventure();
+  scene.setNightMode(false);
+  scene.setNightMode(true);
+  assert.equal(scene.state,"sleep");
+  scene.onPointerDown(belly,input);
+  assert.equal(sounds.at(-1),"stopLampSnore");
+  scene.onPointerUp();
+  assert.equal(scene.lightLevel,0);
+  assert.equal(scene.state,"off");
+  scene.update(4);
+  assert.equal(sounds.filter(sound=>sound==="playLampSnore").length,snores);
+});
+
+test("steady holds only discover nightlight when off at night and released normally", () => {
+  for (const [night,lit,cancel] of [[false,false,false],[true,true,false],[true,false,true]]) {
+    const {scene,tap,input} = fixture();
+    scene.setNightMode(night);
+    if (!lit) tap();
+    scene.onPointerDown(scene.getEntityPosition(),input);
+    scene.update(4);
+    scene.onPointerUp(cancel);
+    assert.notEqual(scene.state,"sleep");
+    assert.equal(scene.didNightlightFlag,false);
+  }
+});
+
+test("upward drag raises and carries the lamp with temporary light and puts it down cleanly", () => {
+  for (const isTouch of [false,true]) {
+    const {scene,tap,input} = fixture(390,430);
+    input.isTouch = isTouch;
+    scene.setNightMode(true);
+    tap();
+    const start = scene.layout();
+    const belly = scene.getEntityPosition();
+    scene.onPointerDown(belly,input);
+    scene.onPointerMove({x:belly.x+4,y:belly.y-3},input);
+    assert.equal(scene.petting,true);
+    scene.update(3.1);
+    scene.onPointerMove({x:belly.x+28,y:belly.y-86},input);
+    scene.update(.2);
+    assert.ok(scene.layout().y < start.y-50);
+    assert.ok(scene.layout().x > start.x+20);
+    assert.ok(scene.lightLevel > 0);
+    assert.equal(scene.lit,false);
+    scene.onPointerUp();
+    assert.equal(scene.didNightlightFlag,false);
+    const released = scene.layout().y;
+    scene.update(.05);
+    const firstFall = scene.layout().y - released;
+    scene.update(.05);
+    const secondFall = scene.layout().y - released - firstFall;
+    assert.ok(firstFall > 0 && secondFall > firstFall, "the lamp accelerates after release");
+    assert.ok(scene.layout().y < start.y);
+    scene.update(.5);
+    assert.equal(scene.layout().y,start.y);
+    assert.equal(scene.lightLevel,0);
+    assert.equal(scene.state,"off");
+  }
+});
+
 test("night overload, pickup light pulse and switch gate", () => {
   const {scene,game,tap,sounds} = fixture();
   scene.setNightMode(true);

@@ -3284,6 +3284,23 @@ export class SoundEngine {
     this._lampTone("sine", 260, 236, 0.52, 0.035, 0.14, 0.04);
   }
 
+  playLampSnore() {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    if (!this._lampSnoreGain) {
+      this._lampSnoreGain = this.ctx.createGain();
+      this._lampSnoreGain.connect(this.masterGain);
+    }
+    const output = this._lampSnoreGain;
+    output.gain.setTargetAtTime(1,this.ctx.currentTime,.02);
+    this._lampTone("triangle",105,63,.79,.065,.24,0,output);
+    this._lampTone("sawtooth",52,32,.69,.019,.20,0,output);
+    this._lampTone("sine",145,121,.37,.033,.13,.61,output);
+  }
+
+  stopLampSnore() {
+    this._lampSnoreGain?.gain.setTargetAtTime(0,this.ctx.currentTime,.018);
+  }
+
   playLampTrip() {
     this._lampTone("sawtooth", 275, 48, 0.22, 0.10, 0.005);
     this._lampTone("square", 140, 42, 0.16, 0.045, 0.003, 0.02);
