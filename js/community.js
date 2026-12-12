@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.1";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -532,6 +532,17 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.2.1",
+    date: "2026.12.12",
+    badge: "玩家调研",
+    title: "下一轮重做，听听你的意见",
+    items: [
+      "这次准备重做两个物种。在「关于作者 · 反馈 → 用户调研」里，选出你最希望改进的 1～2 个物种。每个物种限投 1 票，提交后不能修改。",
+      "第一次打开时，先收到奶家人专访邀请，关闭后再看更新公告。看过的内容不会重复弹出。",
+      "修复了手机上与奶熊猫互动时，饲养员袖口偶尔断开的问题。",
+    ],
+  },
   {
     version: "v4.2.0",
     date: "2026.12.12",

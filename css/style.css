@@ -6410,7 +6410,28 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
   margin-top: 8px;
 }
 
-#playerInterviewForm[hidden] { display: none; }
+#playerInterviewForm[hidden], #reworkForm[hidden] { display: none; }
+
+#reworkTitle { margin: 0 0 8px; }
+#aboutTabSurvey { gap: 2px; padding-inline: 3px; }
+#reworkOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 6px;
+}
+#reworkOptions .survey-option {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#reworkOptions input { margin: 0; accent-color: var(--accent); }
+#reworkOptions .survey-option:has(input:disabled:not(:checked)) { opacity: .5; cursor: default; }
+#reworkStatus:empty { display: none; }
+#reworkForm button { flex-shrink: 0; }
 
 .icon-panda { display: none; }
 html[data-habitat="panda"] .icon-panda { display: block; object-fit: contain; }

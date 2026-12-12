@@ -68,6 +68,25 @@ test("cancel, repeated strokes and ordered mixed meals",()=>{
   assert.equal(scene.state,"idle");
 });
 
+test("panda touch and mouse use the same continuous sleeve for all four gestures",()=>{
+  const {scene}=fixture();
+  scene.images.keeper={naturalWidth:1000};
+  function draw(zone,isTouch) {
+    const ops=[];
+    const ctx=new Proxy({}, {get:(_,name)=>(...args)=>ops.push([name,...args])});
+    scene.press={zone};
+    scene.drawCursor(ctx,{x:180,y:27,active:true,down:true,isTouch,tool:zone==="food"?"secondary":"primary"});
+    return ops;
+  }
+  assert.ok(!draw("head",true).some(([op])=>op==="drawImage"));
+  scene.images["09-rescue"]={naturalWidth:1500};
+  for(const zone of ["head","ear","food","below"]) {
+    const touch=draw(zone,true);
+    assert.ok(touch.some(([op])=>op==="clip"));
+    assert.deepEqual(touch,draw(zone,false));
+  }
+});
+
 test("holding the hand waits for both halves of the sleeve to load",t=>{
   const {scene,input,run}=fixture();
   t.mock.method(Math,"random",()=>0);

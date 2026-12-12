@@ -32,8 +32,8 @@ function setup() {
   return { db, env };
 }
 
-function submit(handler, env, origin, data) {
-  return handler({ env, request: new Request(`${origin}/api/player-interview`, {
+function submit(handler, env, origin, data, endpoint = 'player-interview') {
+  return handler({ env, request: new Request(`${origin}/api/${endpoint}`, {
     method: 'POST', body: JSON.stringify(data),
   }) });
 }
@@ -75,4 +75,33 @@ test('archived content and chicken surveys reject new submissions', async () => 
   for (const handler of [submitOldDifficulty, submitOldContent]) {
     assert.equal((await submit(handler, {}, prod, valid)).status, 410);
   }
+});
+
+test('rework ballot accepts one or two distinct species, preserves the first vote and isolates preview', async () => {
+  const { onRequestPost } = await import('../functions/api/rework-v2-survey.js');
+  const { SPECIES_IDS } = await import('../functions/api/_shared.js');
+  const { db, env } = setup();
+  const vote = (choices, deviceId = valid.deviceId, origin = prod) =>
+    submit(onRequestPost, env, origin, { choices, deviceId }, 'rework-v2-survey');
+  for (const choices of [null, [], 'cat', ['cat','cat'], ['cat','dog','bird'], ['other'], ['all_good'], [1]]) {
+    assert.equal((await vote(choices)).status, 400);
+  }
+  assert.equal((await vote(['cat'], 'bad')).status, 400);
+  assert.equal((await vote(['cat', 'panda'])).status, 200);
+  assert.deepEqual(await (await vote(['dog'])).json(), { choices: ['cat', 'panda'] });
+  assert.equal((await vote(['panda'], 'd_second123')).status, 200);
+  assert.equal((await vote(['lamp'], valid.deviceId, preview)).status, 200);
+  const results = async origin => (await getAdmin({ env, request: new Request(origin + '/api/admin',
+    { headers: { 'X-Admin-Password': password } }) })).json();
+  const data = await results(prod);
+  const { total, counts } = data.reworkV2Survey;
+  assert.deepEqual(Object.keys(counts), SPECIES_IDS);
+  assert.equal(total, 2);
+  assert.equal(counts.panda, 2);
+  assert.equal(counts.cat, 1);
+  assert.equal(Object.values(counts).reduce((a,b)=>a+b), 3);
+  assert.equal(data.reworkSurvey.counts.cat, 0);
+  assert.equal(data.playerInterview.total, 0);
+  assert.equal((await results(preview)).reworkV2Survey.counts.lamp, 1);
+  db.close();
 });

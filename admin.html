@@ -322,7 +322,7 @@
     .kpi-box.is-amber .kpi-box-val { color: #c96f00; }
     @media (max-width: 640px) {
       .kpi-grid { grid-template-columns: 1fr; }
-      #reworkSurveySummary .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      #reworkV2Summary .kpi-grid, #reworkSurveySummary .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .tabs { grid-template-columns: repeat(2, 1fr); }
       .item { flex-direction: column; align-items: stretch; }
       .item-actions { justify-content: flex-end; }
@@ -447,6 +447,9 @@
         <button class="tab" data-tab="device" type="button">
           📱 永久问卷 · 游玩设备 <span class="count" id="cntDevice">0</span>
         </button>
+        <button class="tab" data-tab="rework_v2" type="button">
+          物种重做 · 双选 <span class="count" id="cntReworkV2">0</span>
+        </button>
         <button class="tab" data-tab="player_interview" type="button">
           奶家人专访 <span class="count" id="cntPlayerInterview">0</span>
         </button>
@@ -498,6 +501,11 @@
           <div class="kpi-box"><span class="kpi-box-label">✨ 其他设备</span><span class="kpi-box-val" data-device-count="other">0</span></div>
         </div>
       </section>
+      <section class="kpi-card" id="reworkV2Summary" aria-label="物种重做双选统计" hidden>
+        <div class="kpi-head" id="reworkV2Totals"></div>
+        <div class="kpi-grid" id="reworkV2Results"></div>
+      </section>
+
       <section class="kpi-card" id="playerInterviewSummary" aria-label="奶家人专访统计和提案" hidden>
         <div id="playerInterviewCounts"></div>
         <h3>奖励提案（最早提交在前）</h3>
@@ -576,7 +584,7 @@
 
   <script type="module">
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
-    import { generateRandomNaiName } from "./js/community.js?v=3.4.0";
+    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.2.1";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -772,6 +780,7 @@
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         playerInterview: data.playerInterview,
+        reworkV2Survey: data.reworkV2Survey,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
@@ -813,6 +822,7 @@
         surveyNotes: data.surveyNotes || [],
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         playerInterview: data.playerInterview,
+        reworkV2Survey: data.reworkV2Survey,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
         difficultyV2Survey: data.difficultyV2Survey || { counts: {}, notes: [] },
@@ -825,6 +835,26 @@
       };
       render();
       showToast(successMsg);
+    }
+
+    function renderReworkV2() {
+      const { total = 0, counts = {} } = state.reworkV2Survey || {};
+      document.getElementById("cntReworkV2").textContent = total;
+      const panel = document.getElementById("reworkV2Summary");
+      panel.hidden = activeTab !== "rework_v2";
+      if (panel.hidden) return;
+      const votes = Object.values(counts).reduce((sum, n) => sum + n, 0);
+      document.getElementById("reworkV2Totals").textContent =
+        `物种重做 · ${total} 人参与，共 ${votes} 票（每人至多 2 票，同票并列）`;
+      const rows = SPECIES_CATALOG.map(s => ({ name: s.name, votes: counts[s.id] || 0 }))
+        .sort((a, b) => b.votes - a.votes);
+      let rank = 0;
+      document.getElementById("reworkV2Results").innerHTML = rows.map(({ name, votes }, i) => {
+        if (!i || votes !== rows[i - 1].votes) rank = i + 1;
+        return `<div class="kpi-box${rank <= 2 && votes ? " is-green" : ""}">
+          <span class="kpi-box-label">${votes ? "#" + rank : "—"} ${name}</span>
+          <span class="kpi-box-val">${votes} 票</span></div>`;
+      }).join("");
     }
 
     function renderPlayerInterview() {
@@ -866,6 +896,7 @@
 
     function render() {
       renderPlayerInterview();
+      renderReworkV2();
       document.getElementById("referralsSuccessful").textContent = state.traffic?.referrals?.successful?.toLocaleString("zh-CN") ?? "—";
       document.getElementById("referralsAwards").textContent = state.traffic?.referrals?.awards?.toLocaleString("zh-CN") ?? "—";
       trafficVisitsVal.textContent = state.traffic?.visits?.toLocaleString("zh-CN") ?? "—";
@@ -937,7 +968,7 @@
       const reworkCounts = state.reworkSurvey.counts;
       cntRework.textContent = Object.values(reworkCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
       reworkSurveySummary.hidden = activeTab !== "rework";
-      searchRow.hidden = ["rework", "content_dir", "player_interview"].includes(activeTab);
+      searchRow.hidden = ["rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
       for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
         count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }

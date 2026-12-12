@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.2.0";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.0";
+} from "./community.js?v=4.2.1";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.1";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -36,7 +36,7 @@ import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
-import { PandaScene } from "./scenes/pandaScene.js?v=4.2.0";
+import { PandaScene } from "./scenes/pandaScene.js?v=4.2.1";
 import { LampScene } from "./scenes/lampScene.js?v=4.1.4-sleep";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
@@ -101,6 +101,7 @@ const volumePopover = document.getElementById("volumePopover");
 const volumeSlider = document.getElementById("volumeSlider");
 const volumeValLabel = document.getElementById("volumeValLabel");
 const volumeMuteBtn = document.getElementById("volumeMuteBtn");
+const interviewInvite = document.getElementById("interviewInvite");
 const announceModal = document.getElementById("announceModal");
 const announceCloseBtn = document.getElementById("announceCloseBtn");
 const announceConfirmBtn = document.getElementById("announceConfirmBtn");
@@ -3009,6 +3010,10 @@ function openAboutModal(initialTab = "profile") {
 
 function closeAboutModal() {
   aboutModal.hidden = true;
+  if (releaseAfterInterview) {
+    releaseAfterInterview = false;
+    showReleaseIfNew();
+  }
 }
 
 const LS_FOLLOW_PROMPT_SEEN = "nai_world_bookmark_prompt_v2";
@@ -3125,7 +3130,7 @@ function syncCommunityUI() {
   dexMiniBadge.classList.toggle("is-complete", prog.complete);
   if (aboutDot) aboutDot.hidden = feedbackSeen;
   const progress = community.getSurveyProgress();
-  if (aboutSurveyDot) aboutSurveyDot.hidden = interviewSubmitted && progress.completed === progress.total;
+  if (aboutSurveyDot) aboutSurveyDot.hidden = reworkForm.hidden && interviewSubmitted && progress.completed === progress.total;
   syncNewBadges();
 
   // 会话首次拿到服务端 1 小时增量排名后重排一次 Dock（会话中途绝不跳动）
@@ -3232,7 +3237,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (currentSpeciesId === "snake" && input.tool === "tertiary" && !isAnyQuestActive() &&
       communityModal.hidden && galleryModal.hidden && aboutModal.hidden && clueModal?.hidden !== false &&
-      announceModal.hidden && changelogModal.hidden) {
+      interviewInvite.hidden && announceModal.hidden && changelogModal.hidden) {
     const tag = e.target?.tagName;
     if (tag !== "INPUT" && tag !== "TEXTAREA") {
       const holeMap = {
@@ -3295,7 +3300,8 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "Escape") {
-    if (!announceModal.hidden) dismissAnnounceModal();
+    if (!interviewInvite.hidden) dismissInterviewInvite();
+    else if (!announceModal.hidden) dismissAnnounceModal();
     else if (authorInboxModal && !authorInboxModal.hidden) authorInboxModal.hidden = true;
     else if (clueModal && !clueModal.hidden) closeClueModal();
     else if (followPromptModal && !followPromptModal.hidden) completeFollowPrompt("");
@@ -3306,7 +3312,36 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+const LS_INTERVIEW_INVITE_SEEN = "nai_world_player_interview_invite_v1";
 const LS_RELEASE_SEEN = "nai_world_release_4_2";
+let releaseAfterInterview = false;
+
+function showReleaseIfNew() {
+  if (localStorage.getItem(LS_RELEASE_SEEN)) return;
+  announceModal.hidden = false;
+  localStorage.setItem(LS_RELEASE_SEEN, "1");
+}
+
+function dismissInterviewInvite() {
+  interviewInvite.hidden = true;
+  showReleaseIfNew();
+}
+
+document.getElementById("inviteCloseBtn").addEventListener("click", dismissInterviewInvite);
+document.getElementById("inviteLaterBtn").addEventListener("click", dismissInterviewInvite);
+interviewInvite.addEventListener("click", (e) => {
+  if (e.target === interviewInvite) dismissInterviewInvite();
+});
+document.getElementById("announceInterviewBtn").addEventListener("click", () => {
+  interviewInvite.hidden = true;
+  releaseAfterInterview = true;
+  openAboutModal("survey");
+  const title = document.getElementById("playerInterviewTitle");
+  title.focus({ preventScroll: true });
+  title.scrollIntoView({ block: "start" });
+});
+
+
 function dismissAnnounceModal() {
   announceModal.hidden = true;
 }
@@ -3401,6 +3436,61 @@ surveyForm.addEventListener("submit", async (e) => {
   } else {
     renderSurveyModal();
     showToast("提交失败，请稍后重试。");
+  }
+});
+
+const reworkForm = document.getElementById("reworkForm");
+const reworkStatus = document.getElementById("reworkStatus");
+const reworkSubmit = reworkForm.querySelector("button");
+const reworkKey = "nai_world_rework_survey_v2";
+document.getElementById("reworkOptions").innerHTML = SPECIES_CATALOG.map(({ id, name }) => `
+  <label class="survey-option"><input type="checkbox" name="species" value="${id}" />${name}</label>
+`).join("");
+
+function updateReworkOptions(sending = false) {
+  const choices = Array.from(reworkForm.querySelectorAll("input:checked"), box => box.value);
+  for (const box of reworkForm.querySelectorAll("input")) {
+    box.disabled = sending || (!box.checked && choices.length === 2);
+  }
+  document.getElementById("reworkCount").textContent = choices.length === 2
+    ? "已选 2/2 · 取消勾选可换票" : `已选 ${choices.length}/2`;
+  reworkSubmit.disabled = sending || !choices.length;
+  reworkSubmit.textContent = sending ? "提交中…" : "确认投票";
+  return choices;
+}
+
+function showReworkReceipt(choices) {
+  const names = SPECIES_CATALOG.filter(s => choices.includes(s.id)).map(s => s.name);
+  reworkForm.hidden = true;
+  reworkStatus.textContent = `已投给${names.join("、")}。谢谢你帮我们选出重做方向！`;
+}
+
+updateReworkOptions();
+try {
+  const saved = JSON.parse(localStorage.getItem(reworkKey));
+  if (Array.isArray(saved) && saved.length) showReworkReceipt(saved);
+} catch { /* storage unavailable */ }
+
+reworkForm.addEventListener("change", () => updateReworkOptions());
+reworkForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (reworkSubmit.disabled || reworkForm.hidden) return;
+  const choices = updateReworkOptions(true);
+  reworkStatus.textContent = "";
+  try {
+    const res = await fetch("/api/rework-v2-survey", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId: community.deviceId, choices }),
+    });
+    if (!res.ok) throw new Error("Vote failed");
+    const saved = (await res.json()).choices;
+    showReworkReceipt(saved);
+    reworkStatus.scrollIntoView({ block: "nearest" });
+    try { localStorage.setItem(reworkKey, JSON.stringify(saved)); } catch { /* storage unavailable */ }
+    syncCommunityUI();
+  } catch {
+    updateReworkOptions();
+    reworkStatus.textContent = "投票未确认，已保留选择，请重试。";
   }
 });
 
@@ -3682,7 +3772,7 @@ setTimeout(async () => {
   if (
     msgs.length > 0 &&
     !isAnyQuestActive() &&
-    announceModal.hidden &&
+    interviewInvite.hidden && announceModal.hidden &&
     communityModal.hidden &&
     aboutModal.hidden
   ) {
@@ -3963,19 +4053,16 @@ if (window.location.hostname.startsWith("preview.")) {
   document.body.appendChild(pill);
 }
 
-// 新物种公告每个浏览器只展示一次，专访保留在调研内。
-try {
-  if (!localStorage.getItem(LS_RELEASE_SEEN)) {
-    setTimeout(() => {
-      if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
-        announceModal.hidden = false;
-        localStorage.setItem(LS_RELEASE_SEEN, "1");
-      }
-    }, 520);
+// 专访存续期间优先展示，邀请和版本公告各自只在实际展示时记为已读。
+setTimeout(() => {
+  if (isAnyQuestActive() || document.querySelector(".modal-backdrop:not([hidden])")) return;
+  if (!interviewSubmitted && !localStorage.getItem(LS_INTERVIEW_INVITE_SEEN)) {
+    interviewInvite.hidden = false;
+    localStorage.setItem(LS_INTERVIEW_INVITE_SEEN, "1");
+  } else {
+    showReleaseIfNew();
   }
-} catch {
-  // ignore
-}
+}, 520);
 
 /** 绘制当前生境专属写实人手或场景副道具光标（统一接入 ViewportMetrics 等比缩放） */
 function drawCustomToolCursor(ctx) {

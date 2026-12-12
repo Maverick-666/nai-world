@@ -48,6 +48,8 @@ export class PandaScene {
     this.w = w;
     this.h = h;
     this.load(sheets[0],"high");
+    this.load("keeper");
+    this.load("09-rescue");
   }
   setNightMode(night) {
     this.night = night;
@@ -504,17 +506,6 @@ export class PandaScene {
     ctx.restore();
   }
 
-  // 用完整袖管沿肩膀方向延伸，袖口由前景的手掌贴图覆盖。
-  drawSleeve(ctx,x,y,diameter,angle) {
-    const arm=this.images["09-rescue"];
-    if (!arm?.naturalWidth) return;
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.rotate(angle);
-    ctx.drawImage(arm,440,0,1056,500,0,-diameter*.61,diameter*5.4,diameter*2.4);
-    ctx.restore();
-  }
-
   drawCursor(ctx,input) {
     if (this.paused || !input.active || this.state==="reveal" || this.state==="hug" || this.state==="catch") return;
     if (this.afterDrop || !input.down && (input.tool==="primary" || input.isTouch)) return;
@@ -526,34 +517,31 @@ export class PandaScene {
     const flip=x<this.w*.46?-1:1;
     const ax=[.07,.05,.067,.04][hand], ay=[.15,.1,.20,.23][hand];
     const left=x-flip*d*ax, top=y-ay*d;
-    const sleeve=this.images[sheets[8]];
-    ctx.save();
-    if (this.night) ctx.filter="brightness(.76)";
-    if (sleeve?.naturalWidth) {
+    const arm=this.images["09-rescue"];
+    if (this.images[sheets[8]]?.naturalWidth && arm?.naturalWidth) {
+      ctx.save();
+      if (this.night) ctx.filter="brightness(.76)";
       ctx.translate(left,top);
       ctx.scale(flip*d,d);
-      const arm=this.images["09-rescue"];
-      if (arm?.naturalWidth && !input.isTouch) {
-        // 四种手势的袖口位置不同，沿缝线裁掉方形贴图末端。
-        const offset=[.029,.001,.021,.033][hand];
-        const thickness=[.96,.97,.99,1.07][hand];
-        const length=Math.max(2.64,this.h/d/Math.sin(.72));
-        ctx.save();
-        ctx.translate(.607+offset,.607-offset);
-        ctx.rotate(.72);
-        ctx.drawImage(arm,440,0,1056,500,0,-.544*thickness,length,thickness);
-        ctx.restore();
-        ctx.beginPath();
-        ctx.moveTo(0,0);
-        ctx.lineTo(1,0);
-        ctx.lineTo(.80+offset,.55-offset);
-        ctx.quadraticCurveTo(.585+offset,.585-offset,.55+offset,.80-offset);
-        ctx.lineTo(0,1);
-        ctx.clip();
-      } else this.drawSleeve(ctx,.77,.77,.36,.70);
+      // 四种手势的袖口位置不同，沿缝线裁掉方形贴图末端。
+      const offset=[.029,.001,.021,.033][hand];
+      const thickness=[.96,.97,.99,1.07][hand];
+      const length=Math.max(2.64,this.h/d/Math.sin(.72));
+      ctx.save();
+      ctx.translate(.607+offset,.607-offset);
+      ctx.rotate(.72);
+      ctx.drawImage(arm,440,0,1056,500,0,-.544*thickness,length,thickness);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(1,0);
+      ctx.lineTo(.80+offset,.55-offset);
+      ctx.quadraticCurveTo(.585+offset,.585-offset,.55+offset,.80-offset);
+      ctx.lineTo(0,1);
+      ctx.clip();
       this.sprite(ctx,8,hand,.5,.5,1);
       ctx.restore();
-    } else ctx.restore();
+    }
     if (food) {
       const stem=input.tool==="secondary";
       const r=(stem?89:62)*viewport.cursorScale;

@@ -58,7 +58,8 @@ function createMockD1() {
             }
             return { results };
           }
-          if (sql.startsWith("SELECT key, value, updated_at FROM kv_json WHERE key >= ?")) {
+          if (sql.startsWith("SELECT key, value, updated_at FROM kv_json WHERE key >= ?") ||
+              sql.startsWith("SELECT value FROM kv_json WHERE key >= ?")) {
             return { results: [] };
           }
           throw new Error(`Unhandled all() SQL: ${sql}`);
