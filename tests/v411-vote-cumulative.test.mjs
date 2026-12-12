@@ -141,23 +141,31 @@ test("Cumulative votes aggregate legacy pre-3.0, historical rounds, and current 
   });
   assert.equal(blockedNom.status, 409);
 
-  // Nominating exact preset candidate name ("奶熊猫") merges directly into votes.panda
+  for (const [post, payload] of [[postVote, { candidate: "panda" }], [postNominate, { name: "奶熊猫" }]]) {
+    const res = await post({ env, request: new Request(prodReq.url, {
+      method: "POST", body: JSON.stringify({ ...payload, deviceId: "d_cumul03cc" }),
+    }) });
+    assert.equal((await res.json()).error, "graduated");
+  }
+
+  // Nominating exact preset candidate name ("奶海豹") merges directly into votes.seal
   const mergedNom = await (
     await postNominate({
       env,
       request: new Request("https://nai-world.pages.dev/api/nominate", {
         method: "POST",
-        body: JSON.stringify({ name: "奶熊猫", deviceId: "d_cumul03cc" }),
+        body: JSON.stringify({ name: "奶海豹", deviceId: "d_cumul03cc" }),
       }),
     })
   ).json();
-  assert.equal(mergedNom.candidate, "panda");
-  assert.equal(mergedNom.mergedCandidate, "panda");
-  assert.equal(mergedNom.count, 14);
-  assert.deepEqual(mergedNom.ballot, { candidates: ["panda"], nominations: [] });
+  assert.equal(mergedNom.candidate, "seal");
+  assert.equal(mergedNom.mergedCandidate, "seal");
+  assert.equal(mergedNom.count, 4);
+  assert.deepEqual(mergedNom.ballot, { candidates: ["seal"], nominations: [] });
   const postMergeSnap = await (await getStats({ env, request: prodReq })).json();
-  assert.equal(postMergeSnap.votes.panda, 14);
-  assert.equal(postMergeSnap.customNominations.some((n) => n.name === "奶熊猫"), false);
+  assert.equal(postMergeSnap.votes.panda, 13);
+  assert.equal(postMergeSnap.votes.seal, 4);
+  assert.equal(postMergeSnap.customNominations.some((n) => n.name === "奶海豹"), false);
 
   // Preview environment stays strictly isolated from prod legacy and prod round ballots
   const previewReq = new Request(`https://preview.nai-world.pages.dev/api/stats?deviceId=${devA}`);

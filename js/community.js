@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.4";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -365,6 +365,24 @@ export const SPECIES_CATALOG = [
       { key: "egg_nightlight", label: "晚安，小夜灯", clue: "灯关了，它还是喜欢有人陪。" },
     ],
   },
+  {
+    id: "panda",
+    series: "nature",
+    releasedAt: "2026-12-12T18:39:38+08:00",
+    name: "奶熊猫", en: "Nai-Panda", emoji: "🐼",
+    habitat: "溪畔竹林", avatar: "assets/images/panda-icon.webp",
+    hint: "听听竹子咔嚓一响，再看看它的小肚皮。",
+    shareHook: "竹林里的小家伙抱住我的手，不肯让我走了。",
+    states: [
+      { key: "pet", label: "蹭蹭手心", clue: "摸一摸两只耳朵中间的小脑袋" },
+      { key: "roll", label: "四脚朝天", clue: "在奶白色的肚皮上来回揉一揉" },
+      { key: "bamboo", label: "竹香满怀", clue: "递一根嫩竹，听它掰开再啃" },
+      { key: "apple", label: "苹果脆脆", clue: "把苹果放在草地上，等它过来吃" },
+      { key: "climb", label: "登高望远", clue: "把苹果举到左边斜树的高处" },
+      { key: "egg_keeper", label: "温柔的饲养员", clue: "它好像知道，你一定会接住它。" },
+      { key: "egg_oops", label: "不太靠谱的饲养员", clue: "它可能需要重新考虑一下对你的信任。" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
@@ -373,7 +391,6 @@ export const NEXT_CANDIDATES = [
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
   { id: "octopus", name: "奶章鱼", emoji: "🐙", vibe: "珊瑚礁喷墨 · 八爪吸玻璃" },
   { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
-  { id: "panda", name: "奶熊猫", emoji: "🐼", vibe: "竹林滚圆 · 咔嚓啃嫩竹笋" },
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
   { id: "hedgehog", name: "奶刺猬", emoji: "🦔", vibe: "卷成圆刺球 · 咕噜滚着找浆果" },
 ];
@@ -502,6 +519,8 @@ export const EGG_RIDDLES = {
   "snake:laugh": {
     riddle: "拿鲜嫩肉块在它眼前反复晃悠却不给吃，或连戳盘起的尾巴，软萌小蛇也会原地绷不住…",
   },
+  "panda:egg_keeper": { riddle: "它抱着树干往下看。别碰它，试着在树下伸出手。" },
+  "panda:egg_oops": { riddle: "它在树上犹豫的时候，小屁股可经不住接连几下轻戳。" },
   "lamp:egg_nightmare": { riddle: "夜深以后，灯罩还是经不起连拍。要是整间屋子都停了电，谁来照亮桌角？" },
   "lamp:egg_flawless": { riddle: "暗处有眼睛。回到亮光里时，你还能带回出发时的每一格电吗？" },
   "lamp:egg_nightlight": { riddle: "夜里关了灯，它还是喜欢有人陪。摸摸它的肚子，多陪它一会儿。" },
@@ -513,6 +532,17 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.2.0",
+    date: "2026.12.12",
+    badge: "新物种",
+    title: "来竹林里陪陪奶熊猫",
+    items: [
+      "第 19 位新朋友住进了溪畔竹林。摸摸它，或在草地上放下竹子和苹果，它会按顺序一份份吃完。",
+      "新增 7 个图鉴状态，包含两段不同的饲养员奇遇。手机竖屏也能单指体验。",
+      "加入真实大熊猫叫声、溪水和竹林录音。新一轮个人投票与迷雾提示额度已更新。",
+    ],
+  },
   {
     version: "v4.1.4",
     date: "2026.12.12",
@@ -1082,6 +1112,8 @@ function getOrCreateDeviceId() {
 
 function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
   const sorted = [...rawList].sort((a, b) => {
+    const diff = (b.finds || 0) - (a.finds || 0);
+    if (diff) return diff;
     const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
     if (stDiff !== 0) return stDiff;
     const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
@@ -1100,6 +1132,7 @@ function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
     let rank = i + 1;
     if (
       i > 0 &&
+      (ranked[i - 1].finds || 0) === (cur.finds || 0) &&
       ranked[i - 1].unlockedSpecies === sp &&
       ranked[i - 1].unlockedStates === st &&
       ranked[i - 1].snakeBestScore === sn
@@ -1109,6 +1142,7 @@ function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
     counts.set(rank, (counts.get(rank) || 0) + 1);
     ranked.push({
       uid: `l${i}`,
+      finds: cur.finds || 0,
       isSelf: cur.deviceId === selfDeviceId,
       rank,
       tied: false,
@@ -1188,6 +1222,8 @@ export class CommunityStore {
       }
     })();
     this.deviceId = getOrCreateDeviceId();
+    this.findKey = "nai_observation_01_" + this.deviceId;
+    this.observation = safeReadJson(this.findKey, {});
     this.referralBonus = { code: null, inviterBonus: 0, claimerBonus: 0, seenInviterBonus: 0, ...safeReadJson(LS_REFERRAL_BONUS, {}) };
     this.leaderboardName = (() => {
       try {
@@ -1669,6 +1705,7 @@ export class CommunityStore {
   async nominateCustom(rawName) {
     const name = String(rawName || "").replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
     if (!name) return { ok: false, reason: "empty" };
+    if (name === "奶熊猫") return { ok: false, reason: "graduated" };
     const matched = NEXT_CANDIDATES.find((c) => c.name === name);
     if (matched) {
       const res = await this.voteNext(matched.id);
@@ -2115,6 +2152,64 @@ export class CommunityStore {
     return { ok: true };
   }
 
+  get hasFind() { return Boolean(this.observation.found); }
+
+  async syncObservation(unlock = false) {
+    const obs = this.observation;
+    if (unlock) {
+      obs.found = true;
+      safeWriteJson(this.findKey, obs);
+      this._emit();
+    }
+    if (obs.synced || this.sendingObservation) return;
+    this.sendingObservation = true;
+    try {
+      if (!IS_LOCAL_STATIC && !obs.confirmed) {
+        const send = async action => {
+          const res = await fetch("/api/discovery", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({ deviceId:this.deviceId, action, ticket:obs.ticket })
+          });
+          if (res.status === 409) delete obs.ticket;
+          return res.json();
+        };
+        if (!obs.ticket) {
+          const data = await send("begin");
+          if (data.earned) obs.found = obs.confirmed = true;
+          else if (data.ticket) obs.ticket = data.ticket;
+        }
+        if (obs.found && obs.ticket && !obs.confirmed) {
+          const data = await send("finish");
+          if (data.earned) obs.confirmed = true;
+          if (data.wait) this.retryObservation(data.wait + 150);
+        }
+        if (!obs.confirmed) return;
+      }
+      if (!obs.found) return;
+      if (this.leaderboardName) {
+        await this._lbSyncPromise;
+        const result = await this.submitLeaderboard(this.leaderboardName, { silent:true });
+        if (!result.ok) return;
+      }
+      obs.synced = true;
+      this._emit();
+    } catch {
+      // 断网时保留本地发现，恢复后重试。
+    } finally {
+      safeWriteJson(this.findKey, obs);
+      this.sendingObservation = false;
+      if (obs.found && !obs.synced && !this.observationTimer) this.retryObservation(30000);
+    }
+  }
+
+  retryObservation(delay) {
+    clearTimeout(this.observationTimer);
+    this.observationTimer = setTimeout(() => {
+      this.observationTimer = null;
+      this.syncObservation();
+    }, delay);
+  }
+
   hasJoinedLeaderboard() {
     return Boolean(this.leaderboardName);
   }
@@ -2284,6 +2379,7 @@ export class CommunityStore {
           updatedAt: now,
         });
       }
+      if (this.hasFind) list.find(r => r.deviceId === this.deviceId).finds = 1;
       const { sorted, ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
       safeWriteJson(LS_LOCAL_LB, sorted.slice(0, 200));
       this.leaderboard = ranked;

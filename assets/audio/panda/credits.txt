@@ -1,0 +1,14 @@
+| 位置 | 声音 | 来源与处理 |
+| --- | --- | --- |
+| 全程 | grove、creek | [CalebLopez · Bamboo creaking in wind](https://freesound.org/people/CalebLopez/sounds/670270/) 和 [Mjeno · Tiny trickling forest creek](https://freesound.org/people/Mjeno/sounds/405138/)，削减风噪与低频后混合 |
+| 0.90、1.88 秒 | pet-1、pet-2 | [Rinus_Marais · petting animal sfx](https://freesound.org/people/Rinus_Marais/sounds/655462/)，抚摸猫毛的录音，截取两段稍微放慢 |
+| 2.77、13.03 秒 | panda-bleat、panda-chirp | 大熊猫叫声，署名见下。保留原速和音高，分别作为回应和树上求助的表演参考。情绪为游戏设计 |
+| 4.18 秒 | bamboo | [ericnorcross81 · Celery snaps](https://freesound.org/people/ericnorcross81/sounds/574752/) 和 [CheatinSloth · Wooden Object Snapping](https://freesound.org/people/CheatinSloth/sounds/738787/)，芹菜纤维撕裂和竹筷折断声分层拟音 |
+| 5.38、6.25、6.99、7.65 秒 | chew-1 至 4 | [Chelly01 · Eating a Carrot](https://freesound.org/people/Chelly01/sounds/541080/)，以胡萝卜咀嚼做拟音，轻微变速和滤波 |
+| 9.05、10.14、11.04 秒 | apple-1 至 3 | [AardsReal · Biting Food](https://freesound.org/people/AardsReal/sounds/867611/)，咬苹果录音分切，轻微变速 |
+
+## 署名与许可
+
+大熊猫叫声 © 2019 Charlton BD, Owen MA, Zhou X, Zhang H, Swaisgood RR. [Influence of season and social context on male giant panda (Ailuropoda melanoleuca) vocal behaviour](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0225772), PLOS ONE 14(11), e0225772. [S1 Audio · Male bleat](https://doi.org/10.1371/journal.pone.0225772.s001) 与 [S2 Audio · Male chirp](https://doi.org/10.1371/journal.pone.0225772.s002) 按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。已滤波、调整电平、淡入淡出、转码和混音。
+
+表内所有 Freesound 片段取自相应作者公开提供的 HQ 预览，原作均标注 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。本版本对录音做了分切、滤波、重采样、混音与 MP3 转码。

@@ -1,6 +1,7 @@
+import { boardKey } from "./discovery.js";
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
 import { readCounter, writeJsonDoc } from "./_d1.js";
-import { LEADERBOARD_KEY, readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
+import { readLeaderboardRaw, buildRankedEntries } from "./leaderboard.js";
 import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 import { readClueRevealStats } from "./clue-reveal.js";
 import { deleteVoiceSurveyNote, readVoiceSurvey } from "./voice-survey.js";
@@ -59,7 +60,7 @@ async function readJsonSafe(kv, key, fallback) {
 async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
   const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, authorMessages, visits, uniquePlayers, referrals, playerInterview] = await Promise.all([
-    readLeaderboardRaw(env),
+    readLeaderboardRaw(env, request),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
     readRoundNominations(kv, request),
@@ -160,19 +161,19 @@ export async function onRequestPost({ request, env }) {
 
   if (action === "delete_leaderboard") {
     const deviceId = String(body.deviceId || "");
-    const list = await readLeaderboardRaw(env);
+    const list = await readLeaderboardRaw(env, request);
     const next = list.filter((item) => item?.deviceId !== deviceId);
-    await writeJsonDoc(env, LEADERBOARD_KEY, next);
+    await writeJsonDoc(env, boardKey(request), next);
   } else if (action === "rename_leaderboard") {
     const deviceId = String(body.deviceId || "");
     const nextName = sanitizePlainText(body.name, 8);
     if (!nextName) return jsonResponse({ error: "empty_name" }, 400);
-    const list = await readLeaderboardRaw(env);
+    const list = await readLeaderboardRaw(env, request);
     const target = list.find((item) => item?.deviceId === deviceId);
     if (target) {
       target.name = nextName;
       target.updatedAt = Date.now();
-      await writeJsonDoc(env, LEADERBOARD_KEY, list);
+      await writeJsonDoc(env, boardKey(request), list);
     }
   } else if (action === "delete_comment") {
     const id = String(body.id || "");

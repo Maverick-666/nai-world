@@ -382,7 +382,7 @@ export class SoundEngine {
           }
         }
       }
-    } else if (this.habitat === "egg" || this.habitat === "teabag" || this.habitat === "lamp") {
+    } else if (this.habitat === "egg" || this.habitat === "teabag" || this.habitat === "lamp" || this.habitat === "panda") {
       // 温暖室内窗边氛围：极轻柔的窗外微风与静谧暖意
       const windFreq = (420 + phaseMetric * 160) * (this.isNight ? 0.72 : 1.0);
       const windVol = (this.habitat === "egg" ? 0.032 + phaseMetric * 0.018 : 0.026) * nightScale * this.duckFactor;

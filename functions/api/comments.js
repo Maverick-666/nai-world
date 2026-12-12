@@ -60,9 +60,9 @@ export function publicizeComment(comment, rankMap = null) {
   };
 }
 
-export async function publicizeComments(env, comments) {
+export async function publicizeComments(env, comments, request) {
   const hasDeviceComments = Array.isArray(comments) && comments.some((c) => Boolean(c?.deviceId));
-  const rankMap = hasDeviceComments ? await getLeaderboardRankMap(env).catch(() => new Map()) : new Map();
+  const rankMap = hasDeviceComments ? await getLeaderboardRankMap(env, request).catch(() => new Map()) : new Map();
   return (Array.isArray(comments) ? comments : []).map((c) => publicizeComment(c, rankMap)).filter(Boolean);
 }
 
@@ -70,9 +70,9 @@ export async function onRequestOptions() {
   return jsonResponse({ ok: true });
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ env, request }) {
   const comments = await readComments(env?.STATS_KV);
-  return jsonResponse({ comments: await publicizeComments(env, comments) });
+  return jsonResponse({ comments: await publicizeComments(env, comments, request) });
 }
 
 export async function onRequestPost(context) {
@@ -109,7 +109,7 @@ export async function onRequestPost(context) {
   const author = sanitizeText(body.author, 16) || "匿名观察员";
   const species = SPECIES_IDS.includes(body.species) ? body.species : "all";
   const deviceId = typeof body.deviceId === "string" && DEVICE_ID_RE.test(body.deviceId) ? body.deviceId : "";
-  const rankMap = deviceId ? await getLeaderboardRankMap(context.env).catch(() => new Map()) : new Map();
+  const rankMap = deviceId ? await getLeaderboardRankMap(context.env, context.request).catch(() => new Map()) : new Map();
   const rank = deviceId ? rankMap.get(deviceId) ?? null : null;
 
   const comment = {
@@ -131,6 +131,6 @@ export async function onRequestPost(context) {
 
   return jsonResponse({
     comment: publicizeComment(comment, rankMap),
-    comments: await publicizeComments(context.env, trimmed),
+    comments: await publicizeComments(context.env, trimmed, context.request),
   });
 }

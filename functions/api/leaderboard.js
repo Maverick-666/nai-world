@@ -7,7 +7,7 @@ import {
 } from "./_shared.js";
 import { readJsonDoc, writeJsonDoc } from "./_d1.js";
 
-export const LEADERBOARD_KEY = "dex_leaderboard_v1";
+import { boardKey, countFinds } from "./discovery.js";
 const MAX_ENTRIES = 200;
 const MAX_NAME_LEN = 8;
 
@@ -27,13 +27,13 @@ function publicUid(deviceId) {
   return `u${(h >>> 0).toString(36)}`;
 }
 
-export async function readLeaderboardRaw(storage) {
-  const parsed = await readJsonDoc(storage, LEADERBOARD_KEY, []);
+export async function readLeaderboardRaw(storage, request) {
+  const parsed = await readJsonDoc(storage, boardKey(request), []);
   return Array.isArray(parsed) ? parsed : [];
 }
 
-export async function getLeaderboardRankMap(storage) {
-  const raw = await readLeaderboardRaw(storage);
+export async function getLeaderboardRankMap(storage, request) {
+  const raw = await readLeaderboardRaw(storage, request);
   const { sorted, ranked } = buildRankedEntries(raw);
   const map = new Map();
   for (let i = 0; i < sorted.length; i++) {
@@ -43,22 +43,24 @@ export async function getLeaderboardRankMap(storage) {
   return map;
 }
 
-export async function getPlayerRank(storage, deviceId) {
+export async function getPlayerRank(storage, deviceId, request) {
   const cleanId = sanitizeDeviceId(deviceId);
   if (!cleanId) return null;
-  const map = await getLeaderboardRankMap(storage);
+  const map = await getLeaderboardRankMap(storage, request);
   return map.get(cleanId) ?? null;
 }
 
 /**
- * V3.3 排序规则：三指标排序 + 同数字真并列
+ * V4.2 服务端确认的独立发现优先，其余沿用原排序
  * - 1) 已解锁态数（unlockedStates）降序
  * - 2) 完整点亮物种数（unlockedSpecies）降序
  * - 3) 贪吃奶蛇无尽最高分（snakeBestScore）降序（全图鉴后直接比拼蛇榜分）
- * - 4) 同分按最早达成时间升序；三项指标全相同共享 rank 并标记 tied: true
+ * - 4) 同分按最早达成时间升序；全部指标全相同共享 rank 并标记 tied: true
  */
 export function buildRankedEntries(entries, selfDeviceId = "") {
   const sorted = [...entries].sort((a, b) => {
+    const diff = (b.finds || 0) - (a.finds || 0);
+    if (diff) return diff;
     const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
     if (stDiff !== 0) return stDiff;
     const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
@@ -79,7 +81,7 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
     let rank = i + 1;
     if (i > 0) {
       const prev = ranked[i - 1];
-      if (prev.unlockedSpecies === sp && prev.unlockedStates === st && prev.snakeBestScore === sn) {
+      if ((prev.finds || 0) === (cur.finds || 0) && prev.unlockedSpecies === sp && prev.unlockedStates === st && prev.snakeBestScore === sn) {
         rank = prev.rank;
       }
     }
@@ -90,6 +92,7 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
       rank,
       tied: false,
       name: cur.name,
+      ...(cur.finds ? { finds: cur.finds } : {}),
       unlockedSpecies: sp,
       unlockedStates: st,
       snakeBestScore: sn,
@@ -112,7 +115,7 @@ export async function onRequestOptions() {
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const selfDeviceId = sanitizeDeviceId(url.searchParams.get("deviceId") || "");
-  const raw = await readLeaderboardRaw(env);
+  const raw = await readLeaderboardRaw(env, request);
   const { ranked } = buildRankedEntries(raw, selfDeviceId);
   const me = selfDeviceId ? ranked.find((r) => r.isSelf) || null : null;
   return jsonResponse({
@@ -123,7 +126,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost(context) {
-  const storage = context.env;
+  const { request, env: storage } = context;
   let body = {};
   try {
     body = await context.request.json();
@@ -154,26 +157,29 @@ export async function onRequestPost(context) {
   }
 
   const now = Date.now();
-  const list = await readLeaderboardRaw(storage);
+  const list = await readLeaderboardRaw(storage, request);
+  const finds = await countFinds(storage, request, deviceId);
   const idx = list.findIndex((item) => item && item.deviceId === deviceId);
   let changed = false;
 
   if (idx >= 0) {
     const prev = list[idx];
+    const nextFinds = Math.max(prev.finds || 0, finds);
     const prevSp = Number(prev.unlockedSpecies) || 0;
     const prevSt = Number(prev.unlockedStates) || 0;
     const prevSnake = Number(prev.snakeBestScore) || 0;
     const nextSp = Math.max(prevSp, unlockedSpecies);
     const nextSt = Math.max(prevSt, unlockedStates);
     const nextSnake = Math.max(prevSnake, snakeBestScore);
-    const improved =
+    const improved = nextFinds > (prev.finds || 0) ||
       nextSt > prevSt ||
       (nextSt === prevSt && nextSp > prevSp) ||
       (nextSt === prevSt && nextSp === prevSp && nextSnake > prevSnake);
-    changed = prev.name !== name || nextSp !== prevSp || nextSt !== prevSt || nextSnake !== prevSnake;
+    changed = improved || prev.name !== name || nextSp !== prevSp || nextSt !== prevSt || nextSnake !== prevSnake;
     if (changed) {
       list[idx] = {
         deviceId,
+        finds: nextFinds,
         name,
         unlockedSpecies: nextSp,
         unlockedStates: nextSt,
@@ -186,6 +192,7 @@ export async function onRequestPost(context) {
     changed = true;
     list.push({
       deviceId,
+      finds,
       name,
       unlockedSpecies,
       unlockedStates,
@@ -212,7 +219,7 @@ export async function onRequestPost(context) {
 
   if (storage?.STATS_DB || storage?.STATS_KV) {
     try {
-      await writeJsonDoc(storage, LEADERBOARD_KEY, pruned);
+      await writeJsonDoc(storage, boardKey(request), pruned);
     } catch {
       return jsonResponse({ error: "kv_write_failed" }, 503);
     }

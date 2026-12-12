@@ -189,6 +189,7 @@ html[data-theme="day"][data-habitat="capybara"] {
 }
 
 /* 奶蛇暖阳竹林苔石白昼主题：翠竹嫩绿 × 暖石米白 */
+html[data-theme="day"][data-habitat="panda"],
 html[data-theme="day"][data-habitat="snake"] {
   --bg: #eff4e8;
   --ink: #2c3e26;
@@ -334,6 +335,7 @@ html[data-theme="night"][data-habitat="dog"] {
   --fab-ink: #e8f5e6;
 }
 
+html[data-theme="night"][data-habitat="panda"],
 html[data-theme="night"][data-habitat="snake"] {
   --bg: #091714;
   --ink: #e0f4e3;
@@ -6409,3 +6411,50 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
 }
 
 #playerInterviewForm[hidden] { display: none; }
+
+.icon-panda { display: none; }
+html[data-habitat="panda"] .icon-panda { display: block; object-fit: contain; }
+.lb-find {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #936005;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+html[data-theme="night"] .lb-find { color: #ffdb79; }
+.lb-find::before {
+  content: "";
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  background: url("../assets/images/panda-charm.webp") center/contain no-repeat;
+  filter: drop-shadow(0 1px 3px #eca22b78);
+}
+.panda-memory { font-size: 12px; padding: 7px 0; }
+.panda-memory .lb-find { vertical-align: middle; }
+#findReveal {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  transform: translate(-50%,-50%);
+  background: linear-gradient(#071c18b8, #071c181f);
+  border-radius: 16px;
+  color: #fff9e6;
+  text-align: center;
+  font-size: clamp(12px,2vw,17px);
+  line-height: 1.55;
+  text-shadow: 0 1px 4px #051a14;
+  animation: find-fade 4.85s ease both;
+}
+#findReveal div { margin-top: 6%; }
+#findReveal strong { font-size: 1.45em; letter-spacing: .13em; color: #ffe4a0; }
+#findReveal img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(40px,14%,88px);
+  filter: drop-shadow(0 0 10px #ffd577);
+}
+@keyframes find-fade { 0%,100% { opacity: 0; } 18%,84% { opacity: 1; } }

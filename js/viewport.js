@@ -36,6 +36,7 @@ const PRECISION_TOOLS = new Set([
 ]);
 
 const DROP_THROW_TOOLS = new Set([
+  "panda:secondary", "panda:tertiary",
   "bird:secondary",     // 小米勺
   "elephant:secondary", // 香蕉
   "elephant:tertiary",  // 红泥巴团

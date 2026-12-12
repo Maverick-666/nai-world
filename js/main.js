@@ -1,4 +1,4 @@
-import { SoundEngine } from "./audio.js?v=4.1.4-sleep";
+import { SoundEngine } from "./audio.js?v=4.2.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
@@ -17,8 +17,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.1.4";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.1.4";
+} from "./community.js?v=4.2.0";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.0";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -36,6 +36,7 @@ import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
+import { PandaScene } from "./scenes/pandaScene.js?v=4.2.0";
 import { LampScene } from "./scenes/lampScene.js?v=4.1.4-sleep";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
@@ -103,7 +104,7 @@ const volumeMuteBtn = document.getElementById("volumeMuteBtn");
 const announceModal = document.getElementById("announceModal");
 const announceCloseBtn = document.getElementById("announceCloseBtn");
 const announceConfirmBtn = document.getElementById("announceConfirmBtn");
-const announceInterviewBtn = document.getElementById("announceInterviewBtn");
+const announcePandaBtn = document.getElementById("announcePandaBtn");
 const infoBtn = document.getElementById("infoBtn");
 const guidePillText = document.getElementById("guidePillText");
 const secretClueBtn = document.getElementById("secretClueBtn");
@@ -725,6 +726,15 @@ const SCENE_FACTORIES = {
     };
     return sc;
   },
+  panda: () => new PandaScene(audio, {
+    hand: () => setTool("primary"),
+    record: key => handleStateDiscovery("panda", key),
+    found: () => community.hasFind,
+    unlock: () => {
+      community.syncObservation(true);
+      showDiscovery();
+    },
+  }),
   lamp: () => new LampScene(audio),
   teabag: () => new TeabagScene(audio),
 };
@@ -1031,8 +1041,15 @@ function applySpeciesUI(speciesId, withFade = true) {
     activeScene.exitAdventure();
     syncLampControls();
   }
+  if (currentSpeciesId === "panda" && speciesId !== "panda") {
+    activeScene.dispose();
+    delete scenes.panda;
+    document.getElementById("findReveal")?.remove();
+    input.down = input.active = false;
+  }
   currentSpeciesId = speciesId;
   activeScene = getOrCreateScene(speciesId);
+  if (speciesId === "panda") community.syncObservation();
   document.documentElement.setAttribute("data-habitat", speciesId);
   audio.setHabitat(speciesId);
   handController.setSpecies(speciesId);
@@ -1186,7 +1203,7 @@ function updateCursorMode() {
 }
 
 canvas.addEventListener("pointerdown", (e) => {
-  if (currentSpeciesId === "lamp" && !e.isPrimary) return;
+  if ((currentSpeciesId === "lamp" || currentSpeciesId === "panda") && !e.isPrimary) return;
   e.preventDefault();
   hasUserInteracted = true;
   try {
@@ -1219,7 +1236,7 @@ canvas.addEventListener("pointerdown", (e) => {
     return;
   }
 
-  if (input.tool === "primary" && !isLampAdventureActive() && !isChickenCatchActive()) {
+  if (currentSpeciesId !== "panda" && input.tool === "primary" && !isLampAdventureActive() && !isChickenCatchActive()) {
     handController.onPointerDown(p.x, p.y, input.isTouch);
   }
 
@@ -1231,7 +1248,7 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if (currentSpeciesId === "lamp" && !e.isPrimary) return;
+  if ((currentSpeciesId === "lamp" || currentSpeciesId === "panda") && !e.isPrimary) return;
   const p = getCanvasPoint(e);
   input.isTouch = e.pointerType === "touch";
   input.active = true;
@@ -1262,9 +1279,11 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 function handlePointerUp(event) {
-  if (currentSpeciesId === "lamp" && event.isPrimary === false) return;
-  if (currentSpeciesId === "capybara") {
-    const cancelled = event.type !== "pointerup";
+  if ((currentSpeciesId === "lamp" || currentSpeciesId === "panda") && event.isPrimary === false) return;
+  if (currentSpeciesId === "capybara" || currentSpeciesId === "panda") {
+    const rect = canvas.getBoundingClientRect();
+    const cancelled = event.type !== "pointerup" || (currentSpeciesId === "panda" &&
+      (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom));
     activeScene?.onPointerUp(cancelled, cancelled ? undefined : getCanvasPoint(event));
   } else if (currentSpeciesId === "chicken" || currentSpeciesId === "lamp") {
     activeScene?.onPointerUp?.(event.type !== "pointerup");
@@ -1288,15 +1307,16 @@ function handlePointerUp(event) {
 canvas.addEventListener("pointerup", handlePointerUp);
 canvas.addEventListener("pointercancel", handlePointerUp);
 canvas.addEventListener("lostpointercapture", (event) => {
-  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp")) handlePointerUp(event);
+  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda")) handlePointerUp(event);
 });
 window.addEventListener("blur", (event) => {
   if (isLampAdventureActive()) activeScene.clearAdventureInput();
-  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp") handlePointerUp(event);
+  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda") handlePointerUp(event);
 });
 document.addEventListener("visibilitychange", (event) => {
+  if (document.hidden && currentSpeciesId === "panda") activeScene.sound.stop();
   if (document.hidden && isLampAdventureActive()) activeScene.clearAdventureInput();
-  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp")) handlePointerUp(event);
+  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda")) handlePointerUp(event);
 });
 canvas.addEventListener("pointerleave", () => {
   if (!input.down) {
@@ -1397,6 +1417,7 @@ function syncTeabagControls() {
 
 const MOBILE_TOOL_HINTS = {
   primary: {
+    panda: "轻点耳朵或脚掌，来回揉揉小肚皮",
     lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚，往上拖提起",
     teabag: "✋ 拖茶包泡茶 / 点右杯柄吓它 / 甩出杯外",
     egg: "✋ 轻捏蛋身 QQ 弹、按住揉一揉或轻点哄睡",
@@ -1407,6 +1428,7 @@ const MOBILE_TOOL_HINTS = {
     default: "✋ 轻点互动、按住拖动逗弄",
   },
   secondary: {
+    panda: "点一下递竹子，啃着也能再递一根",
     capybara: "🍊 轻点画面落下橘子，试着叠满 5 层",
     snake: "🥩 轻点竹林喂肉块，在蛇前晃动可以逗它",
     bird: "🌾 轻点木桩撒小米，或在空中晃动逗鸟",
@@ -1418,6 +1440,7 @@ const MOBILE_TOOL_HINTS = {
     chicken: "🌾 轻点院子撒玉米粒喂奶鸡",
   },
   tertiary: {
+    panda: "点草地放苹果，或把它举到高处",
     capybara: "🪵 拖入泉水舀汤，提到头顶脑门淋水",
     snake: "🪈 点击下方音孔吹响名曲，唤醒贪吃奶蛇",
     chicken: "🪨 轻点画面丢出小石子逗奶鸡",
@@ -1952,6 +1975,12 @@ function renderDexLeaderboard() {
     const nameText = document.createElement("span");
     nameText.textContent = row.name;
     nameEl.appendChild(nameText);
+    if (row.finds > 0) {
+      const mark = document.createElement("span");
+      mark.className = "lb-find";
+      mark.textContent = row.finds;
+      nameEl.appendChild(mark);
+    }
     if (row.isSelf) {
       const selfPill = document.createElement("span");
       selfPill.className = "lb-self-pill";
@@ -2415,6 +2444,7 @@ function renderCommunityModal() {
         <div class="dex-state-chips">${actionsHtml}</div>
         <div class="dex-group-label is-egg-label">✨ 必达彩蛋</div>
         <div class="dex-state-chips">${eggsHtml}</div>
+        ${s.id === "panda" && community.hasFind ? '<div class="panda-memory"><span class="lb-find"></span>无所事事 · 原来，什么都不做，也可以过得很开心。</div>' : ""}
         <div class="dex-card-hint">${
           spProg.mastered
             ? "全部动作与隐藏彩蛋均已收编点亮！"
@@ -3276,17 +3306,17 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_INTERVIEW_INVITE_SEEN = "nai_world_player_interview_invite_v1";
+const LS_RELEASE_SEEN = "nai_world_release_4_2";
 function dismissAnnounceModal() {
   announceModal.hidden = true;
 }
 
 announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", dismissAnnounceModal);
-announceInterviewBtn.addEventListener("click", () => {
+announcePandaBtn.addEventListener("click", () => {
+  autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  openAboutModal("survey");
-  document.getElementById("playerInterviewTitle").focus();
+  applySpeciesUI("panda");
 });
 announceModal.addEventListener("click", (e) => {
   if (e.target === announceModal) dismissAnnounceModal();
@@ -3700,6 +3730,8 @@ async function submitCustomNomination(name) {
     }
   } else if (res.reason === "empty") {
     showToast("请先输入你想看的物种名称");
+  } else if (res.reason === "graduated") {
+    showToast("奶熊猫已经来啦，去溪畔竹林看看它吧！");
   } else if (res.reason === "already") {
     showToast(`已经支持过「${res.name}」啦`);
   } else if (res.reason === "limit") {
@@ -3931,13 +3963,13 @@ if (window.location.hostname.startsWith("preview.")) {
   document.body.appendChild(pill);
 }
 
-// 本期专访邀请每个浏览器展示一次
+// 新物种公告每个浏览器只展示一次，专访保留在调研内。
 try {
-  if (!interviewSubmitted && !localStorage.getItem(LS_INTERVIEW_INVITE_SEEN)) {
+  if (!localStorage.getItem(LS_RELEASE_SEEN)) {
     setTimeout(() => {
       if (!isAnyQuestActive() && communityModal.hidden && changelogModal.hidden && galleryModal.hidden && aboutModal.hidden) {
         announceModal.hidden = false;
-        localStorage.setItem(LS_INTERVIEW_INVITE_SEEN, "1");
+        localStorage.setItem(LS_RELEASE_SEEN, "1");
       }
     }, 520);
   }
@@ -3947,6 +3979,7 @@ try {
 
 /** 绘制当前生境专属写实人手或场景副道具光标（统一接入 ViewportMetrics 等比缩放） */
 function drawCustomToolCursor(ctx) {
+  if (currentSpeciesId === "panda") return activeScene.drawCursor(ctx,input);
   if (isChickenCatchActive() || isSnakeArcadeActive() || isLampAdventureActive()) return;
   const showPropCursor = input.active && (!input.isTouch || input.down);
   // 多数老场景的副道具光标按 1.0 桌面基准像素绘制；此处统一绕 (input.x, input.y) 等比缩放到 viewport.cursorScale
@@ -4009,6 +4042,48 @@ function drawCustomToolCursor(ctx) {
   handController.draw(ctx, canvasW, isNight, grip);
 }
 
+let pandaInView = true;
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => {
+    pandaInView = entry.intersectionRatio >= .55;
+  }, { threshold: [.55] }).observe(canvas);
+}
+function retryFind() {
+  if (community.hasFind && !community.observation.synced) community.syncObservation();
+}
+window.addEventListener("online", retryFind);
+retryFind();
+
+function showDiscovery() {
+  const el = document.createElement("div");
+  el.id = "findReveal";
+  el.setAttribute("role", "status");
+  el.innerHTML = '<div><strong>无所事事</strong><br>原来，什么都不做，也可以过得很开心。<br><small>你发现了一个不在图鉴里的秘密。</small></div><img src="assets/images/panda-charm.webp" alt="">';
+  stageShell.appendChild(el);
+  const key = el.querySelector("img");
+  const target = communityBtn.getBoundingClientRect();
+  const box = canvas.getBoundingClientRect();
+  const dx = target.left + target.width / 2 - box.left - box.width / 2;
+  const dy = target.top + target.height / 2 - box.top - box.height / 2;
+  const x = forcedLandscape ? dy : dx, y = forcedLandscape ? -dx : dy;
+  const cx = canvas.offsetLeft + stageFrame.offsetLeft + canvasW / 2;
+  const cy = canvas.offsetTop + stageFrame.offsetTop + canvasH / 2;
+  el.style.left = cx + "px";
+  el.style.top = cy + "px";
+  el.style.width = canvasW + "px";
+  el.style.height = canvasH + "px";
+  const px = canvasW*(activeScene.x-.5);
+  const py = canvasH*.335 - activeScene.size*.42;
+  const start = "translate(-50%, -50%) ";
+  key.animate([
+    {transform:start+"translate("+px+"px,-90px) scale(.2)", opacity:0},
+    {transform:start+"translate("+px+"px,"+py+"px) scale(1)", opacity:1, offset:.27},
+    {transform:start+"translate("+px+"px,"+(py-6)+"px) rotate(-12deg)", offset:.76},
+    {transform:start+"translate("+x+"px,"+y+"px) scale(.28)",opacity:0}
+  ], {duration:4750,fill:"both",easing:"ease-in-out"});
+  setTimeout(() => el.remove(), 4850);
+}
+
 // 初始化初始物种 UI
 applySpeciesUI(currentSpeciesId, false);
 
@@ -4058,7 +4133,7 @@ function loop(now) {
   }
 
   const hideTeabagHand = currentSpeciesId === "teabag" && Boolean(activeScene?.isCupTilting?.());
-  const showHand = input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive() && !isLampAdventureActive() && !hideTeabagHand;
+  const showHand = currentSpeciesId !== "panda" && input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive() && !isLampAdventureActive() && !hideTeabagHand;
   handController.update(dt, input, showHand);
 
   const wasCatching = isChickenCatchActive();
@@ -4068,7 +4143,12 @@ function loop(now) {
   const oldSnakeArcadePhase = wasSnakeArcade ? activeScene.arcadePhase : "idle";
   const wasTeabagMode = currentSpeciesId === "teabag" ? (activeScene?.getSecondaryToolMode?.() || "none") : "none";
   if (currentSpeciesId === "chicken") activeScene.update(dt, input, canvasW, canvasH, isNight, Math.max(0, elapsed));
-  else activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
+  else if (currentSpeciesId === "panda") {
+    const visible = pandaInView && !document.hidden && document.hasFocus() &&
+      infoPopover.hidden && sizePopover.hidden && volumePopover.hidden &&
+      !document.querySelector(".modal-backdrop:not([hidden])");
+    activeScene.update(dt, input, canvasW, canvasH, isNight, visible);
+  } else activeScene.update(dt, input, canvasW, canvasH, isNight, easterEgg, propShow);
   if (currentSpeciesId === "lamp") syncLampControls();
   if (currentSpeciesId === "teabag") {
     const modeNow = activeScene?.getSecondaryToolMode?.() || "none";

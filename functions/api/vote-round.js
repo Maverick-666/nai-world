@@ -113,7 +113,7 @@ function summarizeRound({ ballot, others, removed, legacyVotes = {}, legacyNomin
 export async function readRoundSnapshot(kv, request, deviceId, env = null) {
   const round = await readRound(kv, request, deviceId);
   const { votes, customNominations } = summarizeRound(round);
-  const myRank = env && validDeviceId(deviceId) ? await getPlayerRank(env, deviceId).catch(() => null) : null;
+  const myRank = env && validDeviceId(deviceId) ? await getPlayerRank(env, deviceId, request).catch(() => null) : null;
   const voteWeight = myRank && myRank <= 10 ? 2 : 1;
   return {
     votes,
@@ -158,6 +158,10 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice, env
     targetChoice = CANDIDATE_NAME_TO_ID[targetChoice];
   }
 
+  // 历史票仍保留，毕业物种不再接受新票。
+  if (targetKind === "candidates" && targetChoice === "panda") {
+    return jsonResponse({ error: "graduated" }, 409);
+  }
   const isNomination = targetKind === "nominations";
   const round = await readRound(kv, request, deviceId).catch(() => null);
   if (!round) return jsonResponse({ error: "storage_unavailable" }, 503);
@@ -167,7 +171,7 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice, env
     return jsonResponse({ error, ballot }, 400);
   }
 
-  const myRank = env ? await getPlayerRank(env, deviceId).catch(() => null) : null;
+  const myRank = env ? await getPlayerRank(env, deviceId, request).catch(() => null) : null;
   const voteWeight = myRank && myRank <= 10 ? 2 : 1;
 
   let conflict;

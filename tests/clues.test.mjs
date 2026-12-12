@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('v4.1 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
-  const usedKey = 'nai_world_used_clues:4.1';
+test('v4.2 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
+  const usedKey = 'nai_world_used_clues:4.2';
   const scratchedKey = 'nai_world_scratched_clues_v1';
   const storage = new Map();
   globalThis.window = { location: { hostname: 'localhost' } };
@@ -14,9 +14,9 @@ test('v4.1 round starts with 4 clues, keeps the previous survey bonus, and prese
     },
   });
 
-  const { CommunityStore } = await import('../js/community.js?clue_test=4.1');
-  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=4.1');
-  assert.equal(RELEASE_ROUND, '4.1');
+  const { CommunityStore } = await import('../js/community.js?clue_test=4.2');
+  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=4.2');
+  assert.equal(RELEASE_ROUND, '4.2');
   assert.equal(new CommunityStore().getRemainingClues(), 4);
 
   // Scratch 4 distinct clues uses up base allowance (4 -> 0), already-scratched stays viewable, 5th hits limit

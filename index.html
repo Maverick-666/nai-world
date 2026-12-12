@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
-  <meta name="description" content="NAI 生态观察箱 — 18 大实拍微缩生态（自然生境 + 远古奶物 + 万物可奶）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
-  <meta property="og:title" content="NAI 生态观察箱 · 18 大实拍微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包与暖光奶灯，收集 18 物种 102 态全图鉴！" />
+  <meta name="description" content="NAI 生态观察箱 — 19 大实拍微缩生态（自然生境 + 远古奶物 + 万物可奶）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 19 大实拍微缩生态 × 3D奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包、暖光奶灯和溪畔奶熊猫，收集 19 物种 109 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=4.1.3" />
+  <link rel="stylesheet" href="css/style.css?v=4.2.0" />
 </head>
 <body>
   <main class="app">
@@ -74,7 +74,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/18</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/19</span>
           </button>
 
           <button
@@ -843,6 +843,11 @@
             <img class="species-teabag-icon" src="assets/images/lamp-on.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
+          <button class="species-btn" id="speciesPanda" data-species="panda" type="button"
+            role="radio" aria-checked="false" aria-label="奶熊猫 · 溪畔竹林" title="NO.19 奶熊猫 · 溪畔竹林">
+            <img class="species-teabag-icon" src="assets/images/panda-icon.webp" width="32" height="32" alt="" />
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           </div>
 
             <button class="dock-arrow" id="dockNextBtn" type="button" aria-label="向右滚动查看物种" title="向右滚动">
@@ -885,6 +890,7 @@
             aria-label="海边小树枝逗蟹模式"
             title="小树枝逗钳"
           >
+            <img class="icon-panda" src="assets/images/panda-stem.webp" width="25" height="25" alt="">
             <!-- 奶蟹：树枝图标 -->
             <svg class="icon-tool-crab" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 20 19 5" />
@@ -1011,6 +1017,7 @@
             title="专属工具"
             hidden
           >
+            <img class="icon-panda" src="assets/images/panda-fruit.webp" width="24" height="24" alt="">
             <!-- 奶象第三工具：草原红泥巴团 -->
             <svg class="icon-tertiary-elephant" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3.5c4.5 0 8 3.2 8.2 7.8.2 4.8-3.4 9.2-8.4 9.2-4.6 0-8-3.5-8-8.2 0-4.6 3.5-8.8 8.2-8.8Z" fill="#b64823" fill-opacity="0.22" />
@@ -1322,7 +1329,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/18</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/19</span>
         </button>
         <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
           🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
@@ -1333,8 +1340,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 V4.0 榜一「蒋介蛙」提名的 NO.18 <strong>💡 奶灯</strong>来到「✨ 万物可奶」！</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="lamp">去看奶灯 →</button>
+            <span>🎉 大家提名的第 19 位朋友 <strong>奶熊猫</strong> 来到了溪畔竹林！</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="panda">去看奶熊猫 →</button>
           </div>
           <div class="vote-perk-banner" id="votePerkBanner" hidden></div>
           <div class="panel-intro">
@@ -1366,7 +1373,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>18 大生态物种全网实时点赞排行</span>
+            <span>19 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -1381,7 +1388,7 @@
           <div id="dexMyView">
             <div class="dex-banner">
               <div>
-                <strong id="dexStatusTitle">已点亮 0 / 18 个物种图鉴</strong>
+                <strong id="dexStatusTitle">已点亮 0 / 19 个物种图鉴</strong>
                 <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
               </div>
               <button class="cert-btn" id="exportCertBtn" type="button">
@@ -1399,7 +1406,7 @@
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">共 0/102 姿态/彩蛋 · 0/18 物种 · 🐍 0 分</span>
+                  <span id="lbMeStats">共 0/109 姿态/彩蛋 · 0/19 物种 · 🐍 0 分</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
@@ -1430,7 +1437,7 @@
                 <button class="lb-submit-btn" id="lbSubmitBtn" type="submit">立即上榜</button>
               </form>
               <div class="lb-hint">
-                <span>首次上榜后自动同步名次 · 按解锁态数 → 点亮物种数 → 🐍贪吃奶蛇最高分排序（全图鉴后看蛇榜分），三项全相同则并列 · 随时可改名</span>
+                <span>首次上榜后自动同步名次 · 同成绩并列 · 随时可改名</span>
               </div>
             </div>
 
@@ -1475,7 +1482,7 @@
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
-          <span class="panel-pill" id="galleryCountPill">已收录 18 种</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 19 种</span>
         </div>
         <div class="gallery-grid" id="galleryGrid"></div>
       </div>
@@ -1845,15 +1852,15 @@
     </div>
   </div>
 
-  <!-- 本期玩家专访开屏邀请 -->
+  <!-- 本期新物种公告 -->
   <div class="modal-backdrop" id="announceModal" role="dialog" aria-modal="true" aria-labelledby="announceModalTitle" hidden>
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">奶家人专访</div>
-          <h2 class="modal-title" id="announceModalTitle">奶家人，想听听你们怎么玩</h2>
+          <div class="modal-kicker">V4.2 · 新物种</div>
+          <h2 class="modal-title" id="announceModalTitle">竹林里来了位新朋友</h2>
         </div>
-        <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭专访邀请">
+        <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
@@ -1861,11 +1868,11 @@
         </button>
       </header>
       <div class="modal-body announce-body">
-        <p class="announce-lead">今天不更新新物种，想请教奶家人们 5 个小问题。你平时最爱玩哪一块、哪里玩着不顺，都可以告诉我。大约 1 分钟，你的反馈会帮我决定接下来先改哪里。</p>
-        <p><strong>第一次打开奶之世界？</strong>先逛逛、玩一会儿。之后可以在「关于作者 · 反馈 → 用户调研」里回来回答。</p>
+        <p class="announce-lead">奶熊猫搬进了溪畔竹林。给它递根竹子，摸摸圆肚皮，听听它会怎样回应你。</p>
+        <p><strong>戴上耳机试试。</strong>这次带来了大熊猫的真实叫声，还有竹林风声和小溪流水。</p>
         <div class="announce-actions">
-          <button class="announce-secondary-btn" id="announceConfirmBtn" type="button">先去玩</button>
-          <button class="announce-primary-btn" id="announceInterviewBtn" type="button">聊两句</button>
+          <button class="announce-secondary-btn" id="announceConfirmBtn" type="button">知道了</button>
+          <button class="announce-primary-btn" id="announcePandaBtn" type="button">去竹林</button>
         </div>
       </div>
     </div>
@@ -1873,6 +1880,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=4.1.4-sleep"></script>
+  <script type="module" src="js/main.js?v=4.2.0"></script>
 </body>
 </html>
