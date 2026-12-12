@@ -1,3 +1,4 @@
+import { setupBeta } from "./beta.js?v=4.2.2";
 import { SoundEngine } from "./audio.js?v=4.2.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
@@ -17,8 +18,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.2.1";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.1";
+} from "./community.js?v=4.2.2";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.2";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -36,7 +37,7 @@ import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
 import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
-import { PandaScene } from "./scenes/pandaScene.js?v=4.2.1";
+import { PandaScene } from "./scenes/pandaScene.js?v=4.2.2";
 import { LampScene } from "./scenes/lampScene.js?v=4.1.4-sleep";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
 
@@ -47,6 +48,8 @@ const ctx = canvas.getContext("2d");
 
 const themeToggle = document.getElementById("themeToggle");
 const landscapeBtn = document.getElementById("landscapeBtn");
+const layoutSwitch = document.getElementById("layoutSwitch");
+const dockSeries = document.getElementById("dockSeries");
 const speciesDock = document.getElementById("speciesDock");
 const speciesDockTrack = document.getElementById("speciesDockTrack");
 const dockPrevBtn = document.getElementById("dockPrevBtn");
@@ -777,28 +780,80 @@ function syncNewBadges() {
   }
 }
 
-function updateDockArrows() {
-  if (!speciesDockTrack) return;
-  const clientW = speciesDockTrack.clientWidth;
-  const scrollW = speciesDockTrack.scrollWidth;
-  const maxScroll = Math.max(0, scrollW - clientW);
-  const hasOverflow = maxScroll > 4;
-  const left = speciesDockTrack.scrollLeft;
-  const canLeft = hasOverflow && left > 2;
-  const canRight = hasOverflow && left < maxScroll - 2;
+let verticalDock = false;
+let preferClassic = true;
+let betaAccess = false;
+let founder = false;
+const betaInvite = document.getElementById("betaInvite");
 
-  if (dockPrevBtn) dockPrevBtn.disabled = !canLeft;
-  if (dockNextBtn) dockNextBtn.disabled = !canRight;
+function filterDock() {
+  for (const sp of SPECIES_CATALOG) {
+    const btn = speciesBtnById.get(sp.id);
+    btn.hidden = verticalDock && dockSeries.value !== "all" && dockSeries.value !== sp.series;
+  }
+  speciesDockTrack.scrollTop = 0;
+  updateDockArrows();
+}
+
+dockSeries.addEventListener("change", () => {
+  hasUserInteracted = true;
+  filterDock();
+});
+
+// 侧栏各 96px，外边距和栏间距各 12px。只有画布能放大时才切版。
+function syncDesktopLayout() {
+  const { innerWidth: w, innerHeight: h } = window;
+  const width = Math.min(1440, w - 240, (h - 112) * 1.6);
+  const classicWidth = Math.min(1060, (h - 196) * 1.6);
+  const eligible = w >= 1000 && h > 540 && w > h && width > classicWidth &&
+    !forcedLandscape && !(document.body.classList.contains("is-lamp-adventure") && matchMedia("(hover: none)").matches);
+  layoutSwitch.hidden = !eligible || !betaAccess;
+  document.getElementById("betaNarrow").hidden = eligible;
+  const next = eligible && betaAccess && !preferClassic;
+  if (next) stageShell.style.setProperty("--field-width", width + "px");
+  if (verticalDock === next) return;
+  verticalDock = next;
+  document.body.classList.toggle("side-layout", next);
+  syncEnvTipText();
+  for (const [button, dir] of [[dockPrevBtn, next ? "上" : "左"], [dockNextBtn, next ? "下" : "右"]]) {
+    button.title = "向" + dir + "滚动";
+    button.setAttribute("aria-label", button.title + "查看物种");
+  }
+  dockScrollTrack.setAttribute("aria-orientation", next ? "vertical" : "horizontal");
+  filterDock();
+  speciesBtnById.get(currentSpeciesId)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+layoutSwitch.addEventListener("click", () => {
+  if (!betaAccess || isAnyQuestActive()) return;
+  preferClassic = !preferClassic;
+  if (!preferClassic) beta.tryLayout();
+  layoutSwitch.textContent = preferClassic ? "体验新版" : "切回经典版";
+  closePopovers();
+  resizeCanvas();
+});
+
+function updateDockArrows() {
+  const size = verticalDock ? speciesDockTrack.clientHeight : speciesDockTrack.clientWidth;
+  const total = verticalDock ? speciesDockTrack.scrollHeight : speciesDockTrack.scrollWidth;
+  const maxScroll = Math.max(0, total - size);
+  const hasOverflow = maxScroll > 4;
+  const offset = verticalDock ? speciesDockTrack.scrollTop : speciesDockTrack.scrollLeft;
+  const canPrev = hasOverflow && offset > 2;
+  const canNext = hasOverflow && offset < maxScroll - 2;
+
+  if (dockPrevBtn) dockPrevBtn.disabled = !canPrev;
+  if (dockNextBtn) dockNextBtn.disabled = !canNext;
   if (speciesDock) {
-    speciesDock.classList.toggle("has-scroll-left", canLeft);
-    speciesDock.classList.toggle("has-scroll-right", canRight);
+    speciesDock.classList.toggle("has-scroll-left", canPrev);
+    speciesDock.classList.toggle("has-scroll-right", canNext);
   }
   if (dockScrollTrack) {
     dockScrollTrack.hidden = !hasOverflow;
     dockScrollTrack.max = maxScroll;
-    dockScrollTrack.value = Math.round(left);
+    dockScrollTrack.value = Math.round(offset);
     if (hasOverflow) {
-      const ratio = Math.min(0.85, Math.max(0.22, clientW / scrollW));
+      const ratio = Math.min(0.85, Math.max(0.22, size / total));
       dockScrollTrack.style.setProperty("--dock-thumb-width", `${ratio * 100}%`);
     }
   }
@@ -818,7 +873,10 @@ function applyDockOrder(order) {
     if (!seen.has(id)) speciesDockTrack.appendChild(btn);
   }
   syncNewBadges();
-  requestAnimationFrame(updateDockArrows);
+  requestAnimationFrame(() => {
+    if (verticalDock) speciesBtnById.get(currentSpeciesId)?.scrollIntoView({ block: "nearest" });
+    updateDockArrows();
+  });
 }
 
 applyDockOrder(initialDockOrder);
@@ -827,11 +885,11 @@ if (speciesDock && speciesDockTrack) {
   speciesDock.addEventListener(
     "wheel",
     (e) => {
-      if (speciesDockTrack.scrollWidth <= speciesDockTrack.clientWidth + 2) return;
+      if (dockScrollTrack.hidden) return;
       const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       if (delta !== 0) {
         e.preventDefault();
-        speciesDockTrack.scrollLeft += delta * 0.95;
+        speciesDockTrack[verticalDock ? "scrollTop" : "scrollLeft"] += delta * 0.95;
         updateDockArrows();
       }
     },
@@ -842,7 +900,7 @@ if (speciesDock && speciesDockTrack) {
 
 if (dockScrollTrack && speciesDockTrack) {
   dockScrollTrack.addEventListener("input", () => {
-    speciesDockTrack.scrollTo({ left: dockScrollTrack.valueAsNumber, behavior: "instant" });
+    speciesDockTrack.scrollTo({ [verticalDock ? "top" : "left"]: dockScrollTrack.valueAsNumber, behavior: "instant" });
     updateDockArrows();
   });
 }
@@ -865,7 +923,7 @@ function bindDockArrow(button, direction) {
       return;
     }
     repeated = true;
-    speciesDockTrack.scrollBy({ left: direction * 48, behavior: "instant" });
+    speciesDockTrack.scrollBy({ [verticalDock ? "top" : "left"]: direction * 48, behavior: "instant" });
     updateDockArrows();
     if (button.disabled) stop();
     else repeatTimer = setTimeout(repeat, 65);
@@ -892,7 +950,7 @@ function bindDockArrow(button, direction) {
 
   button.addEventListener("click", (event) => {
     if (event.detail > 0 && repeated) return;
-    speciesDockTrack.scrollBy({ left: direction * 156, behavior: "smooth" });
+    speciesDockTrack.scrollBy({ [verticalDock ? "top" : "left"]: direction * 156, behavior: "smooth" });
   });
 }
 
@@ -964,6 +1022,7 @@ function resizeCanvas() {
     }
   }
 
+  syncDesktopLayout();
   // clientWidth / clientHeight 始终返回未旋转布局框真实宽高（CSS rotate(90deg) 下依然精准！）
   const layoutW = stageFrame.clientWidth || stageFrame.getBoundingClientRect().width;
   const layoutH = stageFrame.clientHeight || stageFrame.getBoundingClientRect().height;
@@ -1049,6 +1108,10 @@ function applySpeciesUI(speciesId, withFade = true) {
     input.down = input.active = false;
   }
   currentSpeciesId = speciesId;
+  if (dockSeries.value !== "all" && SPECIES_CATALOG.find(sp => sp.id === speciesId)?.series !== dockSeries.value) {
+    dockSeries.value = "all";
+    filterDock();
+  }
   activeScene = getOrCreateScene(speciesId);
   if (speciesId === "panda") community.syncObservation();
   document.documentElement.setAttribute("data-habitat", speciesId);
@@ -1075,8 +1138,8 @@ function applySpeciesUI(speciesId, withFade = true) {
     if (btn.getAttribute("role") === "radio") {
       btn.setAttribute("aria-checked", matched ? "true" : "false");
     }
-    if (matched && withFade && typeof btn.scrollIntoView === "function") {
-      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    if (matched && (withFade || verticalDock)) {
+      btn.scrollIntoView({ behavior: withFade ? "smooth" : "instant", inline: "center", block: "nearest" });
     }
   }
 
@@ -1650,7 +1713,7 @@ photoBtn.addEventListener("click", () => {
   shutterFlash.classList.add("is-flashing");
 
   const pad = 34;
-  const footerH = 74;
+  const footerH = 74 + (founder ? 30 : 0);
   const out = document.createElement("canvas");
   out.width = canvas.width + pad * 2;
   out.height = canvas.height + pad + footerH;
@@ -1671,7 +1734,12 @@ photoBtn.addEventListener("click", () => {
   og.lineWidth = isTop10 ? 3 : 2;
   og.strokeRect(pad, pad, canvas.width, canvas.height);
 
-  const textY = pad + canvas.height + footerH * 0.56;
+  const textY = pad + canvas.height + 74 * 0.56;
+  if (founder) {
+    og.font = "bold 15px sans-serif";
+    og.fillStyle = isTop10 || isNight ? "#FFD978" : "#926020";
+    og.fillText("🏅 初代共创者", pad, out.height - 10);
+  }
   og.fillStyle = isTop10 ? "#F2CA66" : isNight ? "#98D0C8" : currentSpeciesId === "bird" ? "#6C993C" : "#D49E24";
   og.font = `700 ${Math.round(13 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
   og.fillText(
@@ -1976,6 +2044,12 @@ function renderDexLeaderboard() {
     const nameText = document.createElement("span");
     nameText.textContent = row.name;
     nameEl.appendChild(nameText);
+    if (row.founder) {
+      const badge = document.createElement("span");
+      badge.className = "beta-founder";
+      badge.textContent = "初代共创者";
+      nameEl.appendChild(badge);
+    }
     if (row.finds > 0) {
       const mark = document.createElement("span");
       mark.className = "lb-find";
@@ -3045,6 +3119,18 @@ function completeFollowPrompt(choice, toastText) {
   openAboutModal("profile");
 }
 
+function syncEnvTipText() {
+  if (!playEnvTipText) return;
+  if (verticalDock) {
+    playEnvTipText.innerHTML = "🎧 试试<strong>打开声音</strong>，在右侧调节音量";
+    return;
+  }
+  const isNarrow = window.innerWidth <= 760 || window.matchMedia("(pointer: coarse)").matches;
+  playEnvTipText.innerHTML = isNarrow
+    ? "📱 点右上角<strong>「横屏」</strong>宽屏畅玩 · 🎧 适当<strong>打开声音</strong>更有灵魂"
+    : "🎧 建议适当<strong>打开声音</strong>体验更佳（右上/下方可随时调节音量）";
+}
+
 if (playEnvTip && playEnvTipClose) {
   const SS_ENV_TIP_DISMISSED = "nai_world_env_tip_closed_v1";
   let dismissed = false;
@@ -3053,13 +3139,6 @@ if (playEnvTip && playEnvTipClose) {
   } catch {
     dismissed = false;
   }
-  const syncEnvTipText = () => {
-    if (!playEnvTipText) return;
-    const isNarrow = window.innerWidth <= 760 || window.matchMedia("(pointer: coarse)").matches;
-    playEnvTipText.innerHTML = isNarrow
-      ? "📱 点右上角<strong>「横屏」</strong>宽屏畅玩 · 🎧 适当<strong>打开声音</strong>更有灵魂"
-      : "🎧 建议适当<strong>打开声音</strong>体验更佳（右上/下方可随时调节音量）";
-  };
   if (dismissed) {
     playEnvTip.hidden = true;
   } else {
@@ -3175,7 +3254,7 @@ function closeCommunityModal() {
 communityBtn.addEventListener("click", () => {
   if (isAnyQuestActive()) return;
   autoUnlockAudioOnFirstGesture();
-  openCommunityModal("next");
+  openCommunityModal(verticalDock ? "dex" : "next");
 });
 
 if (footerLbBtn) {
@@ -3237,7 +3316,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (currentSpeciesId === "snake" && input.tool === "tertiary" && !isAnyQuestActive() &&
       communityModal.hidden && galleryModal.hidden && aboutModal.hidden && clueModal?.hidden !== false &&
-      interviewInvite.hidden && announceModal.hidden && changelogModal.hidden) {
+      betaInvite.hidden && interviewInvite.hidden && announceModal.hidden && changelogModal.hidden) {
     const tag = e.target?.tagName;
     if (tag !== "INPUT" && tag !== "TEXTAREA") {
       const holeMap = {
@@ -3300,7 +3379,8 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "Escape") {
-    if (!interviewInvite.hidden) dismissInterviewInvite();
+    if (!betaInvite.hidden) betaInvite.hidden = true;
+    else if (!interviewInvite.hidden) dismissInterviewInvite();
     else if (!announceModal.hidden) dismissAnnounceModal();
     else if (authorInboxModal && !authorInboxModal.hidden) authorInboxModal.hidden = true;
     else if (clueModal && !clueModal.hidden) closeClueModal();
@@ -3317,7 +3397,7 @@ const LS_RELEASE_SEEN = "nai_world_release_4_2";
 let releaseAfterInterview = false;
 
 function showReleaseIfNew() {
-  if (localStorage.getItem(LS_RELEASE_SEEN)) return;
+  if (localStorage.getItem(LS_RELEASE_SEEN)) { beta.offer(); return; }
   announceModal.hidden = false;
   localStorage.setItem(LS_RELEASE_SEEN, "1");
 }
@@ -3344,6 +3424,7 @@ document.getElementById("announceInterviewBtn").addEventListener("click", () => 
 
 function dismissAnnounceModal() {
   announceModal.hidden = true;
+  beta.offer();
 }
 
 announceCloseBtn.addEventListener("click", dismissAnnounceModal);
@@ -3772,7 +3853,7 @@ setTimeout(async () => {
   if (
     msgs.length > 0 &&
     !isAnyQuestActive() &&
-    interviewInvite.hidden && announceModal.hidden &&
+    betaInvite.hidden && interviewInvite.hidden && announceModal.hidden &&
     communityModal.hidden &&
     aboutModal.hidden
   ) {
@@ -4037,6 +4118,23 @@ function getActiveEntityPos(speciesId, scene) {
   return null;
 }
 
+let startupReady = false;
+const beta = setupBeta({
+  deviceId: community.deviceId, showToast,
+  canInvite: () => startupReady && !isAnyQuestActive() && !document.querySelector(".modal-backdrop:not([hidden])"),
+  updateAccess(state) {
+    founder = state.founder;
+    const active = state.status === "active";
+    if (active === betaAccess) return;
+    betaAccess = active;
+    preferClassic = true;
+    layoutSwitch.textContent = "体验新版";
+    if (!active) showToast("本次内测资格已结束");
+    resizeCanvas();
+  },
+});
+document.getElementById("betaClose").onclick = () => { betaInvite.hidden = true; };
+
 community.subscribe(syncCommunityUI);
 community.init();
 syncReferralOnArrival();
@@ -4055,6 +4153,7 @@ if (window.location.hostname.startsWith("preview.")) {
 
 // 专访存续期间优先展示，邀请和版本公告各自只在实际展示时记为已读。
 setTimeout(() => {
+  startupReady = true;
   if (isAnyQuestActive() || document.querySelector(".modal-backdrop:not([hidden])")) return;
   if (!interviewSubmitted && !localStorage.getItem(LS_INTERVIEW_INVITE_SEEN)) {
     interviewInvite.hidden = false;

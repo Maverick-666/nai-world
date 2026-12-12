@@ -1,3 +1,4 @@
+import { founderIds } from "./beta.js";
 import {
   SPECIES_IDS,
   MAX_TOTAL_STATES,
@@ -108,6 +109,15 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
   return { sorted, ranked };
 }
 
+async function publicRanked(raw, deviceId, env, request) {
+  const { sorted, ranked } = buildRankedEntries(raw, deviceId);
+  const founders = await founderIds(env.STATS_DB, request).catch(() => new Set());
+  sorted.forEach((row, i) => {
+    if (founders.has(row.deviceId)) ranked[i].founder = true;
+  });
+  return ranked;
+}
+
 export async function onRequestOptions() {
   return jsonResponse({ ok: true });
 }
@@ -116,7 +126,7 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const selfDeviceId = sanitizeDeviceId(url.searchParams.get("deviceId") || "");
   const raw = await readLeaderboardRaw(env, request);
-  const { ranked } = buildRankedEntries(raw, selfDeviceId);
+  const ranked = await publicRanked(raw, selfDeviceId, env, request);
   const me = selfDeviceId ? ranked.find((r) => r.isSelf) || null : null;
   return jsonResponse({
     entries: ranked,
@@ -206,7 +216,7 @@ export async function onRequestPost(context) {
   const pruned = sorted.slice(0, MAX_ENTRIES);
 
   if (!changed) {
-    const { ranked } = buildRankedEntries(pruned, deviceId);
+    const ranked = await publicRanked(pruned, deviceId, storage, request);
     const me = ranked.find((r) => r.isSelf) || null;
     return jsonResponse({
       ok: true,
@@ -225,7 +235,7 @@ export async function onRequestPost(context) {
     }
   }
 
-  const { ranked } = buildRankedEntries(pruned, deviceId);
+  const ranked = await publicRanked(pruned, deviceId, storage, request);
   const me = ranked.find((r) => r.isSelf) || null;
 
   return jsonResponse({

@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.1";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.2";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -532,6 +532,17 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.2.2",
+    date: "2026.12.13",
+    badge: "共创计划",
+    title: "邀请 10 位奶家人试用新版观察界面",
+    items: [
+      "在「关于作者 · 反馈」申请体验，或接受作者的定向邀请。资格绑定当前浏览器，建议用电脑或大屏平板。",
+      "获得资格后，宽屏下可在右下角切换新版和经典版。试玩后提交反馈，经作者确认有效可获永久称号「初代共创者」。",
+      "从本版起按浏览器设备号统计打开次数和最近打开时间，供作者了解回访情况。同一标签页刷新不会重复计数。",
+    ],
+  },
   {
     version: "v4.2.1",
     date: "2026.12.12",
@@ -1494,7 +1505,10 @@ export class CommunityStore {
         } catch {
           // ignore
         }
-        visitPromise = fetch("/api/visit", { method: "POST" })
+        visitPromise = fetch("/api/visit", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deviceId: this.deviceId }),
+        })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null);
       }

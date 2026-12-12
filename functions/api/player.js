@@ -1,7 +1,7 @@
 import { jsonResponse } from "./_shared.js";
 import { countUniquePlayers, getDb, getKv, recordUniquePlayer } from "./_d1.js";
 
-function playerScope(request) {
+export function playerScope(request) {
   return new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
 }
 

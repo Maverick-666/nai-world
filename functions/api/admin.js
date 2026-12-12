@@ -1,3 +1,4 @@
+import { adminBeta, betaOverview } from "./beta.js";
 import { boardKey } from "./discovery.js";
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
 import { readCounter, writeJsonDoc } from "./_d1.js";
@@ -144,6 +145,15 @@ export async function onRequestGet({ request, env }) {
   const auth = checkAuth(request, env);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
+  if (new URL(request.url).searchParams.has("beta")) {
+    if (!env.STATS_DB) return jsonResponse({ error: "storage_unavailable" }, 503);
+    const devices = {};
+    const [overview] = await Promise.all([
+      betaOverview(env.STATS_DB, request),
+      readDeviceSurvey(env.STATS_KV, request, devices),
+    ]);
+    return jsonResponse({ ...overview, devices });
+  }
   const data = await loadAllModerationData(env, request);
   return jsonResponse({ ok: true, ...data });
 }
@@ -162,6 +172,10 @@ export async function onRequestPost({ request, env }) {
 
   const action = String(body.action || "");
 
+  if (action.startsWith("beta_")) {
+    if (!env.STATS_DB) return jsonResponse({ error: "storage_unavailable" }, 503);
+    return adminBeta(env.STATS_DB, request, body);
+  }
   if (action === "delete_leaderboard") {
     const deviceId = String(body.deviceId || "");
     const list = await readLeaderboardRaw(env, request);

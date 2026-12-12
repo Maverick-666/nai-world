@@ -8,7 +8,7 @@ function responsePrefix(request) {
   return isProduction ? "device_survey_v1:" : "device_survey_preview_v1:";
 }
 
-export async function readDeviceSurvey(kv, request) {
+export async function readDeviceSurvey(kv, request, devices) {
   const counts = Object.fromEntries(CHOICES.map((c) => [c, 0]));
   const notes = [];
   if (!kv) return { counts, notes };
@@ -20,6 +20,7 @@ export async function readDeviceSurvey(kv, request) {
     for (const { name, metadata } of page.keys) {
       if (!CHOICES.includes(metadata?.choice)) continue;
       counts[metadata.choice]++;
+      if (devices) devices[name.slice(prefix.length)] = /平板|ipad/i.test(metadata.note || "") ? "tablet" : metadata.choice;
       if (metadata.note) {
         notes.push({ id: name.slice(prefix.length), note: metadata.note, createdAt: metadata.createdAt });
       }

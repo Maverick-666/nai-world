@@ -227,6 +227,7 @@
       background: rgba(217, 155, 30, 0.16);
       color: #8f5c06;
     }
+    #betaPanel .item-actions { flex-wrap: wrap; max-width: 240px; }
     .item-actions {
       display: flex;
       gap: 6px;
@@ -432,6 +433,7 @@
         <button class="tab is-active" data-tab="leaderboard" type="button">
           🏅 图鉴榜 <span class="count" id="cntLb">0</span>
         </button>
+        <button class="tab" data-tab="beta" type="button">🧪 共创内测</button>
         <button class="tab" data-tab="comments" type="button">
           💬 留言箱 <span class="count" id="cntComments">0</span>
         </button>
@@ -477,6 +479,13 @@
         <input class="input" id="searchInput" type="search" placeholder="输入关键词快速筛选昵称、留言或提名内容…" />
       </div>
 
+      <section class="kpi-card" id="betaPanel" hidden>
+        <div class="kpi-head">第一期 · 生态观察界面</div>
+        <div class="kpi-sub">邀请占位，拒绝或撤销后释放。手动发放可使用任意剩余名额。称号须审核反馈后发放，撤销资格不影响称号。</div>
+        <div class="kpi-sub">按浏览器设备统计，自本次更新起记录打开次数。同一标签页刷新不累加，历史次数无法回溯。</div>
+        <input class="input" type="search" id="betaLookup" placeholder="按昵称或设备号查找，也可粘贴完整设备号手动发放" />
+        <div id="betaList" class="list"></div>
+      </section>
       <section class="kpi-card" id="authorInboxPanel" aria-label="发送作者来信追问" hidden>
         <div class="kpi-head">💌 给玩家发一封追问小信（对方下次打开游戏自动弹出并可回传后台）</div>
         <form id="adminInboxForm" style="display:flex;flex-direction:column;gap:8px;">
@@ -583,8 +592,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
+    import { loadBetaPanel } from "./js/admin-beta.js?v=4.2.2";
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
-    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.2.1";
+    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.2.2";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -968,7 +978,9 @@
       const reworkCounts = state.reworkSurvey.counts;
       cntRework.textContent = Object.values(reworkCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
       reworkSurveySummary.hidden = activeTab !== "rework";
-      searchRow.hidden = ["rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
+      document.getElementById("betaPanel").hidden = activeTab !== "beta";
+      if (activeTab === "beta") loadBetaPanel(state, adminPwd, fmtTime, showToast);
+      searchRow.hidden = ["beta", "rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
       for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
         count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }
@@ -1342,6 +1354,8 @@
 
     logoutBtn.addEventListener("click", () => {
       adminPwd = "";
+      document.getElementById("betaList").replaceChildren();
+      document.getElementById("betaLookup").oninput = null;
       try { sessionStorage.removeItem(SS_PWD_KEY); } catch {}
       pwdInput.value = "";
       appSection.hidden = true;

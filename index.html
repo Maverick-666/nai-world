@@ -9,12 +9,13 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包、暖光奶灯和溪畔奶熊猫，收集 19 物种 109 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=4.2.1" />
+  <link rel="stylesheet" href="css/style.css?v=4.2.2" />
 </head>
 <body>
+  <button type="button" id="layoutSwitch" hidden>切回经典版</button>
   <main class="app">
     <section class="stage-shell" id="stageShell">
-      <!-- 桌面端浮于画布顶部两侧；手机竖屏外移至画布正上方释放画布空间；手机横屏收敛为左侧对称掌机功能栏 -->
+      <!-- 宽屏外移至右侧，经典版浮于画布顶部两侧；手机竖屏外移至画布正上方释放画布空间；手机横屏收敛为左侧对称掌机功能栏 -->
       <div class="stage-hud-rail" id="stageHudRail">
         <div class="guide-anchor">
           <button
@@ -271,7 +272,7 @@
         </div>
       </div>
 
-      <!-- 底部极简控制栏：全馆图册入口 + 可横向滑动/滚轮物种 Dock + 场景工具 + 实用图标 -->
+      <!-- 观察控制栏：全馆图册入口 + 可滑动/滚轮物种 Dock + 场景工具 + 实用图标 -->
       <nav class="toolbar" aria-label="物种与互动控制栏">
         <div class="species-dock-wrap">
           <div class="species-dock" id="speciesDock">
@@ -290,13 +291,19 @@
               </svg>
             </button>
 
+            <select id="dockSeries" aria-label="筛选物种展厅">
+              <option value="all">全部物种</option>
+              <option value="nature">自然生境</option>
+              <option value="ancient">远古奶物</option>
+              <option value="mashup">万物可奶</option>
+            </select>
             <button class="dock-arrow" id="dockPrevBtn" type="button" aria-label="向左滚动查看物种" title="向左滚动">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="15 18 9 12 15 6" />
               </svg>
             </button>
 
-            <!-- 可滚轮 / 可触屏左右滑动的物种圆球轨道（按每小时增量热度动态排序） -->
+            <!-- 可滚轮 / 可触屏滑动的物种圆球轨道（按每小时增量热度动态排序） -->
             <div class="tool-group species-group" id="speciesDockTrack" role="radiogroup" aria-label="选择奶系物种">
           <button
             class="species-btn is-active"
@@ -1520,6 +1527,14 @@
       <div class="modal-body">
         <!-- About Tab 1: 作者主页二维码（抖音 + 小红书）与 GitHub 开源 -->
         <section class="about-panel" id="aboutPanelProfile" role="tabpanel" aria-labelledby="aboutTabProfile">
+          <details id="betaCard">
+            <summary id="betaSummary">奶家人共创计划 · 首期内测</summary>
+            <small id="betaNarrow" hidden>当前窗口容不下更大的画布。请先尝试放大窗口或横放平板，仍有此提示时建议换到大屏设备再申请。</small>
+            <p id="betaStatus">正在确认本机资格…</p>
+            <form class="survey-form" id="betaForm" hidden></form>
+            <small id="betaError" role="status"></small>
+            <small>本浏览器设备号 <code id="betaDevice"></code> · 仅供作者核对，请勿公开。</small>
+          </details>
           <div class="creator-hero">
             <strong>@奶界话事人 · 欢迎来到奶之世界</strong>
             <p>专注把「NAI 生态观察箱」做成纯粹好玩、长期打磨的现象级互动作品！欢迎各位奶家人扫码关注、讨论隐藏彩蛋解法或私信投稿新物种脑洞。</p>
@@ -1807,6 +1822,24 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="betaInvite" role="dialog" aria-modal="true" aria-labelledby="betaTitle" hidden>
+    <div class="community-modal announce-modal">
+      <header class="modal-header">
+        <div><div class="modal-kicker">奶家人共创计划 · 第一期</div>
+          <h2 class="modal-title" id="betaTitle">💌 来自作者的内测邀请</h2></div>
+        <button class="modal-close" type="button" id="betaClose" aria-label="稍后决定">✕</button>
+      </header>
+      <div class="modal-body announce-body">
+        <p class="announce-lead">感谢你一直陪着奶之世界！这次想邀请你和另外 9 位奶家人，试试更大的观察画布和双侧工具栏。</p>
+        <p>请在当前浏览器用电脑或平板体验。提交反馈并经作者确认有效后，就能获得永久称号「初代共创者」。</p>
+        <div class="announce-actions">
+          <button class="announce-secondary-btn" type="button" data-beta="decline">下次一定</button>
+          <button class="announce-primary-btn" type="button" data-beta="accept">接受邀请</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 💌 作者定向来信弹窗（支持直接追问并回传作者后台） -->
   <div class="modal-backdrop" id="authorInboxModal" role="dialog" aria-modal="true" aria-labelledby="authorInboxTitle" hidden>
     <div class="community-modal author-inbox-modal">
@@ -1919,6 +1952,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=4.2.1"></script>
+  <script type="module" src="js/main.js?v=4.2.2"></script>
 </body>
 </html>

@@ -6479,3 +6479,237 @@ html[data-theme="night"] .lb-find { color: #ffdb79; }
   filter: drop-shadow(0 0 10px #ffd577);
 }
 @keyframes find-fade { 0%,100% { opacity: 0; } 18%,84% { opacity: 1; } }
+
+/* 桌面双侧栏。沿用同一组控件和生境配色，窄屏仍用原工具栏。 */
+#dockSeries, .species-btn[hidden], .is-quest-mode #layoutSwitch { display: none; }
+#layoutSwitch {
+  position: fixed;
+  z-index: 10;
+  right: 16px;
+  bottom: 12px;
+  padding: 7px 14px;
+  border: 1px solid var(--frame-border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 12px/1.5 system-ui, sans-serif;
+  cursor: pointer;
+}
+#layoutSwitch:hover { background: var(--surface-hover); }
+
+.side-layout .app { padding: 12px; }
+.side-layout .stage-shell {
+  display: grid;
+  width: auto;
+  grid-template-columns: 96px var(--field-width) 96px;
+  place-content: center;
+  justify-items: center;
+  gap: 10px 12px;
+}
+.side-layout .stage-shell:fullscreen { padding: 0; }
+.side-layout .stage-shell .stage-frame {
+  grid-area: 1 / 2 / 4;
+  width: 100%;
+}
+.side-layout .toolbar { display: contents; }
+.side-layout .toolbar-divider { display: none; }
+.side-layout .play-env-tip { grid-area: 4 / 2; }
+.side-layout .footer { grid-area: 5 / 2; }
+
+.side-layout :is(.species-dock, .stage-hud-rail, .toolbar > .tool-group) {
+  background: color-mix(in srgb, var(--surface-solid) 72%, transparent);
+  border: 1px solid var(--frame-border);
+  border-radius: 26px;
+  box-shadow: inset 0 1px 0 var(--surface-solid), 0 5px 20px #30230d0a;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.side-layout .species-dock-wrap {
+  grid-area: 1 / 1 / 4;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  contain: size;
+}
+.side-layout .species-dock {
+  width: 100%;
+  max-height: 100%;
+  flex-direction: column;
+  padding: 9px 5px;
+  gap: 4px;
+}
+.side-layout .gallery-fab {
+  width: 100%;
+  height: 40px;
+  gap: 6px;
+  border-radius: 18px;
+  color: var(--surface-active-ink);
+  background: var(--surface-active);
+}
+.side-layout .gallery-fab::after { content: "图册"; font-size: 13px; font-weight: 600; }
+.side-layout #dockSeries {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding-left: 7px;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.side-layout #dockSeries option { background: var(--surface-solid); }
+.side-layout .dock-arrow {
+  width: 54px;
+  height: 28px;
+  border: none;
+  background: transparent;
+}
+.side-layout .dock-arrow svg { transform: rotate(90deg) scale(1.25); }
+.side-layout .species-dock-wrap:has(.dock-scroll-track[hidden]) .dock-arrow { display: none; }
+.side-layout #speciesDock #speciesDockTrack.species-group {
+  flex: 0 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  padding: 6px;
+  gap: 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  mask-image: linear-gradient(transparent, #000 6px, #000 calc(100% - 6px), transparent);
+}
+.side-layout #speciesDockTrack .species-btn { width: 48px; height: 48px; }
+.side-layout .species-btn > :is(img, svg) { width: 38px; height: 38px; }
+.side-layout .dock-scroll-track {
+  position: absolute;
+  top: 56%;
+  right: 8px;
+  width: clamp(100px, 19vh, 200px);
+  margin: 0;
+  transform: translate(50%,-50%) rotate(90deg);
+}
+
+/* 右侧自上而下为观察、互动和通用工具。 */
+.side-layout .stage-shell .stage-hud-rail,
+.side-layout .toolbar > .tool-group:last-child {
+  width: 100px;
+  padding: 8px 5px;
+  gap: clamp(8px, 2vh - 3px, 12px) 8px;
+}
+.side-layout .stage-shell .stage-hud-rail {
+  grid-area: 1 / 3;
+  position: relative;
+  inset: auto;
+  align-self: start;
+  transform: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  pointer-events: auto;
+}
+.side-layout :is(.guide-anchor, .stage-hud-right) { display: contents; }
+.side-layout :is(.guide-pill-full, .clue-pill-full, .community-pill-label) { display: none; }
+.side-layout :is(.clue-pill-compact, .guide-pill-compact) { display: inline; }
+.side-layout .stage-hud-rail button {
+  height: 38px;
+  width: 100%;
+  box-shadow: none;
+  animation: none;
+  padding: 0;
+  font-size: 12px;
+  justify-content: center;
+}
+.side-layout .guide-pill svg { display: none; }
+.side-layout .theme-toggle { grid-area: 1 / 2; }
+.side-layout :is(.clue-pill, .community-pill) { grid-column: 1 / -1; }
+.side-layout .clue-pill[hidden] { display: none; }
+.side-layout .stage-hud-rail .community-pill { gap: 4px; }
+.side-layout .community-pill svg { display: none; }
+.side-layout .community-pill::before { content: "图鉴"; white-space: nowrap; }
+.side-layout .dex-mini-badge { padding: 2px 4px; }
+.side-layout .toolbar > .tool-group[role="radiogroup"] {
+  grid-area: 2 / 3;
+  flex-direction: column;
+  padding: 8px;
+  gap: 8px;
+  border-radius: 38px;
+}
+.side-layout .toolbar > [role="radiogroup"] .tool-btn {
+  width: clamp(44px, 6.2vh, 58px);
+  height: clamp(44px, 6.2vh, 58px);
+}
+.side-layout .toolbar > .tool-group:last-child {
+  grid-area: 3 / 3;
+  padding-block: 7px;
+  align-self: end;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.side-layout .tool-btn.like-pill {
+  min-width: 0;
+  width: 40px;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 10px;
+  padding: 0;
+}
+.side-layout .like-heart-icon { width: 16px; height: 16px; }
+.side-layout .popover {
+  right: calc(100% + 14px);
+  left: auto;
+  bottom: 0;
+  transform: none;
+}
+.side-layout .popover.guide-popover { top: 0; bottom: auto; }
+.side-layout #volumePopover { right: calc(100% + 62px); }
+
+/* 矮屏与窄窗口为第四件道具腾出位置。 */
+@media (max-height: 711px), (max-width: 1199px) {
+  .side-layout .toolbar > [role="radiogroup"]:has(#toolTertiary:not([hidden])) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 26px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .side-layout .toolbar > [role="radiogroup"] .tool-btn { width: 40px; height: 40px; }
+  .side-layout [role="radiogroup"]:has(#toolTertiary:not([hidden])):has(#toolQuaternary[hidden]) #toolPrimary {
+    grid-column: span 2;
+    justify-self: center;
+  }
+}
+
+/* 首期共创计划 */
+#betaCard {
+  border: 1px solid var(--frame-border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+#betaSummary { cursor: pointer; font-size: 15px; font-weight: 750; }
+#betaStatus { margin: 8px 0; }
+#betaCard small:not([hidden]) { display: block; margin-top: 8px; color: var(--ink-muted); }
+#betaDevice { user-select: text; -webkit-user-select: text; }
+#betaForm[hidden], #betaForm textarea[hidden] { display: none; }
+#betaForm fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+#betaForm legend { font-weight: 700; }
+#betaForm label { display: inline-block; padding: 5px 8px 5px 0; cursor: pointer; }
+#betaForm input { accent-color: var(--surface-active); }
+#betaForm textarea { display: block; min-height: 66px; }
+.beta-founder {
+  background: linear-gradient(110deg,#ffedb0,#ffd46f);
+  color: #69400d;
+  border: 1px solid #eab648;
+  border-radius: 12px;
+  padding: 2px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.lb-player-name:has(.beta-founder) { flex-wrap: wrap; }
