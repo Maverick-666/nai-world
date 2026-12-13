@@ -173,6 +173,24 @@ test("independent awards are timed, idempotent, scoped and not writable by score
   const row=await (await send(post,{...low,name:"改名"})).json();
   assert.equal(row.me.finds,1);
   assert.equal(row.entries[1].rank,2);
+  for (const player of [low,high]) {
+    const begin={action:"begin",deviceId:player.deviceId,id:"02"};
+    const {ticket}=await (await send(observe,begin)).json();
+    const complete={...begin,ticket,action:"finish"};
+    assert.equal((await send(observe,complete)).status,425);
+    now+=10000;
+    for(let i=0;i<2;i++) assert.ok((await (await send(observe,complete)).json()).earned);
+    assert.equal((await (await send(post,player)).json()).me.finds,player===low?2:1);
+  }
+  assert.equal((await send(observe,{...finish,id:"03"})).status,400);
+  const another=await (await send(observe,{action:"begin",deviceId:high.deviceId})).json();
+  now+=45000;
+  await send(observe,{action:"finish",deviceId:high.deviceId,ticket:another.ticket});
+  assert.equal((await (await send(post,high)).json()).me.finds,2);
+  store.delete("dex_leaderboard_preview_v42");
+  const rejoined=await (await send(post,{...low,name:"回来啦"})).json();
+  assert.equal(rejoined.entries.length,1);
+  assert.equal(rejoined.me.finds,2);
 });
 
 test("equal finds use the existing score order and only exact ties share a rank",async()=>{
@@ -207,11 +225,15 @@ test("offline discovery survives reload and sends once after reconnect",async t=
   });
   const a=new CommunityStore();
   await a.syncObservation(true);
-  clearTimeout(a.observationTimer);
+  await a.syncObservation(true, "02");
+  for(const find of Object.values(a.finds)) clearTimeout(find.timer);
   const b=new CommunityStore();
   assert.equal(b.hasFind,true);
   offline=false;
-  await b.syncObservation();
-  await new CommunityStore().syncObservation();
-  assert.deepEqual(calls,["begin","finish"]);
+  assert.equal(b.hasFoxFind,true);
+  await Promise.all([b.syncObservation(),b.syncObservation(false,"02")]);
+  const c=new CommunityStore();
+  await c.syncObservation();
+  await c.syncObservation(false,"02");
+  assert.deepEqual(calls,["begin","begin","finish","finish"]);
 });

@@ -189,6 +189,7 @@ html[data-theme="day"][data-habitat="capybara"] {
 }
 
 /* 奶蛇暖阳竹林苔石白昼主题：翠竹嫩绿 × 暖石米白 */
+html[data-theme="day"][data-habitat="fox"],
 html[data-theme="day"][data-habitat="panda"],
 html[data-theme="day"][data-habitat="snake"] {
   --bg: #eff4e8;
@@ -335,6 +336,7 @@ html[data-theme="night"][data-habitat="dog"] {
   --fab-ink: #e8f5e6;
 }
 
+html[data-theme="night"][data-habitat="fox"],
 html[data-theme="night"][data-habitat="panda"],
 html[data-theme="night"][data-habitat="snake"] {
   --bg: #091714;
@@ -6433,6 +6435,40 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
 #reworkStatus:empty { display: none; }
 #reworkForm button { flex-shrink: 0; }
 
+.icon-fox { display: none; }
+html[data-habitat="fox"] .stage-frame:not([data-cursor]) { cursor: grab; }
+html[data-habitat="fox"] .stage-frame:not([data-cursor]):active { cursor: grabbing; }
+html[data-habitat="fox"] .toast { width: max-content; max-width: calc(100% - 32px); text-align: center; }
+html[data-habitat="fox"] .icon-fox {
+  display: block;
+  width: 28px;
+  height: 22px;
+  background: url("../assets/images/fox-study.webp") 9.4% 95.5%/256% 334% no-repeat;
+}
+.fox-flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 65;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+#toolSecondary.fox-missing {
+  position: relative;
+  border: 2px dashed var(--accent);
+}
+#toolSecondary.fox-missing .icon-fox { opacity: .24; filter: grayscale(1); }
+#toolSecondary.fox-missing::after {
+  content: "?";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  font-weight: 800;
+}
+.icon-fox-leaf { display: none; }
+html[data-habitat="fox"] .icon-fox-leaf { display: block; object-fit: contain; }
 .icon-panda { display: none; }
 html[data-habitat="panda"] .icon-panda { display: block; object-fit: contain; }
 .lb-find {
@@ -6495,7 +6531,15 @@ html[data-theme="night"] .lb-find { color: #ffdb79; }
   font: 600 12px/1.5 system-ui, sans-serif;
   cursor: pointer;
 }
-#layoutSwitch:hover { background: var(--surface-hover); }
+body:not(.side-layout) #layoutSwitch {
+  color: #fff8dd;
+  background: #34502e;
+  border: 2px solid #efca74;
+  padding: 9px 16px;
+  font-size: 14px;
+  box-shadow: 0 3px 12px #31220929;
+}
+.side-layout #layoutSwitch:hover { background: var(--surface-hover); }
 
 .side-layout .app { padding: 12px; }
 .side-layout .stage-shell {

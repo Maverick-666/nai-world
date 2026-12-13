@@ -6,13 +6,14 @@ export function boardKey(request) {
     ? "dex_leaderboard_v1" : "dex_leaderboard_preview_v42";
 }
 
-function recordKey(request, deviceId) {
-  return boardKey(request) + ":find:01:" + deviceId;
+function recordKey(request, deviceId, id) {
+  return boardKey(request) + ":find:" + id + ":" + deviceId;
 }
 
 export async function countFinds(env, request, deviceId) {
-  const record = await readJsonDoc(env, recordKey(request, deviceId), null);
-  return record?.earned ? 1 : 0;
+  const records = await Promise.all(["01","02"].map(id =>
+    readJsonDoc(env, recordKey(request, deviceId, id), null)));
+  return records.filter(record => record?.earned).length;
 }
 
 // 各设备独立记录。榜单只是展示快照，改名、退出榜单都不删除已获得的记录。
@@ -21,7 +22,9 @@ export async function onRequestPost({ request, env }) {
   if (typeof body?.deviceId !== "string" || !/^d_[a-z0-9]{6,32}$/.test(body?.deviceId || "") || !["begin","finish"].includes(body.action)) {
     return jsonResponse({ error: "invalid_request" }, 400);
   }
-  const key = recordKey(request, body.deviceId);
+  const id = body.id ?? "01";
+  if (!["01","02"].includes(id)) return jsonResponse({ error:"invalid_find" }, 400);
+  const key = recordKey(request, body.deviceId, id);
   const prior = await readJsonDoc(env, key, null);
   if (prior?.earned) return jsonResponse({ earned: true });
   const now = Date.now();
@@ -40,7 +43,7 @@ export async function onRequestPost({ request, env }) {
     }
   } else {
     if (!prior || !prior.ticket || body.ticket !== prior.ticket) return jsonResponse({ error: "invalid_ticket" }, 409);
-    const wait = prior.start + 45000 - now;
+    const wait = prior.start + (id === "01" ? 45000 : 10000) - now;
     if (wait > 0) return jsonResponse({ wait }, 425);
     next = { earned: now };
   }

@@ -1,9 +1,10 @@
-export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog", "penguin", "pterosaur", "turtle", "egg", "chicken", "capybara", "snake", "teabag", "lamp", "panda"];
-export const MAX_TOTAL_STATES = 109;
+export const SPECIES_IDS = ["crab", "bird", "elephant", "rabbit", "scorpion", "mouse", "shrimp", "cat", "dog", "penguin", "pterosaur", "turtle", "egg", "chicken", "capybara", "snake", "teabag", "lamp", "panda", "fox"];
+export const MAX_TOTAL_STATES = 120;
 
 export const CANDIDATE_IDS = [
   "pufferfish",
   "fox",
+  "sigma",
   "pig",
   "octopus",
   "seal",
@@ -15,6 +16,7 @@ export const CANDIDATE_IDS = [
 export const CANDIDATE_NAME_TO_ID = {
   奶河豚: "pufferfish",
   奶狐狸: "fox",
+  西格玛奶蛙: "sigma",
   奶猪: "pig",
   奶章鱼: "octopus",
   奶海豹: "seal",

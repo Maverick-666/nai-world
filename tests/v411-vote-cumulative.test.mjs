@@ -39,7 +39,7 @@ test("Cumulative votes aggregate legacy pre-3.0, historical rounds, and current 
   const kv = createVoteMemoryKV({
     "vote:fox": { value: "10" },
     "vote:panda": { value: "5" },
-    "custom_nominations": { value: { "奶人鱼": 4, "奶跳过": 2, "奶熊猫": 6, "奶海豹": 1 } },
+    "custom_nominations": { value: { "西格玛奶蛙": 13, "奶人鱼": 4, "奶跳过": 2, "奶熊猫": 6, "奶海豹": 1 } },
     [`next_vote:3.0:prod:ballot:${devA}`]: {
       value: { candidates: ["capybara", "fox"], nominations: ["奶海豹"] },
       metadata: { candidates: ["capybara", "fox"], nominations: ["奶海豹"], weight: 2 },
@@ -92,17 +92,21 @@ test("Cumulative votes aggregate legacy pre-3.0, historical rounds, and current 
   assert.deepEqual(snap.ballot, { candidates: [], nominations: [] });
 
   // devA votes in current RELEASE_ROUND without double counting their 4.0/3.0 votes
+  const graduated = await postVote({env,request:new Request("https://nai-world.pages.dev/api/vote",{
+    method:"POST",body:JSON.stringify({candidate:"fox",deviceId:devA}),
+  })});
+  assert.equal((await graduated.json()).error,"graduated");
   const voteRes = await (
     await postVote({
       env,
       request: new Request("https://nai-world.pages.dev/api/vote", {
         method: "POST",
-        body: JSON.stringify({ candidate: "fox", deviceId: devA }),
+        body: JSON.stringify({ candidate: "sigma", deviceId: devA }),
       }),
     })
   ).json();
   assert.equal(voteRes.count, 14);
-  assert.deepEqual(voteRes.ballot, { candidates: ["fox"], nominations: [] });
+  assert.deepEqual(voteRes.ballot, { candidates: ["sigma"], nominations: [] });
 
   const nomRes = await (
     await postNominate({
@@ -114,7 +118,7 @@ test("Cumulative votes aggregate legacy pre-3.0, historical rounds, and current 
     })
   ).json();
   assert.equal(nomRes.count, 6);
-  assert.deepEqual(nomRes.ballot, { candidates: ["fox"], nominations: ["奶人鱼"] });
+  assert.deepEqual(nomRes.ballot, { candidates: ["sigma"], nominations: ["奶人鱼"] });
 
   // Third vote in current round hits per-round 2-vote quota
   const limitRes = await postVote({

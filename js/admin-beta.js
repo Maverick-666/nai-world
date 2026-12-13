@@ -1,6 +1,6 @@
 const deviceNames = { desktop: "电脑", tablet: "平板", both: "多端", mobile: "手机", other: "其他" };
 const statuses = { invited: "等待接受", applied: "自主申请", active: "已获资格", declined: "已婉拒", revoked: "已取消" };
-const labels = { new: "新版", classic: "经典版", both: "各有优点", easier: "更方便", same: "差不多", harder: "更麻烦", much: "明显提升", some: "有一点提升", none: "没有区别" };
+const labels = { new: "新版", classic: "经典版", both: "各有优点", easier: "更方便", same: "差不多", harder: "更麻烦", much: "明显提升", some: "有一点提升", none: "没有区别", roomier: "更宽敞", tighter: "更拥挤" };
 const validId = id => /^d_[a-z0-9]{6,32}$/.test(id);
 const occupied = r => ["invited", "active"].includes(r.status);
 
@@ -8,17 +8,13 @@ export function recommend(state, data) {
   const { entries, devices, opens, firstSeen } = data;
   const used = new Set(entries.map(r => r.deviceId));
   const suggestions = [];
-  const seats = entries.filter(occupied);
-  let invites = 6 - seats.filter(r => r.source === "invite").length;
-  function add(group, rows, quota) {
-    let left = quota - seats.filter(r => r.source === "invite" && r.group === group).length;
+  function add(group, rows, left) {
     for (const r of rows) {
-      if (invites <= 0 || left <= 0 || seats.length + suggestions.length >= 10) break;
+      if (left <= 0) break;
       if (!validId(r.deviceId) || used.has(r.deviceId) || devices[r.deviceId] === "mobile") continue;
       suggestions.push({ ...r, group });
       used.add(r.deviceId);
       left--;
-      invites--;
     }
   }
   add("rank", state.leaderboard.map(r => ({deviceId:r.deviceId, reason:`榜单第 ${r.rank} 名 · 已解锁 ${r.unlockedStates} 态`})), 4);
@@ -53,11 +49,8 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
   const applications = entries.filter(r => r.status === "applied");
   const tablet = r => ["tablet","both"].includes(r.device) || devices[r.deviceId] === "tablet";
   applications.sort((a,b)=>Number(tablet(b))-Number(tablet(a)) || (opens[b.deviceId]?.[0] || 0) - (opens[a.deviceId]?.[0] || 0));
-  const available = Math.min(4 - seats.filter(r=>r.source==="apply").length, 10 - seats.length);
-  for (const r of applications.slice(0,available)) {
-    r.reason = tablet(r) ? "推荐 · 优先覆盖平板体验" : "推荐 · 按打开次数与申请先后排序";
-  }
   const scored = entries.filter(r => r.feedback);
+  const founders = entries.filter(r => r.awardedAt).sort((a,b) => a.awardedAt - b.awardedAt);
   function text(parent, tag, cls, value) {
     const el = document.createElement(tag);
     el.className = cls;
@@ -72,6 +65,7 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     const main = text(article,"div","item-main","");
     const title = text(main,"div","item-title",name + " · " + (statuses[r.status] || (r.group === "feedback" ? "反馈推荐" : r.group ? "榜单推荐" : "手动查找")));
     text(title,"span","pill",deviceNames[r.device || devices[id]] || "设备未知");
+    if (r.approvedAt && !r.awardedAt) text(title,"span","pill","补偿候选");
     if (r.awardedAt) text(title,"span","pill","初代共创者");
     if (r.reason) text(main,"div","item-body",r.reason);
     text(main,"div","item-meta",id + " · 首次登记 " + fmtTime(firstSeen[id]));
@@ -86,7 +80,8 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
         el.disabled = true;
         try {
           const res = await fetch("/api/admin",{ method:"POST", headers, body:JSON.stringify({action:"beta_"+action,deviceId:id,group:r.group}) });
-          toast(res.ok ? "已完成" : res.status===409 ? "名额已满或状态有变，请核对名单" : "操作失败，请重试");
+          if (res.ok && action === "award") toast((await res.json()).founder ? "已授予初代共创者" : "已通过，已列入补偿候选");
+          else toast(res.ok ? "已完成" : res.status===409 ? "状态有变，请核对名单" : "操作失败，请重试");
           await loadBetaPanel(state,password,fmtTime,toast);
         } catch { toast("网络异常，请刷新确认结果"); el.disabled = false; }
       };
@@ -94,7 +89,7 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     if (!r.status) button("发送邀请","invite");
     if (r.status !== "active") button(r.status==="applied"?"批准申请":"直接发放","grant");
     if (occupied(r) || r.status === "applied") button(r.status==="applied"?"婉拒申请":r.status==="invited"?"撤回邀请":"取消资格","revoke");
-    if (f && !r.awardedAt) button("确认有效并授予初代共创者","award");
+    if (f && !r.awardedAt && !r.approvedAt) button(founders.length < 10 ? "通过并授予初代共创者" : "通过并列入补偿候选","award");
   }
   function render() {
     list.replaceChildren();
@@ -107,13 +102,15 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
       for (const id of found.slice(0,30)) card([...entries,...suggested].find(r=>r.deviceId===id) || {deviceId:id});
       return;
     }
-    const count = source => seats.filter(r=>r.source===source).length;
-    text(list,"div","item-title",`已占 ${seats.length}/10 · 定向 ${count("invite")}/6 · 申请 ${count("apply")}/4 · 手动 ${count("manual")} · 含平板 ${seats.filter(tablet).length} · 反馈 ${scored.length}`);
+    text(list,"div","item-title",`初代共创者 ${founders.length}/10 · 已试玩 ${entries.filter(r=>r.tried).length} · 反馈 ${scored.length} · 待接受 ${entries.filter(r=>r.status==="invited").length}`);
     for (const [heading, rows] of [
-      ["待确认推荐 · 榜单 4 位、反馈 2 位，排除已知仅手机用户",suggested],
-      ["自主申请 · 预留 4 席，建议至少 2 位平板玩家",applications],
-      ["已邀请及已加入",seats],
-      ["已退出或取消",entries.filter(r=>r.status==="declined" || r.status==="revoked")],
+      ["待审核反馈",scored.filter(r=>!r.approvedAt && !r.awardedAt)],
+      ["初代共创者 · 按通过顺序",founders],
+      ["已通过 · 补偿候选（未发放）",scored.filter(r=>r.approvedAt && !r.awardedAt)],
+      ["推荐邀请 · 每批榜单 4 位、反馈 2 位",suggested],
+      ["历史申请 · 可直接试玩",applications],
+      ["已邀请或已加入 · 暂无反馈",seats.filter(r=>!r.feedback)],
+      ["已退出或取消",entries.filter(r=>!r.feedback && ["declined","revoked"].includes(r.status))],
     ]) {
       text(list,"div","kpi-head",heading);
       if (!rows.length) text(list,"div","kpi-sub","暂无记录");

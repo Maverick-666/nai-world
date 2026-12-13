@@ -481,7 +481,7 @@
 
       <section class="kpi-card" id="betaPanel" hidden>
         <div class="kpi-head">第一期 · 生态观察界面</div>
-        <div class="kpi-sub">邀请占位，拒绝或撤销后释放。手动发放可使用任意剩余名额。称号须审核反馈后发放，撤销资格不影响称号。</div>
+        <div class="kpi-sub">邀请、试玩和反馈不限人数。按审核通过顺序授予前 10 位永久称号，之后通过者留作补偿候选。取消体验资格不回收称号。</div>
         <div class="kpi-sub">按浏览器设备统计，自本次更新起记录打开次数。同一标签页刷新不累加，历史次数无法回溯。</div>
         <input class="input" type="search" id="betaLookup" placeholder="按昵称或设备号查找，也可粘贴完整设备号手动发放" />
         <div id="betaList" class="list"></div>
@@ -592,9 +592,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { loadBetaPanel } from "./js/admin-beta.js?v=4.2.2";
+    import { loadBetaPanel } from "./js/admin-beta.js?v=4.3.0";
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
-    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.2.2";
+    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.3.0";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||

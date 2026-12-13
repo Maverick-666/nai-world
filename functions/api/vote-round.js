@@ -159,7 +159,7 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice, env
   }
 
   // 历史票仍保留，毕业物种不再接受新票。
-  if (targetKind === "candidates" && targetChoice === "panda") {
+  if (targetKind === "candidates" && ["panda", "fox"].includes(targetChoice)) {
     return jsonResponse({ error: "graduated" }, 409);
   }
   const isNomination = targetKind === "nominations";

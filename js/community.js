@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.2.2";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -383,11 +383,31 @@ export const SPECIES_CATALOG = [
       { key: "egg_oops", label: "不太靠谱的饲养员", clue: "它可能需要重新考虑一下对你的信任。" },
     ],
   },
+  {
+    id: "fox", series: "nature", releasedAt: "2026-12-13T23:41:10+08:00",
+    name: "奶狐狸", en: "Nai-Fox", emoji: "🦊",
+    habitat: "落日秋林", avatar: "assets/images/fox-idle.webp",
+    hint: "左右拖动空地，跟着白尾尖去林子里看看。",
+    shareHook: "明明是我在观察奶狐狸，它怎么也在偷偷观察我？",
+    states: [
+      { key: "pet", label: "摸摸脑袋", clue: "摸一下两耳之间" },
+      { key: "belly", label: "爪下留情", clue: "轻戳奶黄色的小肚皮" },
+      { key: "tail", label: "尾巴归我", clue: "轻轻碰一下白尾尖" },
+      { key: "feed", label: "来一口", clue: "把鸡腿放在草地上，等它叼起来" },
+      { key: "peek", label: "溪边探头", clue: "去林间浅溪点一下水面" },
+      { key: "catch", label: "一扑即中", clue: "握住枫叶，等它扑过来" },
+      { key: "miss", label: "扑了个空", clue: "扑过来的时候把枫叶抽走" },
+      { key: "egg_stash", label: "到底谁是狐狸？", clue: "它藏了一个小秘密。" },
+      { key: "egg_hide", label: "你看不见我", clue: "这片林子可真适合玩捉迷藏。" },
+      { key: "egg_first", label: "你偷看了吧！", clue: "一次机会就够了。" },
+      { key: "egg_snatch", label: "胆大包天", clue: "它看上的可不止这一口。" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
   { id: "pufferfish", name: "奶河豚", emoji: "🐡", vibe: "圆滚带刺 · 遇吓秒鼓大刺球" },
-  { id: "fox", name: "奶狐狸", emoji: "🦊", vibe: "秋林大蓬尾 · 追落叶藏树洞" },
+  { id: "sigma", name: "西格玛奶蛙", emoji: "🐸", vibe: "眼神一斜 · 谁也不服" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
   { id: "octopus", name: "奶章鱼", emoji: "🐙", vibe: "珊瑚礁喷墨 · 八爪吸玻璃" },
   { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
@@ -519,6 +539,10 @@ export const EGG_RIDDLES = {
   "snake:laugh": {
     riddle: "拿鲜嫩肉块在它眼前反复晃悠却不给吃，或连戳盘起的尾巴，软萌小蛇也会原地绷不住…",
   },
+  "fox:egg_stash": { riddle: "让它多叼几次鸡腿。它回头张望时，试着划开画面，过会儿再循着脚印找。" },
+  "fox:egg_hide": { riddle: "连续让它扑空，再去翻一翻林子里的落叶堆。它可不只躲一次。" },
+  "fox:egg_first": { riddle: "第三回捉迷藏，别急着掀开第一堆落叶。你能一次猜中吗？" },
+  "fox:egg_snatch": { riddle: "多喂几次鸡腿，追上那条白尾巴，趁它歇脚时伸手取回。" },
   "panda:egg_keeper": { riddle: "它抱着树干往下看。别碰它，试着在树下伸出手。" },
   "panda:egg_oops": { riddle: "它在树上犹豫的时候，小屁股可经不住接连几下轻戳。" },
   "lamp:egg_nightmare": { riddle: "夜深以后，灯罩还是经不起连拍。要是整间屋子都停了电，谁来照亮桌角？" },
@@ -532,6 +556,17 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.3.0",
+    date: "2026.12.13",
+    badge: "新物种",
+    title: "落日秋林 · 奶狐狸",
+    items: [
+      "第 20 位朋友搬进秋林。左右拖动空地，看看白尾巴跑去了哪里。全馆现有 120 态。",
+      "电脑和平板可直接试玩新版观察界面，随时切回经典版。体验 25 秒后可填写对比问卷，反馈不限人数，前 10 位通过审核的玩家获得永久称号「初代共创者」。",
+      "「下一只」迎来西格玛奶蛙，保留历次投票和提名。",
+    ],
+  },
   {
     version: "v4.2.2",
     date: "2026.12.13",
@@ -1244,8 +1279,11 @@ export class CommunityStore {
       }
     })();
     this.deviceId = getOrCreateDeviceId();
-    this.findKey = "nai_observation_01_" + this.deviceId;
-    this.observation = safeReadJson(this.findKey, {});
+    this.finds = {};
+    for (const id of ["01", "02"]) {
+      const key = "nai_observation_" + id + "_" + this.deviceId;
+      this.finds[id] = { key, data:safeReadJson(key, {}) };
+    }
     this.referralBonus = { code: null, inviterBonus: 0, claimerBonus: 0, seenInviterBonus: 0, ...safeReadJson(LS_REFERRAL_BONUS, {}) };
     this.leaderboardName = (() => {
       try {
@@ -2177,23 +2215,32 @@ export class CommunityStore {
     return { ok: true };
   }
 
-  get hasFind() { return Boolean(this.observation.found); }
+  get hasFind() { return Boolean(this.finds["01"].data.found); }
+  get hasFoxFind() { return Boolean(this.finds["02"].data.found); }
 
-  async syncObservation(unlock = false) {
-    const obs = this.observation;
+  async syncObservation(unlock = false, id = "01") {
+    const find = this.finds[id];
+    const obs = find.data;
+    const retry = delay => {
+      clearTimeout(find.timer);
+      find.timer = setTimeout(() => {
+        find.timer = null;
+        this.syncObservation(false, id);
+      }, delay);
+    };
     if (unlock) {
       obs.found = true;
-      safeWriteJson(this.findKey, obs);
+      safeWriteJson(find.key, obs);
       this._emit();
     }
-    if (obs.synced || this.sendingObservation) return;
-    this.sendingObservation = true;
+    if (obs.synced || find.sending) return;
+    find.sending = true;
     try {
       if (!IS_LOCAL_STATIC && !obs.confirmed) {
         const send = async action => {
           const res = await fetch("/api/discovery", {
             method: "POST", headers: {"Content-Type":"application/json"},
-            body: JSON.stringify({ deviceId:this.deviceId, action, ticket:obs.ticket })
+            body: JSON.stringify({ deviceId:this.deviceId, action, id, ticket:obs.ticket })
           });
           if (res.status === 409) delete obs.ticket;
           return res.json();
@@ -2206,7 +2253,7 @@ export class CommunityStore {
         if (obs.found && obs.ticket && !obs.confirmed) {
           const data = await send("finish");
           if (data.earned) obs.confirmed = true;
-          if (data.wait) this.retryObservation(data.wait + 150);
+          if (data.wait) retry(data.wait + 150);
         }
         if (!obs.confirmed) return;
       }
@@ -2221,18 +2268,10 @@ export class CommunityStore {
     } catch {
       // 断网时保留本地发现，恢复后重试。
     } finally {
-      safeWriteJson(this.findKey, obs);
-      this.sendingObservation = false;
-      if (obs.found && !obs.synced && !this.observationTimer) this.retryObservation(30000);
+      safeWriteJson(find.key, obs);
+      find.sending = false;
+      if (obs.found && !obs.synced && !find.timer) retry(30000);
     }
-  }
-
-  retryObservation(delay) {
-    clearTimeout(this.observationTimer);
-    this.observationTimer = setTimeout(() => {
-      this.observationTimer = null;
-      this.syncObservation();
-    }, delay);
   }
 
   hasJoinedLeaderboard() {
@@ -2404,7 +2443,7 @@ export class CommunityStore {
           updatedAt: now,
         });
       }
-      if (this.hasFind) list.find(r => r.deviceId === this.deviceId).finds = 1;
+      if (this.hasFind || this.hasFoxFind) list.find(r => r.deviceId === this.deviceId).finds = Number(this.hasFind) + Number(this.hasFoxFind);
       const { sorted, ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
       safeWriteJson(LS_LOCAL_LB, sorted.slice(0, 200));
       this.leaderboard = ranked;

@@ -249,26 +249,26 @@ test("Leaderboard Top 10 grants 2x voting weight, Top 3 gold nominations, and co
     assert.equal(res.status, 200);
   }
 
-  // Rank #1 casts 1 vote for fox (counts as 2!) and custom nomination from Rank #2 counts as 2 + carries topRank 2
+  // Rank #1 casts 1 vote for sigma (counts as 2!) and custom nomination from Rank #2 counts as 2 + carries topRank 2
   const voteTop1 = await (
     await postVote({
       env,
       request: new Request("https://nai-world.pages.dev/api/vote", {
         method: "POST",
-        body: JSON.stringify({ candidate: "fox", deviceId: "d_rank01xx" }),
+        body: JSON.stringify({ candidate: "sigma", deviceId: "d_rank01xx" }),
       }),
     })
   ).json();
   assert.equal(voteTop1.voteWeight, 2);
   assert.equal(voteTop1.count, 2);
 
-  // Rank #11 casts 1 vote for fox (counts as 1)
+  // Rank #11 casts 1 vote for sigma (counts as 1)
   const voteRank11 = await (
     await postVote({
       env,
       request: new Request("https://nai-world.pages.dev/api/vote", {
         method: "POST",
-        body: JSON.stringify({ candidate: "fox", deviceId: "d_rank11xx" }),
+        body: JSON.stringify({ candidate: "sigma", deviceId: "d_rank11xx" }),
       }),
     })
   ).json();
@@ -296,7 +296,7 @@ test("Leaderboard Top 10 grants 2x voting weight, Top 3 gold nominations, and co
   ).json();
   assert.equal(statsRes.myRank, 2);
   assert.equal(statsRes.voteWeight, 2);
-  assert.equal(statsRes.votes.fox, 3);
+  assert.equal(statsRes.votes.sigma, 3);
   assert.equal(statsRes.customNominations[0].topRank, 2);
 
   // Comments capture private deviceId, expose rankTier on GET, and strip deviceId

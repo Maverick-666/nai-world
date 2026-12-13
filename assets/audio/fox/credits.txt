@@ -1,0 +1,23 @@
+奶狐狸 · 落日秋林
+
+所有素材来自 Freesound 公开 HQ 试听，原作者标注 CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+chuckle.mp3 — SoundsLikeYukon, Fox barking in Riverdale
+https://freesound.org/people/SoundsLikeYukon/sounds/865257/
+截取赤狐叫声，滤波、升调、分切并重新编排节奏。角色的笑声是拟音，不能当作野生狐狸表达快乐的原声。
+
+step1.mp3 / step2.mp3 / leaves.mp3 / dig.mp3 — bassimat, Walking on Dry Leaves in Puglia
+https://freesound.org/people/bassimat/sounds/861414/
+落叶脚步实录，脚步剪短并加速，低频沙沙声降调模拟刨土。
+
+creek.mp3 — Mjeno, Tiny trickling forest creek
+https://freesound.org/people/Mjeno/sounds/405138/
+截取林间溪水，滤波、混为单声道并交叉淡化循环接点。
+
+复用 ../panda/pet-1、pet-2 和 ../panda/chew-1 至 chew-3
+Rinus_Marais, petting animal sfx
+https://freesound.org/people/Rinus_Marais/sounds/655462/
+Chelly01, Eating a Carrot
+https://freesound.org/people/Chelly01/sounds/541080/
+抚毛和咬合拟音。以上录音均经电平调整及 MP3 转码。

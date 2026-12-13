@@ -1,4 +1,4 @@
-export function setupBeta({ deviceId, updateAccess, canInvite, showToast }) {
+export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device, startTrial, canPrompt, openFeedback }) {
   const card = document.getElementById("betaCard");
   const summary = document.getElementById("betaSummary");
   const form = document.getElementById("betaForm");
@@ -18,37 +18,26 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast }) {
   }
   function render() {
     const {status:stage, founder, tried, submitted} = current;
-    let title = "首期内测 · 生态观察界面";
-    let copy = "招募 10 位奶家人，体验更大的画布和左右工具栏。请用准备试玩的电脑或平板申请，资格只在当前浏览器生效。";
+    let title = "奶家人共创 · 新旧版对比";
+    let copy = "电脑或平板可以直接试玩双侧栏。前 10 位通过作者审核的玩家可获永久称号「初代共创者」，之后仍可提交。";
     let html = "";
-    if (stage === "none") {
-      html = question("device","你准备用什么设备体验？",{desktop:"电脑",tablet:"平板",both:"两种都用"}) +
-        '<label><input type="checkbox" name="willing" required> 我愿意在体验后反馈使用感受</label><button class="survey-submit-btn">提交申请</button>';
-    } else if (stage === "applied") {
-      title = "内测申请已收到";
-      copy = "作者确认后，请用同一浏览器回来，右下角会出现「体验新版」。";
-    } else if (stage === "invited") {
-      title = "你有一封内测邀请";
-      copy = "想和我们一起试试新的观察界面吗？接受后可自由切换新旧布局。";
-      html = '<div class="announce-actions"><button type="button" class="announce-secondary-btn" data-beta="decline">下次一定</button><button type="button" class="announce-primary-btn" data-beta="accept">接受邀请</button></div>';
-    } else if (stage === "active") {
-      title = "已获内测资格";
-      copy = "请在宽屏窗口点右下角「体验新版」。若未显示，请放大窗口或横放平板，让画布有足够空间。";
-      if (tried && !submitted) {
-        title = "内测反馈 · 说说你的感受";
-        copy = "喜欢旧版也没关系。作者确认反馈有效后，会授予永久称号「初代共创者」。";
-        html = question("layout","1. 你更喜欢哪种布局？",{new:"新版",classic:"经典版",both:"各有优点"}) +
-          question("switching","2. 切换物种更方便了吗？",{easier:"更方便",same:"差不多",harder:"更麻烦"}) +
-          question("space","3. 更大的画布提升了体验吗？",{much:"明显提升",some:"有一点",none:"没有区别"}) +
-          question("issue","4. 遇到过遮挡、错位或卡顿吗？",{no:"没有",yes:"有"}) +
-          '<textarea class="survey-note-input" name="problem" maxlength="240" aria-label="问题描述" placeholder="在哪个场景，遇到了什么问题？" hidden></textarea>' +
-          '<label>5. 如果只改一个地方，你想改哪里？（选填）<textarea class="survey-note-input" name="idea" maxlength="240"></textarea></label>' +
-          '<button class="survey-submit-btn">提交内测反馈</button>';
-      }
-    } else copy = "本次体验资格已结束，谢谢你关注奶家人共创计划。";
+    if (stage === "revoked") copy = "本次体验资格已结束，谢谢你关注奶家人共创计划。";
+    else if (!tried && device()) {
+      html = '<button type="button" class="survey-submit-btn" data-beta="try">立即试玩新版</button>';
+    } else if (tried && !submitted) {
+      title = "新版和经典版，哪个更顺手？";
+      copy = "喜欢经典版也没关系。前 10 位通过作者审核的玩家可获永久称号「初代共创者」。满额后仍欢迎反馈。";
+      html = question("layout","1. 你更喜欢哪种布局？",{new:"新版",classic:"经典版",both:"各有优点"}) +
+        question("switching","2. 切换物种更方便了吗？",{easier:"更方便",same:"差不多",harder:"更麻烦"}) +
+        question("space","3. 和经典版相比，新版的游玩空间感觉如何？",{roomier:"更宽敞",none:"没有区别",tighter:"更拥挤"}) +
+        question("issue","4. 遇到过遮挡、错位或卡顿吗？",{no:"没有",yes:"有"}) +
+        '<textarea class="survey-note-input" name="problem" maxlength="240" aria-label="问题描述" placeholder="在哪个场景，遇到了什么问题？" hidden></textarea>' +
+        '<label>5. 如果只改一个地方，你想改哪里？（必填）<textarea class="survey-note-input" name="idea" required maxlength="240"></textarea></label>' +
+        '<button class="survey-submit-btn">提交内测反馈</button>';
+    }
     if (submitted) {
-      title = founder ? "🏅 初代共创者" : "反馈已交给作者";
-      copy = founder ? "谢谢你陪我们打磨第一版。永久称号会显示在玩家榜和拍立得上。" : "谢谢你！作者确认反馈有效后，会为你发放「初代共创者」称号。";
+      title = founder ? "🏅 初代共创者" : current.approved ? "反馈已通过审核" : "反馈已交给作者";
+      copy = founder ? "永久称号会显示在玩家榜和拍立得上，谢谢你！" : current.approved ? "本期称号已满，谢谢你帮忙改进观察界面！" : "谢谢你！按审核通过顺序，前 10 位将获得「初代共创者」称号。";
     }
     summary.textContent = title;
     status.textContent = copy;
@@ -59,7 +48,7 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast }) {
   }
 
   function offer() {
-    if (!shown && current.status === "invited" && canInvite()) {
+    if (device() && document.getElementById("betaNarrow").hidden && !shown && current.status === "invited" && canInvite()) {
       shown = true;
       invite.hidden = false;
     }
@@ -87,9 +76,7 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast }) {
         current = result;
         render();
       }
-      if (action === "accept") showToast("已接受邀请，宽屏下可在右下角体验新版");
-      if (action === "try") showToast("试玩后，去「关于作者 · 反馈」填写内测反馈");
-      if (action === "feedback" || action === "apply") card.scrollIntoView({block:"nearest"});
+      if (action === "feedback") card.scrollIntoView({block:"nearest"});
       offer();
     } catch {
       if (action !== "status" || !current.status) {
@@ -113,18 +100,36 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast }) {
       error.textContent = "请简单描述遇到的问题。";
       return;
     }
-    const fields = Object.fromEntries(new FormData(form));
-    if (current.status === "none") send("apply", {device:fields.device, willing:!!fields.willing});
-    else send("feedback", fields);
+    if (!form.elements.idea.value.trim()) {
+      error.textContent = "请填写一条具体的改进建议。";
+      return;
+    }
+    send("feedback", Object.fromEntries(new FormData(form)));
   });
   for (const el of [invite, form]) el.addEventListener("click", e => {
-    if (e.target.dataset.beta) send(e.target.dataset.beta);
+    if (e.target.dataset.beta === "try") startTrial();
+    if (e.target.dataset.beta === "decline") send("decline");
   });
+  let timer;
+  function tryLayout() {
+    if (!current.tried) send("try", {device:device()});
+    if (timer || current.submitted || localStorage.getItem("nai_beta_prompt_v1")) return;
+    let seconds = 0;
+    timer = setInterval(() => {
+      if (current.submitted || current.status === "revoked") return clearInterval(timer);
+      if (!current.tried || document.hidden || !canInvite() || !canPrompt() || ++seconds < 25) return;
+      clearInterval(timer);
+      localStorage.setItem("nai_beta_prompt_v1", "1");
+      openFeedback();
+      card.open = true;
+      requestAnimationFrame(() => card.scrollIntoView({block:"start"}));
+    }, 1000);
+  }
   card.addEventListener("toggle", () => { if (card.open) refresh(); });
   window.addEventListener("focus", refresh);
   setInterval(() => {
-    if (!document.hidden && ["active","invited","applied"].includes(current.status)) refresh();
+    if (!document.hidden && !current.approved && (current.submitted || current.status === "invited")) refresh();
   }, 60000);
   refresh();
-  return { offer, tryLayout: () => { if (!current.tried) send("try"); } };
+  return { offer, tryLayout };
 }

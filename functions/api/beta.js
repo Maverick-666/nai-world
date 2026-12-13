@@ -9,15 +9,16 @@ function feedback(body) {
   const { layout, switching, space, issue } = body;
   if (!["new", "classic", "both"].includes(layout) ||
       !["easier", "same", "harder"].includes(switching) ||
-      !["much", "some", "none"].includes(space) ||
+      !["much", "some", "none", "roomier", "tighter"].includes(space) ||
       !["yes", "no"].includes(issue)) return null;
   const problem = issue === "yes" ? sanitizePlainText(body.problem, 240) : "";
-  if (issue === "yes" && !problem) return null;
-  return { layout, switching, space, issue, problem, idea: sanitizePlainText(body.idea, 240) };
+  const idea = sanitizePlainText(body.idea, 240);
+  if (!idea || (issue === "yes" && !problem)) return null;
+  return { layout, switching, space, issue, problem, idea };
 }
 
 function publicState(row) {
-  return { status: row.status || "none", tried: !!row.tried, submitted: !!row.feedback, founder: !!row.awardedAt };
+  return { status: row.status || "none", tried: !!row.tried, submitted: !!row.feedback, approved: !!(row.approvedAt || row.awardedAt), founder: !!row.awardedAt };
 }
 
 async function change(db, request, body, admin) {
@@ -39,8 +40,8 @@ async function change(db, request, body, admin) {
       row.status = "active";
     } else if (action === "beta_revoke" && (wasOccupied || row.status === "applied")) {
       row.status = "revoked";
-    } else if (action === "beta_award" && row.feedback && !row.awardedAt) {
-      row.awardedAt = now;
+    } else if (action === "beta_award" && row.feedback && !row.approvedAt && !row.awardedAt) {
+      row.approvedAt = now;
     } else return jsonResponse({ error: "invalid_transition" }, 409);
   } else if (action === "status") {
     return jsonResponse(publicState(row));
@@ -50,7 +51,11 @@ async function change(db, request, body, admin) {
     row.source = "apply";
   } else if (row.status === "invited" && ["accept", "decline"].includes(action)) {
     row.status = action === "accept" ? "active" : "declined";
-  } else if (row.status === "active" && action === "try") {
+  } else if (action === "try" && row.status !== "revoked") {
+    if (!["desktop","tablet"].includes(body.device)) return jsonResponse({ error: "invalid_device_type" }, 400);
+    row.source = row.status === "invited" ? "invite" : row.source || "self";
+    row.device = body.device;
+    row.status = "active";
     if (row.tried) return jsonResponse(publicState(row));
     row.tried = now;
   } else if (row.status === "active" && row.tried && !row.feedback && action === "feedback") {
@@ -58,20 +63,19 @@ async function change(db, request, body, admin) {
     if (!row.feedback) return jsonResponse({ error: "invalid_feedback" }, 400);
   } else return jsonResponse({ error: "invalid_transition" }, 409);
 
-  // 在同一条写语句内检查名额及旧值，避免两次审批同时抢到最后一席或覆盖撤销。
-  const takeSeat = !wasOccupied && occupied(row.status);
-  const limit = row.source === "invite" ? 6 : row.source === "apply" ? 4 : 10;
+  // 审核和最后一席称号的判断在同一条写语句完成。满额后仍保存有效反馈。
+  const value = JSON.stringify(row);
   const saved = await db.prepare(`
     INSERT INTO kv_json (key, value, updated_at)
-    SELECT ?, ?, ? WHERE ? = 0 OR (
-      SELECT count(*) < 10 AND count(CASE WHEN json_extract(value,'$.source') = ? THEN 1 END) < ?
-      FROM kv_json WHERE key >= ? AND key < ? AND json_extract(value,'$.status') IN ('invited','active')
-    )
+    SELECT ?, CASE WHEN ? = 1 AND (
+      SELECT count(*) FROM kv_json WHERE key >= ? AND key < ?
+        AND json_extract(value,'$.awardedAt') IS NOT NULL
+    ) < 10 THEN json_set(?, '$.awardedAt', ?) ELSE ? END, ? WHERE true
     ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
-    WHERE kv_json.value = ? RETURNING key
-  `).bind(key, JSON.stringify(row), now, Number(takeSeat), row.source, limit, start, start + "~", old?.value ?? null).first();
-  if (!saved) return jsonResponse({ error: "full_or_changed" }, 409);
-  return jsonResponse(publicState(row));
+    WHERE kv_json.value = ? RETURNING value
+  `).bind(key, Number(action === "beta_award"), start, start + "~", value, now, value, now, old?.value ?? null).first();
+  if (!saved) return jsonResponse({ error: "state_changed" }, 409);
+  return jsonResponse(publicState(JSON.parse(saved.value)));
 }
 
 export async function onRequestPost({ request, env }) {
