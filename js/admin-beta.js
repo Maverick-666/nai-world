@@ -50,6 +50,9 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
   const tablet = r => ["tablet","both"].includes(r.device) || devices[r.deviceId] === "tablet";
   applications.sort((a,b)=>Number(tablet(b))-Number(tablet(a)) || (opens[b.deviceId]?.[0] || 0) - (opens[a.deviceId]?.[0] || 0));
   const scored = entries.filter(r => r.feedback);
+  const pending = scored.filter(r=>!r.approvedAt && !r.awardedAt);
+  state.betaPending = pending.length;
+  document.getElementById("cntPending").textContent = pending.length ? pending.length + " 待审" : "";
   const founders = entries.filter(r => r.awardedAt).sort((a,b) => a.awardedAt - b.awardedAt);
   function text(parent, tag, cls, value) {
     const el = document.createElement(tag);
@@ -65,7 +68,8 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     const main = text(article,"div","item-main","");
     const title = text(main,"div","item-title",name + " · " + (statuses[r.status] || (r.group === "feedback" ? "反馈推荐" : r.group ? "榜单推荐" : "手动查找")));
     text(title,"span","pill",deviceNames[r.device || devices[id]] || "设备未知");
-    if (r.approvedAt && !r.awardedAt) text(title,"span","pill","补偿候选");
+    if (r.awardRevokedAt) text(title,"span","pill","称号已撤销");
+    else if (r.approvedAt && !r.awardedAt) text(title,"span","pill","补偿候选");
     if (r.awardedAt) text(title,"span","pill","初代共创者");
     if (r.reason) text(main,"div","item-body",r.reason);
     text(main,"div","item-meta",id + " · 首次登记 " + fmtTime(firstSeen[id]));
@@ -74,13 +78,16 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     if (f) text(main,"div","item-body",`${labels[f.layout]} · 切换${labels[f.switching]} · ${labels[f.space]} · ${f.problem || "未遇问题"}${f.idea ? " · 建议 " + f.idea : ""}`);
     const actions = text(article,"div","item-actions","");
     function button(label, action) {
-      const el = text(actions,"button","btn " + (action === "revoke" ? "btn-danger" : "btn-soft"),label);
+      const el = text(actions,"button","btn " + (action === "unaward" ? "btn-danger" : action === "revoke" ? "btn-qualification" : "btn-soft"),label);
       el.onclick = async () => {
-        if (!confirm(`确定对 ${name}（${id}）执行「${label}」？`)) return;
+        const note = action === "unaward" ? "\n将释放 1 个名额，保留反馈、审核结果与试玩资格。不会自动递补。" : "";
+        if (!confirm(`确定对 ${name}（${id}）执行「${label}」？${note}`)) return;
         el.disabled = true;
         try {
           const res = await fetch("/api/admin",{ method:"POST", headers, body:JSON.stringify({action:"beta_"+action,deviceId:id,group:r.group}) });
           if (res.ok && action === "award") toast((await res.json()).founder ? "已授予初代共创者" : "已通过，已列入补偿候选");
+          else if (res.ok && action === "unaward") toast("称号已撤销，已释放 1 个名额");
+          else if (res.ok && action === "restore") toast("称号已恢复");
           else toast(res.ok ? "已完成" : res.status===409 ? "状态有变，请核对名单" : "操作失败，请重试");
           await loadBetaPanel(state,password,fmtTime,toast);
         } catch { toast("网络异常，请刷新确认结果"); el.disabled = false; }
@@ -89,6 +96,8 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     if (!r.status) button("发送邀请","invite");
     if (r.status !== "active") button(r.status==="applied"?"批准申请":"直接发放","grant");
     if (occupied(r) || r.status === "applied") button(r.status==="applied"?"婉拒申请":r.status==="invited"?"撤回邀请":"取消资格","revoke");
+    if (r.awardedAt) button("撤销称号","unaward");
+    if (r.awardRevokedAt && founders.length < 10) button("恢复称号","restore");
     if (f && !r.awardedAt && !r.approvedAt) button(founders.length < 10 ? "通过并授予初代共创者" : "通过并列入补偿候选","award");
   }
   function render() {
@@ -104,9 +113,10 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     }
     text(list,"div","item-title",`初代共创者 ${founders.length}/10 · 已试玩 ${entries.filter(r=>r.tried).length} · 反馈 ${scored.length} · 待接受 ${entries.filter(r=>r.status==="invited").length}`);
     for (const [heading, rows] of [
-      ["待审核反馈",scored.filter(r=>!r.approvedAt && !r.awardedAt)],
+      ["待审核反馈",pending],
       ["初代共创者 · 按通过顺序",founders],
-      ["已通过 · 补偿候选（未发放）",scored.filter(r=>r.approvedAt && !r.awardedAt)],
+      ["已通过 · 补偿候选（未发放）",scored.filter(r=>r.approvedAt && !r.awardedAt && !r.awardRevokedAt)],
+      ["已撤销称号",entries.filter(r=>r.awardRevokedAt)],
       ["推荐邀请 · 每批榜单 4 位、反馈 2 位",suggested],
       ["历史申请 · 可直接试玩",applications],
       ["已邀请或已加入 · 暂无反馈",seats.filter(r=>!r.feedback)],

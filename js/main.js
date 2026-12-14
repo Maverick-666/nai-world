@@ -1,4 +1,5 @@
-import { setupBeta } from "./beta.js?v=4.3.0";
+import { createFunnel, isFirstVisit, observeOffer, setupInterviewInvite, setupInterviewSteps } from "./feedback.js?v=4.3.2";
+import { setupBeta } from "./beta.js?v=4.3.2";
 import { SoundEngine } from "./audio.js?v=4.2.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
@@ -18,8 +19,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.3.1";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.1";
+} from "./community.js?v=4.3.2";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.2";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -228,6 +229,9 @@ const exportCertBtn = document.getElementById("exportCertBtn");
 
 const audio = new SoundEngine();
 const community = new CommunityStore();
+const firstVisit = isFirstVisit(community.knownBrowser, sessionStorage);
+const interviewStep = createFunnel("interview", community.deviceId);
+const reworkStep = createFunnel("rework", community.deviceId);
 
 let didNudgeLbThisSession = false;
 
@@ -1152,6 +1156,7 @@ function applySpeciesUI(speciesId, withFade = true) {
     document.getElementById("findReveal")?.remove();
     input.down = input.active = false;
   }
+  if (hasUserInteracted && speciesId !== currentSpeciesId) interviewInviteFlow.action();
   currentSpeciesId = speciesId;
   if (dockSeries.value !== "all" && SPECIES_CATALOG.find(sp => sp.id === speciesId)?.series !== dockSeries.value) {
     dockSeries.value = "all";
@@ -1409,6 +1414,7 @@ function handlePointerUp(event) {
   } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag") {
     activeScene?.onPointerUp?.();
   }
+  if (input.down && event.type === "pointerup") interviewInviteFlow.action(currentSpeciesId);
   input.down = false;
   input.speed = 0;
   if (input.isTouch) {
@@ -1452,6 +1458,7 @@ stageFrame.addEventListener("keydown", (e) => {
     e.preventDefault();
     autoUnlockAudioOnFirstGesture();
     activeScene.onKeyAction(canvasW, easterEgg);
+    interviewInviteFlow.action(currentSpeciesId);
     if (currentSpeciesId === "chicken") syncChickenControls();
   }
 });
@@ -3091,12 +3098,14 @@ function openGalleryModal() {
   hasUserInteracted = true;
   closePopovers();
   galleryModal.hidden = false;
+  galleryModal.querySelector(".modal-body").scrollTop = 0;
   renderGalleryModal();
   community.refreshStats();
 }
 
 function closeGalleryModal() {
   galleryModal.hidden = true;
+  if (!galleryPoll.hidden) setGalleryPoll(false);
 }
 
 if (galleryBtn) {
@@ -3143,6 +3152,8 @@ function setAboutTab(tabId) {
   if (aboutPanelSurvey) aboutPanelSurvey.hidden = tabId !== "survey";
   if (aboutPanelComments) aboutPanelComments.hidden = tabId !== "comments";
   if (tabId === "survey") {
+    interviewInvite.hidden = true;
+    showSurvey();
     renderSurveyModal();
     community.fetchSurvey();
   } else if (tabId === "comments") {
@@ -3169,10 +3180,6 @@ function openAboutModal(initialTab = "profile") {
 
 function closeAboutModal() {
   aboutModal.hidden = true;
-  if (releaseAfterInterview) {
-    releaseAfterInterview = false;
-    showReleaseIfNew();
-  }
 }
 
 const LS_FOLLOW_PROMPT_SEEN = "nai_world_bookmark_prompt_v2";
@@ -3245,7 +3252,7 @@ if (aboutBtn) {
     if (isAnyQuestActive()) return;
     autoUnlockAudioOnFirstGesture();
     markFeedbackSeen();
-    if (!hasSeenFollowPrompt() && followPromptModal) {
+    if (!firstVisit && !hasSeenFollowPrompt() && followPromptModal) {
       hasUserInteracted = true;
       closePopovers();
       followPromptModal.hidden = false;
@@ -3408,7 +3415,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (currentSpeciesId === "snake" && input.tool === "tertiary" && !isAnyQuestActive() &&
       communityModal.hidden && galleryModal.hidden && aboutModal.hidden && clueModal?.hidden !== false &&
-      betaInvite.hidden && interviewInvite.hidden && announceModal.hidden && changelogModal.hidden) {
+      betaInvite.hidden && announceModal.hidden && changelogModal.hidden) {
     const tag = e.target?.tagName;
     if (tag !== "INPUT" && tag !== "TEXTAREA") {
       const holeMap = {
@@ -3472,7 +3479,6 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape") {
     if (!betaInvite.hidden) betaInvite.hidden = true;
-    else if (!interviewInvite.hidden) dismissInterviewInvite();
     else if (!announceModal.hidden) dismissAnnounceModal();
     else if (authorInboxModal && !authorInboxModal.hidden) authorInboxModal.hidden = true;
     else if (clueModal && !clueModal.hidden) closeClueModal();
@@ -3481,38 +3487,27 @@ document.addEventListener("keydown", (e) => {
     else if (!galleryModal.hidden) closeGalleryModal();
     else if (!changelogModal.hidden) changelogModal.hidden = true;
     else if (!communityModal.hidden) closeCommunityModal();
+    else if (!interviewInvite.hidden) interviewInvite.hidden = true;
   }
 });
 
-const LS_INTERVIEW_INVITE_SEEN = "nai_world_player_interview_invite_v1";
 const LS_RELEASE_SEEN = "nai_world_release_4_3";
-let releaseAfterInterview = false;
-
-function showReleaseIfNew() {
-  if (localStorage.getItem(LS_RELEASE_SEEN)) { beta.offer(); return; }
-  announceModal.hidden = false;
-  localStorage.setItem(LS_RELEASE_SEEN, "1");
-}
 
 function dismissInterviewInvite() {
+  interviewInviteFlow.shown();
   interviewInvite.hidden = true;
-  showReleaseIfNew();
 }
 
-document.getElementById("inviteCloseBtn").addEventListener("click", dismissInterviewInvite);
 document.getElementById("inviteLaterBtn").addEventListener("click", dismissInterviewInvite);
-interviewInvite.addEventListener("click", (e) => {
-  if (e.target === interviewInvite) dismissInterviewInvite();
-});
 document.getElementById("announceInterviewBtn").addEventListener("click", () => {
-  interviewInvite.hidden = true;
-  releaseAfterInterview = true;
+  dismissInterviewInvite();
+  interviewStep("clicked");
   openAboutModal("survey");
+  showSurvey("interviewPanel");
   const title = document.getElementById("playerInterviewTitle");
   title.focus({ preventScroll: true });
   title.scrollIntoView({ block: "start" });
 });
-
 
 function dismissAnnounceModal() {
   announceModal.hidden = true;
@@ -3616,9 +3611,31 @@ const reworkForm = document.getElementById("reworkForm");
 const reworkStatus = document.getElementById("reworkStatus");
 const reworkSubmit = reworkForm.querySelector("button");
 const reworkKey = "nai_world_rework_survey_v2";
-document.getElementById("reworkOptions").innerHTML = SPECIES_CATALOG.map(({ id, name }) => `
-  <label class="survey-option"><input type="checkbox" name="species" value="${id}" />${name}</label>
-`).join("");
+const reworkBanner = document.getElementById("reworkBanner");
+const reworkPanel = document.getElementById("reworkPanel");
+const galleryPoll = document.getElementById("galleryPoll");
+const backToGallery = document.getElementById("backToGallery");
+function setGalleryPoll(open) {
+  galleryPoll.hidden = !open;
+  galleryModal.classList.toggle("is-voting", open);
+  reworkPanel.hidden = !open;
+  if (open) galleryPoll.append(reworkPanel);
+  else document.getElementById("surveyBack").after(reworkPanel);
+  galleryModal.querySelector(".modal-body").scrollTop = 0;
+  if (!galleryModal.hidden) (open ? backToGallery : reworkBanner.hidden ? galleryCloseBtn : reworkBanner).focus();
+}
+reworkBanner.addEventListener("click", () => {
+  reworkStep("shown", "clicked");
+  setGalleryPoll(true);
+});
+backToGallery.addEventListener("click", () => setGalleryPoll(false));
+
+// 复用图册工具栏的头像，为 SVG 渐变分配独立 ID。
+document.getElementById("reworkOptions").innerHTML = SPECIES_CATALOG.map(({ id, name }) => {
+  const icon = speciesBtns.find(btn => btn.dataset.species === id).querySelector("svg,img").outerHTML
+    .replaceAll('id="', 'id="ballot-').replaceAll('url(#', 'url(#ballot-');
+  return `<label class="survey-option"><input type="checkbox" name="species" value="${id}" />${icon}<span>${name}</span></label>`;
+}).join("");
 
 function updateReworkOptions(sending = false) {
   const choices = Array.from(reworkForm.querySelectorAll("input:checked"), box => box.value);
@@ -3635,6 +3652,7 @@ function updateReworkOptions(sending = false) {
 function showReworkReceipt(choices) {
   const names = SPECIES_CATALOG.filter(s => choices.includes(s.id)).map(s => s.name);
   reworkForm.hidden = true;
+  reworkBanner.hidden = true;
   reworkStatus.textContent = `已投给${names.join("、")}。谢谢你帮我们选出重做方向！`;
 }
 
@@ -3644,7 +3662,14 @@ try {
   if (Array.isArray(saved) && saved.length) showReworkReceipt(saved);
 } catch { /* storage unavailable */ }
 
-reworkForm.addEventListener("change", () => updateReworkOptions());
+if (!reworkForm.hidden) {
+  reworkStep("eligible");
+  reworkBanner.hidden = false;
+  observeOffer(reworkBanner, () => reworkStep("shown"));
+}
+reworkForm.addEventListener("change", () => {
+  if (updateReworkOptions().length) reworkStep("started", "completed");
+});
 reworkForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (reworkSubmit.disabled || reworkForm.hidden) return;
@@ -3672,7 +3697,7 @@ const playerInterviewStatus = document.getElementById("playerInterviewStatus");
 let interviewSubmitted = localStorage.getItem(INTERVIEW_RESPONSE_KEY) === "1";
 document.getElementById("playerInterviewQuestions").innerHTML = INTERVIEW_QUESTIONS.map(({ id, title, choices }, index) => `
   <fieldset class="interview-question">
-    <legend class="survey-question"><strong>${index + 1}. ${title}</strong></legend>
+    <legend class="survey-question" tabindex="-1"><strong>${index + 1}. ${title}</strong></legend>
     <div class="survey-options survey-options-grid">
       ${Object.entries(choices).map(([value, label], i) => `
         <label class="survey-option">
@@ -3680,21 +3705,46 @@ document.getElementById("playerInterviewQuestions").innerHTML = INTERVIEW_QUESTI
           <span class="survey-option-label">${label}</span>
         </label>`).join("")}
     </div>
-    ${id === "friction" ? `<textarea class="survey-note-input" name="frictionNote" rows="2" maxlength="150"
-      aria-label="体验补充" placeholder="选填：方便的话，说说是哪个物种、哪个动作"></textarea>` : ""}
     ${id === "share" ? `<textarea class="survey-note-input" name="shareNote" rows="2" maxlength="150"
       aria-label="分享补充" placeholder="选填：当时为什么没发？" hidden disabled></textarea>` : ""}
   </fieldset>`).join("");
 
+const surveyMenu = document.getElementById("surveyMenu");
+const surveyBack = document.getElementById("surveyBack");
+const surveyLinks = [...surveyMenu.querySelectorAll("button")];
+const interviewSteps = setupInterviewSteps(playerInterviewForm, INTERVIEW_QUESTIONS, interviewSubmitted, () => showSurvey());
+
+function showSurvey(id) {
+  surveyMenu.hidden = !!id;
+  surveyBack.hidden = !id;
+  const labels = {
+    interviewPanel: interviewSubmitted ? "已提交" : interviewSteps.page() > 1 ? "继续 · " + interviewSteps.page() + "/5" : "去聊聊",
+    reworkPanel: reworkForm.hidden ? "已投票" : "去投票",
+    devicePanel: deviceSurveyForm.querySelector("button").disabled ? "已提交" : "去回答",
+    sourcePanel: community.userSurveyChoice ? "已提交" : "去回答",
+  };
+  for (const link of surveyLinks) {
+    const panel = link.dataset.open;
+    document.getElementById(panel).hidden = panel !== id;
+    link.querySelector("b").textContent = labels[panel];
+    link.classList.toggle("is-done", labels[panel].startsWith("已"));
+  }
+  aboutModal.querySelector(".modal-body").scrollTop = 0;
+}
+surveyBack.onclick = () => showSurvey();
+for (const link of surveyLinks) link.onclick = () => showSurvey(link.dataset.open);
+
 function finishPlayerInterview() {
+  interviewSteps.clear();
+  interviewInvite.hidden = true;
   playerInterviewForm.hidden = true;
   playerInterviewStatus.textContent = "收到啦，谢谢你愿意聊聊！礼物选定后会在更新日志里公布。";
 }
 if (interviewSubmitted) finishPlayerInterview();
 
 playerInterviewForm.addEventListener("change", () => {
-  const shareNote = playerInterviewForm.elements.namedItem("shareNote");
-  shareNote.hidden = shareNote.disabled = playerInterviewForm.elements.namedItem("share").value !== "considered";
+  interviewStep("started");
+  if (INTERVIEW_QUESTIONS.every(q => playerInterviewForm.elements.namedItem(q.id).value)) interviewStep("completed");
 });
 
 playerInterviewForm.addEventListener("submit", async (event) => {
@@ -3721,6 +3771,7 @@ playerInterviewForm.addEventListener("submit", async (event) => {
     interviewSubmitted = true;
     try { localStorage.setItem(INTERVIEW_RESPONSE_KEY, "1"); } catch { /* storage unavailable */ }
     finishPlayerInterview();
+    if (!document.getElementById("interviewPanel").hidden) showSurvey();
     syncCommunityUI();
     showToast("收到啦，谢谢奶家人分享游玩感受！");
   } catch {
@@ -3945,7 +3996,7 @@ setTimeout(async () => {
   if (
     msgs.length > 0 &&
     !isAnyQuestActive() &&
-    betaInvite.hidden && interviewInvite.hidden && announceModal.hidden &&
+    betaInvite.hidden && announceModal.hidden &&
     communityModal.hidden &&
     aboutModal.hidden
   ) {
@@ -4245,15 +4296,21 @@ if (window.location.hostname.startsWith("preview.")) {
   document.body.appendChild(pill);
 }
 
-// 专访存续期间优先展示，邀请和版本公告各自只在实际展示时记为已读。
+// 新玩家直接进入观察箱。本版本公告仍可在更新日志中查看。
+const interviewInviteFlow = setupInterviewInvite({
+  element: interviewInvite, first: firstVisit, responseKey: INTERVIEW_RESPONSE_KEY, track: interviewStep,
+  busy: () => input.down || isAnyQuestActive() || activeScene.tricks?.busy ||
+    document.querySelector(".modal-backdrop:not([hidden])") || !sizePopover.hidden || !infoPopover.hidden || !volumePopover.hidden,
+});
+if (firstVisit) localStorage.setItem(LS_RELEASE_SEEN, "1");
 setTimeout(() => {
   startupReady = true;
-  if (isAnyQuestActive() || document.querySelector(".modal-backdrop:not([hidden])")) return;
-  if (!interviewSubmitted && !localStorage.getItem(LS_INTERVIEW_INVITE_SEEN)) {
-    interviewInvite.hidden = false;
-    localStorage.setItem(LS_INTERVIEW_INVITE_SEEN, "1");
+  if (firstVisit || isAnyQuestActive() || document.querySelector(".modal-backdrop:not([hidden])")) return;
+  if (!localStorage.getItem(LS_RELEASE_SEEN)) {
+    announceModal.hidden = false;
+    localStorage.setItem(LS_RELEASE_SEEN, "1");
   } else {
-    showReleaseIfNew();
+    beta.offer();
   }
 }, 520);
 

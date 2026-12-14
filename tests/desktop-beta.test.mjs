@@ -109,3 +109,28 @@ test("shortlist deduplicates, excludes private notes, phone-only and declined pl
   for(let i=0;i<9;i++) data.entries.push({deviceId:"d_sample"+i,status:"active",source:"manual"});
   assert.equal(recommend(state,data).length,6);
 });
+
+test("only the author can withdraw a founder title, leaving trial and feedback intact and freeing a seat", async t => {
+  const api = fixture(t);
+  const data = { layout:"new", switching:"same", space:"roomier", issue:"no", problem:"", idea:"继续打磨" };
+  for (let i=1; i<=11; i++) {
+    await api(player,"try",i,{device:"desktop"});
+    await api(player,"feedback",i,data);
+    if (i<=10) await api(manage,"beta_award",i);
+  }
+  await api(join,"submit",1,{name:"测试号",unlockedStates:3});
+  assert.equal((await api(manage,"beta_unaward",1,{},false)).status,401);
+  assert.equal((await api(player,"beta_unaward")).status,409);
+  assert.equal((await api(manage,"beta_unaward",1,{},true,true)).status,409);
+  const result = await api(manage,"beta_unaward");
+  assert.equal(result.founder,false);
+  assert.equal(result.status,"active");
+  assert.equal(result.approved,true);
+  assert.equal((await api(leaderboard)).entries[0].founder,undefined);
+  assert.deepEqual((await api(overview)).entries.find(r=>r.deviceId==="d_sample1").feedback,data);
+  assert.equal((await api(manage,"beta_unaward")).status,409);
+  assert.equal((await api(manage,"beta_award",11)).founder,true);
+  assert.equal((await api(manage,"beta_restore",1)).status,409);
+  await api(manage,"beta_unaward",11);
+  assert.equal((await api(manage,"beta_restore",1)).founder,true);
+});

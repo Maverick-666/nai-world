@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>NAI-World · 自由输入内容治理后台</title>
+  <title>奶之世界 · 作者工作台</title>
   <style>
     :root {
-      --bg: #f6f2e8;
-      --surface: #fffdf8;
-      --border: rgba(96, 72, 46, 0.16);
-      --ink: #342618;
-      --muted: #7a6855;
+      --bg: #f4f5ef;
+      --surface: #fffffd;
+      --border: #dfe4d9;
+      --ink: #203e33;
+      --muted: #63746c;
       --accent: #d99b1e;
       --danger: #d93f38;
       --danger-bg: rgba(217, 63, 56, 0.1);
@@ -23,10 +23,10 @@
       background: var(--bg);
       color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      padding: 20px 14px 48px;
+      padding: 0 clamp(12px, 3vw, 40px) 48px;
     }
     .wrap {
-      max-width: 820px;
+      max-width: 1440px;
       margin: 0 auto;
     }
     .topbar {
@@ -34,11 +34,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin: 26px 0;
     }
     .brand h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 24px;
       font-weight: 800;
     }
     .brand p {
@@ -71,7 +71,7 @@
     .btn:hover { border-color: var(--muted); }
     .btn-primary {
       background: var(--ink);
-      color: #fffdf8;
+      color: #fffffd;
       border-color: var(--ink);
     }
     .btn-danger {
@@ -82,6 +82,8 @@
       padding: 0 11px;
       font-size: 12px;
     }
+    #betaPanel .btn { min-height: 36px; }
+    #betaPanel .btn-qualification { background: #fff6dd; color: #865d1c; }
     .btn-danger:hover {
       background: var(--danger);
       color: #fff;
@@ -134,42 +136,73 @@
       color: var(--danger);
       min-height: 18px;
     }
+    [hidden] { display: none !important; }
+    #appSection { display: grid; grid-template-columns: 214px minmax(0,1fr); gap: clamp(20px,3vw,48px); }
     .tabs {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-      padding: 5px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: rgba(255, 253, 248, 0.72);
-      margin-bottom: 12px;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      overflow: auto;
+      padding: 23px 16px 28px 0;
+      border-right: 1px solid var(--border);
+      scrollbar-width: thin;
     }
+    .wordmark { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 800; margin-bottom: 28px; }
+    .wordmark small { display: block; font-size: 10px; letter-spacing: .18em; margin-top: 4px; }
+    .wordmark img { width: 48px; height: 56px; object-fit: contain; }
+    .tabs h2, .tabs summary { margin: 24px 10px 8px; font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+    .tabs summary { cursor: pointer; padding: 8px 0; }
     .tab {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 12.6px;
-      font-weight: 700;
-      padding: 9px 6px;
-      border-radius: 10px;
-      cursor: pointer;
-      display: inline-flex;
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      gap: 5px;
-    }
-    .tab.is-active {
-      background: var(--surface);
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 11px;
+      margin-bottom: 2px;
+      border: 0;
       color: var(--ink);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      background: transparent;
+      cursor: pointer;
+      font: inherit; font-size: 14px; font-weight: 600; min-height: 43px;
     }
-    .count {
-      font-size: 11px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(128, 128, 128, 0.12);
+    .tab:hover, .shortcuts button:hover { background: #e9eedf; }
+    .tab.is-active { background: #224c3e; color: white; }
+    .count { font-size: 12px; border-radius: 99px; padding: 2px 8px; background: #78938021; }
+    .is-active .count { background: #ffffff23; }
+    #cntPending:not(:empty) { background: #ffe5a2; color: #6d4315; }
+    #cntPending:empty, #mobileNav { display: none; }
+    .shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+    .shortcuts button {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 14px;
+      background: transparent;
+      cursor: pointer;
+      border: none;
+      border-top: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 14px;
+      padding: 10px 4px;
     }
+    .shortcuts button::after { content: "›"; color: var(--muted); font-size: 18px; }
+    .shortcuts b { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .shortcuts section:first-child { background: linear-gradient(147deg, white 45%, #fff3d8); }
+    .shortcuts section:first-child button { flex: 1; }
+    .shortcuts section:last-child { background: linear-gradient(147deg, white 45%, #ebf4e8); }
+    #trafficStats { background: #204b3e; color: #fff; }
+    #trafficStats .kpi-box { background: #ffffff0c; border-color: #ffffff20; }
+    #trafficStats .kpi-box-label, #trafficStats .kpi-sub { color: #d2e0d5; }
+    #trafficStats .kpi-box-val { color: white; font-size: clamp(22px, 2.5vw, 32px); }
+    #trafficStats .is-green .kpi-box-val { color: #ffdc83; }
+    [id$="Funnel"] .kpi-grid { margin-top: 14px; grid-template-columns: repeat(6,minmax(0,1fr)); }
+    [id$="Funnel"] small, [id$="Funnel"] p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .bar { background: #dce5da; height: 6px; border-radius: 4px; margin: 6px 0; }
+    .bar i { display: block; height: 100%; background: #408267; border-radius: inherit; }
+    #playerInterviewCounts .kpi-head, #betaList .kpi-head { margin: 22px 0 10px; }
+    #playerInterviewSummary .item-body { white-space: pre-wrap; }
     .search-row {
       display: flex;
       gap: 8px;
@@ -213,6 +246,7 @@
       word-break: break-word;
     }
     .item-meta {
+      overflow-wrap: anywhere;
       font-size: 11.4px;
       color: var(--muted);
       display: flex;
@@ -229,6 +263,7 @@
     }
     #betaPanel .item-actions { flex-wrap: wrap; max-width: 240px; }
     .item-actions {
+      flex-wrap: wrap;
       display: flex;
       gap: 6px;
       flex-shrink: 0;
@@ -261,26 +296,23 @@
       transform: translateX(-50%) translateY(0);
     }
     .kpi-card {
-      padding: 13px 15px;
-      border-radius: 15px;
+      padding: clamp(14px, 2vw, 24px);
+      border-radius: 18px;
       border: 1px solid var(--border);
       background: var(--surface);
-      margin-bottom: 12px;
+      margin-bottom: 16px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-    }
-    .kpi-card[hidden],
-    .search-row[hidden] {
-      display: none;
+      gap: 14px;
     }
     .kpi-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 16px;
+      font-weight: 750;
     }
     .kpi-sub {
       font-size: 11.4px;
@@ -292,9 +324,10 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
-    #trafficStats .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    #trafficStats .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .kpi-box {
-      padding: 9px 11px;
+      min-width: 0; overflow-wrap: anywhere;
+      padding: 13px;
       border-radius: 11px;
       background: var(--bg);
       border: 1px solid var(--border);
@@ -303,7 +336,7 @@
       gap: 2px;
     }
     .kpi-box-label {
-      font-size: 11.4px;
+      font-size: 13px;
       color: var(--muted);
       font-weight: 600;
     }
@@ -321,10 +354,27 @@
     }
     .kpi-box.is-green .kpi-box-val { color: #2b8a3e; }
     .kpi-box.is-amber .kpi-box-val { color: #c96f00; }
+    @media (max-width: 1200px) {
+      [id$="Funnel"] .kpi-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    }
+    @media (max-width: 950px) {
+      #appSection { display: block; }
+      .tabs { display: none; }
+      #mobileNav { display: block; position: sticky; top: 6px; z-index: 3; width: 100%; border-radius: 12px; padding: 10px 14px; border: 0; font-size: 16px; color: white; background: #224c3e; margin-top: 10px; }
+    }
     @media (max-width: 640px) {
-      .kpi-grid { grid-template-columns: 1fr; }
+      .topbar { flex-wrap: wrap; margin: 16px 0; }
+      .top-actions { gap: 4px; }
+      .top-actions .btn { padding: 0 9px; font-size: 12px; }
+      .brand h1 { font-size: 18px; }
+      .brand p { font-size: 11px; }
+      .shortcuts { display: block; }
+      #trafficStats .kpi-grid, .kpi-grid, [id$="Funnel"] .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .kpi-box { padding: 10px; }
+      .kpi-box-label { font-size: 12px; }
+      .item-actions { max-width: 100%; }
+      #betaPanel .item-actions { max-width: none; }
       #reworkV2Summary .kpi-grid, #reworkSurveySummary .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .tabs { grid-template-columns: repeat(2, 1fr); }
       .item { flex-direction: column; align-items: stretch; }
       .item-actions { justify-content: flex-end; }
     }
@@ -334,7 +384,8 @@
   <div class="wrap">
     <!-- 登录鉴权视图 -->
     <section class="login-card" id="loginSection">
-      <h2>🔐 NAI 生态观察箱 · 作者治理后台</h2>
+      <img src="assets/images/fox-idle.webp" alt="" width="76" />
+      <h2>奶之世界 · 作者工作台</h2>
       <p>用于查看游玩数据、问卷统计和审核玩家填写的内容。</p>
       <form class="login-form" id="loginForm">
         <input
@@ -352,22 +403,60 @@
 
     <!-- 后台主工作台 -->
     <section id="appSection" hidden>
+      <nav class="tabs" aria-label="后台栏目">
+        <div class="wordmark"><img src="assets/images/fox-idle.webp" alt="" /><div>奶之世界<small>NAI WORLD</small></div></div>
+        <button type="button" data-tab="overview" class="tab is-active">工作台</button>
+        <h2>玩家互动</h2>
+        <button type="button" data-tab="comments" class="tab">留言箱 <span class="count" id="cntComments"></span></button>
+        <button type="button" data-tab="inbox" class="tab">作者来信 <span class="count" id="cntInbox"></span></button>
+        <button type="button" data-tab="beta" class="tab">共创内测 <span class="count" id="cntPending"></span></button>
+        <button type="button" data-tab="leaderboard" class="tab">图鉴榜 <span class="count" id="cntLb"></span></button>
+        <button type="button" data-tab="nominations" class="tab">自定义提名 <span class="count" id="cntNoms"></span></button>
+        <h2>进行中的调研</h2>
+        <button type="button" data-tab="player_interview" class="tab">奶家人专访 <span class="count" id="cntPlayerInterview"></span></button>
+        <button type="button" data-tab="rework_v2" class="tab">奶物改造计划 <span class="count" id="cntReworkV2"></span></button>
+        <button type="button" data-tab="device" class="tab">游玩设备 <span class="count" id="cntDevice"></span></button>
+        <button type="button" data-tab="survey" class="tab">玩家来源 <span class="count" id="cntSurvey"></span></button>
+        <details><summary>历史问卷</summary>
+        <button class="tab" data-tab="content_dir" type="button">
+          内容方向 <span class="count" id="cntContentDir">0</span>
+        </button>
+        <button class="tab" data-tab="difficulty_v3" type="button">
+          奶鸡难度v3 <span class="count" id="cntDifficultyV3">0</span>
+        </button>
+        <button class="tab" data-tab="difficulty_v2" type="button">
+          难度回访v2 <span class="count" id="cntDifficultyV2">0</span>
+        </button>
+        <button class="tab" data-tab="difficulty" type="button">
+          旧难度手感 <span class="count" id="cntDifficulty">0</span>
+        </button>
+        <button class="tab" data-tab="voice" type="button">
+          音效偏好 <span class="count" id="cntVoice">0</span>
+        </button>
+        <button class="tab" data-tab="rework" type="button">
+          重做调查 <span class="count" id="cntRework">0</span>
+        </button>
+        </details>
+      </nav>
+      <main>
+      <select id="mobileNav" aria-label="切换后台栏目"></select>
       <header class="topbar">
         <div class="brand">
-          <h1>🛡️ 自由输入内容治理台</h1>
-          <p id="modeHint">连接 Cloudflare KV 实时生产数据</p>
+          <h1 id="pageTitle">工作台</h1>
+          <p id="modeHint">奶之世界 · 作者后台</p>
         </div>
         <div class="top-actions">
           <a class="btn" href="/">返回前台</a>
-          <button class="btn" id="refreshBtn" type="button">🔄 刷新</button>
+          <button class="btn" id="refreshBtn" type="button">刷新</button>
           <button class="btn" id="logoutBtn" type="button">退出</button>
         </div>
       </header>
 
+      <div id="overview">
       <section class="kpi-card" id="trafficStats" aria-label="游玩统计">
         <div class="kpi-head">
           <span>游玩统计</span>
-          <span class="kpi-sub">每个浏览器首次打开网站计一次</span>
+          <span class="kpi-sub">独立打开按浏览器去重</span>
         </div>
         <div class="kpi-grid">
           <div class="kpi-box">
@@ -389,23 +478,38 @@
         </div>
       </section>
 
+      <div class="shortcuts">
+        <section class="kpi-card">
+          <div class="kpi-head">社区动态</div>
+          <button data-go="beta">共创反馈待审核<b id="pendingTotal">—</b></button>
+          <button data-go="comments">玩家留言<b id="messageTotal"></b></button>
+          <button data-go="inbox">玩家已回信<b id="replyTotal"></b></button>
+        </section>
+        <section class="kpi-card">
+          <div class="kpi-head">调研回收 <span class="kpi-sub">累计答卷</span></div>
+          <button data-go="player_interview">奶家人专访<b id="interviewTotal"></b></button>
+          <button data-go="rework_v2">奶物改造计划<b id="voteTotal"></b></button>
+          <button data-go="device">游玩设备<b id="devicesTotal"></b></button>
+          <button data-go="survey">玩家来源<b id="sourceTotal"></b></button>
+        </section>
+      </div>
       <!-- 收藏提醒弹窗点击数据看板 -->
       <section class="kpi-card" aria-label="收藏提醒弹窗点击统计">
         <div class="kpi-head">
-          <span>⭐「奶之世界会持续更新的！别忘了收藏！」点击统计</span>
+          <span>收藏提醒</span>
           <span class="kpi-sub" id="bmUpdatedAt">暂无点击</span>
         </div>
         <div class="kpi-grid">
           <div class="kpi-box is-green">
-            <span class="kpi-box-label">💚 收到！</span>
+            <span class="kpi-box-label">收到！</span>
             <span class="kpi-box-val" id="bmGotItVal">0<small>0%</small></span>
           </div>
           <div class="kpi-box is-amber">
-            <span class="kpi-box-label">🙉 不听不听</span>
+            <span class="kpi-box-label">不听不听</span>
             <span class="kpi-box-val" id="bmNoListenVal">0<small>0%</small></span>
           </div>
           <div class="kpi-box">
-            <span class="kpi-box-label">📊 累计点击</span>
+            <span class="kpi-box-label">累计点击</span>
             <span class="kpi-box-val" id="bmTotalVal">0</span>
           </div>
         </div>
@@ -414,66 +518,23 @@
       <!-- 神秘彩蛋迷雾刮刮卡线索热度看板 -->
       <section class="kpi-card" aria-label="神秘彩蛋线索刮卡统计">
         <div class="kpi-head">
-          <span>🔮 神秘彩蛋「迷雾刮刮卡」线索热度（诊断卡关点）</span>
+          <span>迷雾提示使用情况</span>
           <span class="kpi-sub" id="clueUpdatedAt">暂无刮卡</span>
         </div>
         <div class="kpi-grid">
           <div class="kpi-box is-amber">
-            <span class="kpi-box-label">🌫️ 累计刮开线索</span>
+            <span class="kpi-box-label">累计刮开线索</span>
             <span class="kpi-box-val" id="clueTotalVal">0</span>
           </div>
           <div class="kpi-box" style="grid-column: span 2;">
-            <span class="kpi-box-label">🔥 最常求助彩蛋 TOP 3</span>
+            <span class="kpi-box-label">最常求助的三个彩蛋</span>
             <span class="kpi-box-val" id="clueTopVal" style="font-size:13px;font-weight:700;line-height:1.4;">暂无数据</span>
           </div>
         </div>
       </section>
 
-      <div class="tabs" role="tablist">
-        <button class="tab is-active" data-tab="leaderboard" type="button">
-          🏅 图鉴榜 <span class="count" id="cntLb">0</span>
-        </button>
-        <button class="tab" data-tab="beta" type="button">🧪 共创内测</button>
-        <button class="tab" data-tab="comments" type="button">
-          💬 留言箱 <span class="count" id="cntComments">0</span>
-        </button>
-        <button class="tab" data-tab="inbox" type="button">
-          💌 作者来信 <span class="count" id="cntInbox">0</span>
-        </button>
-        <button class="tab" data-tab="nominations" type="button">
-          🗳️ 自定义提名 <span class="count" id="cntNoms">0</span>
-        </button>
-        <button class="tab" data-tab="survey" type="button">
-          🧭 永久问卷 · 玩家来源 <span class="count" id="cntSurvey">0</span>
-        </button>
-        <button class="tab" data-tab="device" type="button">
-          📱 永久问卷 · 游玩设备 <span class="count" id="cntDevice">0</span>
-        </button>
-        <button class="tab" data-tab="rework_v2" type="button">
-          物种重做 · 双选 <span class="count" id="cntReworkV2">0</span>
-        </button>
-        <button class="tab" data-tab="player_interview" type="button">
-          奶家人专访 <span class="count" id="cntPlayerInterview">0</span>
-        </button>
-        <button class="tab" data-tab="content_dir" type="button">
-          🗺️ 归档 · 内容方向 <span class="count" id="cntContentDir">0</span>
-        </button>
-        <button class="tab" data-tab="difficulty_v3" type="button">
-          🐔 归档 · 奶鸡难度v3 <span class="count" id="cntDifficultyV3">0</span>
-        </button>
-        <button class="tab" data-tab="difficulty_v2" type="button">
-          🎮 归档 · 难度回访v2 <span class="count" id="cntDifficultyV2">0</span>
-        </button>
-        <button class="tab" data-tab="difficulty" type="button">
-          🎮 归档 · 旧难度手感 <span class="count" id="cntDifficulty">0</span>
-        </button>
-        <button class="tab" data-tab="voice" type="button">
-          🔊 归档 · 音效偏好 <span class="count" id="cntVoice">0</span>
-        </button>
-        <button class="tab" data-tab="rework" type="button">
-          🛠️ 归档 · 重做调查 <span class="count" id="cntRework">0</span>
-        </button>
       </div>
+      <section class="kpi-card" id="sourceSummary" hidden></section>
 
       <div class="search-row">
         <input class="input" id="searchInput" type="search" placeholder="输入关键词快速筛选昵称、留言或提名内容…" />
@@ -481,7 +542,7 @@
 
       <section class="kpi-card" id="betaPanel" hidden>
         <div class="kpi-head">第一期 · 生态观察界面</div>
-        <div class="kpi-sub">邀请、试玩和反馈不限人数。按审核通过顺序授予前 10 位永久称号，之后通过者留作补偿候选。取消体验资格不回收称号。</div>
+        <div class="kpi-sub">邀请、试玩和反馈不限人数。按审核通过顺序授予前 10 位永久称号，之后通过者留作补偿候选。取消资格只关闭试玩。撤销称号保留审核结果并释放名额，不自动递补。</div>
         <div class="kpi-sub">按浏览器设备统计，自本次更新起记录打开次数。同一标签页刷新不累加，历史次数无法回溯。</div>
         <input class="input" type="search" id="betaLookup" placeholder="按昵称或设备号查找，也可粘贴完整设备号手动发放" />
         <div id="betaList" class="list"></div>
@@ -511,11 +572,13 @@
         </div>
       </section>
       <section class="kpi-card" id="reworkV2Summary" aria-label="物种重做双选统计" hidden>
+        <div id="reworkFunnel"></div>
         <div class="kpi-head" id="reworkV2Totals"></div>
         <div class="kpi-grid" id="reworkV2Results"></div>
       </section>
 
       <section class="kpi-card" id="playerInterviewSummary" aria-label="奶家人专访统计和提案" hidden>
+        <div id="interviewFunnel"></div>
         <div id="playerInterviewCounts"></div>
         <h3>奖励提案（最早提交在前）</h3>
         <div id="playerInterviewProposals"></div>
@@ -586,15 +649,16 @@
         </div>
       </section>
       <div class="list" id="contentList"></div>
+      </main>
     </section>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { loadBetaPanel } from "./js/admin-beta.js?v=4.3.0";
+    import { loadBetaPanel } from "./js/admin-beta.js?v=4.3.2";
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
-    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.3.0";
+    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.3.2";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -617,6 +681,7 @@
     const pwdInput = document.getElementById("pwdInput");
     const loginErr = document.getElementById("loginErr");
     const modeHint = document.getElementById("modeHint");
+    const environment = location.hostname === "nai-world.pages.dev" ? "正式服" : "灰度预览";
     const refreshBtn = document.getElementById("refreshBtn");
     const logoutBtn = document.getElementById("logoutBtn");
     const tabs = Array.from(document.querySelectorAll(".tab"));
@@ -666,7 +731,7 @@
 
     let adminPwd = "";
     const totalStates = SPECIES_CATALOG.reduce((sum, species) => sum + species.states.length, 0);
-    let activeTab = "leaderboard";
+    let activeTab = "overview";
     let state = {
       leaderboard: [],
       comments: [],
@@ -719,6 +784,7 @@
         comments: Array.isArray(comments) ? comments : [],
         authorMessages: [],
         customNominations: Array.isArray(stats?.customNominations) ? stats.customNominations : [],
+        sourceCounts: survey?.counts || {},
         surveyNotes: Array.isArray(survey?.notes) ? survey.notes : [],
         deviceSurvey: { counts: {}, notes: [] },
         contentDirSurvey: { counts: {} },
@@ -783,14 +849,18 @@
         return { ok: false, error: err.error || `HTTP ${res.status}` };
       }
       const data = await res.json();
+      modeHint.textContent = environment + " · " + new Date().toLocaleTimeString("zh-CN", {hour12:false}) + " 更新";
       state = {
         leaderboard: data.leaderboard || [],
         comments: data.comments || [],
         authorMessages: data.authorMessages || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        sourceCounts: data.sourceCounts || {},
+        betaPending: data.betaPending,
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         playerInterview: data.playerInterview,
+        funnels: data.funnels,
         reworkV2Survey: data.reworkV2Survey,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
@@ -825,14 +895,18 @@
         return;
       }
       const data = await res.json();
+      modeHint.textContent = environment + " · " + new Date().toLocaleTimeString("zh-CN", {hour12:false}) + " 更新";
       state = {
         leaderboard: data.leaderboard || [],
         comments: data.comments || [],
         authorMessages: data.authorMessages || [],
         customNominations: data.customNominations || [],
         surveyNotes: data.surveyNotes || [],
+        sourceCounts: data.sourceCounts || {},
+        betaPending: data.betaPending,
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         playerInterview: data.playerInterview,
+        funnels: data.funnels,
         reworkV2Survey: data.reworkV2Survey,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
         difficultyV3Survey: data.difficultyV3Survey || { counts: {}, notes: [] },
@@ -848,12 +922,38 @@
       showToast(successMsg);
     }
 
+    function renderFunnel(kind) {
+      const box = document.getElementById(kind + "Funnel");
+      const counts = state.funnels?.[kind];
+      if (!counts) {
+        box.textContent = "本次未取得漏斗统计";
+        return;
+      }
+      const vote = kind === "rework";
+      const steps = [
+        ["eligible", vote ? "具备投票资格" : "满足邀请条件"],
+        ["shown", vote ? "看见图册横幅" : "看见专访邀请"],
+        ["clicked", vote ? "点击横幅" : "点击聊两句"],
+        ["started", "开始作答"], ["completed", vote ? "已选好物种" : "答完五题"], ["saved", "已成功提交"],
+      ];
+      box.innerHTML = `<div class="kpi-head">参与漏斗 · 自 V4.3.2 起按浏览器去重</div>
+        <div class="kpi-grid">${steps.map(([key, label], i) => {
+          const prev = i && counts[steps[i-1][0]];
+          const pct = prev ? Math.round(counts[key] / prev * 100) + "%" : "—";
+          const width = counts.eligible ? Math.min(100, 100 * counts[key] / counts.eligible) : 0;
+          return `<div class="kpi-box"><span class="kpi-box-label">${label}</span>
+            <span class="kpi-box-val">${counts[key]}</span><span class="bar"><i style="width:${width}%"></i></span><small>${i ? "上一步转化 " + pct : "起点"}</small></div>`;
+        }).join("")}</div>
+        <p>另有 ${counts.direct} 个浏览器直接作答，其中 ${counts.directSaved} 个已提交。下方累计答卷包括旧版。</p>`;
+    }
+
     function renderReworkV2() {
       const { total = 0, counts = {} } = state.reworkV2Survey || {};
       document.getElementById("cntReworkV2").textContent = total;
       const panel = document.getElementById("reworkV2Summary");
       panel.hidden = activeTab !== "rework_v2";
       if (panel.hidden) return;
+      renderFunnel("rework");
       const votes = Object.values(counts).reduce((sum, n) => sum + n, 0);
       document.getElementById("reworkV2Totals").textContent =
         `物种重做 · ${total} 人参与，共 ${votes} 票（每人至多 2 票，同票并列）`;
@@ -873,6 +973,7 @@
       cntPlayerInterview.textContent = total;
       playerInterviewSummary.hidden = activeTab !== "player_interview";
       if (playerInterviewSummary.hidden) return;
+      renderFunnel("interview");
 
       playerInterviewCounts.innerHTML = INTERVIEW_QUESTIONS.map(({ id, title, choices }) => `
         <div class="kpi-head">${title}</div>
@@ -917,10 +1018,33 @@
       if (cntInbox) cntInbox.textContent = (state.authorMessages || []).length;
       if (authorInboxPanel) authorInboxPanel.hidden = activeTab !== "inbox";
       cntNoms.textContent = state.customNominations.length;
-      cntSurvey.textContent = state.surveyNotes.length;
+      const source = Object.entries(SURVEY_LABELS).map(([key,label]) => [label, Number(state.sourceCounts?.[key]) || 0]);
+      const sourceTotal = source.reduce((total, [,n]) => total+n, 0);
+      cntSurvey.textContent = sourceTotal;
+      const sourcePanel = document.getElementById("sourceSummary");
+      sourcePanel.hidden = activeTab !== "survey";
+      if (!sourcePanel.hidden) {
+        sourcePanel.innerHTML = `<div class="kpi-head">来源分布 · 共 ${sourceTotal} 份</div>
+          <div class="kpi-grid">${source.sort((a,b) => b[1]-a[1]).map(([label,n]) =>
+            `<div class="kpi-box"><span class="kpi-box-label">${label}</span>
+             <span class="kpi-box-val">${n}<small>${sourceTotal ? Math.round(100*n/sourceTotal) : 0}%</small></span></div>`).join("")}</div>`;
+      }
       const devCounts = state.deviceSurvey?.counts || {};
       const devTotal = Object.values(devCounts).reduce((sum, c) => sum + (Number(c) || 0), 0);
       if (cntDevice) cntDevice.textContent = devTotal;
+      document.getElementById("cntPending").textContent = state.betaPending ? state.betaPending + " 待审" : "";
+      document.getElementById("overview").hidden = activeTab !== "overview";
+      document.getElementById("pageTitle").textContent = tabs.find(t => t.dataset.tab === activeTab).firstChild.textContent.trim();
+      mobileNav.value = activeTab;
+      if (activeTab === "overview") {
+        document.getElementById("pendingTotal").textContent = state.betaPending ?? "—";
+        document.getElementById("messageTotal").textContent = state.comments.length;
+        document.getElementById("replyTotal").textContent = state.authorMessages.filter(m => m.reply?.text).length;
+        document.getElementById("interviewTotal").textContent = state.playerInterview?.total || 0;
+        document.getElementById("voteTotal").textContent = state.reworkV2Survey?.total || 0;
+        document.getElementById("devicesTotal").textContent = devTotal;
+        document.getElementById("sourceTotal").textContent = sourceTotal;
+      }
       if (deviceSurveySummary) {
         deviceSurveySummary.hidden = activeTab !== "device";
         for (const el of deviceSurveySummary.querySelectorAll("[data-device-count]")) {
@@ -981,7 +1105,7 @@
       reworkSurveySummary.hidden = activeTab !== "rework";
       document.getElementById("betaPanel").hidden = activeTab !== "beta";
       if (activeTab === "beta") loadBetaPanel(state, adminPwd, fmtTime, showToast);
-      searchRow.hidden = ["beta", "rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
+      searchRow.hidden = ["overview", "beta", "rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
       for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
         count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }
@@ -1042,7 +1166,8 @@
       if (rows.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty";
-        empty.textContent = kw ? "没有匹配该关键词的内容" : "当前栏目干干净净，暂无内容";
+        empty.textContent = kw ? "没有匹配该关键词的内容" :
+          ["survey", "device", "voice", "difficulty", "difficulty_v2", "difficulty_v3"].includes(activeTab) ? "暂无文字补充" : "暂无内容";
         contentList.appendChild(empty);
         return;
       }
@@ -1310,6 +1435,7 @@
     }
 
     function openInboxCompose({ targetDeviceId = "", targetName = "" } = {}) {
+      searchInput.value = "";
       activeTab = "inbox";
       for (const t of tabs) t.classList.toggle("is-active", t.dataset.tab === "inbox");
       if (inboxTargetDeviceInput) inboxTargetDeviceInput.value = targetDeviceId;
@@ -1363,14 +1489,24 @@
       loginSection.hidden = false;
     });
 
+    const mobileNav = document.getElementById("mobileNav");
     for (const btn of tabs) {
+      const label = (btn.closest("details") ? "归档 · " : "") + btn.firstChild.textContent.trim();
+      mobileNav.add(new Option(label, btn.dataset.tab));
       btn.addEventListener("click", () => {
         activeTab = btn.dataset.tab;
+        searchInput.value = "";
+        window.scrollTo(0, 0);
         for (const t of tabs) t.classList.toggle("is-active", t === btn);
         render();
       });
     }
 
+    function navigate(id) {
+      tabs.find(btn => btn.dataset.tab === id).click();
+    }
+    mobileNav.onchange = () => navigate(mobileNav.value);
+    for (const jump of document.querySelectorAll("[data-go]")) jump.onclick = () => navigate(jump.dataset.go);
     searchInput.addEventListener("input", render);
 
     // 若本标签页已登录或本地预览，直接尝试自动载入

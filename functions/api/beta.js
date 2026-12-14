@@ -42,6 +42,12 @@ async function change(db, request, body, admin) {
       row.status = "revoked";
     } else if (action === "beta_award" && row.feedback && !row.approvedAt && !row.awardedAt) {
       row.approvedAt = now;
+    } else if (action === "beta_unaward" && row.awardedAt) {
+      row.approvedAt ||= row.awardedAt;
+      row.awardRevokedAt = now;
+      delete row.awardedAt;
+    } else if (action === "beta_restore" && row.awardRevokedAt) {
+      delete row.awardRevokedAt;
     } else return jsonResponse({ error: "invalid_transition" }, 409);
   } else if (action === "status") {
     return jsonResponse(publicState(row));
@@ -73,9 +79,12 @@ async function change(db, request, body, admin) {
     ) < 10 THEN json_set(?, '$.awardedAt', ?) ELSE ? END, ? WHERE true
     ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
     WHERE kv_json.value = ? RETURNING value
-  `).bind(key, Number(action === "beta_award"), start, start + "~", value, now, value, now, old?.value ?? null).first();
+  `).bind(key, Number(action === "beta_award" || action === "beta_restore"), start, start + "~", value, now,
+    action === "beta_restore" ? old.value : value, now, old?.value ?? null).first();
   if (!saved) return jsonResponse({ error: "state_changed" }, 409);
-  return jsonResponse(publicState(JSON.parse(saved.value)));
+  const state = publicState(JSON.parse(saved.value));
+  if (action === "beta_restore" && !state.founder) return jsonResponse({ error: "no_seat" }, 409);
+  return jsonResponse(state);
 }
 
 export async function onRequestPost({ request, env }) {
@@ -96,6 +105,17 @@ export async function founderIds(db, request) {
     "SELECT key, value, updated_at FROM kv_json WHERE key >= ? AND key < ? AND json_extract(value,'$.awardedAt') IS NOT NULL"
   ).bind(start, start + "~").all();
   return new Set(results.map(r => r.key.slice(start.length)));
+}
+
+export async function pendingFeedback(db, request) {
+  if (!db) return null;
+  const start = prefix(request);
+  const row = await db.prepare(`
+    SELECT count(*) AS pending FROM kv_json WHERE key >= ? AND key < ?
+      AND json_extract(value,'$.feedback') IS NOT NULL
+      AND json_extract(value,'$.approvedAt') IS NULL AND json_extract(value,'$.awardedAt') IS NULL
+  `).bind(start, start + "~").first();
+  return row.pending;
 }
 
 export async function betaOverview(db, request) {

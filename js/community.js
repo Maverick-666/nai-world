@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.1";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.2";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -556,6 +556,17 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.3.2",
+    date: "2026.12.14",
+    badge: "体验优化",
+    title: "先去玩，玩过再聊",
+    items: [
+      "第一次打开就能直接玩。奶家人专访改为游玩后的小邀请，随时可以从「关于作者 · 反馈」找到它。",
+      "专访一次只看一道题，支持返回修改和在本机续答。设备和来源问卷在调研首页就能找到。",
+      "全馆图册新增「奶物改造计划」，点头像给最想改进的 1～2 只投票。之前交过的答卷和投票都保留。",
+    ],
+  },
   {
     version: "v4.3.1",
     date: "2026.12.14",
@@ -1288,6 +1299,7 @@ export class CommunityStore {
         return "";
       }
     })();
+    this.knownBrowser = Boolean(localStorage.getItem(LS_DEVICE_ID));
     this.deviceId = getOrCreateDeviceId();
     this.finds = {};
     for (const id of ["01", "02"]) {

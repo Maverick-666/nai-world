@@ -6403,7 +6403,7 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
 
 .interview-question {
   border: 0;
-  margin: 0 0 16px;
+  margin: 0;
   min-width: 0;
   padding: 0;
 }
@@ -6416,24 +6416,83 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
 
 #reworkTitle { margin: 0 0 8px; }
 #aboutTabSurvey { gap: 2px; padding-inline: 3px; }
+#interviewInvite:not([hidden]) + #playEnvTip { display: none; }
+#interviewInvite { padding: 3px 4px 3px 12px; gap: 4px; }
+#interviewInvite button, #backToGallery {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+  background: transparent;
+  color: var(--ink);
+}
+#interviewInvite #announceInterviewBtn {
+  background: #355839;
+  color: #fff;
+  padding-inline: 14px;
+}
+
+#reworkBanner:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  margin: 6px 0 12px;
+  padding: 13px 16px;
+  border-radius: 17px;
+  background: linear-gradient(110deg, #264835, #4b6c3e);
+  color: #fff9e9;
+  border: none;
+  cursor: pointer;
+}
+#reworkBanner strong { font-size: 16px; letter-spacing: 1px; }
+#reworkBanner small { display: block; margin-top: 3px; color: #f5f2d7; }
+#reworkBanner b { background: #ffdc89; color: #463318; border-radius: 24px; padding: 9px 12px; white-space: nowrap; }
+#backToGallery { font-size: 13px; padding-left: 0; margin-bottom: 6px; }
+#galleryModal.is-voting :is(.gallery-series-tabs, #reworkBanner, .gallery-intro, #galleryGrid) { display: none; }
 #reworkOptions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  gap: 7px;
 }
 #reworkOptions .survey-option {
-  flex-direction: row;
+  position: relative;
   align-items: center;
-  min-height: 44px;
-  padding: 6px;
+  padding: 7px 0;
   gap: 4px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
-#reworkOptions input { margin: 0; accent-color: var(--accent); }
-#reworkOptions .survey-option:has(input:disabled:not(:checked)) { opacity: .5; cursor: default; }
+#reworkOptions :is(img,svg) { width: 36px; height: 36px; object-fit: contain; border-radius: 50%; }
+#reworkOptions input { position: absolute; opacity: 0; }
+#reworkOptions .survey-option:focus-within { outline: 2px solid var(--accent); }
+#reworkOptions .survey-option:has(:checked) { border-color: #3f8b46; background: #e3f2d9; color: #22491f; }
+#reworkOptions .survey-option:has(:checked)::after {
+  content: "✓";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  border-radius: 50%;
+  width: 18px;
+  line-height: 18px;
+  background: #34783c;
+  color: white;
+  text-align: center;
+}
+#reworkOptions .survey-option:has(input:disabled:not(:checked)) { opacity: .55; cursor: default; }
 #reworkStatus:empty { display: none; }
 #reworkForm button { flex-shrink: 0; }
+#reworkForm .survey-actions { position: sticky; bottom: 0; background: var(--surface); padding: 6px; border-radius: 14px; }
+@media (max-width: 540px) {
+  #reworkOptions { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+  #reworkOptions .survey-option { padding: 4px 0; gap: 1px; }
+  #reworkBanner:not([hidden]) { padding: 10px; }
+  #reworkBanner b { font-size: 12px; }
+}
 
 .icon-fox { display: none; }
 html[data-habitat="fox"] .stage-frame:not([data-cursor]) { cursor: grab; }
@@ -6757,3 +6816,57 @@ body:not(.side-layout) #layoutSwitch {
   white-space: nowrap;
 }
 .lb-player-name:has(.beta-founder) { flex-wrap: wrap; }
+
+/* 用户调研 */
+#surveyMenu h3 { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; }
+#surveyMenu h3:first-child { margin-top: 0; }
+#surveyMenu small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 3px; }
+#surveyMenu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--frame-border);
+  border-radius: 16px;
+  padding: 12px 16px;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+#surveyMenu button:hover { border-color: var(--accent); }
+#surveyMenu img { width: 44px; height: 48px; object-fit: contain; }
+#surveyMenu b { margin-left: auto; color: #fff; background: #36593f; padding: 8px 12px; white-space: nowrap; font-size: 12px; border-radius: 20px; }
+#surveyMenu .is-done b { background: transparent; color: var(--muted); }
+#surveyBack, #playerInterviewForm button[type="button"] {
+  cursor: pointer;
+  padding: 9px 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--frame-border);
+  border-radius: 16px;
+}
+#playerInterviewForm button:disabled { opacity: .45; }
+#playerInterviewForm .survey-actions { justify-content: space-between; gap: 4px; }
+#playerInterviewForm .survey-submit-btn { padding: 9px 12px; }
+.interview-progress { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.interview-progress progress { flex: 1; height: 10px; accent-color: #42684c; border: none; border-radius: 9px; overflow: hidden; }
+.interview-progress progress::-webkit-progress-bar { background: #e6e4d8; }
+.interview-progress progress::-webkit-progress-value { background: #42684c; border-radius: 9px; }
+#interviewPanel h3 { margin: 12px 0 0; }
+#interviewExtra:not([hidden]) { display: grid; gap: 8px; font-size: 13px; }
+.interview-question legend { margin: 6px 0 14px; outline: none; }
+.interview-question .survey-option { position: relative; min-height: 44px; justify-content: center; }
+.interview-question .survey-option input[type="radio"] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+.interview-question .survey-option:has(:focus-visible) { outline: 2px solid var(--accent); }
+@media (max-width: 440px) {
+  #surveyMenu button { padding: 10px; gap: 8px; }
+  #surveyMenu img { width: 32px; height: 40px; }
+  #surveyMenu b { padding: 7px 9px; }
+}

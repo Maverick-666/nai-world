@@ -105,3 +105,25 @@ test('rework ballot accepts one or two distinct species, preserves the first vot
   assert.equal((await results(preview)).reworkV2Survey.counts.lamp, 1);
   db.close();
 });
+
+test('dashboard counts source votes separately from notes and excludes other scopes and reviewed feedback', async t => {
+  const { db, env } = setup();
+  t.after(() => db.close());
+  env.STATS_KV = { list: async () => ({ keys: [], list_complete: true }), get: async key => key === 'survey_channel_v1'
+    ? JSON.stringify({ counts: { friend: 4, naiwa: 7 }, notes: [{ note: 'test' }] }) : null };
+  const add = db.prepare('INSERT INTO kv_json VALUES (?,?,1)');
+  for (const [key, state] of [
+    ['prod:d_test100', { feedback: {} }],
+    ['prod:d_test101', { feedback: {}, awardedAt: 1 }],
+    ['prod:d_test102', { feedback: {}, approvedAt: 1, awardRevokedAt: 2 }],
+    ['prod:d_test103', { tried: 1 }],
+    ['preview:d_test104', { feedback: {} }],
+  ]) add.run('desk_beta_1:' + key, JSON.stringify(state));
+  const response = await getAdmin({ env, request: new Request(prod + '/api/admin', {
+    headers: { 'X-Admin-Password': password },
+  }) });
+  const stats = await response.json();
+  assert.equal(stats.betaPending, 1);
+  assert.deepEqual(stats.sourceCounts, { friend: 4, naiwa: 7 });
+  assert.equal(stats.surveyNotes.length, 1);
+});

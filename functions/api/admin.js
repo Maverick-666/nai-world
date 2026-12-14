@@ -1,4 +1,4 @@
-import { adminBeta, betaOverview } from "./beta.js";
+import { adminBeta, betaOverview, pendingFeedback } from "./beta.js";
 import { boardKey } from "./discovery.js";
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
 import { readCounter, writeJsonDoc } from "./_d1.js";
@@ -13,6 +13,7 @@ import { readReferralTotals } from "./referral.js";
 import { countPlayers } from "./player.js";
 import { readReworkV2Survey } from "./rework-v2-survey.js";
 import { readReworkSurvey } from "./rework-survey.js";
+import { readFunnels } from "./feedback-funnel.js";
 import { readPlayerInterview } from "./player-interview.js";
 import { readContentDirSurvey } from "./content-dir-survey.js";
 import { deleteDifficultySurveyNote, readDifficultySurvey } from "./difficulty-survey.js";
@@ -61,7 +62,7 @@ async function readJsonSafe(kv, key, fallback) {
 
 async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
-  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, reworkV2Survey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, authorMessages, visits, uniquePlayers, referrals, playerInterview] = await Promise.all([
+  const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, reworkV2Survey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, authorMessages, visits, uniquePlayers, referrals, playerInterview, funnels, betaPending] = await Promise.all([
     readLeaderboardRaw(env, request),
     readJsonSafe(kv, COMMENTS_KEY, []),
     readPrivateComments(kv, request),
@@ -85,6 +86,8 @@ async function loadAllModerationData(env, request) {
     countPlayers(env, request).catch(() => null),
     readReferralTotals(env, request),
     readPlayerInterview(env?.STATS_DB, request),
+    readFunnels(env?.STATS_DB, request).catch(() => null),
+    pendingFeedback(env?.STATS_DB, request).catch(() => null),
   ]);
 
   const { sorted, ranked } = buildRankedEntries(lbRaw);
@@ -121,6 +124,8 @@ async function loadAllModerationData(env, request) {
     comments,
     customNominations,
     surveyNotes,
+    sourceCounts: surveyRaw?.counts || {},
+    betaPending,
     voiceSurvey,
     reworkSurvey,
     reworkV2Survey,
@@ -129,6 +134,7 @@ async function loadAllModerationData(env, request) {
     difficultyV2Survey,
     difficultyV3Survey,
     playerInterview,
+    funnels,
     deviceSurvey,
     authorMessages,
     bookmarkPrompt,

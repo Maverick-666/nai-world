@@ -37,7 +37,7 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device
     }
     if (submitted) {
       title = founder ? "🏅 初代共创者" : current.approved ? "反馈已通过审核" : "反馈已交给作者";
-      copy = founder ? "永久称号会显示在玩家榜和拍立得上，谢谢你！" : current.approved ? "本期称号已满，谢谢你帮忙改进观察界面！" : "谢谢你！按审核通过顺序，前 10 位将获得「初代共创者」称号。";
+      copy = founder ? "永久称号会显示在玩家榜和拍立得上，谢谢你！" : current.approved ? "谢谢你帮忙改进观察界面！" : "谢谢你！按审核通过顺序，前 10 位将获得「初代共创者」称号。";
     }
     summary.textContent = title;
     status.textContent = copy;
