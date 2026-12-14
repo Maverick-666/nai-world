@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
 import { LampAdventureGame } from "./lampAdventure.js?v=4.1.1";
@@ -93,10 +94,11 @@ export class LampScene {
     this.syncReady();
   }
   setSizeParams(scale, plump) {
-    this.scale = clamp(Number(scale) || 1, .72, 1.32);
-    this.plump = clamp(Number(plump) || 1, .78, 1.3);
+    this.sizeLevels = { scale, plump };
+    this.scale = sizeMultiplier(scale, .72, 1.32);
+    this.plump = sizeMultiplier(plump, .78, 1.3);
   }
-  getSizeParams() { return { scale: this.scale, plump: this.plump }; }
+  getSizeParams() { return this.sizeLevels ?? { scale: 5, plump: 5 }; }
   getAmbienceMetric() { return this.adventureActive || this.runTime ? .65 : .25; }
   isHoveringEasterHotspot() { return false; }
   get adventureActive() { return this.adventure.phase !== "idle"; }

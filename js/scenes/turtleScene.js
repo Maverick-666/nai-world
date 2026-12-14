@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=2.7.0";
 
@@ -640,12 +641,13 @@ export class TurtleScene {
   }
 
   setSizeParams(scale, plump) {
-    this.sizeScale = clamp(Number(scale) || 1, 0.7, 1.38);
-    this.plumpScale = clamp(Number(plump) || 1, 0.78, 1.34);
+    this.sizeLevels = { scale, plump };
+    this.sizeScale = sizeMultiplier(scale, 0.7, 1.38);
+    this.plumpScale = sizeMultiplier(plump, 0.78, 1.34);
   }
 
   getSizeParams() {
-    return { scale: this.sizeScale, plump: this.plumpScale };
+    return this.sizeLevels ?? { scale: 5, plump: 5 };
   }
 
   getEntityPosition() {
@@ -736,7 +738,7 @@ export class TurtleScene {
     const mult = viewport.hitMult() * extraMult;
     const isStand = t.state === "stand";
     const cy = t.y - baseH * (isStand ? 0.56 : 0.42);
-    const rx = baseH * (isStand ? 0.46 : 0.64) * mult;
+    const rx = baseH * (isStand ? 0.46 : 0.64) * this.plumpScale * mult;
     const ry = baseH * (isStand ? 0.62 : 0.48) * mult;
     const dx = (x - t.x) / (rx || 1);
     const dy = (y - cy) / (ry || 1);
@@ -1096,7 +1098,7 @@ export class TurtleScene {
             t.crunchCooldown = 0.62;
             this.audio.playCarrotCrunch();
             // 脆嫩菜叶碎屑直接从奶龟嘴边飞出！
-            const mouthX = t.x + t.facing * 26 * s * this.sizeScale;
+            const mouthX = t.x + t.facing * 26 * s * this.sizeScale * this.plumpScale;
             const mouthY = t.y - baseH * 0.66;
             this.habitat.spawnParticles(mouthX, mouthY, 7, "leaf");
           }

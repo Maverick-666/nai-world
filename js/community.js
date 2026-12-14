@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.1";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -556,6 +556,16 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.3.1",
+    date: "2026.12.14",
+    badge: "体验优化",
+    title: "体型滑杆更顺手了",
+    items: [
+      "修复 8 个物种调大小、胖瘦时只有两档的问题。滑杆居中就是原始体型。",
+      "快速拖动也能平滑过渡。同一次游玩中，切换物种再回来，会记住各自的体型。",
+    ],
+  },
   {
     version: "v4.3.0",
     date: "2026.12.13",

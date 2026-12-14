@@ -18,8 +18,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.3.0";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.0";
+} from "./community.js?v=4.3.1";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.1";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -31,17 +31,17 @@ import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.5.0";
 import { CatScene } from "./scenes/catScene.js?v=2.6.1";
 import { DogScene } from "./scenes/dogScene.js?v=2.5.0";
 import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
-import { PterosaurScene } from "./scenes/pterosaurScene.js?v=2.6.2";
-import { TurtleScene } from "./scenes/turtleScene.js?v=2.7.1";
-import { EggScene } from "./scenes/eggScene.js?v=2.8.0";
-import { ChickenScene } from "./scenes/chickenScene.js?v=4.0.0";
-import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.0.0";
-import { SnakeScene } from "./scenes/snakeScene.js?v=3.4.0";
+import { PterosaurScene } from "./scenes/pterosaurScene.js?v=4.3.1";
+import { TurtleScene } from "./scenes/turtleScene.js?v=4.3.1";
+import { EggScene } from "./scenes/eggScene.js?v=4.3.1";
+import { ChickenScene } from "./scenes/chickenScene.js?v=4.3.1";
+import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.3.1";
+import { SnakeScene } from "./scenes/snakeScene.js?v=4.3.1";
 import { FoxDock } from "./scenes/foxDock.js";
 import { FoxScene } from "./scenes/foxScene.js";
 import { PandaScene } from "./scenes/pandaScene.js?v=4.2.2";
-import { LampScene } from "./scenes/lampScene.js?v=4.1.4-sleep";
-import { TeabagScene } from "./scenes/teabagScene.js?v=4.0.0";
+import { LampScene } from "./scenes/lampScene.js?v=4.3.1";
+import { TeabagScene } from "./scenes/teabagScene.js?v=4.3.1";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -778,6 +778,8 @@ let currentSpeciesId = SCENE_FACTORIES[requestedSpecies]
     ? initialDockOrder[0]
     : "crab";
 let activeScene = null;
+const sizeChoices = new Map();
+let sizeTween = null;
 let hasUserInteracted = false;
 let hasAppliedServerDockOrder = false;
 
@@ -1136,6 +1138,7 @@ if (landscapeBtn) {
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
 function applySpeciesUI(speciesId, withFade = true) {
+  sizeTween = null;
   stopLikeHold();
   hideToolHint();
   if (currentSpeciesId === "chicken" && speciesId !== "chicken") activeScene?.onPointerUp(true);
@@ -1214,7 +1217,9 @@ function applySpeciesUI(speciesId, withFade = true) {
   scaleLabel.textContent = m.scaleLabel;
   plumpLabel.textContent = m.plumpLabel;
 
-  const sp = activeScene.getSizeParams();
+  // 奶熊猫和奶狐狸离场后会重建，按物种恢复本次游玩的目标档位。
+  const sp = sizeChoices.get(speciesId) ?? activeScene.getSizeParams();
+  if (sizeChoices.has(speciesId)) activeScene.setSizeParams(sp.scale, sp.plump);
   entityScaleInput.value = String(sp.scale);
   entityPlumpInput.value = String(sp.plump);
 
@@ -1749,7 +1754,23 @@ document.addEventListener("click", (e) => {
 });
 
 function syncSizeInputs() {
-  activeScene.setSizeParams(Number(entityScaleInput.value), Number(entityPlumpInput.value));
+  const target = { scale: Number(entityScaleInput.value), plump: Number(entityPlumpInput.value) };
+  sizeChoices.set(currentSpeciesId, target);
+  sizeTween = { from: activeScene.getSizeParams(), ...target, elapsed: 0 };
+}
+
+function updateSize(dt) {
+  if (!sizeTween) return;
+  const { from, scale, plump } = sizeTween;
+  const duration = 0.12;
+  sizeTween.elapsed += dt;
+  if (sizeTween.elapsed >= duration) {
+    activeScene.setSizeParams(scale, plump);
+    sizeTween = null;
+    return;
+  }
+  const t = 1 - (1 - sizeTween.elapsed / duration) ** 3;
+  activeScene.setSizeParams(from.scale + (scale - from.scale) * t, from.plump + (plump - from.plump) * t);
 }
 
 entityScaleInput.addEventListener("input", syncSizeInputs);
@@ -4351,6 +4372,7 @@ function loop(now) {
   const elapsed = (now - lastTime) / 1000;
   const dt = Math.max(0, Math.min(0.05, elapsed));
   lastTime = now;
+  updateSize(dt);
   screenWater.tick(dt, isNight);
 
   if (raceQuest.active) {

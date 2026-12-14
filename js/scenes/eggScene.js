@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=2.7.0";
 
@@ -537,12 +538,13 @@ export class EggScene {
   }
 
   setSizeParams(scale, plump) {
-    this.sizeScale = clamp(Number(scale) || 1, 0.72, 1.35);
-    this.plumpScale = clamp(Number(plump) || 1, 0.78, 1.32);
+    this.sizeLevels = { scale, plump };
+    this.sizeScale = sizeMultiplier(scale, 0.72, 1.35);
+    this.plumpScale = sizeMultiplier(plump, 0.78, 1.32);
   }
 
   getSizeParams() {
-    return { scale: this.sizeScale, plump: this.plumpScale };
+    return this.sizeLevels ?? { scale: 5, plump: 5 };
   }
 
   getEntityPosition() {

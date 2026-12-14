@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
 
@@ -653,12 +654,13 @@ export class CapybaraScene {
   }
 
   setSizeParams(scale, plump) {
-    this.sizeScale = clamp(Number(scale) || 1, 0.7, 1.38);
-    this.plumpScale = clamp(Number(plump) || 1, 0.78, 1.34);
+    this.sizeLevels = { scale, plump };
+    this.sizeScale = sizeMultiplier(scale, 0.7, 1.38);
+    this.plumpScale = sizeMultiplier(plump, 0.78, 1.34);
   }
 
   getSizeParams() {
-    return { scale: this.sizeScale, plump: this.plumpScale };
+    return this.sizeLevels ?? { scale: 5, plump: 5 };
   }
 
   getEntityPosition() {

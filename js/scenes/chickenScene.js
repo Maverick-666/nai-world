@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
 import { advanceCatch, clamp, dropProgress, DROP_TYPES, LAST_LEVEL, LEVELS, levelStart, newCatch, placeBasket, stepBasket } from "./chickenCatch.js?v=3.3.7";
@@ -173,11 +174,12 @@ export class ChickenScene {
   }
 
   setSizeParams(scale, plump) {
-    this.scale = clamp(Number(scale) || 1, 0.72, 1.35);
-    this.plump = clamp(Number(plump) || 1, 0.78, 1.32);
+    this.sizeLevels = { scale, plump };
+    this.scale = sizeMultiplier(scale, 0.72, 1.35);
+    this.plump = sizeMultiplier(plump, 0.78, 1.32);
   }
 
-  getSizeParams() { return { scale: this.scale, plump: this.plump }; }
+  getSizeParams() { return this.sizeLevels ?? { scale: 5, plump: 5 }; }
   getAmbienceMetric() { return this.catchActive ? 0.18 : 0.3; }
   isHoveringEasterHotspot() { return false; }
 
@@ -278,7 +280,7 @@ export class ChickenScene {
       const grainX = clamp(pt.x / this.w, 0.14, 0.90);
       const grainY = clamp(pt.y / this.h, 0.51, 0.88);
       const side = grainX < this.yard.x ? -1 : 1;
-      const to = { x: clamp(grainX - side * this.figureHeight() / this.w * 0.37, 0.07, 0.93), y: grainY };
+      const to = { x: clamp(grainX - side * this.figureHeight() * this.plump / this.w * 0.37, 0.07, 0.93), y: grainY };
       this.feed = { x: grainX, y: grainY, time: 0, pecks: 0, pecking: false };
       this.startMotion("walk", to, APPROACH);
     }
@@ -439,6 +441,7 @@ export class ChickenScene {
     if (!feed) return;
     feed.time += dt;
     if (feed.time >= APPROACH && feed.time < FINISH_PECK) {
+      this.facing = feed.x < this.yard.x ? -1 : 1;
       const peckTime = feed.time - APPROACH;
       const beats = 1 + Math.floor(peckTime / 0.35);
       feed.pecking = peckTime % 0.35 < 0.24;

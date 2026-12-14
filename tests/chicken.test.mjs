@@ -462,3 +462,20 @@ test("retrying current level rolls back guest penalty from this level only, whil
   chicken.startCatch();
   assert.equal(chicken.catchGame.caughtGuest, false);
 });
+
+test("pecking faces the corn at the adjusted body width on either side", () => {
+  for (const [w, h] of [[366,274], [1158,724]]) {
+    for (const level of [0,5,10]) {
+      for (const side of [-1,1]) {
+        const f = scene(w,h);
+        f.setSizeParams(level,level);
+        const x = w * (0.5 + side * 0.15);
+        f.onPointerDown({ x, y: h * 0.72 }, { tool: "secondary" });
+        tick(f, 0.43);
+        assert.equal(f.feed.pecking, true);
+        const reach = f.figureHeight() * f.plump * 0.37;
+        assert.ok(Math.abs(f.getEntityPosition().x + f.facing * reach - x) < 0.01);
+      }
+    }
+  }
+});

@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=2.7.0";
 
@@ -714,12 +715,13 @@ export class PterosaurScene {
   }
 
   setSizeParams(scale, plump) {
-    this.sizeScale = clamp(Number(scale) || 1, 0.7, 1.38);
-    this.plumpScale = clamp(Number(plump) || 1, 0.78, 1.34);
+    this.sizeLevels = { scale, plump };
+    this.sizeScale = sizeMultiplier(scale, 0.7, 1.38);
+    this.plumpScale = sizeMultiplier(plump, 0.78, 1.34);
   }
 
   getSizeParams() {
-    return { scale: this.sizeScale, plump: this.plumpScale };
+    return this.sizeLevels ?? { scale: 5, plump: 5 };
   }
 
   getEntityPosition() {
@@ -792,7 +794,7 @@ export class PterosaurScene {
     const hitMult = viewport.hitMult() * extraMult;
     const isFlying = p.state === "glide" || p.state === "dive" || p.state === "stall";
     const cy = isFlying ? p.y : p.y - baseH * 0.46;
-    const rx = (isFlying ? baseH * 0.78 : baseH * 0.48) * hitMult;
+    const rx = (isFlying ? baseH * 0.78 : baseH * 0.48) * this.plumpScale * hitMult;
     const ry = (isFlying ? baseH * 0.48 : baseH * 0.56) * hitMult;
     const dx = (x - p.x) / (rx || 1);
     const dy = (y - cy) / (ry || 1);

@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=3.3.4";
 import { SnakeArcadeGame } from "./snakeArcade.js?v=3.3.5";
@@ -473,12 +474,13 @@ export class SnakeScene {
   }
 
   setSizeParams(scale, plump) {
-    this.snake.scale = clamp(Number(scale) || 1.0, 0.65, 1.45);
-    this.snake.plump = clamp(Number(plump) || 1.0, 0.72, 1.42);
+    this.sizeLevels = { scale, plump };
+    this.snake.scale = sizeMultiplier(scale, 0.65, 1.45);
+    this.snake.plump = sizeMultiplier(plump, 0.72, 1.42);
   }
 
   getSizeParams() {
-    return { scale: this.snake.scale, plump: this.snake.plump };
+    return this.sizeLevels ?? { scale: 5, plump: 5 };
   }
 
   getEntityPosition() {
@@ -500,7 +502,10 @@ export class SnakeScene {
 
   _getMetrics(w, h) {
     const es = viewport.getEntityScale(w, 0.50, 1.12);
-    const baseH = clamp(Math.min(h * 0.49, w * 0.34), 150, 295) * this.snake.scale * (0.94 + 0.06 * es);
+    // 短画布按石面上方的空间分配放大区间，保留高档之间的差异。
+    const neutralH = clamp(Math.min(h * 0.49, w * 0.34), Math.min(150, h * 0.60), 295) * (0.94 + 0.06 * es);
+    const maxScale = Math.min(1.45, h * 0.69 / neutralH);
+    const baseH = neutralH * (this.snake.scale <= 1 ? this.snake.scale : 1 + (this.snake.scale - 1) * (maxScale - 1) / 0.45);
     const spr = this.sprites.idle;
     const aspect = spr.naturalWidth && spr.naturalHeight ? spr.naturalWidth / spr.naturalHeight : 0.94;
     const bodyW = baseH * aspect * this.snake.plump;

@@ -1,3 +1,4 @@
+import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
 
@@ -221,12 +222,13 @@ export class TeabagScene {
   }
 
   setSizeParams(scale, plump) {
-    this.scale = clamp(Number(scale) || 1, 0.72, 1.32);
-    this.plump = clamp(Number(plump) || 1, 0.78, 1.3);
+    this.sizeLevels = { scale, plump };
+    this.scale = sizeMultiplier(scale, 0.72, 1.32);
+    this.plump = sizeMultiplier(plump, 0.78, 1.3);
   }
 
   getSizeParams() {
-    return { scale: this.scale, plump: this.plump };
+    return this.sizeLevels ?? { scale: 5, plump: 5 };
   }
 
   getAmbienceMetric() {
@@ -261,8 +263,12 @@ export class TeabagScene {
       gripY: cupTop + cupH * 0.47,
     };
 
-    const teabagH = Math.min(cupH * 0.52, (innerRight - innerLeft) * 0.86) * this.scale;
-    const teabagW = teabagH * (708 / 760) * this.plump;
+    const baseH = Math.min(cupH * 0.52, (innerRight - innerLeft) * 0.86);
+    const teabagH = baseH * this.scale;
+    // 杯壁限制横向空间，放大时逐步收窄增幅，避免高档在杯口被截断。
+    const baseW = baseH * (708 / 760);
+    const widthScale = this.scale * this.plump;
+    const teabagW = baseW * (widthScale <= 1 ? widthScale : 1 + (widthScale - 1) * 0.30);
     const restX = cylCenterX;
     const restY = innerBottom - teabagH * 0.46;
 
