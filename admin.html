@@ -665,6 +665,7 @@
     const clueUpdatedAt = document.getElementById("clueUpdatedAt");
 
     let adminPwd = "";
+    const totalStates = SPECIES_CATALOG.reduce((sum, species) => sum + species.states.length, 0);
     let activeTab = "leaderboard";
     let state = {
       leaderboard: [],
@@ -1067,7 +1068,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `${row.unlockedStates}/102 态 · 点亮 ${row.unlockedSpecies}/18 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `${row.unlockedStates}/${totalStates} 态 · 点亮 ${row.unlockedSpecies}/${SPECIES_CATALOG.length} 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const letterBtn = document.createElement("button");
