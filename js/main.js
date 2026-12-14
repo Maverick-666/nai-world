@@ -1,5 +1,6 @@
-import { createFunnel, isFirstVisit, observeOffer, setupInterviewInvite, setupInterviewSteps } from "./feedback.js?v=4.3.2";
-import { setupBeta } from "./beta.js?v=4.3.2";
+import { setupActivity } from "./activity.js?v=4.3.4";
+import { createFunnel, isFirstVisit, observeOffer, setupInterviewInvite, setupInterviewSteps } from "./feedback.js?v=4.3.4";
+import { setupBeta } from "./beta.js?v=4.3.4";
 import { SoundEngine } from "./audio.js?v=4.2.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
@@ -19,8 +20,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.3.2";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.2";
+} from "./community.js?v=4.3.4";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.4";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -230,8 +231,14 @@ const exportCertBtn = document.getElementById("exportCertBtn");
 const audio = new SoundEngine();
 const community = new CommunityStore();
 const firstVisit = isFirstVisit(community.knownBrowser, sessionStorage);
+const activity = setupActivity(community.deviceId);
 const interviewStep = createFunnel("interview", community.deviceId);
 const reworkStep = createFunnel("rework", community.deviceId);
+const sourceStep = createFunnel("source", community.deviceId);
+const deviceStep = createFunnel("device", community.deviceId);
+const trialStep = createFunnel("trial", community.deviceId);
+const inviteStep = createFunnel("invite", community.deviceId);
+const comparisonStep = createFunnel("comparison", community.deviceId);
 
 let didNudgeLbThisSession = false;
 
@@ -243,6 +250,7 @@ function triggerHaptic(pattern = 10) {
 }
 
 function handleStateDiscovery(speciesId, stateKey) {
+  activity.state(speciesId, stateKey);
   const res = community.recordState(speciesId, stateKey);
   if (!res) return;
   triggerHaptic([14, 35, 22]);
@@ -424,6 +432,7 @@ function syncLampControls() {
   document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
   questExitBtn.hidden = !active;
   if (active) {
+    activity.report("game");
     hideToolHint();
     closePopovers();
     questExitBtn.classList.remove("is-complete");
@@ -475,7 +484,7 @@ function syncChickenControls() {
     questExitBtn.textContent = compactMobile ? "✕ 返回" : "✕ 返回鸡舍";
   }
   if (inCatch === wasInCatch) return;
-  if (inCatch) hideToolHint();
+  if (inCatch) { activity.report("game"); hideToolHint(); }
   document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
   questExitBtn.hidden = !inCatch;
   questExitBtn.classList.remove("is-complete");
@@ -582,6 +591,7 @@ function syncSnakeControls() {
 
   const wasInArcade = document.body.classList.contains("is-snake-arcade");
   document.body.classList.toggle("is-snake-arcade", inArcade);
+  if (inArcade && !wasInArcade) activity.report("game");
   if (inArcade || wasInArcade) {
     document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
     if (questExitBtn && !crossQuest.active && !raceQuest.active && !isChickenCatchActive()) {
@@ -625,6 +635,7 @@ if (snakeFluteBar) {
       btn.classList.add("is-pressed");
       setTimeout(() => btn.classList.remove("is-pressed"), 120);
       activeScene.playFluteHole(Number(btn.dataset.fluteHole));
+      activity.report("scene");
       syncSnakeControls();
     });
   }
@@ -859,7 +870,11 @@ function syncDesktopLayout() {
   speciesBtnById.get(currentSpeciesId)?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-function startTrial() {
+observeOffer(layoutSwitch, () => {
+  if (!verticalDock && !layoutSwitch.hidden) trialStep("shown");
+});
+
+function startTrial(track) {
   if (!betaAccess || !betaDevice() || isAnyQuestActive()) return;
   if (!document.getElementById("betaNarrow").hidden) {
     showToast("请横放平板或放大电脑窗口后试玩");
@@ -870,11 +885,17 @@ function startTrial() {
   preferClassic = false;
   closePopovers();
   resizeCanvas();
-  if (verticalDock) beta.tryLayout();
+  if (verticalDock) {
+    track?.("completed");
+    beta.tryLayout();
+  }
 }
 
 layoutSwitch.addEventListener("click", () => {
-  if (!verticalDock) return startTrial();
+  if (!verticalDock) {
+    trialStep("shown","clicked");
+    return startTrial(trialStep);
+  }
   if (isAnyQuestActive()) return;
   preferClassic = true;
   closePopovers();
@@ -1142,6 +1163,7 @@ if (landscapeBtn) {
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
 function applySpeciesUI(speciesId, withFade = true) {
+  activity.reset();
   sizeTween = null;
   stopLikeHold();
   hideToolHint();
@@ -1327,6 +1349,7 @@ canvas.addEventListener("pointerdown", (e) => {
   if ((currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
   e.preventDefault();
   hasUserInteracted = true;
+  activity.input();
   try {
     canvas.setPointerCapture(e.pointerId);
   } catch {
@@ -1346,12 +1369,14 @@ canvas.addEventListener("pointerdown", (e) => {
   input.speed = 0;
 
   if (raceQuest.active) {
+    activity.report("quest");
     raceQuest.onPointerDown(p, canvasW, canvasH);
     updateCursorMode();
     return;
   }
 
   if (crossQuest.active) {
+    activity.report("quest");
     crossQuest.onPointerDown(p, canvasW, canvasH);
     updateCursorMode();
     return;
@@ -1361,6 +1386,7 @@ canvas.addEventListener("pointerdown", (e) => {
     handController.onPointerDown(p.x, p.y, input.isTouch);
   }
 
+  if (isAnyQuestActive()) activity.report("game");
   activeScene.onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow);
   if (currentSpeciesId === "fox" && (activeScene.press?.hit || activeScene.press?.clue) && input.tool === "primary") {
     handController.onPointerDown(p.x, p.y, input.isTouch);
@@ -1414,6 +1440,7 @@ function handlePointerUp(event) {
   } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag") {
     activeScene?.onPointerUp?.();
   }
+  if (event.type !== "pointerup") activity.reset();
   if (input.down && event.type === "pointerup") interviewInviteFlow.action(currentSpeciesId);
   input.down = false;
   input.speed = 0;
@@ -1457,6 +1484,7 @@ stageFrame.addEventListener("keydown", (e) => {
   if (e.code === "Space" || e.code === "Enter") {
     e.preventDefault();
     autoUnlockAudioOnFirstGesture();
+    activity.input();
     activeScene.onKeyAction(canvasW, easterEgg);
     interviewInviteFlow.action(currentSpeciesId);
     if (currentSpeciesId === "chicken") syncChickenControls();
@@ -1505,6 +1533,7 @@ if (eggOracleBar) {
     const q = raw || EGG_ORACLE_PROMPTS[eggOraclePromptIdx++ % EGG_ORACLE_PROMPTS.length];
     if (!raw && eggOracleInput) eggOracleInput.value = q;
     activeScene.askOracle(q);
+    activity.report("scene");
     if (eggOracleInput) eggOracleInput.blur();
   });
 }
@@ -3438,6 +3467,7 @@ document.addEventListener("keydown", (e) => {
           setTimeout(() => btn.classList.remove("is-pressed"), 120);
         }
         activeScene.playFluteHole(idx);
+        activity.report("scene");
         syncSnakeControls();
         return;
       }
@@ -3596,6 +3626,7 @@ surveyForm.addEventListener("submit", async (e) => {
   surveySubmitBtn.disabled = true;
   const res = await community.submitSurvey(checked.value, surveyNoteInput.value);
   if (res.ok) {
+    sourceStep("completed");
     audio.playLikePop(6);
     surveyNoteInput.value = "";
     showToast("收到啦！感谢奶家人填写，记得收藏常来看看 ❤️");
@@ -3728,11 +3759,22 @@ function showSurvey(id) {
     document.getElementById(panel).hidden = panel !== id;
     link.querySelector("b").textContent = labels[panel];
     link.classList.toggle("is-done", labels[panel].startsWith("已"));
+    if (!id && !link.classList.contains("is-done")) permanentSteps[panel]?.("eligible");
   }
   aboutModal.querySelector(".modal-body").scrollTop = 0;
 }
 surveyBack.onclick = () => showSurvey();
-for (const link of surveyLinks) link.onclick = () => showSurvey(link.dataset.open);
+const permanentSteps = { sourcePanel: sourceStep, devicePanel: deviceStep };
+for (const link of surveyLinks) {
+  const track = permanentSteps[link.dataset.open];
+  if (track) observeOffer(link, () => {
+    if (!link.classList.contains("is-done")) track("shown");
+  });
+  link.onclick = () => {
+    if (!link.classList.contains("is-done")) track?.("shown","clicked");
+    showSurvey(link.dataset.open);
+  };
+}
 
 function finishPlayerInterview() {
   interviewSteps.clear();
@@ -3847,7 +3889,10 @@ deviceSurveyForm.addEventListener("submit", (event) => {
       choice: deviceChoices.value,
       note: deviceNote.value.trim(),
     },
-    finishDeviceSurvey
+    choice => {
+      deviceStep("completed");
+      finishDeviceSurvey(choice);
+    }
   );
 });
 
@@ -4265,7 +4310,7 @@ let startupReady = false;
 const beta = setupBeta({
   deviceId: community.deviceId, showToast,
   canInvite: () => startupReady && !isAnyQuestActive() && !document.querySelector(".modal-backdrop:not([hidden])"),
-  device: betaDevice, startTrial,
+  device: betaDevice, startTrial, inviteStep, comparisonStep, observeOffer,
   canPrompt: () => verticalDock && !input.down && !activeScene.tricks?.busy && document.hasFocus(),
   openFeedback: () => openAboutModal("profile"),
   updateAccess(state) {
@@ -4426,6 +4471,7 @@ applySpeciesUI(currentSpeciesId, false);
 
 let lastTime = performance.now();
 function loop(now) {
+  activity.nextFrame();
   const elapsed = (now - lastTime) / 1000;
   const dt = Math.max(0, Math.min(0.05, elapsed));
   lastTime = now;
@@ -4535,6 +4581,7 @@ function loop(now) {
     activeScene.raceQuestReady = null;
     closePopovers();
     raceQuest.startRace(raceInfo.day, canvasW, canvasH);
+    activity.report("quest");
     requestAnimationFrame(loop);
     return;
   }
@@ -4545,6 +4592,7 @@ function loop(now) {
     activeScene.cat.catMouseChaseReady = null;
     closePopovers();
     crossQuest.startCatMouseChase(startInfo, canvasW, canvasH);
+    activity.report("quest");
     requestAnimationFrame(loop);
     return;
   }

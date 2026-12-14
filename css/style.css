@@ -2730,6 +2730,8 @@ html[data-theme="night"] .comment-author-reply-head {
   color: var(--ink-muted);
 }
 
+#betaInvite .announce-actions { flex-wrap: wrap; }
+
 .announce-actions {
   display: flex;
   align-items: center;

@@ -54,3 +54,26 @@ test("funnel deduplicates reordered stages, separates organic starts and counts 
   assert.equal((await readFunnels(env.STATS_DB,new Request("https://preview.nai-world.pages.dev"))).rework.shown,0);
   db.close();
 });
+
+test("entry exposure is scoped and deduplicated, with invitation and trial kept separate", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE kv_json (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER)");
+  const env = {STATS_DB:{prepare(sql){const s=db.prepare(sql);return {bind:(...p)=>({
+    run:()=>s.run(...p),all:()=>({results:s.all(...p)})
+  })}}}};
+  const url = "https://preview.nai-world.pages.dev/api/feedback-funnel";
+  for (const survey of ["source","device","trial","invite","comparison"]) {
+    for (const stages of [["shown","clicked"],["shown"]]) {
+      const request = new Request(url,{method:"POST",body:JSON.stringify({deviceId:"d_tester01",survey,stages})});
+      assert.equal((await onRequestPost({env,request})).status,200);
+    }
+  }
+  const counts = await readFunnels(env.STATS_DB,new Request(url));
+  for(const kind of ["source","device","trial","invite","comparison"]) {
+    assert.equal(counts[kind].shown,1);
+    assert.equal(counts[kind].clicked,1);
+    assert.equal(counts[kind].completed,0);
+  }
+  assert.equal((await readFunnels(env.STATS_DB,new Request("https://nai-world.pages.dev"))).invite.shown,0);
+  db.close();
+});

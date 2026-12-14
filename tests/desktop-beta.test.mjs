@@ -134,3 +134,21 @@ test("only the author can withdraw a founder title, leaving trial and feedback i
   await api(manage,"beta_unaward",11);
   assert.equal((await api(manage,"beta_restore",1)).founder,true);
 });
+
+test("postponing is distinct from declining and declined browsers can still try", async t => {
+  const html = readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  assert.ok(html.includes('data-beta="later">稍后再说'));
+  assert.ok(html.includes('data-beta="decline">暂不参加'));
+  const api=fixture(t);
+  await api(manage,"beta_invite");
+  assert.equal((await api(player,"status")).status,"invited");
+  assert.equal((await api(player,"decline")).status,"declined");
+  assert.equal((await api(player,"try",1,{device:"desktop"})).tried,true);
+});
+
+test("catalog and leaderboard limits stay consistent",async()=>{
+  const { SPECIES_CATALOG } = await import("../js/community.js");
+  const { SPECIES_IDS, MAX_TOTAL_STATES } = await import("../functions/api/_shared.js");
+  assert.deepEqual(SPECIES_CATALOG.map(s=>s.id),SPECIES_IDS);
+  assert.equal(SPECIES_CATALOG.reduce((sum,s)=>sum+s.states.length,0),MAX_TOTAL_STATES);
+});

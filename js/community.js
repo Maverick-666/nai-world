@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.2";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.4";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -556,6 +556,25 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.3.4",
+    date: "2026.12.14",
+    badge: "游玩统计",
+    title: "了解大家回来玩什么",
+    items: [
+      "按浏览器统计每天打开和实际游玩的情况，只记录当天第一类玩法，不记录操作轨迹。图鉴、积分和投票额度保持不变。",
+    ],
+  },
+  {
+    version: "v4.3.3",
+    date: "2026.12.14",
+    badge: "共创优化",
+    title: "稍后再说，邀请还在",
+    items: [
+      "共创邀请可以稍后再决定，选择暂不参加也仍可主动试玩。",
+      "补充问卷与共创入口的展示和参与统计，后台图鉴榜同步显示绝密发现数。",
+    ],
+  },
   {
     version: "v4.3.2",
     date: "2026.12.14",

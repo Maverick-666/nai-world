@@ -1,3 +1,4 @@
+import { readActivity } from "./activity.js";
 import { adminBeta, betaOverview, pendingFeedback } from "./beta.js";
 import { boardKey } from "./discovery.js";
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
@@ -96,6 +97,7 @@ async function loadAllModerationData(env, request) {
     rank: ranked[i]?.rank ?? i + 1,
     tied: Boolean(ranked[i]?.tied),
     name: item.name,
+    finds: Number(item.finds) || 0,
     unlockedSpecies: Number(item.unlockedSpecies) || 0,
     unlockedStates: Number(item.unlockedStates) || 0,
     snakeBestScore: Number(item.snakeBestScore) || 0,
@@ -151,6 +153,10 @@ export async function onRequestGet({ request, env }) {
   const auth = checkAuth(request, env);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
+  if (new URL(request.url).searchParams.has("activity")) {
+    const days = await readActivity(env.STATS_DB,request);
+    return jsonResponse({ days });
+  }
   if (new URL(request.url).searchParams.has("beta")) {
     if (!env.STATS_DB) return jsonResponse({ error: "storage_unavailable" }, 503);
     const devices = {};

@@ -325,6 +325,21 @@
       gap: 8px;
     }
     #trafficStats .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (min-width: 641px) { .kpi-grid.activity-today { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+    #activityPanel select { width: auto; font-size: 13px; }
+    #activityPanel .kpi-sub, .entry-stats .kpi-sub { line-height: 1.65; }
+    .entry-stats { display: grid; gap: 10px; }
+    .entry-stats .kpi-grid { grid-template-columns: repeat(auto-fit,minmax(min(125px,100%),1fr)); }
+    .entry-stats p { margin: 0; }
+    .activity-scroll { overflow: auto; max-height: 355px; }
+    .activity-scroll table { width: 100%; font-size: 13px; border-spacing: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .activity-scroll th, .activity-scroll td { text-align: center; padding: 11px 9px; border-bottom: 1px solid var(--border); }
+    .activity-scroll th { position: sticky; top: 0; background: #edf3e9; z-index: 1; }
+    .activity-scroll th:first-child { left: 0; background: #f7f8f4; }
+    .activity-scroll thead th:first-child { z-index: 2; }
+    .activity-scroll b { color: #25644e; }
+    .activity-scroll small, .waiting { display: block; color: var(--muted); font-size: 11px; }
+    .activity-scroll .bar { max-width: 92px; margin: 4px auto 0; }
     .kpi-box {
       min-width: 0; overflow-wrap: anywhere;
       padding: 13px;
@@ -406,6 +421,7 @@
       <nav class="tabs" aria-label="后台栏目">
         <div class="wordmark"><img src="assets/images/fox-idle.webp" alt="" /><div>奶之世界<small>NAI WORLD</small></div></div>
         <button type="button" data-tab="overview" class="tab is-active">工作台</button>
+        <button type="button" data-tab="activity" class="tab">活跃与留存</button>
         <h2>玩家互动</h2>
         <button type="button" data-tab="comments" class="tab">留言箱 <span class="count" id="cntComments"></span></button>
         <button type="button" data-tab="inbox" class="tab">作者来信 <span class="count" id="cntInbox"></span></button>
@@ -452,6 +468,7 @@
         </div>
       </header>
 
+      <div id="activityPanel" hidden aria-live="polite"></div>
       <div id="overview">
       <section class="kpi-card" id="trafficStats" aria-label="游玩统计">
         <div class="kpi-head">
@@ -534,6 +551,7 @@
       </section>
 
       </div>
+      <section class="kpi-card entry-stats" id="surveyEntries" hidden></section>
       <section class="kpi-card" id="sourceSummary" hidden></section>
 
       <div class="search-row">
@@ -544,6 +562,7 @@
         <div class="kpi-head">第一期 · 生态观察界面</div>
         <div class="kpi-sub">邀请、试玩和反馈不限人数。按审核通过顺序授予前 10 位永久称号，之后通过者留作补偿候选。取消资格只关闭试玩。撤销称号保留审核结果并释放名额，不自动递补。</div>
         <div class="kpi-sub">按浏览器设备统计，自本次更新起记录打开次数。同一标签页刷新不累加，历史次数无法回溯。</div>
+        <div class="entry-stats" id="betaEntries"></div>
         <input class="input" type="search" id="betaLookup" placeholder="按昵称或设备号查找，也可粘贴完整设备号手动发放" />
         <div id="betaList" class="list"></div>
       </section>
@@ -656,9 +675,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { loadBetaPanel } from "./js/admin-beta.js?v=4.3.2";
+    import { loadActivity, renderEntries } from "./js/admin-activity.js?v=4.3.4";
+    import { loadBetaPanel } from "./js/admin-beta.js?v=4.3.4";
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
-    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.3.2";
+    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.3.4";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -1022,9 +1042,15 @@
       const sourceTotal = source.reduce((total, [,n]) => total+n, 0);
       cntSurvey.textContent = sourceTotal;
       const sourcePanel = document.getElementById("sourceSummary");
+      const surveyEntries = document.getElementById("surveyEntries");
+      surveyEntries.hidden = !["survey","device"].includes(activeTab);
+      if (!surveyEntries.hidden) renderEntries(surveyEntries,state.funnels,[activeTab === "survey" ? "source" : "device"]);
+      const activityPanel = document.getElementById("activityPanel");
+      activityPanel.hidden = activeTab !== "activity";
+      if (!activityPanel.hidden) loadActivity(activityPanel,adminPwd);
       sourcePanel.hidden = activeTab !== "survey";
       if (!sourcePanel.hidden) {
-        sourcePanel.innerHTML = `<div class="kpi-head">来源分布 · 共 ${sourceTotal} 份</div>
+        sourcePanel.innerHTML = `<div class="kpi-head">来源分布 · 共 ${sourceTotal} 票</div>
           <div class="kpi-grid">${source.sort((a,b) => b[1]-a[1]).map(([label,n]) =>
             `<div class="kpi-box"><span class="kpi-box-label">${label}</span>
              <span class="kpi-box-val">${n}<small>${sourceTotal ? Math.round(100*n/sourceTotal) : 0}%</small></span></div>`).join("")}</div>`;
@@ -1104,8 +1130,11 @@
       cntRework.textContent = Object.values(reworkCounts).reduce((sum, count) => sum + (Number(count) || 0), 0);
       reworkSurveySummary.hidden = activeTab !== "rework";
       document.getElementById("betaPanel").hidden = activeTab !== "beta";
-      if (activeTab === "beta") loadBetaPanel(state, adminPwd, fmtTime, showToast);
-      searchRow.hidden = ["overview", "beta", "rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
+      if (activeTab === "beta") {
+        renderEntries(document.getElementById("betaEntries"),state.funnels,["trial","invite","comparison"]);
+        loadBetaPanel(state, adminPwd, fmtTime, showToast);
+      }
+      searchRow.hidden = ["overview", "activity", "beta", "rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
       for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
         count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }
@@ -1193,7 +1222,7 @@
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `${row.unlockedStates}/${totalStates} 态 · 点亮 ${row.unlockedSpecies}/${SPECIES_CATALOG.length} 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `🔑 绝密 ${row.finds || 0}/2 · ${row.unlockedStates}/${totalStates} 态 · 点亮 ${row.unlockedSpecies}/${SPECIES_CATALOG.length} 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const letterBtn = document.createElement("button");

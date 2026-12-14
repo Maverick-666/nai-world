@@ -1,10 +1,11 @@
-export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device, startTrial, canPrompt, openFeedback }) {
+export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device, startTrial, inviteStep, comparisonStep, observeOffer, canPrompt, openFeedback }) {
   const card = document.getElementById("betaCard");
   const summary = document.getElementById("betaSummary");
   const form = document.getElementById("betaForm");
   const status = document.getElementById("betaStatus");
   const invite = document.getElementById("betaInvite");
   const error = document.getElementById("betaError");
+  observeOffer(invite.querySelector('[data-beta="try"]'), () => inviteStep("shown"));
   let current = {};
   let shown = false;
   let busy = false;
@@ -43,6 +44,11 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device
     status.textContent = copy;
     form.innerHTML = html;
     form.hidden = !html;
+    if (form.elements.idea) {
+      comparisonStep("eligible");
+      // 只观察第一题，整份问卷在小屏上可能永远无法露出一半。
+      observeOffer(form.querySelector("fieldset"), () => comparisonStep("shown"));
+    }
     if (stage !== "invited") invite.hidden = true;
     updateAccess(current);
   }
@@ -76,7 +82,10 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device
         current = result;
         render();
       }
-      if (action === "feedback") card.scrollIntoView({block:"nearest"});
+      if (action === "feedback" && result.submitted) {
+        comparisonStep("completed");
+        card.scrollIntoView({block:"nearest"});
+      }
       offer();
     } catch {
       if (action !== "status" || !current.status) {
@@ -90,6 +99,7 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device
   }
   form.addEventListener("change", () => {
     if (!form.elements.problem) return;
+    comparisonStep("shown","clicked");
     const problem = form.elements.problem;
     problem.required = form.elements.issue.value === "yes";
     problem.hidden = !problem.required;
@@ -107,7 +117,11 @@ export function setupBeta({ deviceId, updateAccess, canInvite, showToast, device
     send("feedback", Object.fromEntries(new FormData(form)));
   });
   for (const el of [invite, form]) el.addEventListener("click", e => {
-    if (e.target.dataset.beta === "try") startTrial();
+    if (e.target.dataset.beta === "later") invite.hidden = true;
+    if (e.target.dataset.beta === "try") {
+      if (el === invite) inviteStep("shown","clicked");
+      startTrial(el === invite ? inviteStep : null);
+    }
     if (e.target.dataset.beta === "decline") send("decline");
   });
   let timer;

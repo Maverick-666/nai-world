@@ -2,13 +2,14 @@ import { jsonResponse } from "./_shared.js";
 import { playerScope } from "./player.js";
 
 const surveys = { interview: "player_interview_v1", rework: "rework_survey_v2" };
+const entries = ["source", "device", "trial", "invite", "comparison"];
 const allowed = ["eligible", "shown", "clicked", "started", "completed"];
 const prefix = (request, survey) => "funnel_v1:" + playerScope(request) + ":" + survey + ":";
 
 export async function onRequestPost({ request, env }) {
   const { deviceId, survey, stages } = await request.json().catch(() => null) || {};
   if (typeof deviceId !== "string" || !/^d_[a-z0-9]{6,32}$/.test(deviceId) ||
-      typeof survey !== "string" || !Object.hasOwn(surveys, survey) ||
+      typeof survey !== "string" || (!Object.hasOwn(surveys, survey) && !entries.includes(survey)) ||
       !Array.isArray(stages) || !stages.length || stages.length > allowed.length ||
       !stages.every(s => allowed.includes(s))) return jsonResponse({ error: "invalid_event" }, 400);
 
@@ -44,6 +45,17 @@ export async function readFunnels(db, request) {
       FROM events
     `).bind(response + ":" + playerScope(request) + ":", start.length + 1, start, start + "~").all();
     totals[survey] = results[0];
+  }
+  for (const kind of entries) {
+    const start = prefix(request,kind);
+    const { results } = await db.prepare(`
+      SELECT count(json_extract(value,'$.eligible')) eligible,
+        count(json_extract(value,'$.shown')) shown,
+        count(json_extract(value,'$.clicked')) clicked,
+        count(json_extract(value,'$.completed')) completed
+      FROM kv_json WHERE key >= ? AND key < ?
+    `).bind(start, start + "~").all();
+    totals[kind] = results[0];
   }
   return totals;
 }
