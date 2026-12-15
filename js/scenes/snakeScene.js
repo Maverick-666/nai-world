@@ -1,7 +1,7 @@
 import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=3.3.4";
-import { SnakeArcadeGame } from "./snakeArcade.js?v=3.3.5";
+import { SnakeArcadeGame } from "./snakeArcade.js?v=4.3.5";
 
 export const FLUTE_SONGS = [
   {
@@ -463,6 +463,7 @@ export class SnakeScene {
   }
 
   onResize(_prevW, _prevH, w, h) {
+    if (w !== _prevW || h !== _prevH) this.arcade.onPointerUp();
     this.init(w, h);
   }
 
@@ -701,9 +702,9 @@ export class SnakeScene {
     }
   }
 
-  onPointerUp() {
+  onPointerUp(p) {
     if (this.arcade.active) {
-      this.arcade.onPointerUp();
+      this.arcade.onPointerUp(p, this._lastCanvasW, this._lastCanvasH);
     }
   }
 

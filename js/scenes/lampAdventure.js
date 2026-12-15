@@ -46,6 +46,7 @@ export class LampAdventureGame {
 
   start() {
     this.flawlessRun = true;
+    this.showMoveHint = viewport.isTouch;
     this.loadLevel(1);
   }
 
@@ -84,7 +85,7 @@ export class LampAdventureGame {
     this.clearInput();
   }
 
-  clearInput() { this.keys.clear(); this.stick = null; }
+  clearInput() { this.keys.clear(); this.stick = null; this.target = null; }
   exit() {
     if (this.phase !== "idle") this.audio?.stopLampAdventureMusic?.();
     this.phase = "idle";
@@ -107,7 +108,11 @@ export class LampAdventureGame {
       }
     }
     if (!Object.hasOwn(dirs,code)) return false;
-    if (down && this.phase === "playing") this.keys.add(code);
+    if (down && this.phase === "playing") {
+      this.target = null;
+      this.showMoveHint = false;
+      this.keys.add(code);
+    }
     else this.keys.delete(code);
     return true;
   }
@@ -176,8 +181,19 @@ export class LampAdventureGame {
     this.flash = Math.max(0,this.flash-dt);
     let dx = this.stick?.dx || 0, dy = this.stick?.dy || 0;
     for (const code of this.keys) { dx += dirs[code][0]; dy += dirs[code][1]; }
-    const norm = Math.max(1,Math.hypot(dx,dy));
-    this.move(this.player,dx/norm*this.unit*.34*dt,dy/norm*this.unit*.34*dt);
+    const step = this.unit*.34*dt;
+    if (this.target) {
+      [dx,dy] = this.delta(this.player,this.target);
+      const distance = Math.hypot(dx,dy);
+      const before = {...this.player};
+      const scale = Math.min(1,step/Math.max(distance,.001));
+      this.move(this.player,dx*scale,dy*scale);
+      // 与摇杆共用碰撞规则。到达或被书和杯子挡住就停下，不绕路。
+      if (distance <= step || this.distance(before,this.player)+.001 < step) this.target = null;
+    } else {
+      const norm = Math.max(1,Math.hypot(dx,dy));
+      this.move(this.player,dx/norm*step,dy/norm*step);
+    }
     if (dx || dy) this.walk += dt;
     if (dx) this.facing = Math.sign(dx);
     for (const e of this.enemies) {
@@ -198,6 +214,7 @@ export class LampAdventureGame {
       if (!chasing && dist <= step) e.forward = !e.forward;
       if (this.distance(e,this.player) < this.radius*2 && !this.invincible) {
         this.flawlessRun = false;
+        this.target = null;
         this.charge--;
         this.invincible = 1.6;
         const [kx,ky] = this.delta(e,this.player);
@@ -250,12 +267,31 @@ export class LampAdventureGame {
         this[b.action](); return;
       }
     }
-    if (this.phase === "playing") this.stick = {x:p.x,y:p.y,dx:0,dy:0};
+    if (this.phase === "playing") {
+      this.target = null;
+      this.stick = {x:p.x,y:p.y,dx:0,dy:0,start:this.time,dragged:false};
+    }
+  }
+
+  pointerUp(p) {
+    const s = this.stick;
+    this.stick = null;
+    if (!p) { this.target = null; return; }
+    if (!s || s.dragged || this.keys.size || this.phase !== "playing" ||
+        this.time-s.start > .35 || Math.hypot(p.x-s.x,p.y-s.y) >= 8) return;
+    const target = {x:clamp(p.x/this.w,.035,.965), y:clamp(p.y/this.h,.10,.95)};
+    if (this.distance(this.player,target) > this.radius*1.5) {
+      this.showMoveHint = false;
+      this.target = target;
+    }
   }
 
   pointerMove(p) {
     if (!this.stick) return;
     const dx = p.x-this.stick.x, dy = p.y-this.stick.y;
+    if (!this.stick.dragged && Math.hypot(dx,dy)<8) return;
+    this.showMoveHint = false;
+    this.stick.dragged = true;
     const norm = Math.max(this.stickRadius,Math.hypot(dx,dy));
     this.stick.dx = dx/norm;
     this.stick.dy = dy/norm;
@@ -351,7 +387,29 @@ export class LampAdventureGame {
     } else {
       ctx.fillText("已收集 "+collected+" / "+this.items.length,88,51);
     }
-    if (this.stick) {
+    if (this.showMoveHint && this.phase === "playing") {
+      ctx.save();
+      roundedBox(ctx,w/2-134,h-100,268,60,18);
+      ctx.fillStyle = "rgba(21,21,35,.94)"; ctx.fill();
+      ctx.strokeStyle = "rgba(244,210,138,.5)"; ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffe499"; ctx.font = "bold 15px sans-serif";
+      ctx.fillText("轻点地面，奶灯就会走过去",w/2,h-75);
+      ctx.fillStyle = "#fff2cd"; ctx.font = "12px sans-serif";
+      ctx.fillText("点脚下停步 · 按住拖动也能用摇杆",w/2,h-54);
+      ctx.restore();
+    }
+    if (this.target) {
+      const x = this.target.x*this.w, y = this.target.y*this.h;
+      ctx.save();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffda88";
+      ctx.beginPath(); ctx.arc(x,y,9+Math.sin(this.time*6),0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle = "#fff4c7";
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    if (this.stick?.dragged) {
       const s = this.stick,r=this.stickRadius;
       for (const [x,y,radius] of [[s.x,s.y,r],[s.x+s.dx*r,s.y+s.dy*r,r*.39]]) {
         ctx.beginPath(); ctx.arc(x,y,radius,0,2*Math.PI);

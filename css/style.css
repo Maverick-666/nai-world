@@ -5888,6 +5888,50 @@ html.is-water-hover-wet * {
   transition: width 0.2s ease;
 }
 
+.snake-pad:not([hidden]) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: grid;
+  grid-template-columns: repeat(3, var(--key-size));
+  gap: 6px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.snake-pad.is-row { grid-template-columns: repeat(4, var(--key-size)); }
+.snake-pad:not(.is-row) [data-dx="-1"] { grid-area: 2 / 1; }
+.snake-pad:not(.is-row) [data-dy="-1"] { grid-area: 1 / 2; }
+.snake-pad:not(.is-row) [data-dy="1"] { grid-area: 3 / 2; }
+.snake-pad:not(.is-row) [data-dx="1"] { grid-area: 2 / 3; }
+
+.snake-pad button {
+  height: var(--key-size);
+  padding: 0;
+  border: 2px solid #759452;
+  border-radius: 30%;
+  background: linear-gradient(#fffef0, #e4f2c6);
+  color: #385b2b;
+  box-shadow: 0 4px #799655, 0 6px 10px #314b232b;
+  font: bold calc(var(--key-size) * .58)/1 sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.snake-pad button:active {
+  transform: translateY(3px);
+  background: #ffdc73;
+  box-shadow: 0 1px #ac782e;
+}
+
+body:has(.snake-pad:not([hidden])) .toast {
+  width: max-content;
+  max-width: calc(100% - 24px);
+  bottom: 10px;
+}
+
 .snake-arcade-controls {
   position: absolute;
   left: 50%;

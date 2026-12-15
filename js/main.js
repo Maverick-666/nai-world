@@ -20,8 +20,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.3.4";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.4";
+} from "./community.js?v=4.3.5";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.5";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -38,11 +38,11 @@ import { TurtleScene } from "./scenes/turtleScene.js?v=4.3.1";
 import { EggScene } from "./scenes/eggScene.js?v=4.3.1";
 import { ChickenScene } from "./scenes/chickenScene.js?v=4.3.1";
 import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.3.1";
-import { SnakeScene } from "./scenes/snakeScene.js?v=4.3.1";
+import { SnakeScene } from "./scenes/snakeScene.js?v=4.3.5";
 import { FoxDock } from "./scenes/foxDock.js";
 import { FoxScene } from "./scenes/foxScene.js";
 import { PandaScene } from "./scenes/pandaScene.js?v=4.2.2";
-import { LampScene } from "./scenes/lampScene.js?v=4.3.1";
+import { LampScene } from "./scenes/lampScene.js?v=4.3.5";
 import { TeabagScene } from "./scenes/teabagScene.js?v=4.3.1";
 
 const stageShell = document.getElementById("stageShell");
@@ -85,6 +85,7 @@ const snakeFluteSong = document.getElementById("snakeFluteSong");
 const snakeSongSwitchBtn = document.getElementById("snakeSongSwitchBtn");
 const snakeFluteBtns = Array.from(document.querySelectorAll("#snakeFluteBar [data-flute-hole]"));
 const snakeFluteProgressFill = document.getElementById("snakeFluteProgressFill");
+const snakePad = document.getElementById("snakePad");
 const snakeArcadeControls = document.getElementById("snakeArcadeControls");
 const snakeArcadeContinue = document.getElementById("snakeArcadeContinue");
 const snakeArcadeAction = document.getElementById("snakeArcadeAction");
@@ -439,7 +440,7 @@ function syncLampControls() {
     questExitBtn.textContent = "✕";
     questExitBtn.title = "退出冒险，返回书桌";
     questExitBtn.setAttribute("aria-label", questExitBtn.title);
-    if (viewport.isTouch || viewport.isCompact) showToast("💡 暗夜桌面视野较广，建议用平板/电脑或切换横屏体验更佳");
+    if (!viewport.isTouch) showToast("💡 轻点地面移动，点脚下停步 · 拖动可用摇杆");
   }
   resizeCanvas();
   updateCursorMode();
@@ -543,7 +544,35 @@ if (questExitBtn) {
   });
 }
 
+function syncSnakePad() {
+  const playable = isSnakeArcadeActive() && !activeScene.portalActive &&
+    (activeScene.arcadePhase === "ready" || activeScene.arcadePhase === "playing");
+  const pad = playable && activeScene.arcade._computeBoardRect(canvasW, canvasH).pad;
+  snakePad.hidden = !pad;
+  if (!pad) return;
+  snakePad.classList.toggle("is-row", pad.row);
+  snakePad.style.top = pad.top + "px";
+  snakePad.style.setProperty("--key-size", pad.size + "px");
+}
+
+for (const key of snakePad.querySelectorAll("button")) {
+  const turn = () => {
+    if (!snakePad.hidden && isSnakeArcadeActive()) {
+      activeScene.queueArcadeDirection(Number(key.dataset.dx), Number(key.dataset.dy));
+    }
+  };
+  key.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    turn();
+  });
+  key.addEventListener("click", e => {
+    if (e.detail === 0) turn(); // 键盘和辅助功能触发，不重复处理触摸点击
+  });
+}
+
 function syncSnakeControls() {
+  syncSnakePad();
   const inSnake = currentSpeciesId === "snake";
   const inArcade = isSnakeArcadeActive();
   const inPortal = Boolean(inSnake && activeScene?.portalActive);
@@ -1112,6 +1141,7 @@ function resizeCanvas() {
   for (const sc of Object.values(scenes)) {
     sc.onResize(prevW, prevH, canvasW, canvasH);
   }
+  syncSnakePad();
   updateDockArrows();
 }
 
@@ -1345,8 +1375,13 @@ function updateCursorMode() {
   }
 }
 
+// 仅在两个小游戏的画布内阻止浏览器接管滑动，保留页面其他区域的默认手势。
+canvas.addEventListener("touchmove", e => {
+  if (e.cancelable && (isLampAdventureActive() || isSnakeArcadeActive())) e.preventDefault();
+}, {passive:false});
+
 canvas.addEventListener("pointerdown", (e) => {
-  if ((currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
+  if ((currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
   e.preventDefault();
   hasUserInteracted = true;
   activity.input();
@@ -1398,7 +1433,7 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if ((currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
+  if ((currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
   const p = getCanvasPoint(e);
   input.isTouch = e.pointerType === "touch";
   input.active = true;
@@ -1429,12 +1464,16 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 function handlePointerUp(event) {
-  if ((currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox") && event.isPrimary === false) return;
+  if ((currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && event.isPrimary === false) return;
   if (currentSpeciesId === "capybara" || currentSpeciesId === "panda" || currentSpeciesId === "fox") {
     const rect = canvas.getBoundingClientRect();
     const cancelled = event.type !== "pointerup" || ((currentSpeciesId === "panda" || currentSpeciesId === "fox") &&
       (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom));
     activeScene?.onPointerUp(cancelled, cancelled ? undefined : getCanvasPoint(event));
+  } else if (isLampAdventureActive() || isSnakeArcadeActive()) {
+    const end = input.down && event.type === "pointerup" ? getCanvasPoint(event) : null;
+    if (isLampAdventureActive()) activeScene.onPointerUp(!end,end);
+    else activeScene.onPointerUp(end);
   } else if (currentSpeciesId === "chicken" || currentSpeciesId === "lamp") {
     activeScene?.onPointerUp?.(event.type !== "pointerup");
   } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag") {
@@ -1459,16 +1498,16 @@ function handlePointerUp(event) {
 canvas.addEventListener("pointerup", handlePointerUp);
 canvas.addEventListener("pointercancel", handlePointerUp);
 canvas.addEventListener("lostpointercapture", (event) => {
-  if (input.down && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox")) handlePointerUp(event);
+  if (input.down && (isSnakeArcadeActive() || currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox")) handlePointerUp(event);
 });
 window.addEventListener("blur", (event) => {
   if (isLampAdventureActive()) activeScene.clearAdventureInput();
-  if (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox") handlePointerUp(event);
+  if (isSnakeArcadeActive() || currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox") handlePointerUp(event);
 });
 document.addEventListener("visibilitychange", (event) => {
   if (document.hidden && (currentSpeciesId === "panda" || currentSpeciesId === "fox")) activeScene.sound.stop();
   if (document.hidden && isLampAdventureActive()) activeScene.clearAdventureInput();
-  if (document.hidden && (currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox")) handlePointerUp(event);
+  if (document.hidden && (isSnakeArcadeActive() || currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox")) handlePointerUp(event);
 });
 canvas.addEventListener("pointerleave", () => {
   if (!input.down) {

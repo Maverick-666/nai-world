@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.4";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.5";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -556,6 +556,16 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.3.5",
+    date: "2026.12.15",
+    badge: "操作优化",
+    title: "贪吃奶蛇和暗夜书桌，点一下也能玩",
+    items: [
+      "竖屏玩贪吃奶蛇时，按下棋盘下方的方向键即可出发或转弯。也可以轻点蛇头四周，或在画面中央短滑、连续拐弯。",
+      "暗夜探索中轻点地面，奶灯会走向光标。点脚下停步，遇到障碍请换个落点。拖动摇杆和键盘操作依然保留。",
+    ],
+  },
   {
     version: "v4.3.4",
     date: "2026.12.14",

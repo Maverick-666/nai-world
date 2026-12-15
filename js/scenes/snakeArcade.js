@@ -1,4 +1,4 @@
-import { viewport } from "../viewport.js?v=3.3.4";
+import { viewport } from "../viewport.js?v=4.0.0-p0";
 
 export const GRID_COLS = 16;
 export const GRID_ROWS = 10;
@@ -65,7 +65,7 @@ export class SnakeArcadeGame {
 
     this.active = false;
     this.phase = "idle"; // idle | ready | playing | bonked | won
-    this.readyReason = ""; // "endless" | "hurt" | ""
+    this.readyReason = ""; // "start" | "endless" | "hurt" | ""
     this.endless = false;
     this.lives = 0;
     this.endlessHealCounter = 0;
@@ -130,6 +130,7 @@ export class SnakeArcadeGame {
 
   continueEndless() {
     if (!this.active || this.phase !== "won") return false;
+    this.onPointerUp();
     this.endless = true;
     this.lives = ENDLESS_MAX_LIVES;
     this.endlessHealCounter = 0;
@@ -160,8 +161,8 @@ export class SnakeArcadeGame {
   }
 
   _resetRound() {
-    this.phase = "playing";
-    this.readyReason = "";
+    this.phase = viewport.isTouch ? "ready" : "playing";
+    this.readyReason = viewport.isTouch ? "start" : "";
     this.endless = false;
     this.lives = 0;
     this.endlessHealCounter = 0;
@@ -438,7 +439,7 @@ export class SnakeArcadeGame {
       this.phase = "playing";
       this.readyReason = "";
       this.moveAccum = this.stepInterval * 0.65;
-      this.audio?.setSnakeArcadeBgmRate?.(1.05);
+      if (this.endless) this.audio?.setSnakeArcadeBgmRate?.(1.05);
       return true;
     }
 
@@ -454,6 +455,7 @@ export class SnakeArcadeGame {
   onPointerDown(p) {
     if (!this.active || (this.phase !== "playing" && this.phase !== "ready")) return;
     this.swipeOrigin = { x: p.x, y: p.y };
+    this.touchTime = this.time;
     this.swipeConsumed = false;
   }
 
@@ -463,8 +465,10 @@ export class SnakeArcadeGame {
     }
     const dx = p.x - this.swipeOrigin.x;
     const dy = p.y - this.swipeOrigin.y;
-    const threshold = this.swipeConsumed ? 24 : 18;
-    if (Math.hypot(dx, dy) < threshold) return;
+    const threshold = this.swipeConsumed ? 14 : 10;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
+    // 斜向抖动先等主方向明确，连续长划时保留下一次直角转弯。
+    if (Math.abs(Math.abs(dx) - Math.abs(dy)) < 3) return;
     if (Math.abs(dx) >= Math.abs(dy)) {
       this.queueDirection(dx > 0 ? 1 : -1, 0);
     } else {
@@ -474,7 +478,22 @@ export class SnakeArcadeGame {
     this.swipeConsumed = true;
   }
 
-  onPointerUp() {
+  onPointerUp(p, w, h) {
+    if (p && this.swipeOrigin) {
+      // 部分手机在快速划动中只交付按下和抬起两个坐标。
+      this.onPointerMove(p);
+      const travel = Math.hypot(p.x-this.swipeOrigin.x,p.y-this.swipeOrigin.y);
+      if (!this.swipeConsumed && travel < 7 && this.time-this.touchTime < .35) {
+        const {bx,by,cell} = this._computeBoardRect(w,h);
+        const head = this.segments[0];
+        const dx = p.x - bx - (head.x+.5)*cell;
+        const dy = p.y - by - (head.y+.5)*cell;
+        if (Math.max(Math.abs(dx),Math.abs(dy)) > cell*.48) {
+          if (Math.abs(dx) > Math.abs(dy)) this.queueDirection(Math.sign(dx),0);
+          else this.queueDirection(0,Math.sign(dy));
+        }
+      }
+    }
     this.swipeOrigin = null;
     this.swipeConsumed = false;
   }
@@ -538,6 +557,7 @@ export class SnakeArcadeGame {
   }
 
   _handleCollision(head) {
+    this.onPointerUp();
     if (this.endless && this.lives > 1) {
       this.lives -= 1;
       this.hurtFlash = 0.65;
@@ -668,8 +688,14 @@ export class SnakeArcadeGame {
   _computeBoardRect(w, h) {
     const compact = viewport.isTouch || viewport.isCompact || w < 580 || h < 420;
     const isShort = h < 340;
-    const reserveTop = compact ? (isShort ? 30 : 34) : 52;
-    const reserveBottom = compact ? (isShort ? 14 : 26) : 40;
+    const portraitPad = viewport.isTouch && h > w;
+    const reserveTop = portraitPad ? 44 : compact ? (isShort ? 30 : 34) : 52;
+    // 棋盘提示留 52px，底部留 56px 给系统手势和解锁提示。
+    const room = h - reserveTop - Math.floor((w-16)/GRID_COLS)*GRID_ROWS - 108;
+    const row = room < 3*46 + 12;
+    const size = clamp(Math.round(w*.17), 46, row ? 64 : Math.min(68, Math.floor((room-12)/3)));
+    const padHeight = row ? size : size*3+12;
+    const reserveBottom = portraitPad ? 108 + padHeight : compact ? 34 : 40;
     const padX = compact ? 8 : clamp(w * 0.035, 10, 34);
     const availW = Math.max(200, w - padX * 2);
     const availH = Math.max(100, h - reserveTop - reserveBottom);
@@ -681,7 +707,9 @@ export class SnakeArcadeGame {
     const by = isTallPortrait
       ? Math.round(reserveTop + Math.min(availH - bh, Math.max(18, availH * 0.22)))
       : Math.round(reserveTop + (availH - bh) * 0.45);
-    return { bx, by, bw, bh, cell };
+    const top = by + bh + 52 + Math.round((h - by - bh - reserveBottom)*.65);
+    const pad = portraitPad ? {top, size, row} : null;
+    return { bx, by, bw, bh, cell, pad };
   }
 
   draw(ctx, w, h, isNight, sprites = {}) {
@@ -700,7 +728,7 @@ export class SnakeArcadeGame {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    const { bx, by, bw, bh, cell } = this._computeBoardRect(w, h);
+    const { bx, by, bw, bh, cell, pad } = this._computeBoardRect(w, h);
 
     // 2. 顶部 HUD 进度条（无尽模式采用定制 3D 宝石立体爱心与充能槽）
     const isNarrowHud = w < 580 || h < 420;
@@ -953,16 +981,15 @@ export class SnakeArcadeGame {
 
     // 7. 定格待出发提示条 / 划屏操控轻提示 / 撞晕或通关提示横幅
     if (this.phase === "ready") {
-      const pillText =
-        this.readyReason === "endless"
-          ? "无尽就绪（3条命）· 划屏或方向键出发"
-          : `剩余 ${this.lives} 条命 · 划屏或方向键继续`;
+      const pillText = this.readyReason === "start" ? (pad ? "按下方方向键出发 · 也可点按或短滑" : "轻点蛇头前方或两侧 · 也可短滑出发")
+        : this.readyReason === "endless" ? "无尽就绪 · 点按、短滑或方向键出发"
+        : `剩余 ${this.lives} 条命 · 选方向继续`;
       ctx.font = `700 ${clamp(Math.round(cell * 0.36), 11, 13)}px "PingFang SC", sans-serif`;
       const textW = ctx.measureText(pillText).width;
-      const pillW = clamp(textW + 46, 220, Math.min(bw - 10, 336));
+      const pillW = Math.min(w - 12, textW + 46);
       const pillH = 28;
       const pillX = bx + (bw - pillW) * 0.5;
-      const pillY = by + bh + 44 < h ? by + bh + 14 : by + bh - pillH - 10;
+      const pillY = Math.min(h-pillH-3, by + bh + 14);
       ctx.fillStyle = isNight ? "rgba(14, 30, 24, 0.92)" : "rgba(255, 251, 236, 0.95)";
       roundRectPath(ctx, pillX, pillY, pillW, pillH, 999);
       ctx.fill();
@@ -972,21 +999,21 @@ export class SnakeArcadeGame {
 
       const totalContentW = 18 + textW;
       const contentStartX = bx + bw * 0.5 - totalContentW * 0.5;
-      this._drawHeartIcon(ctx, contentStartX + 7, pillY + pillH * 0.5 + 0.5, 13, {
+      if (this.endless) this._drawHeartIcon(ctx, contentStartX + 7, pillY + pillH * 0.5 + 0.5, 13, {
         filled: true,
         isNight,
       });
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillStyle = isNight ? "#f4f9ee" : "#3a2e16";
-      ctx.fillText(pillText, contentStartX + 19, pillY + pillH * 0.5);
+      ctx.fillText(pillText, this.endless ? contentStartX + 19 : pillX + 23, pillY + pillH * 0.5);
     } else if (this.phase === "playing" && (viewport.isTouch || isNarrowHud) && by + bh + 44 < h) {
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       ctx.fillStyle = isNight ? "rgba(216, 242, 220, 0.56)" : "rgba(48, 72, 36, 0.52)";
       ctx.font = `600 11.5px "PingFang SC", sans-serif`;
-      ctx.fillText("👆 屏幕任意处滑动转向 · 右上角可横屏全屏", bx + bw * 0.5, by + bh + 16);
+      ctx.fillText(pad ? "按方向键转弯 · 也可轻点蛇头四周或短滑" : "轻点蛇头上、下、左、右转向 · 也可在屏幕中央短滑", bx + bw * 0.5, by + bh + 16);
       ctx.restore();
     } else if (this.phase === "bonked" || this.phase === "won") {
       ctx.fillStyle = this.phase === "won" ? "rgba(28, 52, 24, 0.38)" : "rgba(20, 24, 18, 0.46)";

@@ -1,7 +1,7 @@
 import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
-import { LampAdventureGame } from "./lampAdventure.js?v=4.1.1";
+import { LampAdventureGame } from "./lampAdventure.js?v=4.3.5";
 
 const RUN_DURATION = .95;
 const NIGHTLIGHT_HOLD = 3;
@@ -82,7 +82,6 @@ export class LampScene {
     if (w !== this.w || h !== this.h) this.onPointerUp(true);
     this.w = this.adventure.w = w;
     this.h = this.adventure.h = h;
-    this.adventure.stick = null;
   }
 
   setNightMode(isNight) {
@@ -219,7 +218,8 @@ export class LampScene {
       this.onPointerUp(true);
     }
   }
-  onPointerUp(cancelled = false) {
+  onPointerUp(cancelled = false, p) {
+    if (this.adventureActive) this.adventure.pointerUp(cancelled ? null : p);
     if (cancelled) this.petTail = 0;
     if (!cancelled && this.petting) {
       if (this.petCharge === 1) {
@@ -230,7 +230,6 @@ export class LampScene {
       }
     }
     this.hold = null;
-    this.adventure.stick = null;
   }
 
   update(dt) {
