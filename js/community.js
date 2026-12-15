@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.6";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.4.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -328,20 +328,25 @@ export const SPECIES_CATALOG = [
   {
     id: "teabag",
     series: "mashup",
-    releasedAt: "2026-12-09T11:15:00+08:00",
+    releasedAt: "2026-12-15T17:26:00+08:00",
     name: "奶茶包",
     en: "Nai-Teabag",
     emoji: "🧋",
-    habitat: "午后暖阳玻璃茶杯",
+    habitat: "晴雨茶室",
     avatar: "assets/images/teabag-idle.webp",
-    hint: "从天而降入清水、手捏泡茶、3D 前倾惊魂、被抛弃喝光再烧水重泡；原型图取自小红书「奶mo大王」",
-    shareHook: "新展厅「万物可奶」首位伙伴 🧋 奶茶包上线！原型来自小红书「奶mo大王」，从天而降泡茶、喝光重泡超解压！",
+    hint: "怕下水，泡舒服了又舍不得上岸。轻点茶罐打个招呼。原型图取自小红书「奶mo大王」。",
+    shareHook: "叫它下水它躲，泡舒服了又不肯走。到底谁泡谁？",
     states: [
-      { key: "drop", label: "初见端倪", clue: "选中底部奶茶包图标点击清澈玻璃杯中央，看它从天而降扑通入水" },
-      { key: "steep", label: "茶香四溢", clue: "用手掌在清水中捏着奶茶包来回晃动，把清水慢慢泡成浓郁琥珀茶色" },
-      { key: "egg_drink", label: "逃离虎口", clue: "隐藏奇遇彩蛋：泡好茶后点击透明玻璃杯右侧的大杯柄，杯子前倾要喝茶时小心茶包跳出来！" },
+      { key: "drop", label: "初见端倪", clue: "点两次桌边的茶罐，或直接把奶茶包拖进水里" },
+      { key: "steep", label: "茶香四溢", clue: "轻点杯中奶茶包四次，或捏着它来回晃动，泡出琥珀茶色" },
+      { key: "doze", label: "再泡五分钟", clue: "泡好茶后，放下手，让它安静地漂一会儿" },
+      { key: "puff", label: "鼓起腮帮子", clue: "等水变成琥珀色，按住它的肚子，看看茶汁从哪儿冒出来" },
+      { key: "guard", label: "不给捏了", clue: "松开它的肚子，趁它还记得，马上再捏一次" },
+      { key: "dizzy", label: "天旋地转", clue: "茶泡好后，点一下金茶匙，等漩涡慢下来" },
+      { key: "egg_tug", label: "到底谁泡谁", clue: "泡好茶，连拉三次左边的黄茶签。这次轮到你的手下水了！" },
+      { key: "egg_drink", label: "逃离虎口", clue: "点一下玻璃杯右侧的杯柄，看看谁先跳出来" },
       { key: "abandoned", label: "被抛弃了", clue: "茶包跳出摔趴在木桌上后，用手掌把它快速划出屏幕" },
-      { key: "comeback", label: "重返战场", clue: "把茶包划飞后点击茶杯喝光，再用热水壶加满清水，让奶茶包第二次从天而降入杯" },
+      { key: "comeback", label: "重返战场", clue: "甩飞后点杯子喝光茶，选热水壶给空杯加水，再请它入杯" },
     ],
   },
   {
@@ -548,14 +553,27 @@ export const EGG_RIDDLES = {
   "lamp:egg_nightmare": { riddle: "夜深以后，灯罩还是经不起连拍。要是整间屋子都停了电，谁来照亮桌角？" },
   "lamp:egg_flawless": { riddle: "暗处有眼睛。回到亮光里时，你还能带回出发时的每一格电吗？" },
   "lamp:egg_nightlight": { riddle: "夜里关了灯，它还是喜欢有人陪。摸摸它的肚子，多陪它一会儿。" },
+  "teabag:egg_tug": { riddle: "茶色渐浓，杯沿垂着一张黄纸签。它不肯出来，多拉几回，你还拉得动吗？" },
   "teabag:egg_drink": {
-    riddle: "等奶茶包泡进杯里后，轻轻点一下玻璃杯最右侧的大杯柄（别跟茶包搞混哦），杯子好像会凌空前倾要喝茶，跳出来后还能用手捡回或直接划飞它…",
+    riddle: "茶包泡得正舒服。假如你想端起杯子喝一口，手会伸向哪里？",
   },
 };
 
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v4.4.0",
+    date: "2026.12.15",
+    badge: "奶物改造",
+    title: "奶茶包的下午茶",
+    items: [
+      "奶茶包搬进晴雨茶室。点两次茶罐，轻点或晃动泡出红茶。切到雨夜，听它在雨声里打盹。",
+      "捏捏肚子、转动金茶匙，试试左边的黄茶签。杯柄惊吓、甩飞和喝光重泡也都还在。",
+      "奶茶包图鉴从 5 态扩到 10 态，已解锁的记录保留。全馆共 20 个物种、125 态。",
+      "新一轮「下一只」开放，每个浏览器再得 2 票，历史票数与提名继续累计。",
+    ],
+  },
   {
     version: "v4.3.6",
     date: "2026.12.15",

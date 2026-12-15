@@ -1,7 +1,7 @@
 import { setupActivity } from "./activity.js?v=4.3.4";
 import { createFunnel, isFirstVisit, observeOffer, setupInterviewInvite, setupInterviewSteps } from "./feedback.js?v=4.3.6";
 import { setupBeta } from "./beta.js?v=4.3.4";
-import { SoundEngine } from "./audio.js?v=4.2.0";
+import { SoundEngine } from "./audio.js?v=4.4.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
@@ -20,8 +20,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.3.6";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.6";
+} from "./community.js?v=4.4.0";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.4.0";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -43,7 +43,7 @@ import { FoxDock } from "./scenes/foxDock.js";
 import { FoxScene } from "./scenes/foxScene.js";
 import { PandaScene } from "./scenes/pandaScene.js?v=4.2.2";
 import { LampScene } from "./scenes/lampScene.js?v=4.3.5";
-import { TeabagScene } from "./scenes/teabagScene.js?v=4.3.1";
+import { TeabagScene } from "./scenes/teabagScene.js?v=4.4.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -113,7 +113,7 @@ const interviewInvite = document.getElementById("interviewInvite");
 const announceModal = document.getElementById("announceModal");
 const announceCloseBtn = document.getElementById("announceCloseBtn");
 const announceConfirmBtn = document.getElementById("announceConfirmBtn");
-const announceFoxBtn = document.getElementById("announceFoxBtn");
+const announceTeabagBtn = document.getElementById("announceTeabagBtn");
 const infoBtn = document.getElementById("infoBtn");
 const guidePillText = document.getElementById("guidePillText");
 const secretClueBtn = document.getElementById("secretClueBtn");
@@ -1381,7 +1381,7 @@ canvas.addEventListener("touchmove", e => {
 }, {passive:false});
 
 canvas.addEventListener("pointerdown", (e) => {
-  if ((currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
+  if ((currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
   e.preventDefault();
   hasUserInteracted = true;
   activity.input();
@@ -1433,7 +1433,7 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if ((currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
+  if ((currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
   const p = getCanvasPoint(e);
   input.isTouch = e.pointerType === "touch";
   input.active = true;
@@ -1464,7 +1464,7 @@ canvas.addEventListener("pointermove", (e) => {
 });
 
 function handlePointerUp(event) {
-  if ((currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && event.isPrimary === false) return;
+  if ((currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && event.isPrimary === false) return;
   if (currentSpeciesId === "capybara" || currentSpeciesId === "panda" || currentSpeciesId === "fox") {
     const rect = canvas.getBoundingClientRect();
     const cancelled = event.type !== "pointerup" || ((currentSpeciesId === "panda" || currentSpeciesId === "fox") &&
@@ -1474,9 +1474,9 @@ function handlePointerUp(event) {
     const end = input.down && event.type === "pointerup" ? getCanvasPoint(event) : null;
     if (isLampAdventureActive()) activeScene.onPointerUp(!end,end);
     else activeScene.onPointerUp(end);
-  } else if (currentSpeciesId === "chicken" || currentSpeciesId === "lamp") {
+  } else if (currentSpeciesId === "chicken" || currentSpeciesId === "lamp" || currentSpeciesId === "teabag") {
     activeScene?.onPointerUp?.(event.type !== "pointerup");
-  } else if (currentSpeciesId === "snake" || currentSpeciesId === "teabag") {
+  } else if (currentSpeciesId === "snake") {
     activeScene?.onPointerUp?.();
   }
   if (event.type !== "pointerup") activity.reset();
@@ -1614,7 +1614,7 @@ const MOBILE_TOOL_HINTS = {
     fox: "点地面带路，左右拖动空地探索秋林",
     panda: "轻点耳朵或脚掌，来回揉揉小肚皮",
     lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚，往上拖提起",
-    teabag: "✋ 拖茶包泡茶 / 点右杯柄吓它 / 甩出杯外",
+    teabag: "✋ 点两次茶罐，轻点泡茶。长按捏肚子，点金匙搅茶",
     egg: "✋ 轻捏蛋身 QQ 弹、按住揉一揉或轻点哄睡",
     capybara: "✋ 轻抚水豚脑门、按压潜汤或连戳试探禅定",
     chicken: "✋ 轻抚奶鸡或拖出左侧进入接蛋小游戏",
@@ -2669,7 +2669,8 @@ function renderCommunityModal() {
     return `
       <button class="dex-card ${spProg.mastered ? "is-unlocked" : ""}" type="button" data-jump-species="${s.id}">
         <div class="dex-card-head">
-          <span class="dex-card-emoji" aria-hidden="true">${s.emoji}</span>
+          <span class="dex-card-emoji" aria-hidden="true">${s.id === "teabag" ? `<img src="${s.avatar}" width="32" alt="">` : s.emoji}</span>
+          ${isSpeciesNew(s) ? '<span class="gallery-badge is-new">NEW</span>' : ""}
           <span class="dex-card-state">${spProg.mastered ? "已点亮 🏆" : `${spProg.unlocked}/${spProg.total} 项`}</span>
         </div>
         <div class="dex-card-name">${s.name} · ${s.habitat}</div>
@@ -3125,7 +3126,7 @@ function renderGalleryModal() {
     } else {
       galleryOrderNote.textContent =
         community.hourlyUpdatedAt > 0
-          ? "按前 1 小时爱心增量实时排位 · 24h 新物种享 NEW 标记"
+          ? "按前 1 小时爱心增量实时排位 · 上新和重做后 24 小时内标记 NEW"
           : "按全站人气与每小时增量排位 · 点卡片直达观察箱";
     }
   }
@@ -3560,7 +3561,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_RELEASE_SEEN = "nai_world_release_4_3";
+const LS_RELEASE_SEEN = "nai_world_release_4_4";
 
 function dismissInterviewInvite() {
   interviewInviteFlow.shown();
@@ -3585,10 +3586,10 @@ function dismissAnnounceModal() {
 
 announceCloseBtn.addEventListener("click", dismissAnnounceModal);
 announceConfirmBtn.addEventListener("click", dismissAnnounceModal);
-announceFoxBtn.addEventListener("click", () => {
+announceTeabagBtn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  applySpeciesUI("fox");
+  applySpeciesUI("teabag");
 });
 announceModal.addEventListener("click", (e) => {
   if (e.target === announceModal) dismissAnnounceModal();
@@ -4332,6 +4333,10 @@ function pollSpeciesStates(speciesId, scene) {
     case "teabag": {
       if (scene.didDropFlag) handleStateDiscovery("teabag", "drop");
       if (scene.didSteepFlag) handleStateDiscovery("teabag", "steep");
+      if (scene.restTime >= 4) handleStateDiscovery("teabag", "doze");
+      if (scene.tapStart?.squeeze) handleStateDiscovery("teabag", scene.tapStart.squeeze);
+      if (scene.swirl?.glide > .91) handleStateDiscovery("teabag", "dizzy");
+      if (scene.didTugFlag) handleStateDiscovery("teabag", "egg_tug");
       if (scene.didDrinkEggFlag) handleStateDiscovery("teabag", "egg_drink");
       if (scene.didAbandonedFlag) handleStateDiscovery("teabag", "abandoned");
       if (scene.didComebackFlag) handleStateDiscovery("teabag", "comeback");
@@ -4462,7 +4467,7 @@ function drawCustomToolCursor(ctx) {
     return;
   }
 
-  if (currentSpeciesId === "teabag" && activeScene?.isCupTilting?.()) {
+  if (currentSpeciesId === "teabag" && (activeScene.isCupTilting() || activeScene.tapStart?.squeeze || activeScene.tinPress || activeScene.bagState === "dropping")) {
     return;
   }
 
@@ -4562,7 +4567,7 @@ function loop(now) {
     return;
   }
 
-  const hideTeabagHand = currentSpeciesId === "teabag" && Boolean(activeScene?.isCupTilting?.());
+  const hideTeabagHand = currentSpeciesId === "teabag" && Boolean(activeScene?.isCupTilting?.() || activeScene.tapStart?.squeeze);
   const showHand = currentSpeciesId !== "panda" && (currentSpeciesId !== "fox" || (activeScene.press?.hit || activeScene.press?.clue)) && input.tool === "primary" && input.down && !isChickenCatchActive() && !isSnakeArcadeActive() && !isLampAdventureActive() && !hideTeabagHand;
   handController.update(dt, input, showHand);
 

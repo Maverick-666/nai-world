@@ -70,9 +70,10 @@ test("TeabagScene supports clear-water drop splash (1.43s BOOM), hand steeping, 
   assert.equal(sp.series, "mashup");
   assert.deepEqual(
     sp.states.map((s) => s.key),
-    ["drop", "steep", "egg_drink", "abandoned", "comeback"]
+    ["drop", "steep", "doze", "puff", "guard", "dizzy", "egg_tug", "egg_drink", "abandoned", "comeback"]
   );
   assert.ok(EGG_RIDDLES["teabag:egg_drink"]);
+  assert.ok(EGG_RIDDLES["teabag:egg_tug"]);
 
   const scene = new TeabagScene(audio);
   scene.init(960, 600);
@@ -162,6 +163,8 @@ test("TeabagScene supports clear-water drop splash (1.43s BOOM), hand steeping, 
   assert.equal(scene.didComebackFlag, false);
   assert.ok(scene.sprites.kettle);
 
+  assert.equal(calls.includes("crab_scream"), false);
+
   // Re-trigger handle -> sprawled -> Option B: Swipe fast / release near edge -> yeeted off-screen unlocks abandoned
   scene.onPointerDown({ x: L.handleBox.gripX, y: L.handleBox.gripY }, { tool: "primary", isTouch: false });
   for (let i = 0; i < 160 && scene.eggSeq; i++) scene.update(0.02, {});
@@ -174,7 +177,7 @@ test("TeabagScene supports clear-water drop splash (1.43s BOOM), hand steeping, 
   scene.onPointerUp();
   assert.equal(scene.bagState, "yeeted");
   assert.equal(scene.didAbandonedFlag, true);
-  assert.ok(calls.includes("crab_scream"));
+  assert.equal(calls.filter(c => c === "crab_scream").length, 1);
 
   // Flies off-screen -> cup keeps steeped tea ready to drink (does NOT reset to clear water immediately!)
   for (let i = 0; i < 90; i++) scene.update(0.02, {});
@@ -223,6 +226,8 @@ test("TeabagScene supports clear-water drop splash (1.43s BOOM), hand steeping, 
   scene.onPointerMove({ x: 950, y: scene.sprawlPos.y }, { tool: "primary", down: true }, 960, 600, 120);
   assert.equal(scene.draggingSprawl, false);
   assert.equal(scene.bagState, "yeeted");
+  scene.onPointerUp();
+  assert.equal(calls.filter(c => c === "crab_scream").length, 2);
 });
 
 test("Leaderboard Top 10 grants 2x voting weight, Top 3 gold nominations, and comment rankTier badges without leaking deviceId", async () => {

@@ -34,6 +34,7 @@ export class SoundEngine {
     // 自然环境点缀音定时器（林间鸟鸣 / 草原夜虫）
     this.forestAmbienceTimer = 1.6;
     this.savannaAmbienceTimer = 2.4;
+    this.teaRainTimer = 0;
 
     this.customLaughBuffer = null;
     this.customLaughUrl = null;
@@ -381,6 +382,20 @@ export class SoundEngine {
             this.forestAmbienceTimer = 6.0 + Math.random() * 6.0;
           }
         }
+      }
+    } else if (this.habitat === "teabag" && this.isNight) {
+      // 沿用环境声通道铺出远雨，近处檐雨用短促、不规则的滴答声。
+      const rain = (.105 + .012 * Math.sin(now * 1.3)) * this.duckFactor;
+      this.oceanFilter.frequency.setTargetAtTime(520, now, .2);
+      this.oceanGain.gain.setTargetAtTime(rain * .32, now, .2);
+      this.forestFilter.frequency.setTargetAtTime(2150, now, .2);
+      this.forestGain.gain.setTargetAtTime(rain, now, .2);
+      this.savannaGain.gain.setTargetAtTime(.0001, now, .2);
+      this.teaRainTimer -= dt;
+      if (this.teaRainTimer <= 0) {
+        this.teaRainTimer = .025 + Math.random() * .125;
+        this._teaTexture(Math.random() * 3, .018 + Math.random() * .048, 1,
+          rain * (.8 + Math.random() * 3), 800 + Math.random() * 3200, false);
       }
     } else if (this.habitat === "egg" || this.habitat === "teabag" || this.habitat === "lamp" || this.habitat === "panda") {
       // 温暖室内窗边氛围：极轻柔的窗外微风与静谧暖意
@@ -1398,7 +1413,7 @@ export class SoundEngine {
   }
 
   /** 播放原版魔改奶龙大笑（优先播放 nailong-laugh.mp3，否则程序化兜底） */
-  playNailongLaugh() {
+  playNailongLaugh(volume = 0.42) {
     if (!this.enabled) {
       return this.customLaughBuffer
         ? Math.min(4.8, Math.max(2.6, this.customLaughBuffer.duration + 0.15))
@@ -1428,7 +1443,7 @@ export class SoundEngine {
       src.buffer = this.customLaughBuffer;
       const gain = this.ctx.createGain();
       // v2.0 柔和降噪：将爆笑相对响度从 1.0 下调至 0.42，保留喜剧反差但不炸耳
-      gain.gain.value = 0.42;
+      gain.gain.value = volume;
       src.connect(gain);
       gain.connect(this.masterGain);
       src.start(this.ctx.currentTime + 0.12);
@@ -1438,7 +1453,7 @@ export class SoundEngine {
 
     if (this.customLaughUrl) {
       const el = new Audio(this.customLaughUrl);
-      el.volume = Math.max(0.04, Math.min(1, this.masterVolume * 0.42));
+      el.volume = Math.max(0.04, Math.min(1, this.masterVolume * volume));
       this.activeHtmlAudio = el;
       setTimeout(() => {
         el.play().catch(() => {});
@@ -1987,8 +2002,8 @@ export class SoundEngine {
   }
 
   /** 猫鼠联动：番茄被踢飞到正中奶猫脸（跳过 0.22s 前导，精确 1.43s 处爆汁击中！已增益响度） */
-  playQuestTomatoHit() {
-    this.playAudioClip("assets/audio/quest-tomato-hit.mp3?v=2.3.1", 1.15, 0.22, true);
+  playQuestTomatoHit(volume = 1.15) {
+    this.playAudioClip("assets/audio/quest-tomato-hit.mp3?v=2.3.1", volume, 0.22, true);
   }
 
   /** 猫鼠联动：奶鼠逃跑溜走（1.01s） */
@@ -3403,22 +3418,99 @@ export class SoundEngine {
     });
   }
 
-  playTeaDip(intensity = 1) {
-    if (!this.ctx || !this.enabled || !this.masterGain) return;
-    const now = this.ctx.currentTime;
+  _teaTone(from, to, len, volume, delay = 0, type = "sine") {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(240 + intensity * 70, now);
-    osc.frequency.exponentialRampToValueAtTime(420 + intensity * 90, now + 0.085);
-    osc.frequency.exponentialRampToValueAtTime(210, now + 0.16);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(Math.min(0.14, 0.08 * intensity), now + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-    osc.connect(g);
-    g.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.18);
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + len * .76);
+    gain.gain.setValueAtTime(.00001, t);
+    gain.gain.linearRampToValueAtTime(volume, t + .007);
+    gain.gain.exponentialRampToValueAtTime(.00001, t + len);
+    osc.connect(gain).connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + len + .01);
+  }
+
+  // 从已预载的倒水录音取短片段，干声或录音未就绪时用环境噪声。
+  _teaTexture(offset, len, rate, volume, cutoff, wet = true, delay = 0) {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime + delay;
+    const src = this.ctx.createBufferSource();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    src.buffer = (wet && this._clipBuffers.get("assets/audio/teabag-pour.mp3")) || this.noiseBuffer;
+    src.playbackRate.value = rate;
+    filter.type = "bandpass";
+    filter.frequency.value = cutoff;
+    filter.Q.value = .8;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(volume, t + len * .27);
+    gain.gain.linearRampToValueAtTime(0, t + len);
+    src.connect(filter).connect(gain).connect(this.masterGain);
+    src.start(t, offset % Math.max(.01, src.buffer.duration - len * rate));
+    src.stop(t + len + .01);
+  }
+
+  playTeaBubble(pitch, volume, delay = 0) {
+    this._teaTone(pitch, pitch * 2.7, .135, volume, delay);
+    this._teaTone(pitch * 2.12, pitch * 4.3, .072, volume * .3, delay + .018);
+  }
+
+  playTeaDip(intensity = 1, steep = 0) {
+    this.playTeaBubble(225 + steep * 133, .08 * intensity);
+    this._teaTexture(1 + (this.ctx?.currentTime || 0) % 2, .14, .98, .086 * intensity, 1360);
+  }
+
+  playTeaPeek() {
+    this._teaTexture(.34, .18, .94, .10, 2600, false);
+    this._teaTone(410, 310, .135, .09);
+  }
+
+  playTeaSqueeze(guard) {
+    if (guard) {
+      this._teaTexture(.4, .11, 1, .073, 1540, false);
+      this._teaTone(305, 206, .15, .118, 0, "triangle");
+      this._teaTone(218, 145, .27, .115, .095, "triangle");
+    } else {
+      this._teaTone(295, 610, .38, .09, 0, "triangle");
+      this._teaTexture(.62, .27, .84, .105, 1290, false);
+    }
+  }
+
+  playTeaTag(pulls) {
+    const pitch = 410 + pulls * 105;
+    this._teaTone(pitch, pitch * .76, .28, .11, 0, "triangle");
+    this._teaTone(pitch * 2, pitch * 1.66, .11, .037);
+  }
+
+  playTeaTug() {
+    this._teaTexture(.18, .13, .9, .09, 1870, false);
+    this._teaTone(328, 712, .74, .088, .21, "triangle");
+    this._teaTone(585, 118, .39, .1, 1.13, "triangle");
+  }
+
+  playTeaSplash() {
+    this._teaTexture(1.57, .43, .77, .52, 850);
+    this._teaTexture(2.56, .235, 1.3, .145, 2450, false, .028);
+    this._teaTone(252, 85, .29, .19);
+    this.playTeaBubble(209, .091, .075);
+    this.playTeaBubble(350, .057, .23);
+    this.playTeaBubble(449, .04, .34);
+  }
+
+  playTeaSwirl(age, angle, power) {
+    const wave = Math.sin(angle);
+    this._teaTexture(.52 + (age * .82) % 3, .31, .68 + .39 * power + .05 * wave,
+      (.13 + .077 * wave) * power, 600 + power * 640);
+  }
+
+  playTeaDizzy() {
+    for (const [i, hz] of [1090, 892, 703].entries()) {
+      this._teaTone(hz, hz * .89, .38, .052, i * .096);
+    }
   }
 
   playPearlPlop(pitchBoost = 0) {
@@ -3439,26 +3531,15 @@ export class SoundEngine {
     osc.stop(now + 0.1);
   }
 
-  playCupLift() {
-    if (!this.ctx || !this.enabled || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(460, now);
-    osc.frequency.exponentialRampToValueAtTime(640, now + 0.16);
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.11, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    osc.connect(g);
-    g.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.23);
+  playCupLift(pitch = 970, volume = .075) {
+    this._teaTone(pitch, pitch * .998, .52, volume);
+    this._teaTone(pitch * 2.61, pitch * 2.59, .19, volume * .36);
+    this._teaTexture(.29, .032, 1, .048, 3700, false);
   }
 
   /** 热水壶倒水入空玻璃杯（精确匹配倒水.mp3 4.87s 时长） */
   playTeaPour() {
-    this.playAudioClip("assets/audio/teabag-pour.mp3", 0.92, 0);
+    this.playAudioClip("assets/audio/teabag-pour.mp3", 0.31, 0);
   }
 
   /** 端起茶杯真喝光：吸溜声 + 三声咕噜下咽 + 满足叹气（~2.2s） */

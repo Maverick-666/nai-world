@@ -1,3 +1,5 @@
+import { poses, drawDoze, drawReach, tugPose, tugTime } from "./teaBath.js?v=4.4.0";
+import { TeaSwirl, spinFrames, hitSpoon, drawSpoon, drawSwirl, drawDizzyStars } from "./teaSwirl.js?v=4.4.0";
 import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
@@ -30,8 +32,69 @@ function coverRect(w, h, imgW = 1586, imgH = 992) {
   return { x: (w - dw) * 0.5, y: (h - dh) * 0.55, w: dw, h: dh };
 }
 
+// 沿夜景原画的窗框和桌沿裁剪，跟随背景一起缩放、裁切。
+function drawTeaRain(ctx, r, time) {
+  ctx.save();
+  ctx.translate(r.x, r.y);
+  ctx.scale(r.w / 950, r.h / 595);
+  ctx.beginPath();
+  ctx.moveTo(84, 259);
+  ctx.lineTo(84, 173);
+  ctx.lineTo(163, 120);
+  ctx.lineTo(150, 0);
+  ctx.lineTo(802, 0);
+  ctx.lineTo(802, 259);
+  ctx.closePath();
+  ctx.clip();
+
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#c6eaff";
+  for (let layer = 0; layer < 2; layer++) {
+    ctx.globalAlpha = layer ? .34 : .18;
+    ctx.lineWidth = Math.max(.76, 530 / r.w) * (layer ? 1.45 : 1);
+    ctx.beginPath();
+    const count = layer ? 48 : 96;
+    for (let i = 0; i < count; i++) {
+      const speed = 280 + (i * 73 % 195) + layer * 260;
+      const fall = time * speed + i * 127 + layer * 73;
+      const y = fall % 285;
+      const x = 87 + (i * i * 47 + i * 23 + Math.floor(fall / 285) * 307) % 743 - y * .07;
+      const length = speed * .021;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + length * .07, y - length);
+    }
+    ctx.stroke();
+  }
+
+  // 叶尖先蓄水，再垂直滴落。
+  ctx.fillStyle = "#e0f5ff";
+  for (const [x, y, period] of [[231, 111, 2.8], [282, 93, 3.7], [486, 72, 2.2], [536, 66, 3.3]]) {
+    const age = (time + x * .01) % period;
+    const t = Math.max(0, age - period + .55);
+    const size = Math.min(1, age / (period - .55));
+    ctx.globalAlpha = .75 * size;
+    ctx.beginPath();
+    ctx.ellipse(x, y + size * 2 + 820 * t * t, 1.7 * size, 2.4 * size + 8 * t, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 12; i++) {
+    const cycle = time * 1.45 + i * .618;
+    const age = cycle % 1;
+    const x = 194 + (i * 193 + Math.floor(cycle) * 119) % 520;
+    const y = 234 + (i * 13) % 22;
+    ctx.globalAlpha = .4 * (1 - age);
+    ctx.strokeStyle = Math.abs(x - 660) < 32 ? "#ffd58a" : "#b4e4fa";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 1 + age * 14, .5 + age * 2.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /**
- * NO. 17 🧋 奶茶包（万物可奶）：午后暖阳玻璃茶杯
+ * NO. 17 🧋 奶茶包（万物可奶）：晴雨茶室
  * - 原型图取自小红书「奶mo大王」
  * - 完整茶席闭环玩法：
  *   1) 🧋 从天而降（初见端倪）：清水玻璃杯起手，选茶包点击杯中，1.43s BOOM! 砸入水中炸开多层立体水花
@@ -52,10 +115,13 @@ export class TeabagScene {
       tag: "NAI MASHUP SERIES · 万物可奶",
       name: "奶茶包",
       latin: "Nai-Teabag",
-      desc: "起手是一杯盛满清水的透明玻璃茶杯，皱纹滤纸奶龙茶包从天而降扑通入水后再慢慢泡出浓郁琥珀茶香；扔掉茶包还能把整杯茶喝光再提壶重添清水。原型图取自小红书「奶mo大王」。",
+      desc: "奶茶包躲在茶罐里，怕下水，泡舒服了又舍不得出来。原型图取自小红书「奶mo大王」。",
       tips: [
-        { label: "🧋 从天而降：", text: "选中底部奶茶包图标点清澈玻璃杯中央，看它高空俯冲并精准卡点炸开水花。" },
-        { label: "✋ 浸水泡茶：", text: "用手掌在杯中捏着奶茶包来回晃动，把清水慢慢泡成浓郁琥珀红茶。" },
+        { label: "🧋 从天而降：", text: "点两次茶罐，或直接把奶茶包拖到杯里。" },
+        { label: "✋ 浸水泡茶：", text: "轻点杯中茶包四次，或按住来回晃，泡出琥珀红茶。" },
+        { label: "🤏 捏捏肚子：", text: "泡好后按住肚子，看看它能挤出几滴茶。松手后再捏一次试试。" },
+        { label: "🥄 茶杯漩涡：", text: "泡好后点右边的金茶匙。按住加速，左右拖动换方向，松手看它缓过来。" },
+        { label: "🍃 再泡五分钟：", text: "让它安静地打个盹，再试着拉几次左边的黄茶签。" },
         { label: "🫖 弃包重泡：", text: "点右侧大杯柄看茶包吓跳；把茶包划飞后可点茶杯喝光再用热水壶重添清水！" },
         { label: "🎨 原型出处：", text: "原型图取自小红书「奶mo大王」。" },
       ],
@@ -66,8 +132,8 @@ export class TeabagScene {
       plumpLabel: "圆鼓程度",
       photoCaption: "杯里泡泡茶的奶茶包",
       photoLaughCaption: "杯里泡泡茶的奶茶包",
-      dayTag: "SUNLIT MILK-TEA TABLE",
-      nightTag: "COZY LAMP TEA TABLE",
+      dayTag: "SUNLIT TEA ROOM",
+      nightTag: "RAINY NIGHT TEA ROOM",
     };
 
     this.sprites = {};
@@ -86,11 +152,20 @@ export class TeabagScene {
     this.liquidLevel = 1;
     this.steepProgress = 0;
     this.hasRefilledAfterDrink = false;
+    this.tinPress = null;
+    this.peekTime = null;
+    this.restTime = 0;
+    this.pulls = 0;
+    this.brace = 0;
+    this.tug = null;
+    this.swirl = null;
+    this.lastSqueeze = -Infinity;
+    this.guardUntil = 0;
+    this.tapStart = null;
 
     // 高空下落轨迹（1.43s 对齐 BOOM!）
     this.dropT = 0;
-    this.dropStartX = 360;
-    this.dropStartY = -120;
+    this.tableJump = false;
     this.cupBumpY = 0;
     this.cupBumpVel = 0;
 
@@ -148,6 +223,7 @@ export class TeabagScene {
     this.didDropFlag = false;
     this.didSteepFlag = false;
     this.didDrinkEggFlag = false;
+    this.didTugFlag = false;
     this.didAbandonedFlag = false;
     this.didComebackFlag = false;
   }
@@ -166,8 +242,12 @@ export class TeabagScene {
     return this.getSecondaryToolMode() !== "none";
   }
 
+  get spoonReady() {
+    return this.bagState === "in_cup" && this.steepProgress === 1 && !this.eggSeq && !this.tug;
+  }
+
   isCupTilting() {
-    return Boolean(this.eggSeq || this.drinkCupSeq || this.pourSeq);
+    return Boolean(this.eggSeq || this.drinkCupSeq || this.pourSeq || this.tug || (this.swirl && this.swirl.glide < .55));
   }
 
   init(w, h) {
@@ -176,13 +256,19 @@ export class TeabagScene {
     if (this.sprites["bg-day"]) return;
 
     const specs = [
-      ["bg-day", "assets/images/bg-teabag-day.webp", "high"],
-      ["bg-night", "assets/images/bg-teabag-night.webp", "low"],
+      ["bg-day", "assets/images/bg-tearoom-day.webp", "high"],
+      ["bg-night", "assets/images/bg-tearoom-night.webp", "low"],
       ["cup-empty", "assets/images/teabag-cup-empty.webp", "high"],
       ["cup-clear", "assets/images/teabag-cup-clear.webp", "high"],
       ["cup", "assets/images/teabag-cup.webp", "high"],
+      ["tin", "assets/images/teabag-tin.webp", "high"],
+      ["poses", "assets/images/teabag-poses.webp", "high"],
+      ["tug", "assets/images/teabag-tug.webp", "auto"],
+      ["reach", "assets/images/teabag-reach.webp", "auto"],
       ["idle", "assets/images/teabag-idle.webp", "high"],
-      ["shock", "assets/images/teabag-shock.webp", "auto"],
+      ["squeeze", "assets/images/teabag-squeeze.webp", "auto"],
+      ["spin", "assets/images/teabag-spin.webp", "auto"],
+      ["spoon", "assets/images/teabag-spoon.webp", "auto"],
       ["sprawl", "assets/images/teabag-sprawl.webp", "auto"],
       ["kettle", "assets/images/teabag-kettle.webp", "auto"],
     ];
@@ -205,13 +291,20 @@ export class TeabagScene {
       this.sprites["cup-empty"]?.naturalWidth &&
         this.sprites["cup-clear"]?.naturalWidth &&
         this.sprites.cup?.naturalWidth &&
-        this.sprites.idle?.naturalWidth
+        this.sprites.idle?.naturalWidth &&
+        this.sprites.poses?.naturalWidth &&
+        this.sprites.spin?.naturalWidth &&
+        this.sprites.spoon?.naturalWidth &&
+        this.sprites.tug?.naturalWidth &&
+        this.sprites.reach?.naturalWidth &&
+        this.sprites.tin?.naturalWidth
     );
     this.habitat.bgLoaded = bgOk;
     this.habitat.spritesReady = fgOk;
   }
 
   onResize(_pw, _ph, w, h) {
+    this.onToolChange();
     this.w = w;
     this.h = h;
   }
@@ -251,6 +344,9 @@ export class TeabagScene {
     const innerRight = cupX + cupW * 0.595;
     const rimY = cupTop + cupH * 0.07;
     const teaSurfaceY = cupTop + cupH * 0.265;
+    const sideX = (cupX + cupW + w) / 2;
+    const tinW = Math.min(cupW * .62, (w - sideX) * 1.72);
+    const tinY = cupBottom - tinW * .57;
     const innerBottom = cupTop + cupH * 0.835;
 
     // 严格隔离的右侧 C 形玻璃杯柄热区（左界在 cupX + 0.71*cupW，留足防误触缓冲）
@@ -296,6 +392,8 @@ export class TeabagScene {
       restY,
       sprawlX,
       sprawlY,
+      sideX, tinW, tinY,
+      spoonY: cupBottom - cupW * .235,
     };
   }
 
@@ -305,6 +403,11 @@ export class TeabagScene {
 
   getEntityPosition() {
     const L = this.getCupLayout();
+    if (this.swirl) {
+      const pose = this.swirl.bag(L);
+      return { x: pose.bagWorldX, y: pose.bagWorldY };
+    }
+    if (this.cupPhase === "ready_for_bag") return { x: L.sideX, y: L.tinY - L.teabagH*.13 };
     if (this.bagState === "sprawled") return { ...this.sprawlPos };
     if (this.bagState === "yeeted") return { ...this.yeetPos };
     if (this.bagState === "absent") return { x: L.cylCenterX, y: this._getCurrentSurfaceY(L) };
@@ -314,14 +417,24 @@ export class TeabagScene {
     };
   }
 
+  _hitSide(pt, L) {
+    return this.cupPhase === "ready_for_bag" && !this.holdingTool &&
+      Math.abs(pt.x - L.sideX) <= L.tinW * .54 &&
+      pt.y >= L.tinY - L.teabagH * .72 && pt.y <= L.cupBottom + 5;
+  }
+
+  _hitTag(pt, isTouch, L) {
+    const x = L.innerLeft - 22 * L.s;
+    const y = L.rimY + L.cupH * .27 + 10 * L.s;
+    return Math.hypot(pt.x - x, pt.y - y) < Math.max(20, 24 * L.s * viewport.hitMult(isTouch));
+  }
+
   _hitTeabagInCup(pt, isTouch, L) {
     if (this.bagState !== "in_cup") return false;
     const x = L.restX + this.bagOffsetX;
     const y = L.restY + this.bagOffsetY;
     const hit = viewport.hitMult(isTouch);
-    const tagX = L.cupX - L.cupW * 0.04;
-    const tagY = L.rimY + L.cupH * 0.27;
-    const nearTag = Math.hypot(pt.x - tagX, pt.y - tagY) <= 32 * L.s * hit;
+    const nearTag = this._hitTag(pt, isTouch, L);
     const nearBag =
       Math.abs(pt.x - x) <= L.teabagW * 0.56 * hit &&
       Math.abs(pt.y - y) <= L.teabagH * 0.58 * hit;
@@ -376,6 +489,8 @@ export class TeabagScene {
       return false;
     }
     const L = this.getCupLayout();
+    if (this.spoonReady && hitSpoon(pt, L)) return true;
+    if (this._hitSide(pt, L) || (this.steepProgress === 1 && this.bagState === "in_cup" && this._hitTag(pt, input.isTouch, L))) return true;
     if (this.cupPhase === "drink_ready" && this.bagState === "absent") {
       return this._hitWholeCup(pt, input?.isTouch, L);
     }
@@ -385,6 +500,9 @@ export class TeabagScene {
   }
 
   onToolChange() {
+    this.swirl = null;
+    this.tinPress = null;
+    this.tapStart = null;
     this.draggingBag = false;
     this.draggingSprawl = false;
   }
@@ -403,17 +521,27 @@ export class TeabagScene {
     const L = this.getCupLayout();
     const tool = input?.tool || "primary";
 
+    if (tool === "primary" && this._hitSide(pt, L)) {
+      this.tinPress = { x: pt.x, y: pt.y };
+      return;
+    }
+
     if (tool === "secondary") {
       const mode = this.getSecondaryToolMode();
       if (mode === "teabag" && this._hitCupLiquid(pt, input?.isTouch, L)) {
-        this._startSkyDrop(L);
+        this._startSkyDrop();
       } else if (mode === "kettle" && this._hitCupLiquid(pt, input?.isTouch, L)) {
         this._startKettlePour();
       }
       return;
     }
 
-    // 主工具（手掌）
+    if (this.spoonReady && hitSpoon(pt, L)) {
+      this.swirl = new TeaSwirl(pt.x);
+      this.restTime = this.brace = 0;
+      this.audio?.playCupLift?.(1480);
+      return;
+    }
     if (this.bagState === "sprawled" && this._hitSprawledBag(pt, input?.isTouch, L)) {
       const now = performance.now();
       this.draggingSprawl = true;
@@ -422,15 +550,18 @@ export class TeabagScene {
       this._lastDragPt = { x: pt.x, y: pt.y };
       this._lastDragTs = now;
       this._dragSamples = [{ x: pt.x, y: pt.y, t: now }];
-      this.audio?.playTeaDip?.(0.45);
+      this.audio?.playTeaDip?.(0.45, this.steepProgress);
       return;
     }
 
     if (this.bagState === "in_cup" && this._hitTeabagInCup(pt, input?.isTouch, L)) {
+      this.swirl = null;
       this.draggingBag = true;
+      this.tapStart = { x: pt.x, y: pt.y, t: this.time, tag: this._hitTag(pt, input?.isTouch, L) };
+      this.restTime = 0;
       this.bagSquishX = 1.07;
       this.bagSquishY = 0.93;
-      this.audio?.playTeaDip?.(0.7);
+      if (!this.tapStart.tag || this.steepProgress < 1) this.audio?.playTeaDip?.(.7, this.steepProgress);
       this._spawnTeaBubbles(L.restX + this.bagOffsetX, L.restY + this.bagOffsetY, 5);
       return;
     }
@@ -447,8 +578,21 @@ export class TeabagScene {
   }
 
   onPointerMove(pt, input, _w, _h, dist) {
+    if (this.tapStart?.squeeze) return;
+    if (this.swirl?.held) {
+      this.swirl.move(pt.x);
+      return;
+    }
     if (this.isCupTilting() || this.bagState === "dropping" || this.bagState === "yeeted") return;
     const L = this.getCupLayout();
+
+    if (this.tinPress) {
+      const press = this.tinPress;
+      if (Math.hypot(pt.x - press.x, pt.y - press.y) > 6 || press.pos) {
+        press.pos = { x: pt.x, y: pt.y };
+      }
+      return;
+    }
 
     // 1. 桌面上摔趴茶包被手掌拎起移动
     if (this.draggingSprawl && input?.down && this.bagState === "sprawled") {
@@ -485,6 +629,15 @@ export class TeabagScene {
 
     // 2. 杯中捏住茶包在清水/茶水中揉晃泡茶
     if (this.draggingBag && input?.down && this.bagState === "in_cup") {
+      if (this.tapStart?.tag && this.steepProgress === 1) {
+        this.tagAngle = clamp((pt.x - this.tapStart.x) / (32 * L.s), -.8, .8);
+        this.brace = .2;
+        return;
+      }
+      if (this.tapStart) {
+        if (Math.hypot(pt.x-this.tapStart.x, pt.y-this.tapStart.y) < 6) return;
+        this.tapStart = null;
+      }
       const maxLift = -(L.restY - (L.rimY - L.teabagH * 0.36));
       const targetOffY = clamp(pt.y - L.restY, maxLift, 16 * L.s);
       const proposedY = L.restY + targetOffY;
@@ -528,7 +681,7 @@ export class TeabagScene {
       this._advanceSteep(dist * 0.85, L);
       if (this.rubSoundCooldown <= 0) {
         this.rubSoundCooldown = 0.26;
-        this.audio?.playTeaDip?.(0.5);
+        this.audio?.playTeaDip?.(0.5, this.steepProgress);
         this._spawnTeaBubbles(L.restX + this.bagOffsetX, L.restY + this.bagOffsetY, 4);
       }
     }
@@ -572,7 +725,32 @@ export class TeabagScene {
       : { vx: this.dragVx, vy: this.dragVy };
   }
 
-  onPointerUp() {
+  onPointerUp(cancelled = false) {
+    if (this.swirl?.held) {
+      if (cancelled) this.swirl = null;
+      else this.swirl.release();
+      return;
+    }
+    const press = this.tinPress;
+    this.tinPress = null;
+    const tap = this.tapStart;
+    this.tapStart = null;
+    if (cancelled) {
+      this.draggingBag = this.draggingSprawl = false;
+      return;
+    }
+    if (press) {
+      const L = this.getCupLayout();
+      if (press.pos) {
+        if (Math.abs(press.pos.x - L.restX) < L.cupW * .36 && press.pos.y >= 0 && press.pos.y <= L.cupBottom) {
+          this._startSkyDrop(true, true);
+        }
+      } else if (this.peekTime === null) {
+        this.peekTime = 0;
+        this.audio?.playTeaPeek?.();
+      } else this._startSkyDrop(true);
+      return;
+    }
     if (this.draggingSprawl && this.bagState === "sprawled") {
       this.draggingSprawl = false;
       const L = this.getCupLayout();
@@ -602,7 +780,7 @@ export class TeabagScene {
         this.bagSquishX = 1.2;
         this.bagSquishY = 0.8;
         this.cupBumpY = 8 * L.s;
-        this.audio?.playTeaDip?.(1.0);
+        this.audio?.playTeaDip?.(1.0, this.steepProgress);
         this._spawnBigWaterSplash(L.restX + this.bagOffsetX, L.teaSurfaceY, L, 0.72);
         return;
       }
@@ -622,14 +800,42 @@ export class TeabagScene {
       this.sprawlPos.y = clamp(y, floorY - 6 * L.s, floorY + 8 * L.s);
       if (this.sprawlPos.y < floorY) this.sprawlPos.y = floorY;
       this.bagTilt = 0;
-      this.audio?.playTeaDip?.(0.35);
+      this.audio?.playTeaDip?.(0.35, this.steepProgress);
       return;
     }
 
     if (this.draggingBag) {
       this.draggingBag = false;
+      const L = this.getCupLayout();
+      if (tap?.squeeze) {
+        this.lastSqueeze = this.time;
+        if (tap.squeeze === "guard") this.guardUntil = this.time + 1.15;
+        this.bagVelY = (tap.squeeze === "guard" ? .8 : 1.55) * L.teabagH;
+        this.bagSquishX = 1.08;
+        this.bagSquishY = .92;
+        this._spawnTeaBubbles(L.restX, L.teaSurfaceY + L.teabagH * .32, 5);
+        return;
+      }
+      if (this.steepProgress === 1 && (tap?.tag || (!tap && L.restY + this.bagOffsetY < L.rimY))) {
+        this._pullTag();
+      } else if (tap && this.time - tap.t < .4) {
+        this.bagVelY = -76 * L.s;
+        if (this.steepProgress < 1) this._advanceSteep(L.cupW * .45, L);
+        else this._spawnTeaBubbles(L.restX, L.teaSurfaceY + L.teabagH * .4, 6);
+      }
       this.bagSquishX = 0.94;
       this.bagSquishY = 1.06;
+    }
+  }
+
+  _pullTag() {
+    this.restTime = 0;
+    this.tagAngVel = 4;
+    this.brace = .8;
+    this.audio?.playTeaTag?.(this.pulls);
+    if (++this.pulls === 3) {
+      this.pulls = 0;
+      this.tug = { t: 0 };
     }
   }
 
@@ -671,16 +877,15 @@ export class TeabagScene {
     this.audio?.playCrabScream?.();
   }
 
-  _startSkyDrop(L) {
+  _startSkyDrop(tableJump = false, dragged = false) {
     this.bagState = "dropping";
     this.cupPhase = "occupied";
-    this.dropT = 0;
-    this.dropStartX = L.cylCenterX;
-    this.dropStartY = -L.teabagH * 0.95;
+    this.dropT = dragged ? DROP_DURATION : 0;
+    this.tableJump = tableJump;
     this.bagOffsetX = 0;
     this.bagOffsetY = 0;
     this.bagTilt = 0;
-    this.audio?.playQuestTomatoHit?.();
+    if (!dragged) this.audio?.playQuestTomatoHit?.(.23);
   }
 
   _startDrinkCup() {
@@ -708,15 +913,16 @@ export class TeabagScene {
 
     const prev = this.steepProgress;
     if (prev < 1) {
-      this.steepProgress = clamp(prev + dist * 0.00145, 0, 1);
+      this.steepProgress = clamp(prev + dist / (L.cupW * 1.8), 0, 1);
       if (this.wispTimer <= 0) {
         this.wispTimer = 0.065;
         this._spawnTeaWisp(L.restX + this.bagOffsetX, bagY, L);
       }
-      if (this.steepProgress >= 0.96 && !this.didSteepFlag) {
+      if (this.steepProgress >= 0.96) {
         this.steepProgress = 1;
         this.didSteepFlag = true;
-        this.audio?.playTeaDip?.(1.1);
+        this.audio?.playTeaDip?.(1.1, 1);
+        this.audio?.playCupLift?.(1318, .052);
         this._spawnSteamBurst(L);
       }
     } else if (this.wispTimer <= 0 && dist > 6) {
@@ -840,6 +1046,11 @@ export class TeabagScene {
   _triggerDrinkEasterEgg() {
     if (this.isCupTilting() || this.bagState !== "in_cup") return;
     this.draggingBag = false;
+    this.tapStart = null;
+    this.swirl = null;
+    this.lastSqueeze = -Infinity;
+    this.guardUntil = 0;
+    this.pulls = this.restTime = this.brace = 0;
     this.didDrinkEggFlag = true;
     this.eggSeq = { phase: "lift_tilt", t: 0 };
     this.audio?.playCupLift?.();
@@ -874,13 +1085,19 @@ export class TeabagScene {
     }
 
     // 2. 右杯柄假喝惊魂序列（奶茶包跳出）
+    if (this.swirl) {
+      return { liftY: 0, pitch: 0, bagOut: false, shiverX: 0, ...this.swirl.bag(L) };
+    }
     const seq = this.eggSeq;
     if (!seq) {
+      let pose = this.steepProgress < 1 ? "idle" : "relax";
+      if (this.steepProgress === 1 && this.time < this.guardUntil) pose = "guard";
+      if (this.steepProgress === 1 && (this.brace > 0 || this.draggingBag)) pose = "cling";
       return {
         liftY: 0,
         pitch: 0,
         bagOut: false,
-        bagPose: "idle",
+        bagPose: this.tapStart?.squeeze || pose,
         bagWorldX: L.restX + this.bagOffsetX,
         bagWorldY: L.restY + this.bagOffsetY,
         bagAngle: this.bagTilt,
@@ -903,8 +1120,9 @@ export class TeabagScene {
       const pitchK = easeInOutQuad((t - 0.18) / 0.72);
       liftY = -66 * L.s * liftK;
       pitch = pitchK;
-      bagPose = t > 0.62 ? "shock" : "idle";
-      bagWorldY = L.restY + pitch * 14 * L.s;
+      bagPose = t > .36 ? "shock" : this.steepProgress === 1 ? "relax" : "idle";
+      bagWorldY = mixNum(L.restY + this.bagOffsetY, L.teaSurfaceY + 18 * L.s, pitchK);
+      if (t > .36) bagWorldX += Math.sin(t * 58) * 2.6 * L.s;
     } else if (phase === "panic_jump") {
       const k = clamp(t / 0.68, 0, 1);
       const easeOut = Math.max(0.28, 1 - k * 0.42);
@@ -914,11 +1132,13 @@ export class TeabagScene {
       bagPose = "shock";
 
       const startX = L.restX;
-      const startY = L.teaSurfaceY - 8 * L.s;
+      // 接住前一帧杯内坐标的抬升和透视缩放，离杯后改用世界坐标。
+      const pivot = L.cupBottom - L.cupH * .45;
+      const startY = pivot + (L.teaSurfaceY + 18 * L.s - pivot) * 1.12 - 66 * L.s;
       const endX = L.sprawlX;
       const endY = L.sprawlY - L.teabagH * 0.24;
       bagWorldX = startX + (endX - startX) * k;
-      bagWorldY = startY + (endY - startY) * k - Math.sin(k * Math.PI) * 165 * L.s;
+      bagWorldY = startY + (endY - startY) * k - Math.sin(k * Math.PI) * Math.min(140 * L.s, startY - L.teabagH * .45);
       bagAngle = Math.sin(k * Math.PI * 1.15) * 0.42;
     } else if (phase === "cup_return") {
       const k = easeInOutQuad(t / 0.55);
@@ -947,11 +1167,41 @@ export class TeabagScene {
     this.w = w;
     this.h = h;
     this.time += dt;
+    this.holdingTool = input?.tool === "secondary" && input.active && !input.isTouch;
     if (this.rubSoundCooldown > 0) this.rubSoundCooldown -= dt;
     if (this.wispTimer > 0) this.wispTimer -= dt;
     if (this.pourRippleTimer > 0) this.pourRippleTimer -= dt;
 
     const L = this.getCupLayout(w, h);
+
+    if (this.peekTime !== null) this.peekTime += dt;
+    this.brace = Math.max(0, this.brace - dt);
+    if (this.swirl) {
+      if (this.swirl.update(dt, this.audio)) this.swirl = null;
+    } else if (this.tug) {
+      const prev = this.tug.t;
+      this.tug.t += dt;
+      const t = this.tug.t;
+      if (prev < 1.04 && t >= 1.04) this.audio?.playTeaTug?.();
+      if (prev < tugTime.splash && t >= tugTime.splash) {
+        this.didTugFlag = true;
+        this._spawnBigWaterSplash(L.restX, L.teaSurfaceY, L, .65);
+        this.audio?.playTeaSplash?.();
+      }
+      if (prev < tugTime.laugh && t >= tugTime.laugh) this.audio?.playNailongLaugh?.(.115);
+      if (prev < tugTime.drip && t >= tugTime.drip) {
+        this.audio?.playTeaBubble?.(402, .064);
+        const { gripX, gripY } = tugPose(L, t);
+        this.droplets.push({ x: gripX, y: gripY, vy: 30, r: 4 * L.s });
+      }
+      if (t >= tugTime.end) {
+        this.tug = null;
+        this.audio?.playTeaDip?.(1, this.steepProgress);
+        this._spawnTeaBubbles(L.restX, L.teaSurfaceY, 8);
+      }
+    } else if (this.steepProgress === 1 && this.bagState === "in_cup" && !this.draggingBag && !this.eggSeq && !this.brace) {
+      this.restTime += dt;
+    }
 
     // 1. 杯子砸水回弹物理
     if (Math.abs(this.cupBumpY) > 0.05 || Math.abs(this.cupBumpVel) > 0.05) {
@@ -982,6 +1232,7 @@ export class TeabagScene {
         this.cupBumpY = 12 * L.s;
         this.cupBumpVel = 60 * L.s;
         this.wasSubmerged = true;
+        this.audio?.playTeaSplash?.();
         this._spawnBigWaterSplash(L.cylCenterX, L.teaSurfaceY, L, 1.0);
       }
     }
@@ -997,7 +1248,7 @@ export class TeabagScene {
         this._spawnBigWaterSplash(L.restX, L.teaSurfaceY, L, 0.56);
       } else if (phase === "panic_jump" && t >= 0.68) {
         this.eggSeq = { phase: "cup_return", t: 0 };
-        this.audio?.playTeaDip?.(0.5);
+        this.audio?.playTeaDip?.(0.5, this.steepProgress);
       } else if (phase === "cup_return" && t >= 0.55) {
         this.eggSeq = null;
         this.bagState = "sprawled";
@@ -1041,6 +1292,7 @@ export class TeabagScene {
         if (t >= 2.1) {
           this.liquidLevel = 0;
           this.steepProgress = 0;
+          this.peekTime = null;
           this.drinkCupSeq = { phase: "lower_empty", t: 0 };
         }
       } else if (phase === "lower_empty" && t >= 0.55) {
@@ -1113,7 +1365,8 @@ export class TeabagScene {
     // 7. 杯内未拖拽时的温暖弹簧阻尼回正
     if (this.bagState === "in_cup" && !this.draggingBag && !this.eggSeq) {
       const springX = -this.bagOffsetX * 18;
-      const springY = -this.bagOffsetY * 14;
+      const targetY = this.steepProgress < 1 ? L.restY : this.brace ? L.rimY + .1 * L.teabagH : L.teaSurfaceY;
+      const springY = (targetY - L.restY - this.bagOffsetY) * (this.brace ? 46 : 14);
       this.bagVelX = (this.bagVelX + springX * dt) * Math.exp(-6.5 * dt);
       this.bagVelY = (this.bagVelY + springY * dt) * Math.exp(-5.5 * dt);
       this.bagOffsetX += this.bagVelX * dt;
@@ -1121,30 +1374,54 @@ export class TeabagScene {
       this.bagTilt = (this.bagTilt + Math.sin(this.time * 2.1) * 0.015 * dt) * Math.exp(-4.5 * dt);
     }
 
-    // 弹性复位
-    this.bagSquishX += (1 - this.bagSquishX) * Math.min(1, dt * 11);
-    this.bagSquishY += (1 - this.bagSquishY) * Math.min(1, dt * 11);
+    // 长按只在泡好后生效，移动或点击纸签仍走原来的拖拽路径。
+    const tap = this.tapStart;
+    let squeeze = 0;
+    if (this.draggingBag && tap && !tap.tag && this.steepProgress === 1 && this.time - tap.t >= .4) {
+      if (!tap.squeeze) {
+        tap.squeeze = this.time - this.lastSqueeze < 3 ? "guard" : "puff";
+        this.audio?.playTeaSqueeze?.(tap.squeeze === "guard");
+        this.dripTimer = 0;
+      }
+      const guarded = tap.squeeze === "guard";
+      const lift = Math.min(L.teabagH * (guarded ? .34 : .77), L.teaSurfaceY - L.teabagH * .62);
+      this.bagOffsetY += (L.teaSurfaceY - lift - L.restY - this.bagOffsetY) * (1 - Math.exp(-10 * dt));
+      this.bagVelY = 0;
+      squeeze = guarded ? .06 : .16 + .04 * Math.sin((this.time - tap.t) * 13);
+    }
+    this.bagSquishX += (1 - squeeze - this.bagSquishX) * Math.min(1, dt * 11);
+    this.bagSquishY += (1 + squeeze * .35 - this.bagSquishY) * Math.min(1, dt * 11);
 
     // 8. 检测提水/落水涟漪与滴水
     if (this.bagState === "in_cup" && !this.eggSeq) {
       const bagY = L.restY + this.bagOffsetY;
       const surfY = this._getCurrentSurfaceY(L);
       const isSubmerged = bagY + L.teabagH * 0.1 > surfY;
-      if (!isSubmerged && this.draggingBag) {
+      if (!isSubmerged && this.draggingBag && tap?.squeeze !== "guard") {
         this.dripTimer -= dt;
         if (this.dripTimer <= 0) {
-          this.dripTimer = 0.16;
-          this.droplets.push({
-            x: L.restX + this.bagOffsetX + (Math.random() - 0.5) * L.teabagW * 0.32,
-            y: bagY + L.teabagH * 0.45,
-            vy: 45,
-            r: 3 * L.s,
-          });
+          const x = L.restX + this.bagOffsetX;
+          if (tap?.squeeze === "puff") {
+            // 茶汁从两侧的滤纸褶皱挤出，落点留在杯口以内。
+            this.dripTimer = .15;
+            const side = tap.side = tap.side === 1 ? -1 : 1;
+            const offset = Math.min(L.teabagW * this.bagSquishX * .41, L.cupW * .184);
+            this.droplets.push({
+              x: x + side * offset, y: bagY + L.teabagH * .15,
+              vx: side * L.cupW * .16, vy: 25 * L.s, r: 5.5 * L.s,
+            });
+          } else {
+            this.dripTimer = .16;
+            this.droplets.push({
+              x: x + (Math.random() - .5) * L.teabagW * .32,
+              y: bagY + L.teabagH * .45, vy: 45, r: 3 * L.s,
+            });
+          }
         }
       }
       if (!this.wasSubmerged && isSubmerged) {
         this.ripples.push({ x: L.restX + this.bagOffsetX, r: 8, alpha: 0.88 });
-        this.audio?.playTeaDip?.(0.9);
+        this.audio?.playTeaDip?.(0.9, this.steepProgress);
         this._spawnTeaBubbles(L.restX + this.bagOffsetX, L.restY + this.bagOffsetY, 6);
       }
       this.wasSubmerged = isSubmerged;
@@ -1242,10 +1519,12 @@ export class TeabagScene {
 
     for (let i = this.droplets.length - 1; i >= 0; i--) {
       const d = this.droplets[i];
+      if (d.vx) d.x += d.vx * dt;
       d.vy += 580 * dt;
       d.y += d.vy * dt;
       if (d.y >= curSurf) {
         this.ripples.push({ x: d.x, r: 3, alpha: 0.55 });
+        if (d.vx) this.audio?.playTeaBubble?.(d.vx > 0 ? 465 : 378, .054);
         this.droplets.splice(i, 1);
       }
     }
@@ -1267,6 +1546,7 @@ export class TeabagScene {
     if (bgImg?.naturalWidth) {
       const r = coverRect(w, h, bgImg.naturalWidth, bgImg.naturalHeight);
       ctx.drawImage(bgImg, r.x, r.y, r.w, r.h);
+      if (this.night && bgImg === this.sprites["bg-night"]) drawTeaRain(ctx, r, this.time);
     } else {
       const g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, this.night ? "#1b2434" : "#f3e2c4");
@@ -1286,7 +1566,7 @@ export class TeabagScene {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    const tagLen = 19 * L.s;
+    const tagLen = (this.steepProgress === 1 ? 26 : 19) * L.s;
     const tagHangX = bagOut ? bagTopX - 38 * L.s : cupRimLeftX - 18 * L.s;
     const tagHangY = bagOut ? bagTopY + 34 * L.s : cupRimY + L.cupH * 0.27;
     const swingX = Math.sin(this.tagAngle) * 14 * L.s;
@@ -1337,7 +1617,23 @@ export class TeabagScene {
     ctx.translate(cx, cy);
     ctx.rotate(tilt);
     ctx.scale(squishX, squishY);
-    ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+    const doze = poseKey === "relax" ? this.restTime - 4 : 0;
+    if (doze > 0) {
+      const sleep = Math.min(1, doze * 1.8);
+      const breath = Math.sin(doze * 2.5) * sleep;
+      ctx.rotate(-.2 * sleep + .045 * breath);
+      ctx.scale(1 + .035 * breath, 1 - .045 * breath);
+    }
+    if ((poseKey === "puff" || poseKey === "guard") && this.sprites.squeeze?.naturalWidth) {
+      const frame = poseKey === "guard" ? [561, 21, 452, 497] : [22, 21, 493, 497];
+      ctx.drawImage(this.sprites.squeeze, ...frame, -drawW / 2, -drawH / 2, drawW, drawH);
+    } else if (spinFrames[poseKey] && this.sprites.spin?.naturalWidth) {
+      ctx.drawImage(this.sprites.spin, ...spinFrames[poseKey], -drawW / 2, -drawH / 2, drawW, drawH);
+      if (poseKey === "dizzy") drawDizzyStars(ctx, drawW, drawH, this.swirl.glide);
+    } else if (poses[poseKey] && this.sprites.poses?.naturalWidth) {
+      ctx.drawImage(this.sprites.poses, ...poses[poseKey], -drawW / 2, -drawH / 2, drawW, drawH);
+      if (doze > 0) drawDoze(ctx, drawW, drawH, doze);
+    } else ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
     ctx.restore();
   }
 
@@ -1880,9 +2176,10 @@ export class TeabagScene {
       }
     }
 
-    // 2C. 前倾时额外绘制敞开 3D 杯口与向前倾斜的液面
     this._draw3DTiltCupInterior(ctx, L, pitch);
-
+    const tug = this.tug && tugPose(L, this.tug.t);
+    if (this.swirl) drawSwirl(ctx, L, this.swirl, false);
+    if (this.spoonReady) drawSpoon(ctx, this.sprites.spoon, L, this.swirl, this.time);
     // 2D. T 形裁切保护（杯沿以上开阔空气区域完全不裁切！仅杯身以内保持防穿模边界）
     const rimSplitY = L.rimY + pitch * 24 * L.s;
     const clipExpand = pitch * 26 * L.s;
@@ -1899,7 +2196,7 @@ export class TeabagScene {
     ctx.closePath();
     ctx.clip();
 
-    if (this.bagState === "in_cup" && !P.bagOut) {
+    if (this.bagState === "in_cup" && !P.bagOut && !tug) {
       const floatY = Math.sin(this.time * 2.2) * 3.5 * L.s;
       const bagX = P.bagWorldX;
       const bagY = P.bagWorldY + floatY;
@@ -1912,11 +2209,17 @@ export class TeabagScene {
         L.teabagW,
         L.teabagH,
         P.bagAngle,
-        this.bagSquishX,
-        this.bagSquishY
+        P.sx ?? this.bagSquishX,
+        P.sy ?? this.bagSquishY
       );
     }
     ctx.restore();
+    if (tug) {
+      // 先画水花，再画手和抱住指尖的茶包，最后盖上水面与前壁高光。
+      this._drawWaterSplash(ctx, L);
+      drawReach(ctx, this.sprites.reach, L, tug);
+      this._drawTeabagSprite(ctx, tug.pose, tug.x, tug.y, tug.w || L.teabagW, tug.h || L.teabagH, tug.tilt, 1, 1);
+    }
 
     // 2E. 杯液内部泡茶茶雾、前景薄釉、水面高光线与上升小气泡
     if (this.liquidLevel > 0.01) {
@@ -1987,6 +2290,8 @@ export class TeabagScene {
       ctx.restore();
     }
 
+    if (this.swirl) drawSwirl(ctx, L, this.swirl, true);
+
     // 2F. 液面高光椭圆波纹
     for (const rp of this.ripples) {
       ctx.save();
@@ -2008,8 +2313,14 @@ export class TeabagScene {
           ? "rgba(225, 244, 255, 0.82)"
           : `rgba(210, 118, 22, ${mixNum(0.4, 0.88, this.steepProgress)})`;
       ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.ellipse(d.x, d.y, d.r, d.r * (d.vx ? 1.52 : 1), 0, 0, Math.PI * 2);
       ctx.fill();
+      if (d.vx) {
+        ctx.fillStyle = "#fff0ba";
+        ctx.beginPath();
+        ctx.arc(d.x - d.r * .3, d.y - d.r * .52, d.r * .34, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // 2H. 玻璃前景竖向高光反射条
@@ -2026,12 +2337,12 @@ export class TeabagScene {
     this._draw3DFrontGlassRim(ctx, L, pitch);
 
     // 2J. 茶包在杯中时：物理棉绳跨过左侧杯沿
-    if (this.bagState === "in_cup" && !P.bagOut) {
+    if (this.bagState === "in_cup" && !P.bagOut && !tug) {
       const floatY = Math.sin(this.time * 2.2) * 3.5 * L.s;
       this._drawCottonStringAndTag(
         ctx,
         P.bagWorldX,
-        P.bagWorldY + floatY - L.teabagH * 0.45,
+        P.bagWorldY + floatY - L.teabagH * .45 * (P.sy ?? this.bagSquishY),
         L.innerLeft - 4 * L.s,
         L.rimY + pitch * 24 * L.s,
         L,
@@ -2041,16 +2352,34 @@ export class TeabagScene {
 
     ctx.restore();
 
+    const waitingY = L.tinY - L.teabagH * .13;
+    if ((this.cupPhase === "ready_for_bag" && !this.holdingTool) || (this.tableJump && this.bagState === "dropping")) {
+      ctx.save();
+      if (this.bagState === "dropping") ctx.globalAlpha = clamp((DROP_DURATION - this.dropT) / .45, 0, 1);
+      this._drawTin(ctx, L, waitingY);
+      ctx.restore();
+    }
+
     // 3. 高空俯冲砸水中的奶茶包 + 速度线
     if (this.bagState === "dropping") {
       const u = clamp(this.dropT / DROP_DURATION, 0, 1);
+      let curX = L.cylCenterX;
       let curY;
       let sx = 1;
       let sy = 1;
       let tilt = 0;
-      if (u < 0.22) {
+      if (this.tableJump) {
+        const jump = clamp((u-.12)/.88,0,1);
+        const arc = 4*jump*(1-jump);
+        curX = mixNum(L.sideX, L.cylCenterX, easeInOutQuad(jump*1.2));
+        curY = mixNum(waitingY, L.teaSurfaceY, jump) - arc * (waitingY*.5 + L.teaSurfaceY*.5 - L.teabagH*.62);
+        tilt = -Math.sin(jump*Math.PI)*.48;
+        sy = 1 - .25*Math.sin(clamp(u/.12,0,1)*Math.PI);
+        sx = 1/sy;
+        curY += (1-sy)*L.teabagH*.5;
+      } else if (u < 0.22) {
         const k = u / 0.22;
-        curY = mixNum(this.dropStartY, L.teabagH * 0.38, easeOutCubic(k));
+        curY = mixNum(-L.teabagH*.95, L.teabagH * 0.38, easeOutCubic(k));
         tilt = Math.sin(k * Math.PI * 2) * 0.08;
       } else {
         const k = Math.pow((u - 0.22) / 0.78, 2.35);
@@ -2064,7 +2393,7 @@ export class TeabagScene {
         ctx.lineWidth = 2 * L.s;
         ctx.lineCap = "round";
         for (let i = -1; i <= 1; i++) {
-          const lx = this.dropStartX + i * L.teabagW * 0.36;
+          const lx = curX + i * L.teabagW * 0.36;
           ctx.beginPath();
           ctx.moveTo(lx, curY - L.teabagH * 0.65);
           ctx.lineTo(lx, curY - L.teabagH * (0.95 + 0.5 * k));
@@ -2072,11 +2401,18 @@ export class TeabagScene {
         }
         ctx.restore();
       }
-      this._drawTeabagSprite(ctx, "idle", this.dropStartX, curY, L.teabagW, L.teabagH, tilt, sx, sy);
+      ctx.save();
+      if (this.tableJump && u < .42) {
+        ctx.beginPath();
+        ctx.rect(0, 0, this.w, L.tinY + L.tinW * .06);
+        ctx.clip();
+      }
+      this._drawTeabagSprite(ctx, this.tableJump ? "resist" : "idle", curX, curY, L.teabagW, L.teabagH, tilt, sx, sy);
+      ctx.restore();
     }
 
     // 4. 立体多层水花
-    this._drawWaterSplash(ctx, L);
+    if (!tug) this._drawWaterSplash(ctx, L);
 
     // 5. 热水壶向空杯倒水动画（在杯前上方绘制确保水柱直观）
     this._drawPouringKettle(ctx, L);
@@ -2084,7 +2420,7 @@ export class TeabagScene {
     // 6. 柔暖蒸汽
     for (const st of this.steamPuffs) {
       const p = st.age / st.life;
-      const alpha = Math.sin(p * Math.PI) * 0.28;
+      const alpha = Math.sin(p * Math.PI) * (this.steepProgress === 1 ? .08 : .28);
       ctx.fillStyle = `rgba(255, 246, 226, ${alpha})`;
       ctx.beginPath();
       ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
@@ -2122,6 +2458,33 @@ export class TeabagScene {
         1.04,
         0.96
       );
+    }
+  }
+
+  _drawTin(ctx, L, waitingY) {
+    const { sideX: x, tinY: y, tinW: w, teabagW, teabagH } = L;
+    const tin = this.sprites.tin;
+    ctx.fillStyle = "rgba(73,32,8,.22)";
+    ctx.beginPath();
+    ctx.ellipse(x, L.cupBottom - w * .04, w * .48, w * .085, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    if (tin?.naturalWidth) ctx.drawImage(tin, 16, 49, 688, 395, x - w / 2, y, w, w * .57);
+    if (this.bagState !== "dropping") {
+      const drag = this.tinPress?.pos;
+      const hide = this.peekTime === null ? 0 : Math.min(1, this.peekTime / .85);
+      const sway = Math.sin(this.time * 2);
+      if (!drag && tin?.naturalWidth) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(this.w, 0);
+        ctx.lineTo(x + w / 2, y + .02 * w);
+        ctx.quadraticCurveTo(x, y + .1 * w, x - w / 2, y + .02 * w);
+        ctx.closePath();
+        ctx.clip();
+      }
+      const cx = drag?.x ?? x + teabagW * (.16 * hide + sway * .025);
+      const cy = drag?.y ?? waitingY + teabagH * (.67 * Math.sin(hide * Math.PI) + .025 * sway);
+      this._drawTeabagSprite(ctx, "resist", cx, cy, teabagW, teabagH, drag ? -.18 : .18 * hide + sway * .05, 1, 1);
     }
   }
 
