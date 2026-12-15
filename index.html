@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、午后玻璃杯奶茶包、暖光奶灯、溪畔奶熊猫和秋林奶狐狸，收集 20 物种 120 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=4.3.5" />
+  <link rel="stylesheet" href="css/style.css?v=4.3.6" />
 </head>
 <body>
   <button type="button" id="layoutSwitch" hidden>切回经典版</button>
@@ -1647,20 +1647,27 @@
             <form id="playerInterviewForm" class="survey-form" aria-labelledby="playerInterviewTitle">
               <div class="interview-progress"><progress id="interviewProgress" value="1" max="5"></progress><span id="interviewCount"></span></div>
               <div id="playerInterviewQuestions" aria-live="polite"></div>
-              <div id="interviewExtra" hidden>
-                <label for="interviewFriction">哪只奶物、哪个操作让你不太顺手？（选填）</label>
-                <textarea class="survey-note-input" id="interviewFriction" name="frictionNote" rows="2" maxlength="150" placeholder="补充一下第 3 题的体验"></textarea>
-                <label for="playerInterviewProposal"><strong>如果给全体奶家人送一份小礼物，你想收到什么？（选填）</strong></label>
-                <p class="survey-total-hint">作者会选一项可实现的提案做成礼物送给大家。若有相同建议，最早提出的人可额外获得 3 次迷雾提示。</p>
-                <textarea class="survey-note-input" id="playerInterviewProposal" name="proposal" rows="2" maxlength="150"
-                  placeholder="比如一款拍立得边框，或者别的脑洞"></textarea>
-              </div>
               <div class="survey-actions">
                 <button id="interviewPrev" type="button">上一题</button>
                 <button id="interviewPause" type="button">稍后继续</button>
                 <button id="interviewNext" type="button">下一题</button>
-                <button class="survey-submit-btn" type="submit" hidden>提交给作者</button>
+                <button class="survey-submit-btn" type="submit" hidden disabled>提交五题</button>
               </div>
+            </form>
+            <form id="interviewExtra" aria-label="专访补充（选填）" hidden>
+              <div class="survey-actions">
+                <strong>再聊两句（选填）</strong>
+                <button type="button" id="interviewSkip">先不补充</button>
+              </div>
+              <label for="interviewShare" hidden>你想过分享，后来为什么没发？（选填）</label>
+              <textarea class="survey-note-input" id="interviewShare" name="shareNote" rows="2" maxlength="150" hidden disabled></textarea>
+              <label for="interviewFriction">哪只奶物、哪个操作让你不太顺手？（选填）</label>
+              <textarea class="survey-note-input" id="interviewFriction" name="frictionNote" rows="2" maxlength="150" placeholder="补充一下第 3 题的体验"></textarea>
+              <label for="playerInterviewProposal"><strong>如果给全体奶家人送一份小礼物，你想收到什么？（选填）</strong></label>
+              <p class="survey-total-hint">作者会选一项可实现的提案做成礼物送给大家。若有相同建议，最早提出的人可额外获得 3 次迷雾提示。</p>
+              <textarea class="survey-note-input" id="playerInterviewProposal" name="proposal" rows="2" maxlength="150"
+                placeholder="比如一款拍立得边框，或者别的脑洞"></textarea>
+              <button class="survey-submit-btn" type="submit" disabled>发送补充</button>
             </form>
           </section>
           <section id="devicePanel" hidden data-permanent-survey="device">
@@ -1969,6 +1976,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=4.3.5"></script>
+  <script type="module" src="js/main.js?v=4.3.6"></script>
 </body>
 </html>

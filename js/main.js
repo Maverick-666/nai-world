@@ -1,5 +1,5 @@
 import { setupActivity } from "./activity.js?v=4.3.4";
-import { createFunnel, isFirstVisit, observeOffer, setupInterviewInvite, setupInterviewSteps } from "./feedback.js?v=4.3.4";
+import { createFunnel, isFirstVisit, observeOffer, setupInterviewInvite, setupInterviewSteps } from "./feedback.js?v=4.3.6";
 import { setupBeta } from "./beta.js?v=4.3.4";
 import { SoundEngine } from "./audio.js?v=4.2.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
@@ -20,8 +20,8 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=4.3.5";
-import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.5";
+} from "./community.js?v=4.3.6";
+import { FEEDBACK_REVISION, INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.3.6";
 import { INTERVIEW_QUESTIONS } from "./player-interview.js?v=4.1.2";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
@@ -3775,20 +3775,19 @@ document.getElementById("playerInterviewQuestions").innerHTML = INTERVIEW_QUESTI
           <span class="survey-option-label">${label}</span>
         </label>`).join("")}
     </div>
-    ${id === "share" ? `<textarea class="survey-note-input" name="shareNote" rows="2" maxlength="150"
-      aria-label="分享补充" placeholder="选填：当时为什么没发？" hidden disabled></textarea>` : ""}
   </fieldset>`).join("");
 
 const surveyMenu = document.getElementById("surveyMenu");
 const surveyBack = document.getElementById("surveyBack");
 const surveyLinks = [...surveyMenu.querySelectorAll("button")];
-const interviewSteps = setupInterviewSteps(playerInterviewForm, INTERVIEW_QUESTIONS, interviewSubmitted, () => showSurvey());
+const interviewExtra = document.getElementById("interviewExtra");
+const interviewSteps = setupInterviewSteps(playerInterviewForm, interviewExtra, INTERVIEW_QUESTIONS, interviewSubmitted, () => showSurvey());
 
 function showSurvey(id) {
   surveyMenu.hidden = !!id;
   surveyBack.hidden = !id;
   const labels = {
-    interviewPanel: interviewSubmitted ? "已提交" : interviewSteps.page() > 1 ? "继续 · " + interviewSteps.page() + "/5" : "去聊聊",
+    interviewPanel: interviewSubmitted ? (interviewExtra.hidden ? "已提交" : "已提交 · 可补充") : interviewSteps.page() > 1 ? "继续 · " + interviewSteps.page() + "/5" : "去聊聊",
     reworkPanel: reworkForm.hidden ? "已投票" : "去投票",
     devicePanel: deviceSurveyForm.querySelector("button").disabled ? "已提交" : "去回答",
     sourcePanel: community.userSurveyChoice ? "已提交" : "去回答",
@@ -3801,6 +3800,9 @@ function showSurvey(id) {
     if (!id && !link.classList.contains("is-done")) permanentSteps[panel]?.("eligible");
   }
   aboutModal.querySelector(".modal-body").scrollTop = 0;
+  if (id === "interviewPanel" && !interviewSubmitted) {
+    playerInterviewForm.querySelector('button[type="submit"]:enabled')?.scrollIntoView({ block: "nearest" });
+  }
 }
 surveyBack.onclick = () => showSurvey();
 const permanentSteps = { sourcePanel: sourceStep, devicePanel: deviceStep };
@@ -3816,51 +3818,56 @@ for (const link of surveyLinks) {
 }
 
 function finishPlayerInterview() {
-  interviewSteps.clear();
   interviewInvite.hidden = true;
   playerInterviewForm.hidden = true;
-  playerInterviewStatus.textContent = "收到啦，谢谢你愿意聊聊！礼物选定后会在更新日志里公布。";
+  playerInterviewStatus.textContent = interviewExtra.hidden
+    ? "专访已提交，谢谢你愿意聊聊！礼物选定后会在更新日志里公布。"
+    : "五题已提交，谢谢你！直接返回也算完成。";
 }
 if (interviewSubmitted) finishPlayerInterview();
+document.getElementById("interviewSkip").onclick = () => showSurvey();
 
 playerInterviewForm.addEventListener("change", () => {
   interviewStep("started");
   if (INTERVIEW_QUESTIONS.every(q => playerInterviewForm.elements.namedItem(q.id).value)) interviewStep("completed");
 });
 
-playerInterviewForm.addEventListener("submit", async (event) => {
+async function submitInterview(event) {
   event.preventDefault();
-  const submit = playerInterviewForm.querySelector('button[type="submit"]');
-  if (interviewSubmitted || submit.disabled) return;
-  const fields = new FormData(playerInterviewForm);
-  const answers = Object.fromEntries(INTERVIEW_QUESTIONS.map(({ id }) => [id, fields.get(id)]));
-
-  submit.disabled = true;
-  playerInterviewStatus.textContent = "正在提交…";
+  const form = event.currentTarget;
+  const extra = form === interviewExtra;
+  const submit = form.querySelector('button[type="submit"]');
+  if (form.hidden || submit.disabled || extra !== interviewSubmitted) return;
+  const fields = Object.fromEntries(new FormData(form));
+  const payload = extra ? { action: "supplement", ...fields } : { answers: fields };
+  const controls = [...form.elements].filter(el => !el.disabled);
+  playerInterviewStatus.textContent = extra ? "五题已提交，正在发送补充…" : "正在提交五题…";
   try {
+    const supplementId = interviewSteps.supplementId();
+    controls.forEach(el => el.disabled = true);
     const result = await fetch("/api/player-interview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        deviceId: community.deviceId, answers,
-        frictionNote: fields.get("frictionNote") || "",
-        shareNote: fields.get("shareNote") || "",
-        proposal: fields.get("proposal") || "",
-      }),
+      body: JSON.stringify({ deviceId: community.deviceId, supplementId, ...payload }),
     });
-    if (!result.ok || !(await result.json()).ok) throw new Error("Interview submission failed");
+    const receipt = await result.json();
+    if (!result.ok || !receipt.ok) throw new Error("Interview submission failed");
     interviewSubmitted = true;
     try { localStorage.setItem(INTERVIEW_RESPONSE_KEY, "1"); } catch { /* storage unavailable */ }
+    interviewSteps.finish(receipt);
     finishPlayerInterview();
-    if (!document.getElementById("interviewPanel").hidden) showSurvey();
+    if (!document.getElementById("interviewPanel").hidden) showSurvey("interviewPanel");
     syncCommunityUI();
-    showToast("收到啦，谢谢奶家人分享游玩感受！");
+    if (extra) showToast("补充已收到，谢谢你！");
   } catch {
-    playerInterviewStatus.textContent = "提交失败，请重试。";
-    showToast("提交失败，请重试。");
-    submit.disabled = false;
+    controls.forEach(el => el.disabled = false);
+    playerInterviewStatus.textContent = extra ? "五题已提交。补充未确认，请检查后重试。" : "五题提交未确认，已保留选择，请重试。";
+    if (!extra) submit.scrollIntoView({ block: "nearest" });
+    showToast(playerInterviewStatus.textContent);
   }
-});
+}
+playerInterviewForm.addEventListener("submit", submitInterview);
+interviewExtra.addEventListener("submit", submitInterview);
 
 function finishTemporarySurvey(form, status) {
   for (const control of form.elements) control.disabled = true;

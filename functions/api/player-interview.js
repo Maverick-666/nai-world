@@ -14,33 +14,56 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "invalid_response" }, 400);
   }
 
-  const answers = {};
-  for (const { id, choices } of INTERVIEW_QUESTIONS) {
-    const answer = body.answers?.[id];
-    if (typeof answer !== "string" || !Object.hasOwn(choices, answer)) {
-      return jsonResponse({ error: "invalid_response" }, 400);
-    }
-    answers[id] = answer;
-  }
-
+  const { deviceId, supplementId } = body;
+  const extra = body.action === "supplement";
+  const invalid = () => jsonResponse({ error: "invalid_response" }, 400);
+  if (extra && body.answers !== undefined) return invalid();
+  if ((extra || supplementId !== undefined) &&
+      (typeof supplementId !== "string" || !/^[a-f0-9]{36}$/.test(supplementId))) return invalid();
+  const notes = {};
   for (const field of ["frictionNote", "shareNote", "proposal"]) {
-    if (body[field] !== undefined && typeof body[field] !== "string") {
-      return jsonResponse({ error: "invalid_response" }, 400);
-    }
+    if (body[field] !== undefined && typeof body[field] !== "string") return invalid();
+    notes[field] = sanitizePlainText(body[field], 150);
   }
 
   const db = env?.STATS_DB;
   if (!db) return jsonResponse({ error: "storage_unavailable" }, 503);
-  const response = {
-    answers,
-    frictionNote: sanitizePlainText(body.frictionNote, 150),
-    shareNote: answers.share === "considered" ? sanitizePlainText(body.shareNote, 150) : "",
-    proposal: sanitizePlainText(body.proposal, 150),
-  };
+  const key = interviewPrefix(request) + deviceId;
   try {
-    await db.prepare("INSERT OR IGNORE INTO kv_json (key, value, updated_at) VALUES (?, ?, ?)")
-      .bind(interviewPrefix(request) + body.deviceId, JSON.stringify(response), Date.now())
-      .run();
+    if (extra) {
+      const row = await db.prepare("SELECT value FROM kv_json WHERE key=?").bind(key).first();
+      const saved = row && JSON.parse(row.value);
+      const conflict = () => jsonResponse({ error: "supplement_unavailable" }, 409);
+      if (saved?.supplementId !== supplementId) return conflict();
+      if (saved.answers.share !== "considered") notes.shareNote = "";
+      if (!Object.values(notes).some(Boolean)) return invalid();
+      if (saved.extraAt) {
+        // 网络中断后重发同一份补充，不改动礼物提案的首提时间。
+        return Object.keys(notes).every(k => notes[k] === saved[k]) ? jsonResponse({ ok: true }) : conflict();
+      }
+      const written = await db.prepare(
+        "UPDATE kv_json SET value=json_patch(value,?) WHERE key=? AND value=? RETURNING key"
+      ).bind(JSON.stringify({ ...notes, extraAt: Date.now() }), key, row.value).first();
+      return written ? jsonResponse({ ok: true }) : conflict();
+    }
+
+    const answers = {};
+    for (const { id, choices } of INTERVIEW_QUESTIONS) {
+      const answer = body.answers?.[id];
+      if (typeof answer !== "string" || !Object.hasOwn(choices, answer)) return invalid();
+      answers[id] = answer;
+    }
+    // 旧版仍可一次提交全部内容，新版五题与补充分开保存。
+    if (supplementId && Object.values(notes).some(Boolean)) return invalid();
+    if (answers.share !== "considered") notes.shareNote = "";
+    const response = { answers, ...notes, supplementId };
+    const inserted = await db.prepare("INSERT OR IGNORE INTO kv_json (key, value, updated_at) VALUES (?, ?, ?) RETURNING key")
+      .bind(key, JSON.stringify(response), Date.now()).first();
+    if (supplementId) {
+      const saved = inserted ? response : JSON.parse((await db.prepare("SELECT value FROM kv_json WHERE key=?").bind(key).first()).value);
+      const allowExtra = saved.supplementId === supplementId && !saved.extraAt;
+      return jsonResponse({ ok: true, allowExtra, askShare: allowExtra && saved.answers.share === "considered" });
+    }
   } catch {
     return jsonResponse({ error: "storage_unavailable" }, 503);
   }
@@ -60,13 +83,15 @@ export async function readPlayerInterview(db, request) {
   ).bind(prefix, prefix + "~").all();
 
   for (const row of results) {
-    const { answers, frictionNote, shareNote, proposal } = JSON.parse(row.value);
+    const { answers, frictionNote, shareNote, proposal, extraAt } = JSON.parse(row.value);
     const deviceId = row.key.slice(prefix.length);
-    const createdAt = row.updated_at;
+    const createdAt = extraAt || row.updated_at;
     summary.total++;
     for (const { id } of INTERVIEW_QUESTIONS) counts[id][answers[id]]++;
     if (proposal) summary.proposals.push({ deviceId, createdAt, proposal });
     if (frictionNote || shareNote) summary.notes.push({ deviceId, createdAt, frictionNote, shareNote });
   }
+  summary.proposals.sort((a,b) => a.createdAt - b.createdAt);
+  summary.notes.sort((a,b) => a.createdAt - b.createdAt);
   return summary;
 }

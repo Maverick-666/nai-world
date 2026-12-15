@@ -109,24 +109,26 @@ export function setupInterviewInvite({ element, first, responseKey, track, busy 
   return { action, shown };
 }
 
-// 仍使用同一份表单和提交协议，只有成功提交后才清除这台设备上的草稿。
-export function setupInterviewSteps(form, questions, submitted, pause) {
+// 旧版草稿可能已经写了文字，五题提交后只保留待发送的补充。
+export function setupInterviewSteps(form, extra, questions, submitted, pause) {
   const key = "nai_world_interview_draft_v1";
   const fields = [...form.querySelectorAll("fieldset")];
   const prev = form.querySelector("#interviewPrev");
   const next = form.querySelector("#interviewNext");
   const submit = form.querySelector('[type="submit"]');
   const progress = form.querySelector("progress");
-  const shareNote = form.elements.namedItem("shareNote");
+  const shareNote = extra.elements.namedItem("shareNote");
   const hasAnswer = i => !!form.elements.namedItem(questions[i].id).value;
   let page = 0;
-  const clear = () => localStorage.removeItem(key);
-  if (submitted) clear();
+  let supplementId;
+  const clear = () => { try { localStorage.removeItem(key); } catch {} };
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    if (saved) {
+    if (saved && (!submitted || saved.allowExtra)) {
+      supplementId = saved.supplementId;
       for (const q of questions) form.elements.namedItem(q.id).value = saved[q.id] || "";
-      for (const name of ["shareNote","frictionNote","proposal"]) form.elements.namedItem(name).value = saved[name] || "";
+      for (const name of ["shareNote","frictionNote","proposal"]) extra.elements.namedItem(name).value = saved[name] || "";
+      if (submitted) showExtra(saved.askShare);
       const missing = fields.findIndex((_, i) => !hasAnswer(i));
       if (Number.isInteger(saved.page) && saved.page >= 0) {
         page = Math.min(saved.page, missing < 0 ? fields.length - 1 : missing);
@@ -134,9 +136,10 @@ export function setupInterviewSteps(form, questions, submitted, pause) {
     }
   } catch { clear(); }
   function save() {
-    if (form.hidden) return;
     try {
-      localStorage.setItem(key, JSON.stringify({ ...Object.fromEntries(new FormData(form)), page }));
+      const draft = extra.hidden ? { ...Object.fromEntries(new FormData(form)), page, shareNote: shareNote.value }
+        : { allowExtra: true, askShare: !shareNote.disabled };
+      localStorage.setItem(key, JSON.stringify({ ...draft, ...Object.fromEntries(new FormData(extra)), supplementId }));
     } catch { pauseButton.textContent = "返回调研"; }
   }
   const pauseButton = form.querySelector("#interviewPause");
@@ -146,8 +149,7 @@ export function setupInterviewSteps(form, questions, submitted, pause) {
     progress.max = fields.length;
     progress.value = page + 1;
     form.querySelector("#interviewCount").textContent = (page + 1) + " / " + fields.length;
-    form.querySelector("#interviewExtra").hidden = !last;
-    shareNote.hidden = shareNote.disabled = form.elements.namedItem("share").value !== "considered";
+    submit.disabled = !last || !hasAnswer(page);
     prev.disabled = page === 0;
     next.hidden = last;
     next.disabled = !hasAnswer(page);
@@ -163,12 +165,40 @@ export function setupInterviewSteps(form, questions, submitted, pause) {
   prev.onclick = () => move(-1);
   next.onclick = () => move(1);
   pauseButton.onclick = pause;
-  form.addEventListener("input", e => { if (e.target.type !== "radio") save(); });
+  function updateExtraButton() {
+    extra.querySelector('[type="submit"]').disabled = ![...new FormData(extra).values()].some(value => value.trim());
+  }
+  function showExtra(askShare) {
+    extra.hidden = false;
+    shareNote.labels[0].hidden = shareNote.hidden = shareNote.disabled = !askShare;
+    updateExtraButton();
+  }
+  extra.addEventListener("input", () => { updateExtraButton(); save(); });
   form.addEventListener("change", e => {
     if (e.target.type !== "radio") return;
     if (!next.hidden && !e.target.matches(":focus-visible")) move(1);
-    else { render(); save(); }
+    else {
+      render();
+      save();
+      if (!submit.hidden) submit.scrollIntoView({ block: "nearest" });
+    }
   });
   render();
-  return { clear, page: () => page + 1 };
+  return {
+    page: () => page + 1,
+    supplementId() {
+      if (!supplementId) {
+        supplementId = Array.from(crypto.getRandomValues(new Uint8Array(18)), n => n.toString(16).padStart(2, "0")).join("");
+        save();
+      }
+      return supplementId;
+    },
+    finish({ allowExtra, askShare }) {
+      form.hidden = true;
+      extra.hidden = !allowExtra;
+      if (!allowExtra) return clear();
+      showExtra(askShare);
+      save();
+    },
+  };
 }

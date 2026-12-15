@@ -6454,10 +6454,6 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
   padding: 0;
 }
 
-.interview-question .survey-note-input {
-  margin-top: 8px;
-}
-
 #playerInterviewForm[hidden], #reworkForm[hidden] { display: none; }
 
 #reworkTitle { margin: 0 0 8px; }
@@ -6888,7 +6884,7 @@ body:not(.side-layout) #layoutSwitch {
 #surveyMenu img { width: 44px; height: 48px; object-fit: contain; }
 #surveyMenu b { margin-left: auto; color: #fff; background: #36593f; padding: 8px 12px; white-space: nowrap; font-size: 12px; border-radius: 20px; }
 #surveyMenu .is-done b { background: transparent; color: var(--muted); }
-#surveyBack, #playerInterviewForm button[type="button"] {
+#surveyBack, #interviewSkip, #playerInterviewForm button[type="button"] {
   cursor: pointer;
   padding: 9px 10px;
   background: var(--surface);
@@ -6900,13 +6896,15 @@ body:not(.side-layout) #layoutSwitch {
 }
 #playerInterviewForm button:disabled { opacity: .45; }
 #playerInterviewForm .survey-actions { justify-content: space-between; gap: 4px; }
-#playerInterviewForm .survey-submit-btn { padding: 9px 12px; }
+#playerInterviewForm .survey-submit-btn { padding: 9px 12px; scroll-margin-bottom: 14px; }
 .interview-progress { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 .interview-progress progress { flex: 1; height: 10px; accent-color: #42684c; border: none; border-radius: 9px; overflow: hidden; }
 .interview-progress progress::-webkit-progress-bar { background: #e6e4d8; }
 .interview-progress progress::-webkit-progress-value { background: #42684c; border-radius: 9px; }
 #interviewPanel h3 { margin: 12px 0 0; }
-#interviewExtra:not([hidden]) { display: grid; gap: 8px; font-size: 13px; }
+#interviewExtra:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: 13px; }
+#interviewExtra .survey-total-hint { margin: 0; }
+#playerInterviewStatus:not(:empty) { font-size: 14px; color: var(--ink); }
 .interview-question legend { margin: 6px 0 14px; outline: none; }
 .interview-question .survey-option { position: relative; min-height: 44px; justify-content: center; }
 .interview-question .survey-option input[type="radio"] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
