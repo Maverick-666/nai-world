@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.0.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.0.1";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -101,7 +101,7 @@ export const SPECIES_CATALOG = [
   {
     id: "scorpion",
     series: "nature",
-    releasedAt: "2026-11-30T14:00:00+08:00",
+    releasedAt: "2026-12-19T18:00:00+08:00",
     name: "奶蝎",
     en: "Nai-Scorpion",
     emoji: "🦂",
@@ -119,7 +119,7 @@ export const SPECIES_CATALOG = [
   {
     id: "mouse",
     series: "nature",
-    releasedAt: "2026-11-30T17:00:00+08:00",
+    releasedAt: "2026-12-19T18:00:00+08:00",
     name: "奶鼠",
     en: "Nai-Mouse",
     emoji: "🐭",
@@ -158,7 +158,7 @@ export const SPECIES_CATALOG = [
   {
     id: "cat",
     series: "nature",
-    releasedAt: "2026-12-01T12:00:00+08:00",
+    releasedAt: "2026-12-19T18:00:00+08:00",
     name: "奶猫",
     en: "Nai-Cat",
     emoji: "🐱",
@@ -177,7 +177,7 @@ export const SPECIES_CATALOG = [
   {
     id: "dog",
     series: "nature",
-    releasedAt: "2026-12-02T02:00:00+08:00",
+    releasedAt: "2026-12-19T18:00:00+08:00",
     name: "奶狗",
     en: "Nai-Dog",
     emoji: "🐶",
@@ -236,7 +236,7 @@ export const SPECIES_CATALOG = [
   {
     id: "turtle",
     series: "nature",
-    releasedAt: "2026-12-04T12:00:00+08:00",
+    releasedAt: "2026-12-19T18:00:00+08:00",
     name: "奶龟",
     en: "Nai-Tortoise",
     emoji: "🐢",
@@ -568,6 +568,16 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v5.0.1",
+    date: "2026.12.19",
+    badge: "紧急修复",
+    title: "V5.0 更新物种标识",
+    items: [
+      "奶猫、奶鼠、奶狗、奶蝎和奶龟重新显示 NEW 标识，方便玩家快速找到本次重做内容。",
+      "本次只调整上新标记时间，原有图鉴、收藏、玩法和问卷数据保持不变。",
+    ],
+  },
   {
     version: "v5.0.0",
     date: "2026.12.19",
