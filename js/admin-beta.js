@@ -45,6 +45,7 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     const title = text(main,"div","item-title",name + " · " + (statuses[r.status] || (r.group === "feedback" ? "反馈推荐" : r.group ? "榜单推荐" : "手动查找")));
     text(title,"span","pill",deviceNames[r.device || devices[id]] || "设备未知");
     if (r.awardRevokedAt) text(title,"span","pill","称号已撤销");
+    if (r.compensatedAt) text(title,"span","pill","已记录补偿");
     else if (r.approvedAt && !r.awardedAt) text(title,"span","pill","补偿候选");
     if (r.awardedAt) text(title,"span","pill","初代共创者");
     text(main,"div","item-meta",id + " · 首次登记 " + fmtTime(firstSeen[id]));
@@ -55,7 +56,7 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     function button(label, action) {
       const el = text(actions,"button","btn " + (action === "unaward" ? "btn-danger" : "btn-soft"),label);
       el.onclick = async () => {
-        const note = action === "unaward" ? "\n保留反馈和审核结果，不会自动递补。" : "";
+        const note = action === "unaward" ? "\n保留反馈和审核结果，不会自动递补。" : action === "compensate" ? "\n这里只记录后台状态，实际礼物需要线下完成。" : "";
         if (!confirm(`确定对 ${name}（${id}）执行「${label}」？${note}`)) return;
         el.disabled = true;
         try {
@@ -69,6 +70,7 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     }
     if (r.awardedAt) button("撤销称号","unaward");
     if (r.awardRevokedAt && founders.length < 4) button("恢复称号","restore");
+    if (r.approvedAt && !r.awardedAt && !r.compensatedAt) button("记录补偿已发放","compensate");
   }
   function render() {
     list.replaceChildren();
@@ -85,7 +87,8 @@ export async function loadBetaPanel(state, password, fmtTime, toast) {
     for (const [heading, rows] of [
       ["未审核历史反馈",pending],
       ["初代共创者 · 按通过顺序",founders],
-      ["已通过 · 补偿候选（未发放）",scored.filter(r=>r.approvedAt && !r.awardedAt && !r.awardRevokedAt)],
+      ["已通过 · 补偿候选（未发放）",scored.filter(r=>r.approvedAt && !r.awardedAt && !r.awardRevokedAt && !r.compensatedAt)],
+      ["已记录补偿",scored.filter(r=>r.compensatedAt)],
       ["已撤销称号",entries.filter(r=>r.awardRevokedAt)],
       ["历史申请",applications],
       ["已邀请或已加入 · 暂无反馈",seats.filter(r=>!r.feedback)],

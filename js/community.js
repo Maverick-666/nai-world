@@ -576,6 +576,7 @@ export const CHANGELOG = [
     items: [
       "关于作者 · 反馈新增转载与素材说明，使用角色图、截图、视频或页面素材时请标注奶之世界 · Nai-World并附项目地址。",
       "项目中的第三方或公开来源素材继续按原作者的授权与署名要求使用。",
+      "首次完成奇遇拼图可获得 1 次迷雾提示，奖励按当前浏览器只发放一次。",
     ],
   },
   {
@@ -1255,6 +1256,7 @@ const LS_USER_NOMS = `nai_world_user_noms:${RELEASE_ROUND}`;
 const LS_REFERRAL_BONUS = `nai_world_referral_bonus:${RELEASE_ROUND}`;
 const LS_CLAIMED_REF = `nai_world_claimed_ref:${RELEASE_ROUND}`;
 const LS_USED_CLUES = `nai_world_used_clues:${RELEASE_ROUND}`;
+const LS_PUZZLE_FIRST_REWARD = "nai_world_puzzle_first_reward_v1";
 const CLUE_RECOVERY_BONUS = RELEASE_ROUND === "3.0" ? 2 : 0;
 const LS_LIKED_COMMENTS = "nai_world_liked_comments_v1";
 const LS_COMMENT_AUTHOR = "nai_world_comment_author_v1";
@@ -2190,6 +2192,20 @@ export class CommunityStore {
     return Math.min(2, Number(this.referralBonus.inviterBonus) || 0) + Number(Boolean(this.referralBonus.claimerBonus));
   }
 
+  hasPuzzleFirstReward() {
+    try { return localStorage.getItem(LS_PUZZLE_FIRST_REWARD) === "1"; } catch { return false; }
+  }
+
+  claimPuzzleFirstReward() {
+    if (this.hasPuzzleFirstReward()) return false;
+    try {
+      localStorage.setItem(LS_PUZZLE_FIRST_REWARD, "1");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async referralRequest(action, ref) {
     if (IS_LOCAL_STATIC) return null;
     const params = { deviceId: this.deviceId, round: RELEASE_ROUND };
@@ -2255,7 +2271,7 @@ export class CommunityStore {
     const legacySurveyBonus = ["source", "device", "content_dir", "difficulty_v3"].every((id) => {
       try { return Boolean(localStorage.getItem(SURVEY_RESPONSE_KEYS[id])); } catch { return false; }
     });
-    const allowance = 4 + CLUE_RECOVERY_BONUS + Number(legacySurveyBonus) + this.getReferralClueBonus();
+    const allowance = 4 + CLUE_RECOVERY_BONUS + Number(legacySurveyBonus) + this.getReferralClueBonus() + Number(this.hasPuzzleFirstReward());
     return Math.max(0, allowance - safeReadJson(LS_USED_CLUES, []).length);
   }
 

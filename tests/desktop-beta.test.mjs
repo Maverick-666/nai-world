@@ -71,7 +71,9 @@ test("four existing founders keep their titles on the board across renames, isol
 
 test("author can withdraw and restore an existing title within four seats", async t => {
   const api = fixture(t,[...Array(4).fill({status:"active",awardedAt:2,feedback:{idea:"test"}}),
-    {status:"active",approvedAt:1,awardRevokedAt:2}]);
+    {status:"active",approvedAt:1,awardRevokedAt:2},
+    {status:"active",approvedAt:3,feedback:{idea:"compensation"}}]);
+  assert.equal((await api(manage,"beta_compensate",6)).compensated,true);
   assert.equal((await api(manage,"beta_restore",5)).status,409);
   assert.equal((await api(manage,"beta_unaward",1,{},false)).status,401);
   assert.equal((await api(manage,"beta_unaward")).founder,false);

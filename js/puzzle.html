@@ -420,6 +420,7 @@ function fit(i,slot,help=false){
  ctx.drawImage(puzzle,0,0);
  [660,830,990,1320].forEach((v,j)=>ding(v,.1+j*.1));
  setTimeout(()=>{
+  if(first)window.parent.postMessage({type:"nai-puzzle-completed",first:true,storyId:id},"*");
   finishing=false;result(card,first?"new":"repeat");
   if(!persistent)tell("当前浏览器无法存档，请保存明信片")
  },reduce.matches?0:620)

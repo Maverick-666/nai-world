@@ -4,7 +4,7 @@ import { playerScope } from "./player.js";
 const validId = id => typeof id === "string" && /^d_[a-z0-9]{6,32}$/.test(id);
 const prefix = request => "desk_beta_1:" + playerScope(request) + ":";
 function publicState(row) {
-  return { status: row.status || "none", tried: !!row.tried, submitted: !!row.feedback, approved: !!(row.approvedAt || row.awardedAt), founder: !!row.awardedAt };
+  return { status: row.status || "none", tried: !!row.tried, submitted: !!row.feedback, approved: !!(row.approvedAt || row.awardedAt), founder: !!row.awardedAt, compensated: !!row.compensatedAt };
 }
 
 async function change(db, request, body, admin) {
@@ -15,13 +15,15 @@ async function change(db, request, body, admin) {
   const old = await db.prepare("SELECT value FROM kv_json WHERE key = ?").bind(key).first();
   const row = old ? JSON.parse(old.value) : {};
   if (!admin && action === "status") return jsonResponse({ ...publicState(row), status: "closed" });
-  if (!admin || !["beta_unaward", "beta_restore"].includes(action)) {
+  if (!admin || !["beta_unaward", "beta_restore", "beta_compensate"].includes(action)) {
     return jsonResponse({ error: "beta_closed" }, 410);
   }
 
   // 收官后只能管理已有称号。恢复时在同一条写入中检查四席上限。
   const now = Date.now();
-  if (action === "beta_unaward" && row.awardedAt) {
+  if (action === "beta_compensate" && row.approvedAt && !row.awardedAt && !row.compensatedAt) {
+    row.compensatedAt = now;
+  } else if (action === "beta_unaward" && row.awardedAt) {
     row.approvedAt ||= row.awardedAt;
     row.awardRevokedAt = now;
     delete row.awardedAt;

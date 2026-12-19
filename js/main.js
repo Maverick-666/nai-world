@@ -3264,7 +3264,7 @@ for (const tab of gallerySeriesTabs) {
 document.getElementById("puzzleBtn").addEventListener("click", () => {
   const frame = puzzleDialog.querySelector("iframe");
   frame.dataset.volume = audio.enabled ? audio.masterVolume : 0;
-  if (!frame.hasAttribute("src")) frame.src = "js/puzzle.html";
+  if (!frame.hasAttribute("src")) frame.src = "js/puzzle.html?v=5.1.3";
   puzzleDialog.showModal();
   audio.ctx?.suspend();
 });
@@ -3272,6 +3272,15 @@ puzzleDialog.addEventListener("close", () => {
   closeGalleryModal();
   if (audio.enabled) audio.ctx?.resume();
   galleryBtn.focus({ preventScroll: true });
+});
+
+window.addEventListener("message", (event) => {
+  const frame = puzzleDialog.querySelector("iframe");
+  if (!frame || event.source !== frame.contentWindow || event.data?.type !== "nai-puzzle-completed" || !event.data.first) return;
+  if (community.claimPuzzleFirstReward()) {
+    renderClueAllowance();
+    showToast("🧩 首次完成奇遇拼图，获得 1 次迷雾提示！");
+  }
 });
 
 function openGalleryModal() {
