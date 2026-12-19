@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.2";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -568,6 +568,25 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v5.1.1",
+    date: "2026.12.19",
+    badge: "数据验证",
+    title: "看见第一次访问发生了什么",
+    items: [
+      "后台新增首次访问漏斗，分开查看打开、进入、首场景、主动操作、有效反馈和次日有效游玩。",
+      "漏斗只保存按浏览器和日期去重后的汇总，不记录触摸坐标或操作轨迹。",
+    ],
+  },
+  {
+    version: "v5.1.2",
+    date: "2026.12.19",
+    badge: "体验优化",
+    title: "找出等待最久的地方",
+    items: [
+      "分开统计进入游戏、切换物种、重试和首次玩法反馈的等待区间。这项统计不记录操作轨迹和个人标识。",
+    ],
+  },
   {
     version: "v5.1.0",
     date: "2026.12.19",

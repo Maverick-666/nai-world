@@ -1,9 +1,42 @@
 // 海报和主界面共用一次打开记录，保留按浏览器会话计数的规则。
-import { CommunityStore, formatCount } from "./community.js?v=5.1.0";
-import { setupActivity } from "./activity.js?v=4.3.4";
+import { CommunityStore, formatCount } from "./community.js?v=5.1.2";
+import { setupActivity } from "./activity.js?v=5.1.2";
+import { APP_VERSION } from "./release.js?v=5.1.2";
+import { createLoadMetrics } from "./loadMetrics.js";
+
+const device = !matchMedia("(pointer: coarse)").matches ? "desktop" :
+  Math.min(screen.width, screen.height) < 640 ? "mobile" : "tablet";
+export function sendTiming(phase, species, bucket) {
+  if (["localhost","127.0.0.1",""].includes(location.hostname)) return;
+  fetch("/api/performance", {
+    method:"POST", keepalive:true, headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({version:APP_VERSION, device, species, phase, bucket}),
+  }).catch(()=>{});
+}
+const funnelSeen = new Set();
+export function funnel(stage) {
+  if (["localhost","127.0.0.1", ""].includes(location.hostname)) return;
+  if (funnelSeen.has(stage)) return;
+  funnelSeen.add(stage);
+  fetch("/api/funnel", {
+    method:"POST", keepalive:true, headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({deviceId:community.deviceId,stage,version:APP_VERSION}),
+  }).then(response => {
+    if (!response.ok) funnelSeen.delete(stage);
+  }).catch(() => funnelSeen.delete(stage));
+}
+export const loadMetrics = createLoadMetrics(sendTiming);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) loadMetrics.stop("interrupted");
+});
 
 export const community = new CommunityStore();
-export const activity = setupActivity(community.deviceId);
+export const activity = setupActivity(
+  community.deviceId,
+  () => { loadMetrics.feedback(); funnel("feedback"); },
+  () => funnel("input"),
+  () => funnel("open"),
+);
 community.init().then(() => {
   const count = document.getElementById("visitCount");
   if (community.visits !== null) count.textContent = formatCount(community.visits);

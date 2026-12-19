@@ -1354,7 +1354,7 @@
         <div class="footer-row footer-meta">
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.0</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.2</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
@@ -1967,7 +1967,7 @@
       const value = document.getElementById("startupProgressValue");
       const bar = document.querySelector(".startup-progress");
       const retry = document.getElementById("startupRetry");
-      import("./js/session.js").catch(() => {
+      const session = import("./js/session.js").catch(() => {
         document.querySelector(".startup-visit-stat").hidden = true;
       });
 
@@ -1980,6 +1980,10 @@
       }
 
       enter.addEventListener("click", async () => {
+        session.then(m => m?.funnel("enter"));
+        performance.mark("nai-enter");
+        const clearEntry = () => performance.clearMarks("nai-enter");
+        document.addEventListener("visibilitychange", clearEntry, { once:true });
         poster.hidden = true;
         loading.hidden = false;
         progress(5, "加载游戏界面…");
@@ -1987,8 +1991,12 @@
           text.textContent = "资源加载未完成，请检查网络后重试";
           retry.hidden = false;
         }
-        let timeout = setTimeout(failed, 30000);
         let started = false;
+        let timeout = setTimeout(() => {
+          if (started) session.then(m => m?.loadMetrics.slow());
+          else if (performance.getEntriesByName("nai-enter").length) session.then(m => m?.sendTiming("module", "unknown", "waiting"));
+          failed();
+        }, 30000);
         retry.onclick = () => {
           if (!started) return location.reload();
           clearTimeout(timeout);
@@ -2014,12 +2022,17 @@
         }, { once: true });
         try {
           for (const img of document.querySelectorAll("[data-start-src]")) img.src = img.dataset.startSrc;
-          await import("./js/main.js?v=5.1.0");
+          await import("./js/main.js?v=5.1.2");
           started = true;
           progress(35, "加载当前生境…");
         } catch (error) {
           console.error(error);
+          clearTimeout(timeout);
           failed();
+          session.then(m => m?.sendTiming("module", "unknown", "error"));
+        } finally {
+          document.removeEventListener("visibilitychange", clearEntry);
+          clearEntry();
         }
       }, { once: true });
     })();

@@ -325,7 +325,7 @@
     }
     #trafficStats .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     @media (min-width: 641px) { .kpi-grid.activity-today { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-    #activityPanel select { width: auto; font-size: 13px; }
+    #activityPanel select, #performancePanel select { width: auto; font-size: 13px; }
     #activityPanel .kpi-sub, .entry-stats .kpi-sub { line-height: 1.65; }
     .entry-stats { display: grid; gap: 10px; }
     .entry-stats .kpi-grid { grid-template-columns: repeat(auto-fit,minmax(min(125px,100%),1fr)); }
@@ -470,6 +470,8 @@
       </header>
 
       <div id="activityPanel" hidden aria-live="polite"></div>
+      <section id="funnelPanel" class="kpi-card" hidden aria-live="polite"></section>
+      <section id="performancePanel" class="kpi-card" hidden aria-live="polite"></section>
       <div id="overview">
       <section class="kpi-card" id="trafficStats" aria-label="游玩统计">
         <div class="kpi-head">
@@ -675,7 +677,7 @@
 
   <script type="module">
     import { V5_SURVEYS } from "./js/v5-surveys.js";
-    import { loadActivity, renderEntries } from "./js/admin-activity.js?v=5.0.0";
+    import { loadActivity, loadFunnel, loadPerformance, renderEntries } from "./js/admin-activity.js?v=5.1.2";
     import { loadBetaPanel } from "./js/admin-beta.js?v=5.0.0";
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
     import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=5.0.0";
@@ -1082,7 +1084,15 @@
       if (!surveyEntries.hidden) renderEntries(surveyEntries,state.funnels,[activeTab === "survey" ? "source" : activeTab]);
       const activityPanel = document.getElementById("activityPanel");
       activityPanel.hidden = activeTab !== "activity";
-      if (!activityPanel.hidden) loadActivity(activityPanel,adminPwd);
+      const funnelPanel = document.getElementById("funnelPanel");
+      const performancePanel = document.getElementById("performancePanel");
+      funnelPanel.hidden = activityPanel.hidden;
+      performancePanel.hidden = activityPanel.hidden;
+      if (!activityPanel.hidden) {
+        loadActivity(activityPanel,adminPwd);
+        loadFunnel(funnelPanel,adminPwd);
+        loadPerformance(performancePanel,adminPwd,SPECIES_CATALOG);
+      }
       sourcePanel.hidden = activeTab !== "survey";
       if (!sourcePanel.hidden) {
         sourcePanel.innerHTML = `<div class="kpi-head">来源分布 · 共 ${sourceTotal} 票</div>

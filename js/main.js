@@ -1,5 +1,5 @@
 import { trackSceneImages } from "./imgLoader.js";
-import { community, activity } from "./session.js";
+import { community, activity, loadMetrics, funnel } from "./session.js";
 import { createFunnel, isFirstVisit, observeOffer } from "./feedback.js?v=4.4-archive";
 import { SoundEngine } from "./audio.js?v=5.0.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
@@ -19,9 +19,9 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=5.1.0";
+} from "./community.js?v=5.1.1";
 import { V5_SURVEYS } from "./v5-surveys.js";
-import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.0";
+import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.1";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -151,10 +151,17 @@ function loadingFailed() {
   sceneRetry.hidden = false;
   loadingCaption.textContent = "加载有点慢，可以重试或换一只";
 }
-window.addEventListener("nai:scene-error", loadingFailed);
-function beginLoading(id) {
+window.addEventListener("nai:scene-error", () => {
+  loadMetrics.stop("error");
+  loadingFailed();
+});
+function beginLoading(id, phase = "switch") {
+  if (!document.hidden) loadMetrics.begin(id, phase, phase === "enter" ? performance.getEntriesByName("nai-enter")[0]?.startTime : undefined);
   clearTimeout(sceneTimeout);
-  sceneTimeout = setTimeout(loadingFailed, 30000);
+  sceneTimeout = setTimeout(() => {
+    loadMetrics.slow();
+    loadingFailed();
+  }, 30000);
   sceneRetry.hidden = true;
   sceneProgress.removeAttribute("aria-valuenow");
   sceneProgress.firstElementChild.style.width = "";
@@ -174,6 +181,8 @@ function reportLoading(done, total) {
   }
 }
 function startupReady() {
+  loadMetrics.ready();
+  funnel("scene");
   clearTimeout(sceneTimeout);
   stageLoading.hidden = true;
   if (document.body.classList.contains("startup-active")) {
@@ -1201,13 +1210,13 @@ function getOrCreateScene(speciesId) {
 }
 
 resizeCanvas();
-beginLoading(currentSpeciesId);
+beginLoading(currentSpeciesId, "enter");
 activeScene = getOrCreateScene(currentSpeciesId);
 function retryScene() {
   if (stageLoading.hidden) return;
   activeScene.dispose?.();
   delete scenes[currentSpeciesId];
-  applySpeciesUI(currentSpeciesId);
+  applySpeciesUI(currentSpeciesId, true, "retry");
 }
 sceneRetry.addEventListener("click", retryScene);
 window.addEventListener("nai:retry-scene", retryScene);
@@ -1246,7 +1255,7 @@ if (landscapeBtn) {
 }
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
-function applySpeciesUI(speciesId, withFade = true) {
+function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
   activity.reset();
   sizeTween = null;
   stopLikeHold();
@@ -1267,7 +1276,7 @@ function applySpeciesUI(speciesId, withFade = true) {
     dockSeries.value = "all";
     filterDock();
   }
-  if (withFade || !scenes[speciesId]) beginLoading(speciesId);
+  if (withFade || !scenes[speciesId]) beginLoading(speciesId, phase);
   activeScene = getOrCreateScene(speciesId);
   if (speciesId === "panda") community.syncObservation();
   if (speciesId === "fox") community.syncObservation(false, "02");

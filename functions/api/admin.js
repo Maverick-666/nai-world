@@ -1,3 +1,5 @@
+import { readPerformance } from "./performance.js";
+import { readFunnel } from "./funnel.js";
 import { readActivity } from "./activity.js";
 import { adminBeta, betaOverview, pendingFeedback } from "./beta.js";
 import { boardKey } from "./discovery.js";
@@ -156,6 +158,12 @@ export async function onRequestGet({ request, env }) {
   const auth = checkAuth(request, env);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
+  if (new URL(request.url).searchParams.has("performance")) {
+    return jsonResponse({ rows: await readPerformance(env.STATS_DB, request) });
+  }
+  if (new URL(request.url).searchParams.has("funnel")) {
+    return jsonResponse({ days: await readFunnel(env.STATS_DB, request) });
+  }
   if (new URL(request.url).searchParams.has("activity")) {
     const days = await readActivity(env.STATS_DB,request);
     return jsonResponse({ days });

@@ -83,3 +83,61 @@ export async function loadActivity(panel,password) {
   select.onchange = update;
   update();
 }
+
+export async function loadPerformance(panel,password,catalog) {
+  panel.textContent = "正在读取加载情况…";
+  let rows;
+  try {
+    const response = await fetch("/api/admin?performance",{headers:{"X-Admin-Password":password},cache:"no-store"});
+    rows = (await response.json()).rows;
+    if (!response.ok || !Array.isArray(rows)) throw new Error();
+  } catch {
+    panel.textContent = "加载统计暂不可用，请刷新重试。";
+    return;
+  }
+  const phases = {enter:"进入游戏",module:"启动模块",scene:"初次场景",switch:"换物种",retry:"重试",feedback:"首个反馈"};
+  const devices = {mobile:"手机",tablet:"平板",desktop:"电脑"};
+  const names = Object.fromEntries(catalog.map(s=>[s.id,s.name]));
+  panel.innerHTML = `<div class="kpi-head">加载与操作 · 近 7 天
+    <select aria-label="筛选设备"><option value="">全部设备</option>
+    ${Object.entries(devices).map(([id,name])=>`<option value="${id}">${name}</option>`).join("")}</select></div>
+    <div class="timings"></div>
+    <p class="kpi-sub">含今天（上海时间），按次数统计。设备由触控和屏幕估算。进入游戏包含启动模块和初次场景。首个反馈从场景就绪起算，含思考时间，仅统计有反馈的场景。等满 30 秒可与完成或中断重叠。加载中切走、转后台均算中断。断网可能漏报。</p>`;
+  const filter = panel.querySelector("select");
+  function render() {
+    const groups = new Map();
+    for (const r of rows) {
+      if (filter.value && r.device !== filter.value) continue;
+      const key = [r.version,r.phase,r.device,r.species].join(":");
+      if (!groups.has(key)) groups.set(key,{...r,lt3:0,lt10:0,lt30:0,lt60:0,ge60:0,error:0,interrupted:0,waiting:0});
+      groups.get(key)[r.bucket] += r.n;
+    }
+    const data = [...groups.values()].sort((a,b)=>b.waiting+b.error-a.waiting-a.error);
+    panel.querySelector(".timings").innerHTML = data.length ? table(
+      ["场景","阶段","设备","完成","失败","中断","等满 30 秒","<3 秒","3–<10","10–<30","30–<60","≥60 秒","版本"],
+      data.map(r=>[names[r.species] || "启动前",phases[r.phase],devices[r.device],
+        r.lt3+r.lt10+r.lt30+r.lt60+r.ge60,r.error,r.interrupted,r.waiting,r.lt3,r.lt10,r.lt30,r.lt60,r.ge60,r.version])
+    ) : "暂无记录";
+  }
+  filter.onchange = render;
+  render();
+}
+
+export async function loadFunnel(panel,password) {
+  panel.textContent = "正在读取首次访问漏斗…";
+  let days;
+  try {
+    const response = await fetch("/api/admin?funnel",{headers:{"X-Admin-Password":password},cache:"no-store"});
+    days = (await response.json()).days;
+    if (!response.ok || !Array.isArray(days)) throw new Error();
+  } catch {
+    panel.textContent = "首次访问漏斗暂不可用，请刷新重试。";
+    return;
+  }
+  const labels = {open:"打开网页",enter:"点击进入",scene:"首场景就绪",input:"第一次主动操作",feedback:"第一次有效反馈",d1:"次日有效游玩"};
+  const rows = days.map(day => [day.today ? "今天" : day.date.slice(5), ...Object.keys(labels).map(key => day[key] ?? 0)]);
+  panel.innerHTML = `<div class="kpi-head">首次访问漏斗 · 近 30 天
+    <span class="kpi-sub">按浏览器每日去重 · 次日数据需等自然日结束</span></div>
+    ${rows.length ? table(["日期",...Object.values(labels)],rows) : "暂无漏斗记录"}
+    <p class="kpi-sub">每一步单独计数，后一步不要求前一步由同一页面完成。有效反馈沿用现有日常互动、小游戏和跨图剧情判断。次日有效游玩指前一天产生有效反馈的浏览器，次日再次产生有效反馈。该表不等同于完整用户转化率。</p>`;
+}

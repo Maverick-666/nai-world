@@ -1,9 +1,11 @@
 // 不存轨迹。仅在页面前台上报当日打开和第一个有游戏反馈的操作。
-export function setupActivity(deviceId) {
+export function setupActivity(deviceId, onFeedback, onInput, onOpen) {
   let day, opened, firstPlay;
   const local = ["localhost","127.0.0.1",""].includes(location.hostname);
   function report(kind) {
     if (document.hidden || local) return;
+    if (kind === "open") onOpen?.();
+    if (kind !== "open") onFeedback?.();
     const today = Math.floor((Date.now()+8*3600000)/86400000);
     if (today !== day) {
       day = today;
@@ -38,7 +40,7 @@ export function setupActivity(deviceId) {
   let frame = 0;
   return {
     report,
-    input() { inputUntil = performance.now()+5000; },
+    input() { inputUntil = performance.now()+5000; onInput?.(); },
     reset() { inputUntil = 0; },
     nextFrame() { frame++; },
     state(species,key) {
