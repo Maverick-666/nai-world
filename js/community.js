@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.2";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.3";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -568,6 +568,16 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v5.1.3",
+    date: "2026.12.19",
+    badge: "社区规范",
+    title: "转载请保留项目来源",
+    items: [
+      "关于作者 · 反馈新增转载与素材说明，使用角色图、截图、视频或页面素材时请标注奶之世界 · Nai-World并附项目地址。",
+      "项目中的第三方或公开来源素材继续按原作者的授权与署名要求使用。",
+    ],
+  },
   {
     version: "v5.1.1",
     date: "2026.12.19",

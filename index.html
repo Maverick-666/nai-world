@@ -1354,7 +1354,7 @@
         <div class="footer-row footer-meta">
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.2</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.3</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
@@ -1606,6 +1606,10 @@
 
           <div class="creator-bookmark-tip">
             <span>⭐ <strong>记得把本页加入浏览器收藏夹，常来看看！</strong> 网站会持续更新新物种与跨图联动玩法；隐藏彩蛋攻略讨论、更新通知及后续<strong>奶家人粉丝群</strong>开群消息，都会第一时间同步到下方抖音 / 小红书主页哦～</span>
+          </div>
+
+          <div class="creator-bookmark-tip">
+            <span>📎 <strong>转载与素材说明</strong> 使用本项目的角色图、截图、视频或页面素材时，请标注「奶之世界 · Nai-World」并附上 <a href="https://nai-world.pages.dev" target="_blank" rel="noopener noreferrer">nai-world.pages.dev</a>。项目中如有第三方或公开来源素材，请同时遵守原作者的授权与署名要求。</span>
           </div>
 
           <div class="creator-qr-grid">
@@ -2022,7 +2026,7 @@
         }, { once: true });
         try {
           for (const img of document.querySelectorAll("[data-start-src]")) img.src = img.dataset.startSrc;
-          await import("./js/main.js?v=5.1.2");
+          await import("./js/main.js?v=5.1.3");
           started = true;
           progress(35, "加载当前生境…");
         } catch (error) {
