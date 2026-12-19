@@ -142,7 +142,7 @@ const naiHost=window.frameElement?.panorama
 const $=id=>document.getElementById(id)
 const stage=$('stage'),compare=$('compare')
 const labels=['晒太阳','一愣','试探','戒备','举钳','探头','犯困','眯眼']
-const files=['../assets/images/panorama/fdbe85813698f7d5.webp','../assets/images/panorama/70691ae93e131df2.webp','../assets/images/panorama/0a0ceac7ad329a00.webp',naiHost?'../assets/images/panorama/fdbe85813698f7d5.webp':'../assets/images/panorama/04b4a6bdb881b10f.webp','../assets/images/panorama/76ce3d580e0bc134.webp','../assets/images/panorama/252d890a7f54af4d.webp','../assets/images/panorama/f55f1309cd1c2f24.webp','../assets/images/panorama/a09774fc54d49260.webp'].map(src=>{const img=new Image();img.src=src;return img})
+const files=['../assets/images/panorama/fdbe85813698f7d5.webp','../assets/images/panorama/70691ae93e131df2.webp','../assets/images/panorama/0a0ceac7ad329a00.webp',naiHost?'../assets/images/panorama/fdbe85813698f7d5.webp':'../assets/images/panorama/04b4a6bdb881b10f.webp','../assets/images/panorama/76ce3d580e0bc134.webp','../assets/images/panorama/252d890a7f54af4d.webp','../assets/images/panorama/f55f1309cd1c2f24.webp','../assets/images/panorama/a09774fc54d49260.webp'].map(src=>{const img=new Image();img.src=naiHost ? naiHost.asset(src) : src;return img})
 let current=0,old=false,timer
 // Position the feet on the same ground line throughout both sequences.
 const feet=[
@@ -858,7 +858,7 @@ function play(sequence){
 }
 const defend=()=>play([[1,155],[2,105,'scrape'],[3,80],[4,760,'claw'],[3,105],[2,135],[1,105],[0]])
 const pet=()=>play([[5,185,'pet'],[6,210],[7,910],[6,145],[5,105],[0]])
-;(naiHost ? naiHost.decode([...files,valley,night]) : Promise.all([...files,valley,night].map(img=>img.decode()))).then(()=>{
+;(naiHost ? naiHost.decode([...files,valley,night]) : Promise.all([...files,valley,night].map(img=>img.decode()))).then(ok=>{if(!ok)return;
  labels.forEach((label,n)=>{
   const button=document.createElement('button')
   button.innerHTML='<canvas width="160" height="160"></canvas>'+label

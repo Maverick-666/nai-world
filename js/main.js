@@ -1,3 +1,4 @@
+import { trackSceneImages } from "./imgLoader.js";
 import { community, activity } from "./session.js";
 import { createFunnel, isFirstVisit, observeOffer } from "./feedback.js?v=4.4-archive";
 import { SoundEngine } from "./audio.js?v=5.0.0";
@@ -18,9 +19,9 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=5.0.0";
+} from "./community.js?v=5.1.0";
 import { V5_SURVEYS } from "./v5-surveys.js";
-import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.0.0";
+import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.0";
 import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
 import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
 import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
@@ -131,7 +132,49 @@ const fullscreenBtn = document.getElementById("fullscreenBtn");
 const shutterFlash = document.getElementById("shutterFlash");
 const stageLoading = document.getElementById("stageLoading");
 const toastEl = document.getElementById("toast");
+const loadingCaption = document.getElementById("loadingCaption");
+const loadingAnimal = document.getElementById("loadingAnimal");
+const sceneProgress = stageLoading.querySelector(".scene-progress");
+const sceneRetry = document.getElementById("sceneRetry");
+const loadingLines = {
+  crab: "奶蟹正在磨钳子", bird: "奶鸟正打着盹", elephant: "奶象正在吃西瓜",
+  rabbit: "奶兔正啃着胡萝卜", scorpion: "奶蝎正在晒太阳", mouse: "奶鼠在找奶酪",
+  shrimp: "奶虾正在伸懒腰", cat: "奶猫趴在爬架上睡着了", dog: "奶狗在等你扔飞盘",
+  penguin: "双奶企鹅正在滑冰", pterosaur: "奶翼龙正在兜风", turtle: "奶龟正在探水温",
+  egg: "奶蛋正在想答案", chicken: "奶鸡正在找玉米", capybara: "奶水豚正在泡温泉",
+  snake: "奶蛇正等着听曲子", teabag: "奶茶包在等水开", lamp: "奶灯正为你照亮书桌",
+  panda: "奶熊猫在挑嫩竹子", fox: "奶狐狸正竖着耳朵听",
+};
+let sceneTimeout;
+function loadingFailed() {
+  if (stageLoading.hidden) return;
+  sceneRetry.hidden = false;
+  loadingCaption.textContent = "加载有点慢，可以重试或换一只";
+}
+window.addEventListener("nai:scene-error", loadingFailed);
+function beginLoading(id) {
+  clearTimeout(sceneTimeout);
+  sceneTimeout = setTimeout(loadingFailed, 30000);
+  sceneRetry.hidden = true;
+  sceneProgress.removeAttribute("aria-valuenow");
+  sceneProgress.firstElementChild.style.width = "";
+  loadingCaption.textContent = loadingLines[id];
+  loadingAnimal.hidden = false;
+  loadingAnimal.onerror = () => { loadingAnimal.hidden = true; };
+  loadingAnimal.src = "assets/images/loading-v51/" + id + ".webp";
+  stageLoading.hidden = false;
+}
+function reportLoading(done, total) {
+  if (stageLoading.hidden) return;
+  const percent = Math.floor(95 * done / total);
+  sceneProgress.setAttribute("aria-valuenow", percent);
+  sceneProgress.firstElementChild.style.width = percent + "%";
+  if (document.body.classList.contains("startup-active")) {
+    window.dispatchEvent(new CustomEvent("nai:scene-progress", { detail: { done, total } }));
+  }
+}
 function startupReady() {
+  clearTimeout(sceneTimeout);
   stageLoading.hidden = true;
   if (document.body.classList.contains("startup-active")) {
     window.dispatchEvent(new Event("nai:startup-ready"));
@@ -746,9 +789,7 @@ function panorama(id) {
       canvas.after(panel);
     },
     loaded: startupReady,
-    progress(done, total) {
-      stageLoading.lastElementChild.textContent = "加载场景 " + done + " / " + total;
-    },
+    progress: reportLoading,
     input(e) {
       if (!e.isPrimary) return;
       hasUserInteracted = true;
@@ -1147,16 +1188,29 @@ function resizeCanvas() {
 
 function getOrCreateScene(speciesId) {
   if (!scenes[speciesId] && SCENE_FACTORIES[speciesId]) {
-    const sc = SCENE_FACTORIES[speciesId]();
-    sc.init(canvasW, canvasH);
-    sc.setNightMode(isNight, true);
-    scenes[speciesId] = sc;
+    scenes[speciesId] = trackSceneImages(() => {
+      const sc = SCENE_FACTORIES[speciesId]();
+      sc.init(canvasW, canvasH);
+      sc.setNightMode(isNight, true);
+      return sc;
+    }, (scene, done, total) => {
+      if (activeScene === scene) reportLoading(done, total);
+    });
   }
   return scenes[speciesId];
 }
 
 resizeCanvas();
+beginLoading(currentSpeciesId);
 activeScene = getOrCreateScene(currentSpeciesId);
+function retryScene() {
+  if (stageLoading.hidden) return;
+  activeScene.dispose?.();
+  delete scenes[currentSpeciesId];
+  applySpeciesUI(currentSpeciesId);
+}
+sceneRetry.addEventListener("click", retryScene);
+window.addEventListener("nai:retry-scene", retryScene);
 window.addEventListener("resize", resizeCanvas);
 window.addEventListener("orientationchange", () => {
   setTimeout(resizeCanvas, 160);
@@ -1213,10 +1267,7 @@ function applySpeciesUI(speciesId, withFade = true) {
     dockSeries.value = "all";
     filterDock();
   }
-  if (withFade) {
-    stageLoading.lastElementChild.textContent = "正在前往" + SPECIES_CATALOG.find(s => s.id === speciesId).name + "的家…";
-    stageLoading.hidden = false;
-  }
+  if (withFade || !scenes[speciesId]) beginLoading(speciesId);
   activeScene = getOrCreateScene(speciesId);
   if (speciesId === "panda") community.syncObservation();
   if (speciesId === "fox") community.syncObservation(false, "02");
@@ -1274,6 +1325,17 @@ function applySpeciesUI(speciesId, withFade = true) {
   } else if (toolQuaternaryBtn) {
     toolQuaternaryBtn.hidden = true;
   }
+  const labels = {
+    crab: ["小树枝"], bird: ["小米"], elephant: ["香蕉", "红泥", "西瓜"],
+    rabbit: ["胡萝卜"], shrimp: ["绿藻", "捞网"], penguin: ["银鱼", "雪球", "钓竿"],
+    pterosaur: ["小鱼", "芭蕉扇"], egg: ["问一问"], chicken: ["玉米", "石子"],
+    capybara: ["橘子", "水瓢"], snake: ["肉块", "木笛"], teabag: ["泡茶"],
+    cat: ["逗猫棒", "激光笔"], turtle: ["生菜叶"],
+  };
+  toolPrimaryBtn.dataset.caption = speciesId === "penguin" ? "手套" : "手掌";
+  [toolSecondaryBtn, toolTertiaryBtn, toolQuaternaryBtn].forEach((btn, i) => {
+    btn.dataset.caption = labels[speciesId]?.[i] || btn.title;
+  });
   sizePopoverTitle.textContent = m.sizeTitle;
   scaleLabel.textContent = m.scaleLabel;
   plumpLabel.textContent = m.plumpLabel;
@@ -1606,6 +1668,7 @@ function syncTeabagControls() {
   toolSecondaryBtn.classList.toggle("is-kettle-mode", isKettle);
   toolSecondaryBtn.classList.toggle("is-consumed", !avail);
   toolSecondaryBtn.classList.toggle("is-teabag-ready", avail && input.tool !== "secondary");
+  toolSecondaryBtn.dataset.caption = isKettle ? "热水壶" : "奶茶包";
   toolSecondaryBtn.setAttribute("aria-label", isKettle ? "热水壶" : "奶茶包");
   toolSecondaryBtn.setAttribute(
     "title",
@@ -3607,7 +3670,7 @@ announceConfirmBtn.addEventListener("click", dismissAnnounceModal);
 announceV5Btn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  applySpeciesUI("turtle");
+  if (currentSpeciesId !== "turtle") applySpeciesUI("turtle");
 });
 announceModal.addEventListener("click", (e) => {
   if (e.target === announceModal) dismissAnnounceModal();
@@ -4556,10 +4619,8 @@ function loop(now) {
 
   const bgReady = Boolean(activeScene.habitat?.bgLoaded || activeScene.habitat?.photoLoaded)
     && activeScene.habitat.spritesReady !== false;
-  if (bgReady && document.body.classList.contains("startup-active")) startupReady();
-  if (stageLoading.hidden !== bgReady) {
-    stageLoading.hidden = bgReady;
-  }
+  if (bgReady && !stageLoading.hidden) startupReady();
+  if (!bgReady && stageLoading.hidden) beginLoading(currentSpeciesId);
 
   if (sceneTransitionAlpha > 0) {
     sceneTransitionAlpha = Math.max(0, sceneTransitionAlpha - dt * 2.2);

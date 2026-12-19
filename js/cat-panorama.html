@@ -190,7 +190,7 @@ const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2
 const art=["../assets/images/panorama/77019dc999c95a27.webp","../assets/images/panorama/d0a43ad846701216.webp","../assets/images/panorama/b254cbe3e1817b20.webp","../assets/images/panorama/12427ce1c0b48bdc.webp","../assets/images/panorama/cf7ff2ddc714f2d4.webp","../assets/images/panorama/c29eee50041f9457.webp","../assets/images/panorama/d876220213a26caf.webp","../assets/images/panorama/aa7210f711feefc1.webp","../assets/images/panorama/9bf17c9c167407ed.webp","../assets/images/panorama/f6ef6fe713d66882.webp","../assets/images/panorama/b8d755767eb74df2.webp","../assets/images/panorama/faba471b343a1eae.webp","../assets/images/panorama/7110fe4082270fee.webp","../assets/images/panorama/0a6dd079d84ad1e2.webp","../assets/images/panorama/d04a4b75f178e2e4.webp","../assets/images/panorama/b9ece356d5186dec.webp","../assets/images/panorama/6dbaa2caf44cd19a.webp","../assets/images/panorama/697df1d4d0671430.webp","../assets/images/panorama/e91b7a13ffd5eb97.webp","../assets/images/panorama/733cff760ce2b168.webp","../assets/images/panorama/1effe1e9372203bf.webp","../assets/images/panorama/45df92dde48897bf.webp","../assets/images/panorama/5d6f73ba2f0fd43b.webp","../assets/images/panorama/4788b61226669f9d.webp","../assets/images/panorama/03fefb7064e6471f.webp","../assets/images/panorama/c6d1565c2967ad2a.webp","../assets/images/panorama/9661a734babde555.webp","../assets/images/panorama/243a5e52d860eaef.webp","../assets/images/panorama/dd12217646740f87.webp","../assets/images/panorama/2af28acb832910c4.webp","../assets/images/panorama/8723afed0759326c.webp","../assets/images/panorama/770a77b22dd1329d.webp"].map((src,index)=>{
  const img=new Image()
  if(naiHost&&index>=16)img.dataset.chase=src
- else img.src=src
+ else img.src=naiHost ? naiHost.asset(src) : src
  return img
 })
 const [room,turn,walk,jump,rest,tree,pet,paws,hand,grip,hunt,feather,laserHand,wool,windowCat,bluebird]=art
@@ -2470,6 +2470,6 @@ function setup(){
   dispose(){sound.ctx?.close()}
  })
 }
-;(naiHost ? naiHost.decode(art.filter(img=>img.src)) : Promise.all(art.filter(img=>img.src).map(img=>img.decode()))).then(setup)
+;(naiHost ? naiHost.decode(art.filter(img=>img.src)) : Promise.all(art.filter(img=>img.src).map(img=>img.decode()))).then(ok=>ok&&setup())
 </script>
 </html>

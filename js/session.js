@@ -1,5 +1,5 @@
 // 海报和主界面共用一次打开记录，保留按浏览器会话计数的规则。
-import { CommunityStore, formatCount } from "./community.js?v=5.0.0";
+import { CommunityStore, formatCount } from "./community.js?v=5.1.0";
 import { setupActivity } from "./activity.js?v=4.3.4";
 
 export const community = new CommunityStore();

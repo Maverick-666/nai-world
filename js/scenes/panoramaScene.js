@@ -65,21 +65,30 @@ export class PanoramaScene {
     };
   }
 
+  asset(src) {
+    return matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 540px)").matches
+      ? src.replace("/panorama/", "/panorama/mobile-v51/") : src;
+  }
+
   async decode(images) {
     let done = 0;
     try {
       await Promise.all(images.map(async img => {
-        await img.decode();
+        try {
+          await img.decode();
+        } catch (error) {
+          if (!this.frame.isConnected || !img.src.includes("/mobile-v51/")) throw error;
+          img.src = img.src.replace("/mobile-v51/", "/");
+          await img.decode();
+        }
         if (!this.frame.isConnected) return;
         this.host.progress(++done, images.length);
-        window.dispatchEvent(new CustomEvent("nai:scene-progress", {
-          detail: { done, total: images.length }
-        }));
       }));
     } catch (error) {
       if (this.frame.isConnected) window.dispatchEvent(new Event("nai:scene-error"));
-      throw error;
+      return false;
     }
+    return this.frame.isConnected;
   }
 
   ready(view) {

@@ -9,7 +9,7 @@
   <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、晴雨茶室奶茶包、暖光奶灯、溪畔奶熊猫和秋林奶狐狸，收集 20 物种 131 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=5.0.0" />
+  <link rel="stylesheet" href="css/style.css?v=5.1.0" />
 </head>
 <body class="startup-active">
   <button type="button" id="layoutSwitch" hidden>切回经典版</button>
@@ -28,7 +28,7 @@
         <img class="startup-hero startup-hero-turtle" src="assets/images/adventure-v5/turtle.webp" alt="" />
       </div>
       <div class="startup-poster-copy">
-        <div class="startup-kicker">奶之世界 · V5.0</div>
+        <div class="startup-kicker">奶之世界 · V5.1</div>
         <h1 id="startupPosterTitle">小世界，<span>大冒险</span></h1>
       </div>
       <div class="startup-actions">
@@ -38,18 +38,19 @@
     </section>
     <section class="startup-loading" id="startupLoading" aria-live="polite" hidden>
       <div class="startup-loading-card">
-        <div class="startup-kicker">NAI WORLD · V5.0</div>
+        <div class="startup-kicker">NAI WORLD · V5.1</div>
         <h2>正在进入小世界</h2>
         <p id="startupProgressText">准备游戏资源…</p>
         <div class="startup-progress" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span id="startupProgressFill"></span>
+          <i class="startup-runner" aria-hidden="true"></i>
         </div>
         <div class="startup-progress-value" id="startupProgressValue">0%</div>
         <div class="startup-update-card">
-          <strong>V5.0 更新速览</strong>
-          <span>奶猫、奶鼠、奶狗、奶蝎、奶龟重做</span>
-          <span>挑战庭院大追捕与龟兔赛跑，到图册解锁九张奇遇拼图</span>
-          <span>全馆图鉴扩展到 20 个物种、131 态</span>
+          <strong>V5.1 更新速览</strong>
+          <span>奶蛙跑起来啦！正在为你准备第一座生境。</span>
+          <span>手机竖屏道具加上了名字，切换时看看大家在忙什么。</span>
+          <span>网络慢时可以重试当前场景。</span>
         </div>
         <button class="startup-enter-btn" id="startupRetry" type="button" hidden>重新加载</button>
       </div>
@@ -313,10 +314,14 @@
         <!-- 拍照快门闪光层 -->
         <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
 
-        <!-- 弱网背景加载柔和提示（背景就绪瞬间自动隐藏） -->
+        <!-- 切换物种时显示，场景可用即收起 -->
         <div class="stage-loading" id="stageLoading" role="status" aria-live="polite">
-          <span class="stage-loading-dot" aria-hidden="true"></span>
-          <span>正在加载生态微景观…</span>
+          <div class="loading-picture"><img id="loadingAnimal" alt="" /></div>
+          <div class="scene-progress" role="progressbar" aria-label="物种加载进度" aria-valuemin="0" aria-valuemax="100">
+            <span></span>
+          </div>
+          <span id="loadingCaption">正在打开小世界…</span>
+          <button type="button" id="sceneRetry" hidden>重新加载</button>
         </div>
       </div>
 
@@ -875,32 +880,32 @@
           </button>
           <button class="species-btn" id="speciesChicken" data-species="chicken" type="button"
             role="radio" aria-checked="false" aria-label="切换到奶鸡" title="NO.14 奶鸡 · 暖阳鸡舍">
-            <img class="species-chicken-icon" data-start-src="assets/images/chicken-hen.webp" width="32" height="32" alt="" />
+            <img class="species-chicken-icon" data-start-src="assets/images/loading-v51/chicken.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesCapybara" data-species="capybara" type="button"
             role="radio" aria-checked="false" aria-label="奶水豚 · 日式露天柚子温泉" title="NO.15 奶水豚 · 日式露天柚子温泉">
-            <img class="species-capybara-icon" data-start-src="assets/images/capybara-idle.webp" width="32" height="32" alt="" />
+            <img class="species-capybara-icon" data-start-src="assets/images/loading-v51/capybara.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesSnake" data-species="snake" type="button"
             role="radio" aria-checked="false" aria-label="奶蛇 · 暖阳竹林苔石" title="NO.16 奶蛇 · 暖阳竹林苔石">
-            <img class="species-snake-icon" data-start-src="assets/images/snake-idle.webp" width="32" height="32" alt="" />
+            <img class="species-snake-icon" data-start-src="assets/images/loading-v51/snake.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesTeabag" data-species="teabag" type="button"
             role="radio" aria-checked="false" aria-label="奶茶包 · 万物可奶" title="NO.17 奶茶包 · 晴雨茶室">
-            <img class="species-teabag-icon" data-start-src="assets/images/teabag-idle.webp" width="32" height="32" alt="" />
+            <img class="species-teabag-icon" data-start-src="assets/images/loading-v51/teabag.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesLamp" data-species="lamp" type="button"
             role="radio" aria-checked="false" aria-label="奶灯 · 万物可奶" title="NO.18 奶灯 · 暖光书桌">
-            <img class="species-teabag-icon" data-start-src="assets/images/lamp-on.webp" width="32" height="32" alt="" />
+            <img class="species-teabag-icon" data-start-src="assets/images/loading-v51/lamp.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesFox" data-species="fox" type="button"
             role="radio" aria-checked="false" aria-label="奶狐狸 · 落日秋林" title="NO.20 奶狐狸 · 落日秋林">
-            <img class="species-teabag-icon" loading="lazy" data-start-src="assets/images/fox-idle.webp" width="32" height="32" alt="" />
+            <img class="species-teabag-icon" loading="lazy" data-start-src="assets/images/loading-v51/fox.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesPanda" data-species="panda" type="button"
@@ -1078,7 +1083,7 @@
             title="专属工具"
             hidden
           >
-            <img class="icon-fox-leaf" data-start-src="assets/images/fox-maple.webp" width="26" height="26" alt="">
+            <img class="icon-fox-leaf" data-start-src="assets/images/loading-v51/maple.webp" width="26" height="26" alt="">
             <img class="icon-panda" data-start-src="assets/images/panda-fruit.webp" width="24" height="24" alt="">
             <!-- 奶象第三工具：草原红泥巴团 -->
             <svg class="icon-tertiary-elephant" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1349,7 +1354,7 @@
         <div class="footer-row footer-meta">
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.5.1</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.0</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
@@ -1927,7 +1932,7 @@
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">V5.0 · 正式上线</div>
+          <div class="modal-kicker">V5.1 · 正式上线</div>
           <h2 class="modal-title" id="announceModalTitle">小世界，大冒险</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
@@ -1938,9 +1943,9 @@
         </button>
       </header>
       <div class="modal-body announce-body">
-        <p class="announce-lead">五位老朋友搬进了全景新家，左右滑动就能探索奶猫、奶鼠、奶狗、奶蝎和奶龟。</p>
+        <p class="announce-lead">手机上的五座全景生境换上了轻量贴图，竖屏道具也有了名字。</p>
         <p>去庭院参加大追捕，到浅溪挑战龟兔赛跑，再到图册里完成奇遇拼图。</p>
-        <p>全馆现在有 20 个物种、131 态。V5.0 的卡顿回访和全物种「捧腹大笑」偏好问卷也已开放。</p>
+        <p>全馆共有 20 个物种、131 态。图鉴进度和已刮开的线索都会保留。</p>
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceConfirmBtn" type="button">知道了</button>
           <button class="announce-primary-btn" id="announceV5Btn" type="button">去探索</button>
@@ -1962,13 +1967,13 @@
       const value = document.getElementById("startupProgressValue");
       const bar = document.querySelector(".startup-progress");
       const retry = document.getElementById("startupRetry");
-      retry.onclick = () => location.reload();
       import("./js/session.js").catch(() => {
         document.querySelector(".startup-visit-stat").hidden = true;
       });
 
       function progress(percent, message) {
         if (percent < Number(bar.getAttribute("aria-valuenow"))) return;
+        bar.style.setProperty("--progress", percent + "%");
         fill.style.width = value.textContent = percent + "%";
         bar.setAttribute("aria-valuenow", String(percent));
         text.textContent = message;
@@ -1982,10 +1987,20 @@
           text.textContent = "资源加载未完成，请检查网络后重试";
           retry.hidden = false;
         }
-        const timeout = setTimeout(failed, 35000);
+        let timeout = setTimeout(failed, 30000);
+        let started = false;
+        retry.onclick = () => {
+          if (!started) return location.reload();
+          clearTimeout(timeout);
+          retry.hidden = true;
+          bar.setAttribute("aria-valuenow", "0");
+          progress(35, "重新加载当前生境…");
+          timeout = setTimeout(failed, 30000);
+          window.dispatchEvent(new Event("nai:retry-scene"));
+        };
         const decoded = ({detail}) => {
           progress(35 + Math.floor(60 * detail.done / detail.total),
-            `加载当前生境 · ${detail.done} / ${detail.total}`);
+            "正在准备小伙伴的家…");
         };
         window.addEventListener("nai:scene-progress", decoded);
         window.addEventListener("nai:scene-error", failed);
@@ -1999,7 +2014,8 @@
         }, { once: true });
         try {
           for (const img of document.querySelectorAll("[data-start-src]")) img.src = img.dataset.startSrc;
-          await import("./js/main.js?v=5.0.0");
+          await import("./js/main.js?v=5.1.0");
+          started = true;
           progress(35, "加载当前生境…");
         } catch (error) {
           console.error(error);

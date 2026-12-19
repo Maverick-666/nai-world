@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.0.1";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -568,6 +568,18 @@ export const EGG_RIDDLES = {
 export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "other"];
 
 export const CHANGELOG = [
+  {
+    version: "v5.1.0",
+    date: "2026.12.19",
+    badge: "体验优化",
+    title: "奶蛙带路，手机轻装出发",
+    items: [
+      "奶蛙跟着进度条跑。切换物种时，看看 20 位小伙伴各自在忙什么。",
+      "五座全景生境为手机准备了更轻的贴图。若加载出错或等了 30 秒还没好，可重试当前场景。",
+      "竖屏画面增高，道具加上名字，小屏底栏更紧凑。小游戏和横屏保留原有操作。",
+      "全馆仍有 20 个物种、131 态。新一轮有 2 票和 4 次基础提示，已刮开的线索和图鉴进度保留。",
+    ],
+  },
   {
     version: "v5.0.1",
     date: "2026.12.19",

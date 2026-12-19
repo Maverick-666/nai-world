@@ -405,7 +405,7 @@ test("CommunityStore V3.2+ resets altered elephant states once and catalog sums 
   );
 
   const { CommunityStore, SPECIES_CATALOG, isSpeciesNew } = await import("../js/community.js?v32_test=1");
-  assert.equal(RELEASE_ROUND, "5.0");
+  assert.equal(RELEASE_ROUND, "5.1");
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
   assert.equal(totalStates, MAX_TOTAL_STATES);

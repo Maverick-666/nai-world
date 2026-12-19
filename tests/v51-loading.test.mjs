@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { SPECIES_CATALOG } from "../js/community.js";
+import { PanoramaScene } from "../js/scenes/panoramaScene.js";
+import { loadImageWithRetry, trackSceneImages } from "../js/imgLoader.js";
+
+test("每只物种都有加载图，手机地图的首批贴图齐全", () => {
+  const images = new URL("../assets/images/", import.meta.url);
+  for (const { id } of SPECIES_CATALOG) {
+    assert.ok(existsSync(new URL(`loading-v51/${id}.webp`, images)), id);
+  }
+  for (const id of ["cat", "dog", "mouse", "scorpion", "turtle"]) {
+    const html = readFileSync(new URL(`../js/${id}-panorama.html`, import.meta.url), "utf8");
+    const list = html.match(/^const (?:art|files|images)=\[.*$/m)[0].match(/[0-9a-f]{16}\.webp/g);
+    for (const file of id === "cat" ? list.slice(0, 16) : list) {
+      assert.ok(existsSync(new URL("panorama/mobile-v51/" + file, images)), file);
+    }
+  }
+});
+
+test("手机图失败回退原图，已离场的解码不会推进新进度", async () => {
+  const updates = [];
+  const scene = new PanoramaScene("cat", { volume: () => 0, progress: (...args) => updates.push(args) });
+  scene.frame = { isConnected: true };
+  const img = {
+    src: "/panorama/mobile-v51/pose.webp",
+    async decode() { if (this.src.includes("mobile-v51")) throw Error("offline"); }
+  };
+  assert.equal(await scene.decode([img]), true);
+  assert.equal(img.src, "/panorama/pose.webp");
+  scene.frame.isConnected = false;
+  assert.equal(await scene.decode([img]), false);
+  assert.deepEqual(updates, [[1, 1]]);
+});
+
+test("普通场景只计入初始化图片，每个资源只推进一次", () => {
+  const updates = [];
+  const scene = trackSceneImages(() => [1, 2].map(n => loadImageWithRetry(new EventTarget(), String(n))),
+    (owner, done, total) => updates.push([owner === scene, done, total]));
+  for (const img of [...scene, ...scene, loadImageWithRetry(new EventTarget(), "later")]) {
+    img.dispatchEvent(new Event("load"));
+  }
+  assert.deepEqual(updates, [[true, 1, 2], [true, 2, 2]]);
+});

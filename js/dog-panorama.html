@@ -96,7 +96,7 @@ main:not(.chasing) #readout{right:50px}
 <script>
 const naiHost=window.frameElement?.panorama
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
-const art=["../assets/images/panorama/d1c710107e276e7a.webp","../assets/images/panorama/deb49c40a505f03f.webp","../assets/images/panorama/151fe7267d0374cc.webp","../assets/images/panorama/9661a734babde555.webp","../assets/images/panorama/c8f14a9787f3b480.webp","../assets/images/panorama/f5ae01527cb9dbef.webp","../assets/images/panorama/fc424b87a26de327.webp","../assets/images/panorama/8cfe6007b7fea87f.webp"].map(src=>{const img=new Image();img.src=src;return img})
+const art=["../assets/images/panorama/d1c710107e276e7a.webp","../assets/images/panorama/deb49c40a505f03f.webp","../assets/images/panorama/151fe7267d0374cc.webp","../assets/images/panorama/9661a734babde555.webp","../assets/images/panorama/c8f14a9787f3b480.webp","../assets/images/panorama/f5ae01527cb9dbef.webp","../assets/images/panorama/fc424b87a26de327.webp","../assets/images/panorama/8cfe6007b7fea87f.webp"].map(src=>{const img=new Image();img.src=naiHost ? naiHost.asset(src) : src;return img})
 const sound={enabled:true,
 playBoneCrunch(){foley('bite',.93,.93+bite%3*.066)},
   playDogBark(happy = true) {
@@ -568,6 +568,6 @@ function setup(){
   dispose(){sound.ctx?.close()}
  })
 }
-;(naiHost ? naiHost.decode(art) : Promise.all(art.map(img=>img.decode()))).then(setup)
+;(naiHost ? naiHost.decode(art) : Promise.all(art.map(img=>img.decode()))).then(ok=>ok&&setup())
 </script>
 </html>
