@@ -1,0 +1,133 @@
+// 地图按需载入。地图内保留自己的坐标、触控和动画，外层管理工具、图鉴及设置。
+const guides = {
+  scorpion: ["奶蝎", "Scorpio nailongus", "05", "赤晶沙谷", "体长", "饱满",
+    ["紫光灯", "面包虫", "空镊子"], [
+      ["沙谷漫步", "点沙地带路，摸肚子看它眯眼，碰尾巴看它举钳。"],
+      ["月夜寻光", "按住紫光灯扫过奶蝎。快速横滑可以移动视野。"],
+      ["石穴的秘密", "带它走到右侧石穴旁，用镊子碰一下。放三只面包虫引它出来，再看看尾巴。"]
+    ]],
+  dog: ["奶狗", "Canis nailongus", "09", "阳光庭院", "体型", "憨厚",
+    ["飞盘", "大骨头"], [
+      ["叫它过来", "点草坪让它跑过去，点奶狗摸摸头。右侧的小屋也能进去。"],
+      ["飞盘", "轻点抛出，等它叼回来放到你面前。按住半秒再松手就能假扔。"],
+      ["大骨头", "点草地放下骨头，看它趴下来抱着啃。"]
+    ]],
+  cat: ["奶猫", "Felis nailongus", "08", "午后阳光房", "体型", "圆润",
+    ["羽毛逗猫棒", "红点激光笔"], [
+      ["午后散步", "点地面、爬架和飘窗带路，摸摸奶猫。看看纸箱旁和窗外有什么。"],
+      ["逗猫", "拖动羽毛，松手让它扑。把红点引上爬架，它会追上去。"],
+      ["一起追", "玩激光笔时，奶鼠会在右边探头。把奶猫引到它附近。"]
+    ]],
+  turtle: ["奶龟", "Testudo nailongus", "12", "晴溪浅滩", "体型", "圆润",
+    ["脆嫩生菜叶"], [
+      ["浅溪散步", "点水面带路，轻点奶龟摸肚子。连戳四下后，记得帮它翻回来。"],
+      ["打水漂", "按住奶龟往后拉，瞄准金圈再松手。试试一口气打出三连漂，留意溪边的动静。首场获胜后，回溪边点奶兔头上的红色感叹号。"],
+      ["喂菜叶", "点一下菜叶，让奶龟停下来慢慢嚼。"]
+    ]],
+  mouse: ["奶鼠", "Mus nailongus", "06", "暖阳厨房", "体格", "圆润",
+    ["奶酪", "摇铃铛"], [
+      ["揉肚子", "点地板带路，点奶鼠揉肚子。连戳三下会吓到它。"],
+      ["奶酪", "点地板放下奶酪，或按住举高让它跳起来抢。"],
+      ["洞口偷看", "摇一下铃铛，再用奶酪引它出来。"]
+    ]]
+};
+export class PanoramaScene {
+  constructor(id, host) {
+    const [name, latin, number, habitat, scaleLabel, plumpLabel, tools, tips] = guides[id];
+    this.meta = {
+      id, name, latin, photoCaption: name + " · " + habitat, tag: "NAI FIELD GUIDE · NO. " + number,
+      sizeTitle: name + "体格", scaleLabel, plumpLabel,
+      desc: habitat + " · 左右滑动探索，轻点地面带路。",
+      tips: tips.map(([label, text]) => ({label, text})),
+      secondaryToolTitle: tools[0], tertiaryToolTitle: tools[1], quaternaryToolTitle: tools[2]
+    };
+    this.host = host;
+    this.setSizeParams(5, 5);
+    this.tool = "primary";
+    this.volume = host.volume();
+  }
+
+  init() {
+    const panel = this.panel = document.createElement("dialog");
+    panel.className = "panorama";
+    const frame = this.frame = document.createElement("iframe");
+    frame.title = this.meta.name;
+    frame.panorama = this;
+    // Pages 的 .html 会重定向。直接请求最终地址，本地静态服务器仍按文件名读取。
+    const suffix = location.hostname.endsWith(".pages.dev") ? "" : ".html";
+    frame.src = "js/" + this.meta.id + "-panorama" + suffix;
+    panel.append(frame);
+    this.host.mount(panel);
+    panel.show();
+    panel.oncancel = e => {
+      e.preventDefault();
+      if (panel.matches(":modal")) this.view.leave();
+    };
+  }
+
+  async decode(images) {
+    let done = 0;
+    try {
+      await Promise.all(images.map(async img => {
+        await img.decode();
+        if (!this.frame.isConnected) return;
+        this.host.progress(++done, images.length);
+        window.dispatchEvent(new CustomEvent("nai:scene-progress", {
+          detail: { done, total: images.length }
+        }));
+      }));
+    } catch (error) {
+      if (this.frame.isConnected) window.dispatchEvent(new Event("nai:scene-error"));
+      throw error;
+    }
+  }
+
+  ready(view) {
+    if (!this.frame.isConnected) return;
+    this.view = view;
+    const doc = view.canvas.ownerDocument;
+    doc.addEventListener("pointerdown", this.host.input, true);
+    this.setVolume(this.host.volume());
+    this.setNightMode(this.night);
+    this.onToolChange(this.tool);
+    this.host.loaded();
+  }
+
+  setNightMode(on) {
+    this.night = on;
+    this.frame.contentDocument?.body?.classList.toggle("moon", on);
+    this.view?.night?.(on);
+  }
+
+  setVolume(volume) {
+    this.volume = volume;
+    this.view?.volume(volume);
+  }
+
+  onToolChange(tool) {
+    this.tool = tool;
+    this.view?.tool(tool);
+  }
+
+  getSizeParams() { return this.size; }
+  setSizeParams(scale, plump) {
+    this.size = {scale, plump};
+    this.zoom = 1 + (scale - 5) * .045;
+    this.width = 1 + (plump - 5) * .04;
+    this.view?.draw();
+  }
+
+  chase(active) {
+    this.panel.close();
+    if (active) {
+      this.panel.showModal();
+      this.host.quest();
+    } else this.panel.show();
+  }
+
+  dispose() {
+    this.view?.dispose();
+    this.panel.remove();
+    this.view = null;
+  }
+}

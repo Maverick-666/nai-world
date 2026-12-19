@@ -396,6 +396,187 @@ body {
   padding: clamp(12px, 2.6vw, 28px);
 }
 
+/* V5.0 启动流程：海报只负责欢迎，点击后才载入主游戏模块。 */
+body.startup-active { overflow: hidden; }
+body.startup-active .app { visibility: hidden; }
+.startup-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  background: linear-gradient(#9ed8fa, #ffddb0 43%, #849844 68%, #334723);
+}
+.startup-gate[hidden], .startup-gate [hidden] { display: none !important; }
+.startup-poster, .startup-loading, .startup-poster-backdrop {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+}
+.startup-poster-backdrop {
+  background: url("../assets/images/adventure-v5/valley.webp") 23% top / cover no-repeat;
+  bottom: 45%;
+}
+.startup-poster-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: -9.1% 0 -81.82%;
+  background: url("../assets/images/adventure-v5/yard.webp") center bottom / auto 100% no-repeat;
+  mask-image: linear-gradient(transparent 40%, black 53%);
+  -webkit-mask-image: linear-gradient(transparent 40%, black 53%);
+}
+.startup-poster::after {
+  content: "";
+  position: absolute;
+  inset: 69% 0 0;
+  background: linear-gradient(transparent, #122609d9);
+}
+.startup-poster-scene {
+  position: absolute;
+  width: min(97vw, 143dvh, 1560px);
+  aspect-ratio: 2.8;
+  bottom: 21%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.startup-poster-scene img {
+  position: absolute;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 3px #301a0d50);
+}
+.startup-crowd-fox { width: 13%; left: 44%; bottom: 42%; }
+.startup-crowd-rabbit { width: 9%; right: 6%; bottom: 34%; }
+.startup-crowd-egg { width: 10%; left: 35%; bottom: 33%; }
+.startup-crowd-teabag { width: 11%; right: 34%; bottom: 33%; }
+.startup-hero-cat { width: 24%; left: 15%; bottom: 10%; transform: scaleX(-1); }
+.startup-hero-dog { width: 26%; right: 14%; bottom: 9%; }
+.startup-hero-mouse { width: 20%; left: 40%; bottom: 0; }
+.startup-hero-scorpion { width: 23%; left: 0; bottom: -1%; }
+.startup-hero-turtle { width: 22%; right: 0; bottom: -1%; }
+.startup-poster-copy {
+  position: absolute;
+  inset: max(6dvh, env(safe-area-inset-top)) 0 auto;
+  color: #fffcdf;
+}
+.startup-kicker {
+  color: #ffe28a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+.startup-poster .startup-kicker {
+  display: inline-block;
+  border: 1px solid #fff9dc;
+  border-radius: 20px;
+  padding: .45em 1.4em;
+  background: #2b5444;
+  color: #fff5c9;
+  font-size: clamp(11px,1.8dvh,18px);
+  box-shadow: 0 3px 0 #62341647;
+}
+.startup-poster-copy h1 {
+  margin: 1.8dvh 0 0;
+  font-size: min(10.6vw,10dvh);
+  font-weight: 1000;
+  line-height: 1.2;
+  letter-spacing: .025em;
+  transform: rotate(-3deg);
+  color: #fffbe4;
+  -webkit-text-stroke: .105em #633a20;
+  paint-order: stroke fill;
+  text-shadow: 0 .09em #673614,0 .14em .11em #703c1c66;
+}
+.startup-poster-copy h1 span { color: #ffda50; }
+.startup-actions {
+  position: absolute;
+  bottom: max(4dvh, env(safe-area-inset-bottom));
+  width: 100%;
+  z-index: 1;
+}
+.startup-enter-btn {
+  border: 3px solid #fff6d7;
+  border-radius: 999px;
+  background: linear-gradient(#ffe886, #ffbd2e);
+  color: #4f2b15;
+  padding: .55em 2.7em;
+  box-shadow: 0 5px #8b4915,0 9px 16px #20150664,inset 0 -4px #f09b23;
+  font: inherit;
+  font-size: clamp(18px,2.8dvh,28px);
+  letter-spacing: .08em;
+  font-weight: 900;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.startup-enter-btn:hover { filter: brightness(1.06); }
+.startup-enter-btn:active { transform: translateY(3px); }
+.startup-visit-stat {
+  margin-top: 14px;
+  color: #fffce7;
+  font-size: clamp(12px,1.7dvh,16px);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px #152406;
+}
+.startup-visit-stat strong { color: #ffdf7a; }
+.startup-loading {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: radial-gradient(circle at 50% 20%, #6caa8b, #173a31 65%, #102720 100%);
+  text-align: left;
+}
+.startup-loading-card {
+  width: min(86vw, 480px);
+  padding: 30px 28px 26px;
+  border: 1px solid rgba(255, 247, 205, 0.42);
+  border-radius: 24px;
+  background: rgba(17, 43, 35, 0.83);
+  color: #fffbed;
+  box-shadow: 0 24px 70px rgba(7, 25, 20, 0.34);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.startup-loading-card h2 { margin: 10px 0 6px; font-size: clamp(24px, 4vw, 34px); }
+.startup-loading-card p { margin: 0 0 13px; color: rgba(255, 251, 237, 0.8); font-size: 13px; }
+.startup-progress { height: 12px; overflow: hidden; border-radius: 99px; background: rgba(255, 251, 237, 0.18); }
+.startup-progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffcf52, #fff0a5); transition: width 0.35s ease; }
+.startup-progress-value { margin-top: 7px; color: #ffe28a; font-size: 12px; font-weight: 800; text-align: right; }
+.startup-update-card { display: grid; gap: 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 251, 237, 0.16); color: rgba(255, 251, 237, 0.78); font-size: 12px; line-height: 1.45; }
+.startup-update-card strong { color: #fff0a5; font-size: 13px; }
+
+@media (max-aspect-ratio: 4/5) {
+  .startup-poster-backdrop { background-position: 20% top; }
+  .startup-poster-backdrop::after { background-size: auto 94%; }
+  .startup-poster-copy { top: max(8dvh, env(safe-area-inset-top)); }
+  .startup-poster-copy h1 { margin-top: 3dvh; font-size: min(11.5vw, 8dvh); }
+  .startup-poster-scene { aspect-ratio: 1.07; bottom: 22%; width: min(100vw, 65dvh); }
+  .startup-crowd-fox { width: 22%; left: 37%; bottom: 46%; }
+  .startup-crowd-egg { width: 17%; left: 18%; bottom: 51%; }
+  .startup-crowd-teabag { width: 19%; right: 20%; bottom: 52%; }
+  .startup-crowd-rabbit { width: 15%; right: 2%; bottom: 50%; }
+  .startup-hero-cat { width: 40%; left: 7%; bottom: 24%; }
+  .startup-hero-dog { width: 43%; right: 6%; bottom: 24%; }
+  .startup-hero-mouse { width: 34%; left: 33%; bottom: 4%; }
+  .startup-hero-scorpion { width: 36%; bottom: 1%; }
+  .startup-hero-turtle { width: 36%; bottom: 1%; }
+  .startup-actions { bottom: max(6dvh, env(safe-area-inset-bottom)); }
+  .startup-loading-card { padding: 24px 20px 22px; }
+}
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 4/5) {
+  .startup-poster-backdrop::after { background-size: auto 117%; }
+}
+@media (min-aspect-ratio: 3/1) {
+  .startup-poster-backdrop::after { background-size: 100% 100%; }
+}
+@media (max-height: 540px) {
+  .startup-poster-copy { top: 2%; }
+  .startup-poster-copy h1 { font-size: 9dvh; }
+  .startup-poster-scene { width: min(92vw,118dvh); bottom: 28%; }
+  .startup-enter-btn { padding: .35em 2.3em; font-size: 16px; }
+  .startup-visit-stat { margin-top: 9px; font-size: 11px; }
+  .startup-loading-card { padding: 14px 20px; }
+}
+
 .stage-shell {
   position: relative;
   width: min(100%, 1060px);
@@ -2527,6 +2708,13 @@ html[data-theme="night"] .comment-author-reply-head {
   display: none;
 }
 
+#aboutPanelSurvey .v5-choice {
+  flex-direction: row;
+  align-items: center;
+}
+#aboutPanelSurvey .v5-choice input { display: block; accent-color: #36593f; }
+#aboutPanelSurvey select.survey-note-input { font-size: 16px; }
+
 #voiceSurveyForm .survey-option {
   position: relative;
 }
@@ -3144,6 +3332,49 @@ html[data-theme="night"] .comment-author-reply-head {
 /* === 全馆物种图册 Modal（博物馆图鉴画册风） === */
 .gallery-modal {
   max-width: 740px;
+}
+
+#puzzleBtn {
+  margin-left: auto;
+  align-self: center;
+  color: #244530;
+  background: #ffe195;
+  border-color: #e2b868;
+  white-space: nowrap;
+}
+#puzzleDialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: #faf8ed;
+}
+#puzzleDialog[open] { display: flex; flex-direction: column; }
+#puzzleDialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: env(safe-area-inset-top) 14px 0;
+  background: #20493d;
+  color: #e0ecda;
+  font-size: 12px;
+}
+#puzzleDialog button {
+  height: 40px;
+  border: 0;
+  background: none;
+  color: white;
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer;
+}
+#puzzleDialog iframe { width: 100%; flex: 1; min-height: 0; border: 0; }
+@media (max-width: 390px) {
+  .gallery-modal .modal-header { padding-inline: 10px; gap: 6px; }
+  .gallery-modal .modal-kicker { letter-spacing: 0; font-size: 8px; }
+  .gallery-modal .modal-title { font-size: 16px; }
+  #puzzleBtn { padding-inline: 7px; }
 }
 
 .gallery-series-tabs {
@@ -6447,95 +6678,7 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
   padding: 0;
 }
 
-.interview-question {
-  border: 0;
-  margin: 0;
-  min-width: 0;
-  padding: 0;
-}
-
-#playerInterviewForm[hidden], #reworkForm[hidden] { display: none; }
-
-#reworkTitle { margin: 0 0 8px; }
 #aboutTabSurvey { gap: 2px; padding-inline: 3px; }
-#interviewInvite:not([hidden]) + #playEnvTip { display: none; }
-#interviewInvite { padding: 3px 4px 3px 12px; gap: 4px; }
-#interviewInvite button, #backToGallery {
-  border: 0;
-  border-radius: 999px;
-  padding: 8px 10px;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 650;
-  white-space: nowrap;
-  background: transparent;
-  color: var(--ink);
-}
-#interviewInvite #announceInterviewBtn {
-  background: #355839;
-  color: #fff;
-  padding-inline: 14px;
-}
-
-#reworkBanner:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  text-align: left;
-  margin: 6px 0 12px;
-  padding: 13px 16px;
-  border-radius: 17px;
-  background: linear-gradient(110deg, #264835, #4b6c3e);
-  color: #fff9e9;
-  border: none;
-  cursor: pointer;
-}
-#reworkBanner strong { font-size: 16px; letter-spacing: 1px; }
-#reworkBanner small { display: block; margin-top: 3px; color: #f5f2d7; }
-#reworkBanner b { background: #ffdc89; color: #463318; border-radius: 24px; padding: 9px 12px; white-space: nowrap; }
-#backToGallery { font-size: 13px; padding-left: 0; margin-bottom: 6px; }
-#galleryModal.is-voting :is(.gallery-series-tabs, #reworkBanner, .gallery-intro, #galleryGrid) { display: none; }
-#reworkOptions {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0,1fr));
-  gap: 7px;
-}
-#reworkOptions .survey-option {
-  position: relative;
-  align-items: center;
-  padding: 7px 0;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-}
-#reworkOptions :is(img,svg) { width: 36px; height: 36px; object-fit: contain; border-radius: 50%; }
-#reworkOptions input { position: absolute; opacity: 0; }
-#reworkOptions .survey-option:focus-within { outline: 2px solid var(--accent); }
-#reworkOptions .survey-option:has(:checked) { border-color: #3f8b46; background: #e3f2d9; color: #22491f; }
-#reworkOptions .survey-option:has(:checked)::after {
-  content: "✓";
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  border-radius: 50%;
-  width: 18px;
-  line-height: 18px;
-  background: #34783c;
-  color: white;
-  text-align: center;
-}
-#reworkOptions .survey-option:has(input:disabled:not(:checked)) { opacity: .55; cursor: default; }
-#reworkStatus:empty { display: none; }
-#reworkForm button { flex-shrink: 0; }
-#reworkForm .survey-actions { position: sticky; bottom: 0; background: var(--surface); padding: 6px; border-radius: 14px; }
-@media (max-width: 540px) {
-  #reworkOptions { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
-  #reworkOptions .survey-option { padding: 4px 0; gap: 1px; }
-  #reworkBanner:not([hidden]) { padding: 10px; }
-  #reworkBanner b { font-size: 12px; }
-}
-
 .icon-fox { display: none; }
 html[data-habitat="fox"] .stage-frame:not([data-cursor]) { cursor: grab; }
 html[data-habitat="fox"] .stage-frame:not([data-cursor]):active { cursor: grabbing; }
@@ -6842,12 +6985,6 @@ body:not(.side-layout) #layoutSwitch {
 #betaStatus { margin: 8px 0; }
 #betaCard small:not([hidden]) { display: block; margin-top: 8px; color: var(--ink-muted); }
 #betaDevice { user-select: text; -webkit-user-select: text; }
-#betaForm[hidden], #betaForm textarea[hidden] { display: none; }
-#betaForm fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-#betaForm legend { font-weight: 700; }
-#betaForm label { display: inline-block; padding: 5px 8px 5px 0; cursor: pointer; }
-#betaForm input { accent-color: var(--surface-active); }
-#betaForm textarea { display: block; min-height: 66px; }
 .beta-founder {
   background: linear-gradient(110deg,#ffedb0,#ffd46f);
   color: #69400d;
@@ -6884,7 +7021,7 @@ body:not(.side-layout) #layoutSwitch {
 #surveyMenu img { width: 44px; height: 48px; object-fit: contain; }
 #surveyMenu b { margin-left: auto; color: #fff; background: #36593f; padding: 8px 12px; white-space: nowrap; font-size: 12px; border-radius: 20px; }
 #surveyMenu .is-done b { background: transparent; color: var(--muted); }
-#surveyBack, #interviewSkip, #playerInterviewForm button[type="button"] {
+#surveyBack {
   cursor: pointer;
   padding: 9px 10px;
   background: var(--surface);
@@ -6894,23 +7031,34 @@ body:not(.side-layout) #layoutSwitch {
   border: 1px solid var(--frame-border);
   border-radius: 16px;
 }
-#playerInterviewForm button:disabled { opacity: .45; }
-#playerInterviewForm .survey-actions { justify-content: space-between; gap: 4px; }
-#playerInterviewForm .survey-submit-btn { padding: 9px 12px; scroll-margin-bottom: 14px; }
-.interview-progress { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
-.interview-progress progress { flex: 1; height: 10px; accent-color: #42684c; border: none; border-radius: 9px; overflow: hidden; }
-.interview-progress progress::-webkit-progress-bar { background: #e6e4d8; }
-.interview-progress progress::-webkit-progress-value { background: #42684c; border-radius: 9px; }
-#interviewPanel h3 { margin: 12px 0 0; }
-#interviewExtra:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: 13px; }
-#interviewExtra .survey-total-hint { margin: 0; }
-#playerInterviewStatus:not(:empty) { font-size: 14px; color: var(--ink); }
-.interview-question legend { margin: 6px 0 14px; outline: none; }
-.interview-question .survey-option { position: relative; min-height: 44px; justify-content: center; }
-.interview-question .survey-option input[type="radio"] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
-.interview-question .survey-option:has(:focus-visible) { outline: 2px solid var(--accent); }
 @media (max-width: 440px) {
   #surveyMenu button { padding: 10px; gap: 8px; }
   #surveyMenu img { width: 32px; height: 40px; }
   #surveyMenu b { padding: 7px 9px; }
 }
+
+/* 横向地图和跨场景追捕共享同一个浏览上下文，进出追捕不重载地图。 */
+.stage-frame .panorama {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--stage-fallback);
+}
+.stage-frame .panorama:modal { position: fixed; height: 100dvh; }
+.panorama iframe { display: block; width: 100%; height: 100%; border: 0; }
+.stage-frame:has(.panorama) #scene { visibility: hidden; }
+
+/* 横屏工具栏自身会滚动，音量面板以舞台为定位基准，避免被滚动区裁掉。 */
+@media (max-height: 540px) and (orientation: landscape) {
+  .toolbar .popover-anchor:has(#volumePopover) { position: static; }
+  .toolbar #volumePopover { right: 15%; }
+}
+body.is-forced-landscape .toolbar .popover-anchor:has(#volumePopover) { position: static; }
+body.is-forced-landscape .toolbar #volumePopover { right: 15%; }

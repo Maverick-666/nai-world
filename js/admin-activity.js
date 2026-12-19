@@ -3,6 +3,8 @@ const tile = (label,value) => `<div class="kpi-box"><span class="kpi-box-label">
 
 export function renderEntries(panel, funnels, kinds) {
   const labels = {
+    lag_v5: ["卡顿回访","进入调研","点击问卷","提交成功"],
+    laugh_v5: ["捧腹大笑偏好","进入调研","点击问卷","提交成功"],
     device: ["游玩设备","进入调研","点击问卷","提交成功"],
     source: ["玩家来源","进入调研","点击问卷","提交成功"],
     trial: ["主屏试玩入口",null,"点击试玩","切入新版"],
@@ -17,7 +19,7 @@ export function renderEntries(panel, funnels, kinds) {
       <div class="kpi-grid">
       ${eligible ? tile(eligible,c.eligible) : ""}
       ${tile("曝光",c.shown)}${tile(action,c.clicked)}${tile(result,c.completed)}</div>`;
-  }).join("") + `<p class="kpi-sub">V4.3.3 起分入口累计，按浏览器去重。入口可见至少一半或直接操作计曝光。
+  }).join("") + `<p class="kpi-sub">${kinds[0].endsWith("_v5") ? "V5.0" : "V4.3.3"} 起分入口累计，按浏览器去重。入口可见至少一半或直接操作计曝光。
     ${kinds.includes("trial") ? "主屏与定向邀请可能重叠。对比问卷以第一题可见计曝光，开始选择计作答。" : "仅计进入调研时尚未提交的浏览器。"}提交成功以客户端收到回执为准。</p>`;
 }
 

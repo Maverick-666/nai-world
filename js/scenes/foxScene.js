@@ -73,23 +73,41 @@ export class FoxScene {
   }
   init(w,h) {
     this.onResize(0,0,w,h);
-    for (const key of ["express","walk","carry","pounce","hug","meal","play","maple","hide","dig","litter","prank","oak","secret"]) {
-      loadImageWithRetry(new Image(), "assets/images/fox-"+key+".webp", {
-        onLoad:img => { if (!this.disposed) this.images[key] = img; }
-      });
-    }
+    const first = ["bank","glade","idle","study","walk","express"];
     let loaded = 0;
-    for (const name of ["bank","glade","idle","study"]) {
-      this.images[name] = loadImageWithRetry(new Image(), "assets/images/fox-"+name+".webp", {
+    for (const name of first) {
+      this.images[name] = loadImageWithRetry(new Image(), "assets/images/autumn-v5/"+name+".webp", {
         priority:"high", onLoad:() => {
-          if (++loaded !== 4 || this.disposed) return;
+          if (++loaded !== first.length || this.disposed) return;
           this.forest = makeForest(this.images);
           delete this.images.glade;
           delete this.images.bank;
           this.habitat.bgLoaded = true;
+          this.loadExtras();
         },
       });
     }
+  }
+  loadExtras() {
+    const queue = ["carry","pounce","hug","meal","play","maple","hide","dig","litter","prank","oak","secret"];
+    const next = () => {
+      if (this.disposed || !queue.length) return;
+      const key = queue.shift();
+      const image = new Image();
+      // 首次失败即释放队列位置，后台重试成功时只更新图片。
+      const advance = () => {
+        image.removeEventListener("load", advance);
+        image.removeEventListener("error", advance);
+        next();
+      };
+      image.addEventListener("error", advance);
+      image.addEventListener("load", advance);
+      loadImageWithRetry(image, "assets/images/fox-"+key+".webp", {
+        priority:"low", onLoad:img => { if (!this.disposed) this.images[key] = img; }
+      });
+    };
+    next();
+    next();
   }
   dispose() {
     this.tricks.cancelTheft();

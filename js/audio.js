@@ -274,17 +274,12 @@ export class SoundEngine {
       this.preloadAudioClip("assets/audio/shrimp-scream.mp3");
     } else if (habitat === "elephant") {
       this.preloadAudioClip("assets/audio/elephant-spray.mp3");
-    } else if (habitat === "cat") {
-      this.preloadQuestAudio();
     } else if (habitat === "penguin") {
       this.preloadAudioClip("assets/audio/crab-scream.mp3");
       this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
     } else if (habitat === "pterosaur") {
       this.preloadAudioClip("assets/audio/crab-scream.mp3");
       this.preloadAudioClip("assets/audio/quest-ball-bonk.mp3");
-    } else if (habitat === "turtle") {
-      this.preloadAudioClip("assets/audio/quest-mouse-flee.mp3");
-      this.preloadAudioClip("assets/audio/nailong-laugh.mp3");
     } else if (habitat === "capybara") {
       this.preloadAudioClip("assets/audio/nailong-laugh.mp3");
     } else if (habitat === "snake") {

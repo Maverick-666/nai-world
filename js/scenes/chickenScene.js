@@ -137,8 +137,8 @@ export class ChickenScene {
   }
 
   syncHabitatReady() {
-    this.habitat.bgLoaded = Boolean(this.sprites[this.night ? "yard-night" : "yard-day"]?.naturalWidth ||
-      this.sprites["yard-day"]?.naturalWidth || this.sprites["yard-night"]?.naturalWidth);
+    this.habitat.bgLoaded = Boolean(this.sprites.hen?.naturalWidth && (this.sprites["yard-day"]?.naturalWidth ||
+      this.sprites["yard-night"]?.naturalWidth));
   }
 
   setNightMode(isNight, silent = false) {

@@ -83,7 +83,6 @@
       font-size: 12px;
     }
     #betaPanel .btn { min-height: 36px; }
-    #betaPanel .btn-qualification { background: #fff6dd; color: #865d1c; }
     .btn-danger:hover {
       background: var(--danger);
       color: #fff;
@@ -425,15 +424,17 @@
         <h2>玩家互动</h2>
         <button type="button" data-tab="comments" class="tab">留言箱 <span class="count" id="cntComments"></span></button>
         <button type="button" data-tab="inbox" class="tab">作者来信 <span class="count" id="cntInbox"></span></button>
-        <button type="button" data-tab="beta" class="tab">共创内测 <span class="count" id="cntPending"></span></button>
         <button type="button" data-tab="leaderboard" class="tab">图鉴榜 <span class="count" id="cntLb"></span></button>
         <button type="button" data-tab="nominations" class="tab">自定义提名 <span class="count" id="cntNoms"></span></button>
         <h2>进行中的调研</h2>
-        <button type="button" data-tab="player_interview" class="tab">奶家人专访 <span class="count" id="cntPlayerInterview"></span></button>
-        <button type="button" data-tab="rework_v2" class="tab">奶物改造计划 <span class="count" id="cntReworkV2"></span></button>
+        <button type="button" data-tab="lag_v5" class="tab">V5.0 卡顿回访 <span class="count" id="cnt_lag_v5"></span></button>
+        <button type="button" data-tab="laugh_v5" class="tab">捧腹大笑偏好 <span class="count" id="cnt_laugh_v5"></span></button>
         <button type="button" data-tab="device" class="tab">游玩设备 <span class="count" id="cntDevice"></span></button>
         <button type="button" data-tab="survey" class="tab">玩家来源 <span class="count" id="cntSurvey"></span></button>
-        <details><summary>历史问卷</summary>
+        <details><summary>历史归档</summary>
+        <button type="button" data-tab="beta" class="tab">共创内测 <span class="count" id="cntPending"></span></button>
+        <button type="button" data-tab="player_interview" class="tab">奶家人专访 <span class="count" id="cntPlayerInterview"></span></button>
+        <button type="button" data-tab="rework_v2" class="tab">奶物改造计划 <span class="count" id="cntReworkV2"></span></button>
         <button class="tab" data-tab="content_dir" type="button">
           内容方向 <span class="count" id="cntContentDir">0</span>
         </button>
@@ -498,14 +499,11 @@
       <div class="shortcuts">
         <section class="kpi-card">
           <div class="kpi-head">社区动态</div>
-          <button data-go="beta">共创反馈待审核<b id="pendingTotal">—</b></button>
           <button data-go="comments">玩家留言<b id="messageTotal"></b></button>
           <button data-go="inbox">玩家已回信<b id="replyTotal"></b></button>
         </section>
         <section class="kpi-card">
           <div class="kpi-head">调研回收 <span class="kpi-sub">累计答卷</span></div>
-          <button data-go="player_interview">奶家人专访<b id="interviewTotal"></b></button>
-          <button data-go="rework_v2">奶物改造计划<b id="voteTotal"></b></button>
           <button data-go="device">游玩设备<b id="devicesTotal"></b></button>
           <button data-go="survey">玩家来源<b id="sourceTotal"></b></button>
         </section>
@@ -552,6 +550,7 @@
 
       </div>
       <section class="kpi-card entry-stats" id="surveyEntries" hidden></section>
+      <section class="kpi-card" id="v5SurveySummary" hidden></section>
       <section class="kpi-card" id="sourceSummary" hidden></section>
 
       <div class="search-row">
@@ -560,10 +559,10 @@
 
       <section class="kpi-card" id="betaPanel" hidden>
         <div class="kpi-head">第一期 · 生态观察界面</div>
-        <div class="kpi-sub">邀请、试玩和反馈不限人数。按审核通过顺序授予前 10 位永久称号，之后通过者留作补偿候选。取消资格只关闭试玩。撤销称号保留审核结果并释放名额，不自动递补。</div>
+        <div class="kpi-sub">首期共创已结束。保留全部历史反馈和四位初代共创者，可撤销或恢复已有称号。</div>
         <div class="kpi-sub">按浏览器设备统计，自本次更新起记录打开次数。同一标签页刷新不累加，历史次数无法回溯。</div>
         <div class="entry-stats" id="betaEntries"></div>
-        <input class="input" type="search" id="betaLookup" placeholder="按昵称或设备号查找，也可粘贴完整设备号手动发放" />
+        <input class="input" type="search" id="betaLookup" placeholder="按昵称或设备号查找历史记录" />
         <div id="betaList" class="list"></div>
       </section>
       <section class="kpi-card" id="authorInboxPanel" aria-label="发送作者来信追问" hidden>
@@ -675,10 +674,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { loadActivity, renderEntries } from "./js/admin-activity.js?v=4.3.4";
-    import { loadBetaPanel } from "./js/admin-beta.js?v=4.3.4";
+    import { V5_SURVEYS } from "./js/v5-surveys.js";
+    import { loadActivity, renderEntries } from "./js/admin-activity.js?v=5.0.0";
+    import { loadBetaPanel } from "./js/admin-beta.js?v=5.0.0";
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
-    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=4.4.0";
+    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=5.0.0";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -880,6 +880,7 @@
         betaPending: data.betaPending,
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         playerInterview: data.playerInterview,
+        v5Surveys: data.v5Surveys,
         funnels: data.funnels,
         reworkV2Survey: data.reworkV2Survey,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
@@ -926,6 +927,7 @@
         betaPending: data.betaPending,
         deviceSurvey: data.deviceSurvey || { counts: {}, notes: [] },
         playerInterview: data.playerInterview,
+        v5Surveys: data.v5Surveys,
         funnels: data.funnels,
         reworkV2Survey: data.reworkV2Survey,
         contentDirSurvey: data.contentDirSurvey || { counts: {} },
@@ -988,6 +990,38 @@
       }).join("");
     }
 
+    function renderV5Survey() {
+      for (const id of Object.keys(V5_SURVEYS)) {
+        document.getElementById("cnt_" + id).textContent = state.v5Surveys?.[id]?.total ?? 0;
+      }
+      const panel = document.getElementById("v5SurveySummary");
+      const question = V5_SURVEYS[activeTab];
+      panel.hidden = !question;
+      if (!question) return;
+      const { total = 0, counts = {}, details = {}, notes = [] } = state.v5Surveys?.[activeTab] || {};
+      const answered = Object.values(details).reduce((sum, n) => sum + n, 0);
+      const grid = (labels, values, base) => `<div class="kpi-grid">${Object.entries(labels).map(([key, label]) => {
+        const n = values[key] || 0;
+        return `<div class="kpi-box"><span class="kpi-box-label">${label}</span>
+          <span class="kpi-box-val">${n}<small>${base ? Math.round(n * 100 / base) + "%" : "—"}</small></span></div>`;
+      }).join("")}</div>`;
+      panel.innerHTML = `<div class="kpi-head">${question.title} · ${total} 份答卷</div>
+        ${grid(question.choices, counts, total)}
+        <div class="kpi-head">${question.detail} · 以 ${answered} 份选填为基数</div>
+        ${grid(question.options, details, answered)}
+        <div class="kpi-head">文字补充 · ${notes.length} 条</div>`;
+      for (const row of notes) {
+        const item = document.createElement("article");
+        item.className = "kpi-box";
+        const text = document.createElement("p");
+        text.textContent = row.note;
+        const meta = document.createElement("small");
+        meta.textContent = [question.choices[row.choice], question.options[row.detail], fmtTime(row.createdAt)].filter(Boolean).join(" · ");
+        item.append(text, meta);
+        panel.append(item);
+      }
+    }
+
     function renderPlayerInterview() {
       const { total = 0, counts = {}, proposals = [], notes = [] } = state.playerInterview || {};
       cntPlayerInterview.textContent = total;
@@ -1027,6 +1061,7 @@
     }
 
     function render() {
+      renderV5Survey();
       renderPlayerInterview();
       renderReworkV2();
       document.getElementById("referralsSuccessful").textContent = state.traffic?.referrals?.successful?.toLocaleString("zh-CN") ?? "—";
@@ -1043,8 +1078,8 @@
       cntSurvey.textContent = sourceTotal;
       const sourcePanel = document.getElementById("sourceSummary");
       const surveyEntries = document.getElementById("surveyEntries");
-      surveyEntries.hidden = !["survey","device"].includes(activeTab);
-      if (!surveyEntries.hidden) renderEntries(surveyEntries,state.funnels,[activeTab === "survey" ? "source" : "device"]);
+      surveyEntries.hidden = !V5_SURVEYS[activeTab] && !["survey","device"].includes(activeTab);
+      if (!surveyEntries.hidden) renderEntries(surveyEntries,state.funnels,[activeTab === "survey" ? "source" : activeTab]);
       const activityPanel = document.getElementById("activityPanel");
       activityPanel.hidden = activeTab !== "activity";
       if (!activityPanel.hidden) loadActivity(activityPanel,adminPwd);
@@ -1058,16 +1093,13 @@
       const devCounts = state.deviceSurvey?.counts || {};
       const devTotal = Object.values(devCounts).reduce((sum, c) => sum + (Number(c) || 0), 0);
       if (cntDevice) cntDevice.textContent = devTotal;
-      document.getElementById("cntPending").textContent = state.betaPending ? state.betaPending + " 待审" : "";
+      document.getElementById("cntPending").textContent = state.betaPending ? state.betaPending + " 未审" : "";
       document.getElementById("overview").hidden = activeTab !== "overview";
       document.getElementById("pageTitle").textContent = tabs.find(t => t.dataset.tab === activeTab).firstChild.textContent.trim();
       mobileNav.value = activeTab;
       if (activeTab === "overview") {
-        document.getElementById("pendingTotal").textContent = state.betaPending ?? "—";
         document.getElementById("messageTotal").textContent = state.comments.length;
         document.getElementById("replyTotal").textContent = state.authorMessages.filter(m => m.reply?.text).length;
-        document.getElementById("interviewTotal").textContent = state.playerInterview?.total || 0;
-        document.getElementById("voteTotal").textContent = state.reworkV2Survey?.total || 0;
         document.getElementById("devicesTotal").textContent = devTotal;
         document.getElementById("sourceTotal").textContent = sourceTotal;
       }
@@ -1134,7 +1166,7 @@
         renderEntries(document.getElementById("betaEntries"),state.funnels,["trial","invite","comparison"]);
         loadBetaPanel(state, adminPwd, fmtTime, showToast);
       }
-      searchRow.hidden = ["overview", "activity", "beta", "rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
+      searchRow.hidden = !!V5_SURVEYS[activeTab] || ["overview", "activity", "beta", "rework", "rework_v2", "content_dir", "player_interview"].includes(activeTab);
       for (const count of reworkSurveySummary.querySelectorAll("[data-rework-count]")) {
         count.textContent = Number(reworkCounts[count.dataset.reworkCount]) || 0;
       }

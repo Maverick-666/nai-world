@@ -59,7 +59,7 @@ function createMockAudio() {
   };
 }
 
-test("V3.3+ catalog & backend constants register 20 species, 125 states, and hedgehog candidate", async () => {
+test("V3.3+ catalog & backend constants register 20 species, 131 states, and hedgehog candidate", async () => {
   const storage = createStorage();
   installSceneStubs(storage);
   const { SPECIES_CATALOG, NEXT_CANDIDATES, isSpeciesNew, generateRandomNaiName } = await import("../js/community.js?v33_test=2");
@@ -67,13 +67,13 @@ test("V3.3+ catalog & backend constants register 20 species, 125 states, and hed
   assert.equal(SPECIES_IDS.length, 20);
   assert.equal(SPECIES_IDS.includes("snake"), true);
   assert.equal(SPECIES_IDS.includes("teabag"), true);
-  assert.equal(MAX_TOTAL_STATES, 125);
+  assert.equal(MAX_TOTAL_STATES, 131);
   assert.equal(CANDIDATE_IDS.length, 9);
   assert.equal(CANDIDATE_IDS.includes("hedgehog"), true);
   assert.equal(CANDIDATE_IDS.includes("snake"), false);
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
-  assert.equal(totalStates, 125);
+  assert.equal(totalStates, 131);
   const snake = SPECIES_CATALOG.find((s) => s.id === "snake");
   const teabag = SPECIES_CATALOG.find((s) => s.id === "teabag");
   assert.ok(snake);
@@ -117,43 +117,10 @@ test("difficulty_v2 survey validates, stores in separate KV namespace, and moder
     { metadata: { choice: "too_hard", note: "old note", createdAt: 100 } }
   );
 
-  const badRes = await postDifficultyV2({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-v2-survey", {
-      method: "POST",
-      body: JSON.stringify({ deviceId: "d_snakeuser1", choice: "other", note: "   " }),
-    }),
+  const archived = await postDifficultyV2({
+    request: new Request("https://nai-world.pages.dev/api/difficulty-v2-survey", { method: "POST" }),
   });
-  assert.equal(badRes.status, 400);
-
-  const r1 = await postDifficultyV2({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-v2-survey", {
-      method: "POST",
-      body: JSON.stringify({ deviceId: "d_snakeuser1", choice: "other", note: "好多了但第5关还可以慢一点" }),
-    }),
-  });
-  assert.equal(r1.status, 200);
-  assert.equal((await r1.json()).choice, "other");
-
-  const r1Dup = await postDifficultyV2({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-v2-survey", {
-      method: "POST",
-      body: JSON.stringify({ deviceId: "d_snakeuser1", choice: "much_better" }),
-    }),
-  });
-  assert.equal(r1Dup.status, 200);
-  assert.equal((await r1Dup.json()).choice, "other");
-
-  const r2 = await postDifficultyV2({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-v2-survey", {
-      method: "POST",
-      body: JSON.stringify({ deviceId: "d_snakeuser2", choice: "much_better" }),
-    }),
-  });
-  assert.equal(r2.status, 200);
+  assert.equal(archived.status, 410);
 
   const adminBefore = await (
     await getAdmin({
@@ -164,9 +131,9 @@ test("difficulty_v2 survey validates, stores in separate KV namespace, and moder
     })
   ).json();
 
-  assert.equal(adminBefore.difficultyV2Survey.counts.much_better, 1);
-  assert.equal(adminBefore.difficultyV2Survey.counts.other, 1);
-  assert.equal(adminBefore.difficultyV2Survey.notes.length, 1);
+  assert.equal(adminBefore.difficultyV2Survey.counts.much_better, 0);
+  assert.equal(adminBefore.difficultyV2Survey.counts.other, 0);
+  assert.equal(adminBefore.difficultyV2Survey.notes.length, 0);
   assert.equal(adminBefore.difficultySurvey.counts.too_hard, 1);
   assert.equal(adminBefore.difficultySurvey.notes.length, 1);
 
@@ -185,7 +152,7 @@ test("difficulty_v2 survey validates, stores in separate KV namespace, and moder
   ).json();
 
   assert.equal(adminAfter.difficultyV2Survey.notes.length, 0);
-  assert.equal(adminAfter.difficultyV2Survey.counts.other, 1);
+  assert.equal(adminAfter.difficultyV2Survey.counts.other, 0);
 });
 
 test("SnakeArcadeGame supports retro BGM, wall-edge endless ready-freeze, 3 lives, +1 heart per 5 meats, and safe rocks", async () => {

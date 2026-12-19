@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('v4.4 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
-  const usedKey = 'nai_world_used_clues:4.4';
+test('v5.0 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
+  const usedKey = 'nai_world_used_clues:5.0';
   const scratchedKey = 'nai_world_scratched_clues_v1';
   const storage = new Map();
   globalThis.window = { location: { hostname: 'localhost' } };
@@ -14,9 +14,9 @@ test('v4.4 round starts with 4 clues, keeps the previous survey bonus, and prese
     },
   });
 
-  const { CommunityStore } = await import('../js/community.js?clue_test=4.4');
-  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=4.4');
-  assert.equal(RELEASE_ROUND, '4.4');
+  const { CommunityStore } = await import('../js/community.js?clue_test=5.0');
+  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=5.0');
+  assert.equal(RELEASE_ROUND, '5.0');
   assert.equal(new CommunityStore().getRemainingClues(), 4);
 
   // Scratch 4 distinct clues uses up base allowance (4 -> 0), already-scratched stays viewable, 5th hits limit
@@ -36,8 +36,14 @@ test('v4.4 round starts with 4 clues, keeps the previous survey bonus, and prese
   assert.equal(new CommunityStore().getRemainingClues(), 0);
 
   // Players who earned the bonus under the old campaign keep it.
-  for (const key of Object.values(SURVEY_RESPONSE_KEYS)) storage.set(key, 'submitted');
+  storage.set(SURVEY_RESPONSE_KEYS.content_dir, 'submitted');
+  storage.set(SURVEY_RESPONSE_KEYS.difficulty_v3, 'submitted');
   const returning = new CommunityStore();
+  assert.equal(returning.getRemainingClues(), 1);
+  assert.deepEqual(returning.getSurveyProgress(), { completed: 2, total: 4 });
+  storage.set(SURVEY_RESPONSE_KEYS.lag_v5, 'brief');
+  storage.set(SURVEY_RESPONSE_KEYS.laugh_v5, 'all');
+  assert.deepEqual(returning.getSurveyProgress(), { completed: 4, total: 4 });
   assert.equal(returning.getRemainingClues(), 1);
   assert.equal((await returning.recordClueReveal('turtle', 'duo_race')).ok, true);
   assert.equal(new CommunityStore().getRemainingClues(), 0);

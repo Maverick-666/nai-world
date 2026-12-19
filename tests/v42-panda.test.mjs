@@ -182,7 +182,17 @@ test("independent awards are timed, idempotent, scoped and not writable by score
     for(let i=0;i<2;i++) assert.ok((await (await send(observe,complete)).json()).earned);
     assert.equal((await (await send(post,player)).json()).me.finds,player===low?2:1);
   }
-  assert.equal((await send(observe,{...finish,id:"03"})).status,400);
+  assert.equal((await send(observe,{...finish,id:"04"})).status,400);
+  assert.equal((await send(observe,{...finish,id:"03"})).status,409);
+  const cat=await (await send(observe,{action:"begin",deviceId,id:"03"})).json();
+  const quiet={action:"finish",deviceId,ticket:cat.ticket,id:"03"};
+  assert.equal((await send(observe,quiet)).status,425);
+  now+=10000;
+  assert.equal((await send(observe,quiet,true)).status,409);
+  for(let i=0;i<2;i++){
+    assert.ok((await (await send(observe,quiet)).json()).earned);
+    assert.equal((await (await send(post,low)).json()).me.finds,3);
+  }
   const another=await (await send(observe,{action:"begin",deviceId:high.deviceId})).json();
   now+=45000;
   await send(observe,{action:"finish",deviceId:high.deviceId,ticket:another.ticket});
@@ -190,7 +200,7 @@ test("independent awards are timed, idempotent, scoped and not writable by score
   store.delete("dex_leaderboard_preview_v42");
   const rejoined=await (await send(post,{...low,name:"回来啦"})).json();
   assert.equal(rejoined.entries.length,1);
-  assert.equal(rejoined.me.finds,2);
+  assert.equal(rejoined.me.finds,3);
 });
 
 test("equal finds use the existing score order and only exact ties share a rank",async()=>{
@@ -226,14 +236,17 @@ test("offline discovery survives reload and sends once after reconnect",async t=
   const a=new CommunityStore();
   await a.syncObservation(true);
   await a.syncObservation(true, "02");
+  await a.syncObservation(true, "03");
   for(const find of Object.values(a.finds)) clearTimeout(find.timer);
   const b=new CommunityStore();
   assert.equal(b.hasFind,true);
   offline=false;
   assert.equal(b.hasFoxFind,true);
-  await Promise.all([b.syncObservation(),b.syncObservation(false,"02")]);
+  assert.equal(b.hasCatFind,true);
+  await Promise.all([b.syncObservation(),b.syncObservation(false,"02"),b.syncObservation(false,"03")]);
   const c=new CommunityStore();
   await c.syncObservation();
   await c.syncObservation(false,"02");
-  assert.deepEqual(calls,["begin","begin","finish","finish"]);
+  await c.syncObservation(false,"03");
+  assert.deepEqual(calls,["begin","begin","begin","finish","finish","finish"]);
 });

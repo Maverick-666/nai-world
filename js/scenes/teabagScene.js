@@ -1,5 +1,5 @@
-import { poses, drawDoze, drawReach, tugPose, tugTime } from "./teaBath.js?v=4.4.0";
-import { TeaSwirl, spinFrames, hitSpoon, drawSpoon, drawSwirl, drawDizzyStars } from "./teaSwirl.js?v=4.4.0";
+import { poses, drawDoze, drawReach, tugPose, tugTime } from "./teaBath.js?v=5.0.0";
+import { TeaSwirl, spinFrames, hitSpoon, drawSpoon, drawSwirl, drawDizzyStars } from "./teaSwirl.js?v=5.0.0";
 import { sizeMultiplier } from "../size.js";
 import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=4.0.0-p0";
@@ -258,16 +258,16 @@ export class TeabagScene {
     const specs = [
       ["bg-day", "assets/images/bg-tearoom-day.webp", "high"],
       ["bg-night", "assets/images/bg-tearoom-night.webp", "low"],
-      ["cup-empty", "assets/images/teabag-cup-empty.webp", "high"],
-      ["cup-clear", "assets/images/teabag-cup-clear.webp", "high"],
-      ["cup", "assets/images/teabag-cup.webp", "high"],
+      ["cup-empty", "assets/images/teatime-v5/cup-empty.webp", "high"],
+      ["cup-clear", "assets/images/teatime-v5/cup-clear.webp", "high"],
+      ["cup", "assets/images/teatime-v5/cup.webp", "high"],
       ["tin", "assets/images/teabag-tin.webp", "high"],
-      ["poses", "assets/images/teabag-poses.webp", "high"],
+      ["poses", "assets/images/teatime-v5/poses.webp", "high"],
       ["tug", "assets/images/teabag-tug.webp", "auto"],
       ["reach", "assets/images/teabag-reach.webp", "auto"],
       ["idle", "assets/images/teabag-idle.webp", "high"],
       ["squeeze", "assets/images/teabag-squeeze.webp", "auto"],
-      ["spin", "assets/images/teabag-spin.webp", "auto"],
+      ["spin", "assets/images/teatime-v5/spin.webp", "auto"],
       ["spoon", "assets/images/teabag-spoon.webp", "auto"],
       ["sprawl", "assets/images/teabag-sprawl.webp", "auto"],
       ["kettle", "assets/images/teabag-kettle.webp", "auto"],

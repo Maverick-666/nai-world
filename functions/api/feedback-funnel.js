@@ -2,7 +2,8 @@ import { jsonResponse } from "./_shared.js";
 import { playerScope } from "./player.js";
 
 const surveys = { interview: "player_interview_v1", rework: "rework_survey_v2" };
-const entries = ["source", "device", "trial", "invite", "comparison"];
+const open = ["source", "device", "lag_v5", "laugh_v5"];
+const entries = [...open, "trial", "invite", "comparison"];
 const allowed = ["eligible", "shown", "clicked", "started", "completed"];
 const prefix = (request, survey) => "funnel_v1:" + playerScope(request) + ":" + survey + ":";
 
@@ -12,6 +13,8 @@ export async function onRequestPost({ request, env }) {
       typeof survey !== "string" || (!Object.hasOwn(surveys, survey) && !entries.includes(survey)) ||
       !Array.isArray(stages) || !stages.length || stages.length > allowed.length ||
       !stages.every(s => allowed.includes(s))) return jsonResponse({ error: "invalid_event" }, 400);
+
+  if (!open.includes(survey)) return jsonResponse({ error: "survey_archived" }, 410);
 
   const data = Object.fromEntries(stages.map(s => [s, 1]));
   // 只合并到达过的节点，避免多个标签页或迟到的请求把进度覆盖回去。

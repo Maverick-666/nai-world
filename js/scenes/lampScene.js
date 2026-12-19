@@ -67,7 +67,7 @@ export class LampScene {
     for (const key of [...Object.keys(backgrounds), "on", "off", "pet", "sleep", "run", "run2", "mini-walk1", "mini-walk2",
       "enemy-snake", "enemy-scorpion", "item-battery", "item-bulb", "item-bolt", "prop-book", "prop-mug", "prop-switch"]) {
       const img = this.sprites[key] = new Image();
-      loadImageWithRetry(img, "assets/images/" + (backgrounds[key] || "lamp-" + key) + ".webp", {
+      loadImageWithRetry(img, "assets/images/" + (key === "enemy-scorpion" ? "puzzle-scorpion-a2" : backgrounds[key] || "lamp-" + key) + ".webp", {
         priority: backgrounds[key] ? "high" : "auto", onLoad: () => this.syncReady(),
       });
     }

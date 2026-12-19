@@ -1,6 +1,8 @@
 import { jsonResponse } from "./_shared.js";
 import { getDb, readJsonDoc, writeJsonDoc } from "./_d1.js";
 
+const discoveries = ["01", "02", "03"];
+
 export function boardKey(request) {
   return !request || new URL(request.url).hostname === "nai-world.pages.dev"
     ? "dex_leaderboard_v1" : "dex_leaderboard_preview_v42";
@@ -11,7 +13,7 @@ function recordKey(request, deviceId, id) {
 }
 
 export async function countFinds(env, request, deviceId) {
-  const records = await Promise.all(["01","02"].map(id =>
+  const records = await Promise.all(discoveries.map(id =>
     readJsonDoc(env, recordKey(request, deviceId, id), null)));
   return records.filter(record => record?.earned).length;
 }
@@ -23,7 +25,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "invalid_request" }, 400);
   }
   const id = body.id ?? "01";
-  if (!["01","02"].includes(id)) return jsonResponse({ error:"invalid_find" }, 400);
+  if (!discoveries.includes(id)) return jsonResponse({ error:"invalid_find" }, 400);
   const key = recordKey(request, body.deviceId, id);
   const prior = await readJsonDoc(env, key, null);
   if (prior?.earned) return jsonResponse({ earned: true });

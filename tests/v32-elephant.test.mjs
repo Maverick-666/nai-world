@@ -349,24 +349,10 @@ test("v3.2 temporary survey endpoints + admin aggregation + note deletion", asyn
   const oldContent = { choice: "other_series", createdAt: 100 };
   await kv.put("content_dir_survey_v1:d_user001", JSON.stringify(oldContent), { metadata: oldContent });
 
-  // difficulty-survey requires note when choice === "other"
-  const badDiff = await postDifficulty({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-survey", {
-      method: "POST",
-      body: JSON.stringify({ choice: "other", deviceId: "d_user001", note: "   " }),
-    }),
+  const archived = await postDifficulty({
+    request: new Request("https://nai-world.pages.dev/api/difficulty-survey", { method: "POST" }),
   });
-  assert.equal(badDiff.status, 400);
-
-  const okDiff = await postDifficulty({
-    env,
-    request: new Request("https://nai-world.pages.dev/api/difficulty-survey", {
-      method: "POST",
-      body: JSON.stringify({ choice: "other", deviceId: "d_user001", note: "奶龟最后冲刺略紧" }),
-    }),
-  });
-  assert.equal(okDiff.status, 200);
+  assert.equal(archived.status, 410);
 
   const previewContent = { choice: "animals", createdAt: 200 };
   await kv.put("content_dir_survey_preview_v1:d_prev001", JSON.stringify(previewContent), { metadata: previewContent });
@@ -381,8 +367,8 @@ test("v3.2 temporary survey endpoints + admin aggregation + note deletion", asyn
   const adminData = await adminRes.json();
   assert.equal(adminData.contentDirSurvey.counts.other_series, 1);
   assert.equal(adminData.contentDirSurvey.counts.animals, 0);
-  assert.equal(adminData.difficultySurvey.counts.other, 1);
-  assert.equal(adminData.difficultySurvey.notes.length, 1);
+  assert.equal(adminData.difficultySurvey.counts.other, 0);
+  assert.equal(adminData.difficultySurvey.notes.length, 0);
 
   // Admin can delete note while preserving choice vote
   await postAdmin({
@@ -402,10 +388,10 @@ test("v3.2 temporary survey endpoints + admin aggregation + note deletion", asyn
     })
   ).json();
   assert.equal(afterDel.difficultySurvey.notes.length, 0);
-  assert.equal(afterDel.difficultySurvey.counts.other, 1);
+  assert.equal(afterDel.difficultySurvey.counts.other, 0);
 });
 
-test("CommunityStore V3.2+ resets altered elephant states once and catalog sums to 125 states", async () => {
+test("CommunityStore V3.2+ resets altered elephant states once and catalog sums to 131 states", async () => {
   const storage = createStorage();
   installSceneStubs(storage);
 
@@ -419,11 +405,11 @@ test("CommunityStore V3.2+ resets altered elephant states once and catalog sums 
   );
 
   const { CommunityStore, SPECIES_CATALOG, isSpeciesNew } = await import("../js/community.js?v32_test=1");
-  assert.equal(RELEASE_ROUND, "4.4");
+  assert.equal(RELEASE_ROUND, "5.0");
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
   assert.equal(totalStates, MAX_TOTAL_STATES);
-  assert.equal(MAX_TOTAL_STATES, 125);
+  assert.equal(MAX_TOTAL_STATES, 131);
 
   const elephant = SPECIES_CATALOG.find((s) => s.id === "elephant");
   assert.equal(isSpeciesNew({ releasedAt: new Date(Date.now() - 3600 * 1000).toISOString() }), true);

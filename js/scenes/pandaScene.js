@@ -195,9 +195,9 @@ export class PandaScene {
   update(dt,input,w,h,night,visible) {
     this.paused=!visible;
     this.sound.update(visible,night);
+    this.habitat.bgLoaded=!!(this.images[this.bg]?.naturalWidth && this.images[sheets[0]]?.naturalWidth);
     if (!visible) { this.onPointerUp(true); return; }
-    this.habitat.bgLoaded=!!this.images[this.bg]?.naturalWidth;
-    if (!this.images[sheets[0]]?.naturalWidth || !this.habitat.bgLoaded) return;
+    if (!this.habitat.bgLoaded) return;
     if (!this.preloaded) {
       this.preloaded=true;
       for (const id of sheets.slice(1)) this.load(id,"low");

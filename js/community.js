@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=4.4.0";
+import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.0.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -105,15 +105,15 @@ export const SPECIES_CATALOG = [
     name: "奶蝎",
     en: "Nai-Scorpion",
     emoji: "🦂",
-    habitat: "撒哈拉暖金大漠",
-    hint: "摸背变乖、喂面包虫、UV 照荧光、空镊子石穴诱蝎与逗至破防",
-    shareHook: "沙漠大石穴里的 3D 奶蝎，拿空镊子一碰就钻进石头底下，得放 3 只面包虫才肯出来 🦂",
+    habitat: "赤晶沙谷",
+    hint: "点沙地带路、挠肚子、照荧光，看看石穴里藏着什么",
+    shareHook: "奶蝎从石穴出来，尾巴上勾着一件小工具。要不要去沙谷另一头找找它的用处？",
     states: [
-      { key: "pet", label: "摸背变乖", clue: "按住轻抚背甲看它眯眼晒太阳" },
+      { key: "pet", label: "眯眼晒太阳", clue: "轻点奶蝎的肚子" },
       { key: "eat", label: "夹虫干饭", clue: "切面包虫投喂看它咔嚓吃掉" },
       { key: "uv", label: "赛博荧光", clue: "用 UV 紫外手电照亮全身荧光" },
       { key: "prop", label: "石穴诱蝎", clue: "线索：在石块边用空镊子惊走它藏进石底，洞口放 3 只以上面包虫诱出" },
-      { key: "laugh", label: "破防爆笑", clue: "UV 狂照或猛戳尾针触发爆笑" },
+      { key: "egg_crown", label: "赤晶王冠", clue: "从尾巴上取下小锤，敲左侧晶簇，把迷你水晶戴到奶蝎头上" },
     ],
   },
   {
@@ -123,16 +123,18 @@ export const SPECIES_CATALOG = [
     name: "奶鼠",
     en: "Nai-Mouse",
     emoji: "🐭",
-    habitat: "法式暖阳厨房",
-    hint: "摸小耳卖萌、偷啃奶酪、摇铃吓回洞、午夜米其林与逗至破防",
-    shareHook: "法式厨房里的 3D 奶鼠，月夜别摇铃铛吓它、偷偷留两块奶酪有惊喜 🐭",
+    habitat: "暖阳厨房",
+    hint: "揉肚子、摇铃铛、举高奶酪，留意洞口的小眼睛",
+    shareHook: "在暖阳厨房里摇一下铃铛，奶鼠躲回洞里还会偷偷看你。",
     states: [
       { key: "pet", label: "轻抚卖萌", clue: "按住轻抚圆耳朵看它眯眼蹭手" },
       { key: "eat", label: "偷啃奶酪", clue: "切大奶酪放在木桌上引它啃食" },
       { key: "hide", label: "铃铛惊逃", clue: "切猫铃铛晃响吓得它钻回鼠洞" },
       { key: "prop", label: "午夜米其林", clue: "线索：切到月光夜色不吓唬它，让它安心吃满 2 块奶酪" },
-      { key: "laugh", label: "破防爆笑", clue: "悬空奶酪逗鼠或洞口狂摇铃铛" },
-      { key: "duo", label: "猫鼠大追捕", clue: "跨图联动彩蛋：由奶猫飘窗发起的跨 4 地图追鼠大结局！" },
+      { key: "egg_leap", label: "跃起抢食", clue: "按住奶酪举高，等奶鼠跳起来接住" },
+      { key: "yard_normal", label: "庭院逃脱 · 普通胜利", clue: "在庭院普通模式操控奶鼠收齐五片奶酪，逃回家" },
+      { key: "yard_hard", label: "庭院逃脱 · 困难胜利", clue: "在庭院困难模式操控奶鼠收齐五片奶酪，逃回家" },
+      { key: "duo", label: "猫鼠大追捕", clue: "从奶猫阳光房出发，完成一场庭院追捕" },
     ],
   },
   {
@@ -160,14 +162,16 @@ export const SPECIES_CATALOG = [
     name: "奶猫",
     en: "Nai-Cat",
     emoji: "🐱",
-    habitat: "午后阳光飘窗",
-    hint: "摸头呼噜、钻快递纸箱、追逗猫棒/激光扑跃与跨图神秘联动",
-    shareHook: "全网票选冠军 3D 奶猫！在飘窗摸头呼噜、钻纸箱还能用红点激光笔逗它满窗台飞扑 🐱",
+    habitat: "午后阳光房",
+    hint: "摸肚子、逗猫、钻纸箱，带着红点去探索阳光房",
+    shareHook: "奶猫会追着红点爬上猫爬架，纸箱旁的毛线球也逃不掉。",
     states: [
       { key: "pet", label: "呼噜露肚", clue: "轻抚脑袋打呼噜或翻肚皮卖萌" },
       { key: "box", label: "纸箱探头", clue: "点击右侧敞开快递纸箱钻洞露头" },
       { key: "pounce", label: "猛虎扑跃", clue: "用羽毛逗猫棒或红点激光逗它飞扑" },
-      { key: "duo_laugh", label: "猫鼠大追捕 · 雷霆笑", clue: "跨图联动彩蛋：激光笔引奶猫跃下窗台，一路追捕制服奶鼠触发雷霆大笑！" },
+      { key: "yard_normal", label: "庭院追捕 · 普通胜利", clue: "在庭院普通模式操控奶猫抓住奶鼠" },
+      { key: "yard_hard", label: "庭院追捕 · 困难胜利", clue: "在庭院困难模式操控奶猫抓住奶鼠" },
+      { key: "duo_laugh", label: "猫鼠大追捕", clue: "用红点引奶猫靠近探头的奶鼠，跟到厨房，再跑完庭院追捕" },
     ],
   },
   {
@@ -177,16 +181,16 @@ export const SPECIES_CATALOG = [
     name: "奶狗",
     en: "Nai-Dog",
     emoji: "🐶",
-    habitat: "阳光庭院草坪",
-    hint: "摸头揣手坐、甩飞盘回衔、啃大骨头、钻狗屋、金牌飞盘王与假扔破防",
-    shareHook: "新物种 3D 垂耳奶狗！连续陪它接回 3 次飞盘还能解锁金牌飞盘王彩带礼花 🐶",
+    habitat: "阳光庭院",
+    hint: "点地奔跑、叼回飞盘、啃骨头和钻小屋",
+    shareHook: "奶狗把飞盘叼回来放到你面前了。这次真扔还是假扔？",
     states: [
-      { key: "pet", label: "揣手坐姿", clue: "轻抚脑门让它乖巧坐起揣手手" },
-      { key: "frisbee", label: "飞盘回衔", clue: "切飞盘甩出去看它凌空叼回交还" },
+      { key: "pet", label: "乖乖坐好", clue: "点一下奶狗，摸摸它的头" },
+      { key: "frisbee", label: "飞盘回衔", clue: "轻点草地扔飞盘，等它叼回来放到你面前" },
       { key: "bone", label: "抱骨狂啃", clue: "切大骨头投喂草坪趴地咔嚓狂啃" },
       { key: "house", label: "狗屋探头", clue: "点击右侧小红顶木狗屋钻洞探头" },
       { key: "prop", label: "金牌飞盘王", clue: "线索：认真陪它连续完成 3 次飞盘接回交还（别假扔！）" },
-      { key: "laugh", label: "假扔破防", clue: "按住飞盘来回晃动假扔骗狗破防" },
+      { key: "egg_fake", label: "假扔识破", clue: "选飞盘，按住半秒再松手，连续假扔三次" },
     ],
   },
   {
@@ -236,15 +240,17 @@ export const SPECIES_CATALOG = [
     name: "奶龟",
     en: "Nai-Tortoise",
     emoji: "🐢",
-    habitat: "林间溪石浅滩",
-    hint: "摸头直立揣肚、受惊缩壳弹弹弹、慢悠啃脆生菜、翻壳爆笑与跨图神秘赛跑",
-    shareHook: "新物种 NO.12 🐢 奶龟上线！直立揣圆肚皮超萌，还能触发两日神反转《龟兔赛跑》跨图剧场 🐢🏁",
+    habitat: "晴溪浅滩",
+    hint: "摸肚子、啃生菜，拉住奶龟打水漂，看看水花惊动了谁",
+    shareHook: "我用奶龟打了个水漂，竟然引来了一场龟兔赛跑！",
     states: [
       { key: "pet", label: "直立揣肚", clue: "用手掌温柔轻抚圆头/龟壳看它站起揣肚皮" },
-      { key: "shell", label: "缩壳弹弹", clue: "轻戳受惊缩进圆壳，再横向一推在青石上弹弹弹" },
+      { key: "shell", label: "缩壳弹弹", clue: "连戳两下缩壳，或往后拉，松手打水漂" },
       { key: "eat", label: "慢悠啃菜", clue: "切脆嫩生菜叶投喂，看它伸脖子咔嚓啃菜" },
-      { key: "duo_race", label: "龟兔赛跑 · 逆向破局", clue: "跨图联动彩蛋：奶龟啃菜引出偷看奶兔，完成两日龟兔赛跑神反转！" },
-      { key: "laugh", label: "翻壳爆笑", clue: "趁它缩壳时连戳猛逗把它翻个四脚朝天触发破防爆笑" },
+      { key: "race_first", label: "龟兔赛跑 · 第一天胜利", clue: "趁奶兔打盹，抢先冲过第一天的终点" },
+      { key: "race_second", label: "龟兔赛跑 · 第二天胜利", clue: "首胜后回到浅溪，点奶兔头上的红叹号，赢下复赛" },
+      { key: "duo_race", label: "龟兔赛跑 · 逆向破局", clue: "用三连漂引来奶兔，瞄准前爪。首胜后回溪边点红叹号，在复赛开头试试反方向。" },
+      { key: "egg_flip", label: "四脚朝天", clue: "快速连戳四下，再点一下帮奶龟翻身" },
     ],
   },
   {
@@ -463,28 +469,28 @@ export const EGG_RIDDLES = {
   "rabbit:duo_race": {
     isCross: true,
     crossTitle: "跨图隐藏剧场（🐢 奶龟 × 🐰 奶兔）",
-    riddle: "切去「🐢 奶龟」的阳光溪石，丢一片脆嫩生菜叶给它吃，右侧草丛掩体后好像藏着一双长耳朵在偷看…",
+    riddle: "去奶龟的晴溪浅滩连漂三次落水。草丛里探出长耳朵后，试试把金圈对准它的前爪。",
     jumpSpecies: "turtle",
     jumpLabel: "去 🐢 奶龟溪石探索 →",
   },
   "scorpion:prop": {
     riddle: "大漠右侧藏着一块天然大石穴——用空镊子把它吓进石头底后，洞口得摆上足够丰盛的虫宴才请得动它…",
   },
-  "scorpion:laugh": {
-    riddle: "用 UV 紫光手电一直照着它不放，或者专戳高高翘起的大毒尾，它会直接破功…",
+  "scorpion:egg_crown": {
+    riddle: "从石穴引它出来后，看看尾巴上有没有能敲开左侧晶簇的小工具。",
   },
   "mouse:prop": {
     riddle: "切到 🌙 月光夜色，收起吓人的铃铛，安心请它享用两顿奶酪大餐试试看…",
   },
-  "mouse:laugh": {
-    riddle: "把大奶酪悬在半空反复晃悠，或在鼠洞口狂摇猫咪金铃铛，它会直接笑到破防…",
+  "mouse:egg_leap": {
+    riddle: "举着奶酪别松手，看看奶鼠能跳多高。",
   },
   "mouse:duo": {
     isCross: true,
     crossTitle: "跨图隐藏剧场（奶猫 × 奶鼠）",
-    riddle: "切去「🐱 奶猫」的午后飘窗，掏出红点激光笔把红点滑到木窗台最下沿，楼下厨房似乎会有大动静…",
+    riddle: "切去奶猫的阳光房，看看纸箱右边的墙角，试着用红点照一下。",
     jumpSpecies: "cat",
-    jumpLabel: "去 🐱 奶猫飘窗探索 →",
+    jumpLabel: "去 🐱 奶猫阳光房探索 →",
   },
   "shrimp:prop": {
     riddle: "开阔水域它们闪避太快，试着用顶部大抄网把其中一只缓缓逼进鱼缸角落…",
@@ -495,13 +501,13 @@ export const EGG_RIDDLES = {
   "cat:duo_laugh": {
     isCross: true,
     crossTitle: "跨图隐藏剧场（奶猫 × 奶鼠）",
-    riddle: "切出红点激光笔，把小红点一路引到木窗台最下沿边缘，奶猫好像听见楼下厨房传来了动静…",
+    riddle: "玩激光笔时看看纸箱右边，把奶猫引到奶鼠身边。",
   },
   "dog:prop": {
-    riddle: "别假扔骗它，认真用炫彩飞盘陪它连续完整接回几次，草坪上会绽放惊喜礼花…",
+    riddle: "认真扔三次飞盘，每次都等奶狗叼回来放下。中途别假扔。",
   },
-  "dog:laugh": {
-    riddle: "按住飞盘在手里来回晃动却死活不松手「假扔骗狗」，垂耳奶狗最受不了这套…",
+  "dog:egg_fake": {
+    riddle: "按住飞盘半秒后松手，连骗它三次，看看它还信不信你。",
   },
   "penguin:egg_snowball": {
     riddle: "左侧雪坡上似乎可以按住雪球越搓越大，趁它顺坡滚落砸向冰面上的小家伙们试试…",
@@ -521,10 +527,10 @@ export const EGG_RIDDLES = {
   "turtle:duo_race": {
     isCross: true,
     crossTitle: "跨图隐藏剧场（🐢 奶龟 × 🐰 奶兔）",
-    riddle: "给奶龟丢一片脆嫩生菜叶，留意右侧草丛掩体后探出来的小脑袋——点它开启两日对决！若正面绝对跑不赢，记得换个方向想想…",
+    riddle: "打出三连漂落水，下一投瞄准岸边的前爪。首胜后回到溪边，点奶兔头上的红色感叹号。复赛刚起跑时，按住奶龟往相反方向划，别急着松手。",
   },
-  "turtle:laugh": {
-    riddle: "趁它受惊缩进圆壳时反复连戳或猛推弹撞，小心把它翻个四脚朝天原地破防…",
+  "turtle:egg_flip": {
+    riddle: "四只小脚都朝着天，要一口气轻戳几下呢？",
   },
   "egg:egg_comfort": {
     riddle: "如果一不小心把它戳委屈掉眼泪了，别急着走开——像安慰小朋友那样轻轻抚摸它试试…",
@@ -563,6 +569,18 @@ export const SURVEY_CHOICES = ["naiwa", "friend", "xhs", "douyin", "channels", "
 
 export const CHANGELOG = [
   {
+    version: "v5.0.0",
+    date: "2026.12.19",
+    badge: "正式上线",
+    title: "小世界，大冒险",
+    items: [
+      "奶猫、奶鼠、奶狗、奶蝎和奶龟搬进五个全景新家，保留原有图鉴记录，并为重做内容增加 NEW 标识。",
+      "庭院大追捕支持奶猫、奶鼠和奶狗参与的双视角追捕。龟兔赛跑拆分为两天，第一天结束后回到溪边才能开启第二天。",
+      "奇遇拼图支持 16 片、25 片和无限提示。五只重做物种按需加载，切换场景优先准备基础动作，减少等待。",
+      "V5.0 开放卡顿回访和全物种「捧腹大笑」偏好问卷。灰度测试数据与正式数据分开保存。全馆共 20 个物种、131 态。",
+    ],
+  },
+  {
     version: "v4.4.0",
     date: "2026.12.15",
     badge: "奶物改造",
@@ -570,7 +588,7 @@ export const CHANGELOG = [
     items: [
       "奶茶包搬进晴雨茶室。点两次茶罐，轻点或晃动泡出红茶。切到雨夜，听它在雨声里打盹。",
       "捏捏肚子、转动金茶匙，试试左边的黄茶签。杯柄惊吓、甩飞和喝光重泡也都还在。",
-      "奶茶包图鉴从 5 态扩到 10 态，已解锁的记录保留。全馆共 20 个物种、125 态。",
+      "奶茶包图鉴从 5 态扩到 10 态，已解锁的记录保留。全馆共 20 个物种、131 态。",
       "新一轮「下一只」开放，每个浏览器再得 2 票，历史票数与提名继续累计。",
     ],
   },
@@ -1358,7 +1376,7 @@ export class CommunityStore {
     this.knownBrowser = Boolean(localStorage.getItem(LS_DEVICE_ID));
     this.deviceId = getOrCreateDeviceId();
     this.finds = {};
-    for (const id of ["01", "02"]) {
+    for (const id of ["01", "02", "03"]) {
       const key = "nai_observation_" + id + "_" + this.deviceId;
       this.finds[id] = { key, data:safeReadJson(key, {}) };
     }
@@ -1432,6 +1450,14 @@ export class CommunityStore {
     if (!didMigV23 || !didMigV243) {
       safeWriteJson(LS_LAUGH_DEX, Array.from(this.laughDex));
     }
+    // 旧爆笑留在原有历史记录里，不能替代新版王冠、跳接和假扔。
+    for (const id of ["scorpion", "mouse", "dog"]) {
+      const old = savedStateDex?.[id];
+      if (Array.isArray(old) && old.includes("laugh") && !this.laughDex.has(id)) {
+        this.laughDex.add(id);
+        safeWriteJson(LS_LAUGH_DEX, Array.from(this.laughDex));
+      }
+    }
     this.stateDex = {};
     for (const sp of SPECIES_CATALOG) {
       const validKeys = new Set((sp.states || []).map((st) => st.key));
@@ -1440,8 +1466,16 @@ export class CommunityStore {
       const set = new Set(arr.filter((k) => validKeys.has(k)));
       // 兼容老玩家 v1 破功记录：仅当该物种仍包含 "laugh" 键时才同步
       if (this.laughDex.has(sp.id) && validKeys.has("laugh")) set.add("laugh");
+      // 旧翻壳记录继承到同一动作，新翻壳不再记为大笑。
+      if (sp.id === "turtle" && (arr.includes("laugh") || this.laughDex.has(sp.id))) set.add("egg_flip");
       this.stateDex[sp.id] = set;
     }
+    // 旧版的逆向通关需要连赢两天。庭院旧记录只有参与信息，无法推断角色和胜负。
+    const race = safeReadJson("nai_world_turtle_race_prog_v1", null);
+    const wonRematch = race?.day2Won || this.stateDex.turtle.has("duo_race") || this.stateDex.rabbit.has("duo_race");
+    const oldTurtleCount = this.stateDex.turtle.size;
+    if (race?.day1Won || wonRematch) this.stateDex.turtle.add("race_first");
+    if (wonRematch) this.stateDex.turtle.add("race_second");
     if (!didMigV243 && this.stateDex.penguin) {
       for (const resetKey of ["laugh", "snowball", "fish", "prop"]) {
         this.stateDex.penguin.delete(resetKey);
@@ -1452,7 +1486,7 @@ export class CommunityStore {
       this.stateDex.penguin.delete("snowball");
       this.stateDex.penguin.delete("egg_snowball");
     }
-    if (!didMigV23 || !didMigV243 || !didMigV250 || !didMigV261) {
+    if (!didMigV23 || !didMigV243 || !didMigV250 || !didMigV261 || this.stateDex.turtle.size !== oldTurtleCount) {
       const serialized = {};
       for (const [k, set] of Object.entries(this.stateDex)) {
         serialized[k] = Array.from(set);
@@ -2094,7 +2128,7 @@ export class CommunityStore {
   }
 
   getSurveyProgress() {
-    const current = PERMANENT_SURVEYS;
+    const current = [...PERMANENT_SURVEYS, "lag_v5", "laugh_v5"];
     const completed = current.filter((id) => {
       try { return Boolean(localStorage.getItem(SURVEY_RESPONSE_KEYS[id])); } catch { return false; }
     }).length;
@@ -2167,8 +2201,8 @@ export class CommunityStore {
 
   getRemainingClues() {
     // Keep the bonus earned under the archived four-survey campaign.
-    const legacySurveyBonus = Object.values(SURVEY_RESPONSE_KEYS).every((key) => {
-      try { return Boolean(localStorage.getItem(key)); } catch { return false; }
+    const legacySurveyBonus = ["source", "device", "content_dir", "difficulty_v3"].every((id) => {
+      try { return Boolean(localStorage.getItem(SURVEY_RESPONSE_KEYS[id])); } catch { return false; }
     });
     const allowance = 4 + CLUE_RECOVERY_BONUS + Number(legacySurveyBonus) + this.getReferralClueBonus();
     return Math.max(0, allowance - safeReadJson(LS_USED_CLUES, []).length);
@@ -2295,6 +2329,8 @@ export class CommunityStore {
 
   get hasFind() { return Boolean(this.finds["01"].data.found); }
   get hasFoxFind() { return Boolean(this.finds["02"].data.found); }
+
+  get hasCatFind() { return Boolean(this.finds["03"].data.found); }
 
   async syncObservation(unlock = false, id = "01") {
     const find = this.finds[id];
@@ -2521,7 +2557,8 @@ export class CommunityStore {
           updatedAt: now,
         });
       }
-      if (this.hasFind || this.hasFoxFind) list.find(r => r.deviceId === this.deviceId).finds = Number(this.hasFind) + Number(this.hasFoxFind);
+      const finds = Object.values(this.finds).filter(find => find.data.found).length;
+      if (finds) list.find(r => r.deviceId === this.deviceId).finds = finds;
       const { sorted, ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
       safeWriteJson(LS_LOCAL_LB, sorted.slice(0, 200));
       this.leaderboard = ranked;

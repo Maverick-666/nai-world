@@ -6,13 +6,55 @@
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
   <meta name="description" content="NAI 生态观察箱 — 20 大微缩生态（自然生境 + 远古奶物 + 万物可奶）× 3D奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
   <meta property="og:title" content="NAI 生态观察箱 · 20 大微缩生态 × 3D奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、晴雨茶室奶茶包、暖光奶灯、溪畔奶熊猫和秋林奶狐狸，收集 20 物种 125 态全图鉴！" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、晴雨茶室奶茶包、暖光奶灯、溪畔奶熊猫和秋林奶狐狸，收集 20 物种 131 态全图鉴！" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=4.3.6" />
+  <link rel="stylesheet" href="css/style.css?v=5.0.0" />
 </head>
-<body>
+<body class="startup-active">
   <button type="button" id="layoutSwitch" hidden>切回经典版</button>
+  <div class="startup-gate" id="startupGate">
+    <section class="startup-poster" id="startupPoster" aria-labelledby="startupPosterTitle">
+      <div class="startup-poster-backdrop" aria-hidden="true"></div>
+      <div class="startup-poster-scene" aria-hidden="true">
+        <img class="startup-crowd startup-crowd-fox" src="assets/images/adventure-v5/fox.webp" alt="" />
+        <img class="startup-crowd startup-crowd-rabbit" src="assets/images/adventure-v5/rabbit.webp" alt="" />
+        <img class="startup-crowd startup-crowd-egg" src="assets/images/adventure-v5/egg.webp" alt="" />
+        <img class="startup-crowd startup-crowd-teabag" src="assets/images/adventure-v5/teabag.webp" alt="" />
+        <img class="startup-hero startup-hero-cat" src="assets/images/adventure-v5/cat.webp" alt="" />
+        <img class="startup-hero startup-hero-mouse" src="assets/images/adventure-v5/mouse.webp" alt="" />
+        <img class="startup-hero startup-hero-dog" src="assets/images/adventure-v5/dog.webp" alt="" />
+        <img class="startup-hero startup-hero-scorpion" src="assets/images/adventure-v5/scorpion.webp" alt="" />
+        <img class="startup-hero startup-hero-turtle" src="assets/images/adventure-v5/turtle.webp" alt="" />
+      </div>
+      <div class="startup-poster-copy">
+        <div class="startup-kicker">奶之世界 · V5.0</div>
+        <h1 id="startupPosterTitle">小世界，<span>大冒险</span></h1>
+      </div>
+      <div class="startup-actions">
+        <button class="startup-enter-btn" id="enterGameBtn" type="button">进入游戏</button>
+        <div class="startup-visit-stat">全网已打开 <strong id="visitCount">—</strong> 次</div>
+      </div>
+    </section>
+    <section class="startup-loading" id="startupLoading" aria-live="polite" hidden>
+      <div class="startup-loading-card">
+        <div class="startup-kicker">NAI WORLD · V5.0</div>
+        <h2>正在进入小世界</h2>
+        <p id="startupProgressText">准备游戏资源…</p>
+        <div class="startup-progress" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="startupProgressFill"></span>
+        </div>
+        <div class="startup-progress-value" id="startupProgressValue">0%</div>
+        <div class="startup-update-card">
+          <strong>V5.0 更新速览</strong>
+          <span>奶猫、奶鼠、奶狗、奶蝎、奶龟重做</span>
+          <span>挑战庭院大追捕与龟兔赛跑，到图册解锁九张奇遇拼图</span>
+          <span>全馆图鉴扩展到 20 个物种、131 态</span>
+        </div>
+        <button class="startup-enter-btn" id="startupRetry" type="button" hidden>重新加载</button>
+      </div>
+    </section>
+  </div>
   <main class="app">
     <section class="stage-shell" id="stageShell">
       <!-- 宽屏外移至右侧，经典版浮于画布顶部两侧；手机竖屏外移至画布正上方释放画布空间；手机横屏收敛为左侧对称掌机功能栏 -->
@@ -470,8 +512,8 @@
             type="button"
             role="radio"
             aria-checked="false"
-            aria-label="奶蝎 · 撒哈拉暖金大漠"
-            title="奶蝎 · 撒哈拉暖金大漠"
+            aria-label="奶蝎 · 赤晶沙谷"
+            title="奶蝎 · 赤晶沙谷"
           >
             <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
               <defs>
@@ -511,8 +553,8 @@
             type="button"
             role="radio"
             aria-checked="false"
-            aria-label="奶鼠 · 法式暖阳厨房"
-            title="奶鼠 · 法式暖阳厨房"
+            aria-label="奶鼠 · 暖阳厨房"
+            title="奶鼠 · 暖阳厨房"
           >
             <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
               <defs>
@@ -592,8 +634,8 @@
             type="button"
             role="radio"
             aria-checked="false"
-            aria-label="奶猫 · 午后阳光飘窗"
-            title="奶猫 · 午后阳光飘窗（票选冠军）"
+            aria-label="奶猫 · 午后阳光房"
+            title="奶猫 · 午后阳光房（票选冠军）"
           >
             <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
               <defs>
@@ -636,8 +678,8 @@
             type="button"
             role="radio"
             aria-checked="false"
-            aria-label="奶狗 · 阳光庭院草坪"
-            title="奶狗 · 阳光庭院草坪（最新上线）"
+            aria-label="奶狗 · 阳光庭院"
+            title="奶狗 · 阳光庭院"
           >
             <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
               <defs>
@@ -833,37 +875,37 @@
           </button>
           <button class="species-btn" id="speciesChicken" data-species="chicken" type="button"
             role="radio" aria-checked="false" aria-label="切换到奶鸡" title="NO.14 奶鸡 · 暖阳鸡舍">
-            <img class="species-chicken-icon" src="assets/images/chicken-hen.webp" width="32" height="32" alt="" />
+            <img class="species-chicken-icon" data-start-src="assets/images/chicken-hen.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesCapybara" data-species="capybara" type="button"
             role="radio" aria-checked="false" aria-label="奶水豚 · 日式露天柚子温泉" title="NO.15 奶水豚 · 日式露天柚子温泉">
-            <img class="species-capybara-icon" src="assets/images/capybara-idle.webp" width="32" height="32" alt="" />
+            <img class="species-capybara-icon" data-start-src="assets/images/capybara-idle.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesSnake" data-species="snake" type="button"
             role="radio" aria-checked="false" aria-label="奶蛇 · 暖阳竹林苔石" title="NO.16 奶蛇 · 暖阳竹林苔石">
-            <img class="species-snake-icon" src="assets/images/snake-idle.webp" width="32" height="32" alt="" />
+            <img class="species-snake-icon" data-start-src="assets/images/snake-idle.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesTeabag" data-species="teabag" type="button"
             role="radio" aria-checked="false" aria-label="奶茶包 · 万物可奶" title="NO.17 奶茶包 · 晴雨茶室">
-            <img class="species-teabag-icon" src="assets/images/teabag-idle.webp" width="32" height="32" alt="" />
+            <img class="species-teabag-icon" data-start-src="assets/images/teabag-idle.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesLamp" data-species="lamp" type="button"
             role="radio" aria-checked="false" aria-label="奶灯 · 万物可奶" title="NO.18 奶灯 · 暖光书桌">
-            <img class="species-teabag-icon" src="assets/images/lamp-on.webp" width="32" height="32" alt="" />
+            <img class="species-teabag-icon" data-start-src="assets/images/lamp-on.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesFox" data-species="fox" type="button"
             role="radio" aria-checked="false" aria-label="奶狐狸 · 落日秋林" title="NO.20 奶狐狸 · 落日秋林">
-            <img class="species-teabag-icon" loading="lazy" src="assets/images/fox-idle.webp" width="32" height="32" alt="" />
+            <img class="species-teabag-icon" loading="lazy" data-start-src="assets/images/fox-idle.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           <button class="species-btn" id="speciesPanda" data-species="panda" type="button"
             role="radio" aria-checked="false" aria-label="奶熊猫 · 溪畔竹林" title="NO.19 奶熊猫 · 溪畔竹林">
-            <img class="species-teabag-icon" src="assets/images/panda-icon.webp" width="32" height="32" alt="" />
+            <img class="species-teabag-icon" data-start-src="assets/images/panda-icon.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
           </div>
@@ -909,7 +951,7 @@
             title="小树枝逗钳"
           >
             <span class="icon-fox" aria-hidden="true"></span>
-            <img class="icon-panda" src="assets/images/panda-stem.webp" width="25" height="25" alt="">
+            <img class="icon-panda" data-start-src="assets/images/panda-stem.webp" width="25" height="25" alt="">
             <!-- 奶蟹：树枝图标 -->
             <svg class="icon-tool-crab" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 20 19 5" />
@@ -1036,8 +1078,8 @@
             title="专属工具"
             hidden
           >
-            <img class="icon-fox-leaf" src="assets/images/fox-maple.webp" width="26" height="26" alt="">
-            <img class="icon-panda" src="assets/images/panda-fruit.webp" width="24" height="24" alt="">
+            <img class="icon-fox-leaf" data-start-src="assets/images/fox-maple.webp" width="26" height="26" alt="">
+            <img class="icon-panda" data-start-src="assets/images/panda-fruit.webp" width="24" height="24" alt="">
             <!-- 奶象第三工具：草原红泥巴团 -->
             <svg class="icon-tertiary-elephant" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3.5c4.5 0 8 3.2 8.2 7.8.2 4.8-3.4 9.2-8.4 9.2-4.6 0-8-3.5-8-8.2 0-4.6 3.5-8.8 8.2-8.8Z" fill="#b64823" fill-opacity="0.22" />
@@ -1298,11 +1340,6 @@
         </div>
       </nav>
 
-      <aside class="play-env-tip" id="interviewInvite" aria-label="奶家人专访邀请" hidden>
-        <span><strong>奶家人专访</strong> · 聊聊玩得怎么样？</span>
-        <button id="inviteLaterBtn" type="button">下次再说</button>
-        <button id="announceInterviewBtn" type="button">聊两句</button>
-      </aside>
       <div class="play-env-tip" id="playEnvTip" role="note">
         <span id="playEnvTipText">💻 建议用<strong>电脑端</strong>游玩画面更舒展 · 🎧 适当<strong>打开声音</strong>体验更有灵魂</span>
         <button class="play-env-tip-close" id="playEnvTipClose" type="button" aria-label="关闭提示">✕</button>
@@ -1310,8 +1347,6 @@
 
       <footer class="footer">
         <div class="footer-row footer-meta">
-          <span class="visit-stat">全网已打开 <strong id="visitCount">—</strong> 次</span>
-          <span class="footer-sep">·</span>
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
           <button class="footer-link" id="changelogBtn" type="button">更新日志 v2.5.1</button>
@@ -1431,7 +1466,7 @@
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">共 0/125 姿态/彩蛋 · 0/20 物种 · 🐍 0 分</span>
+                  <span id="lbMeStats">共 0/131 姿态/彩蛋 · 0/20 物种 · 🐍 0 分</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
@@ -1473,6 +1508,14 @@
     </div>
   </div>
 
+  <dialog id="puzzleDialog" aria-label="奇遇拼图">
+    <form method="dialog">
+      <button type="submit" autofocus>‹ 返回观察箱</button>
+      <span>奇遇收藏仅保存在本浏览器</span>
+    </form>
+    <iframe title="奇遇拼图"></iframe>
+  </dialog>
+
   <!-- 🧭 全馆物种图册弹窗（图鉴画册风） -->
   <div class="modal-backdrop" id="galleryModal" role="dialog" aria-modal="true" aria-labelledby="galleryModalTitle" hidden>
     <div class="community-modal gallery-modal">
@@ -1481,6 +1524,7 @@
           <div class="modal-kicker">NAI COMPENDIUM · ATLAS</div>
           <h2 class="modal-title" id="galleryModalTitle">🧭 全馆物种图册</h2>
         </div>
+        <button class="modal-version-btn" id="puzzleBtn" type="button" aria-haspopup="dialog">🧩 奇遇拼图</button>
         <button class="modal-close" id="galleryCloseBtn" type="button" aria-label="关闭全馆图册">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="18" y1="6" x2="6" y2="18" />
@@ -1505,13 +1549,6 @@
       </div>
 
       <div class="modal-body">
-        <button type="button" id="reworkBanner" hidden>
-          <span><strong>奶物改造计划</strong><small>这次改进哪两只？你来选</small></span>
-          <b>参与投票 · 2 票</b>
-        </button>
-        <div id="galleryPoll" hidden>
-          <button type="button" id="backToGallery">‹ 返回图册</button>
-        </div>
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
           <span class="panel-pill" id="galleryCountPill">已收录 20 种</span>
@@ -1553,11 +1590,8 @@
         <!-- About Tab 1: 作者主页二维码（抖音 + 小红书）与 GitHub 开源 -->
         <section class="about-panel" id="aboutPanelProfile" role="tabpanel" aria-labelledby="aboutTabProfile">
           <details id="betaCard">
-            <summary id="betaSummary">奶家人共创计划 · 首期内测</summary>
-            <small id="betaNarrow" hidden>请在电脑上放大窗口，或将平板横放后试玩。</small>
-            <p id="betaStatus">正在确认本机资格…</p>
-            <form class="survey-form" id="betaForm" hidden></form>
-            <small id="betaError" role="status"></small>
+            <summary id="betaSummary">奶家人共创计划 · 首期已结束</summary>
+            <p id="betaStatus">谢谢四位初代共创者！电脑和横屏平板在空间充足时默认使用双侧栏，右下角可以切回经典版。</p>
             <small>本浏览器设备号 <code id="betaDevice"></code> · 仅供作者核对，请勿公开。</small>
           </details>
           <div class="creator-hero">
@@ -1577,7 +1611,7 @@
               rel="noopener noreferrer"
             >
               <div class="qr-img-wrap">
-                <img src="assets/images/qr-douyin.webp" alt="抖音 @奶界话事人 二维码" loading="lazy" />
+                <img data-start-src="assets/images/qr-douyin.webp" alt="抖音 @奶界话事人 二维码" loading="lazy" />
               </div>
               <div class="qr-meta">
                 <strong>🎵 抖音 · @奶界话事人</strong>
@@ -1593,7 +1627,7 @@
               rel="noopener noreferrer"
             >
               <div class="qr-img-wrap">
-                <img src="assets/images/qr-xhs.webp" alt="小红书 奶界话事人 二维码" loading="lazy" />
+                <img data-start-src="assets/images/qr-xhs.webp" alt="小红书 奶界话事人 二维码" loading="lazy" />
               </div>
               <div class="qr-meta">
                 <strong>📕 小红书 · 奶界话事人</strong>
@@ -1620,56 +1654,16 @@
         <!-- About Tab 2: 用户调研 -->
         <section class="about-panel" id="aboutPanelSurvey" role="tabpanel" aria-labelledby="aboutTabSurvey" hidden>
           <div id="surveyMenu">
-            <h3>正在征集</h3>
-            <button type="button" data-open="interviewPanel"><img loading="lazy" src="assets/images/fox-idle.webp" alt="" /><span>奶家人专访<small>5 道选择题 · 可以稍后继续</small></span><b>去聊聊</b></button>
-            <button type="button" data-open="reworkPanel"><img loading="lazy" src="assets/images/lamp-off.webp" alt="" /><span>奶物改造计划<small>选出想优先改进的 1～2 只</small></span><b>去投票</b></button>
+            <h3>V5.0 临时问卷 <small>每份 1 题必答</small></h3>
+            <button type="button" data-open="lag_v5"><span>卡顿回访<small>这次还有严重卡顿吗？</small></span><b>去回答</b></button>
+            <button type="button" data-open="laugh_v5"><span>全物种「捧腹大笑」<small>想让每只奶物都学会大笑吗？</small></span><b>去回答</b></button>
             <h3>永久问卷 <small>每份 1 题</small></h3>
             <button type="button" data-open="devicePanel"><span>游玩设备<small>你通常用什么设备玩？</small></span><b>去回答</b></button>
             <button type="button" data-open="sourcePanel"><span>玩家来源<small>你是怎么发现奶之世界的？</small></span><b>去回答</b></button>
           </div>
           <button type="button" id="surveyBack" hidden>‹ 全部调研</button>
-          <section id="reworkPanel" hidden aria-labelledby="reworkTitle">
-            <h3 id="reworkTitle">奶物改造计划</h3>
-            <p class="survey-question">你最希望我们优先改进哪几只？</p>
-            <form id="reworkForm" class="survey-form" aria-labelledby="reworkTitle">
-              <span class="survey-total-hint">可选 1～2 只，再点取消。提交后不能修改。</span>
-              <div id="reworkOptions"></div>
-              <div class="survey-actions">
-                <span class="survey-total-hint" id="reworkCount" aria-live="polite"></span>
-                <button class="survey-submit-btn" type="submit" disabled>确认投票</button>
-              </div>
-            </form>
-            <p class="survey-question" id="reworkStatus" role="status"></p>
-          </section>
-          <section id="interviewPanel" hidden aria-labelledby="playerInterviewTitle">
-            <h3 id="playerInterviewTitle" tabindex="-1">奶家人专访</h3>
-            <p id="playerInterviewStatus" class="survey-total-hint" role="status"></p>
-            <form id="playerInterviewForm" class="survey-form" aria-labelledby="playerInterviewTitle">
-              <div class="interview-progress"><progress id="interviewProgress" value="1" max="5"></progress><span id="interviewCount"></span></div>
-              <div id="playerInterviewQuestions" aria-live="polite"></div>
-              <div class="survey-actions">
-                <button id="interviewPrev" type="button">上一题</button>
-                <button id="interviewPause" type="button">稍后继续</button>
-                <button id="interviewNext" type="button">下一题</button>
-                <button class="survey-submit-btn" type="submit" hidden disabled>提交五题</button>
-              </div>
-            </form>
-            <form id="interviewExtra" aria-label="专访补充（选填）" hidden>
-              <div class="survey-actions">
-                <strong>再聊两句（选填）</strong>
-                <button type="button" id="interviewSkip">先不补充</button>
-              </div>
-              <label for="interviewShare" hidden>你想过分享，后来为什么没发？（选填）</label>
-              <textarea class="survey-note-input" id="interviewShare" name="shareNote" rows="2" maxlength="150" hidden disabled></textarea>
-              <label for="interviewFriction">哪只奶物、哪个操作让你不太顺手？（选填）</label>
-              <textarea class="survey-note-input" id="interviewFriction" name="frictionNote" rows="2" maxlength="150" placeholder="补充一下第 3 题的体验"></textarea>
-              <label for="playerInterviewProposal"><strong>如果给全体奶家人送一份小礼物，你想收到什么？（选填）</strong></label>
-              <p class="survey-total-hint">作者会选一项可实现的提案做成礼物送给大家。若有相同建议，最早提出的人可额外获得 3 次迷雾提示。</p>
-              <textarea class="survey-note-input" id="playerInterviewProposal" name="proposal" rows="2" maxlength="150"
-                placeholder="比如一款拍立得边框，或者别的脑洞"></textarea>
-              <button class="survey-submit-btn" type="submit" disabled>发送补充</button>
-            </form>
-          </section>
+          <section id="lag_v5" hidden></section>
+          <section id="laugh_v5" hidden></section>
           <section id="devicePanel" hidden data-permanent-survey="device">
             <h3>永久问卷 · 游玩设备</h3>
             <p class="survey-question" id="deviceSurveyQuestion">
@@ -1869,25 +1863,6 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="betaInvite" role="dialog" aria-modal="true" aria-labelledby="betaTitle" hidden>
-    <div class="community-modal announce-modal">
-      <header class="modal-header">
-        <div><div class="modal-kicker">奶家人共创计划 · 第一期</div>
-          <h2 class="modal-title" id="betaTitle">💌 来自作者的内测邀请</h2></div>
-        <button class="modal-close" type="button" id="betaClose" aria-label="稍后决定">✕</button>
-      </header>
-      <div class="modal-body announce-body">
-        <p class="announce-lead">想请你试试新版观察界面。物种放在左手边，道具挪到右手边，切换时还顺手吗？</p>
-        <p>电脑、平板均可直接试玩。前 10 位反馈通过作者审核的玩家会获得永久称号「初代共创者」。满额后仍可反馈。</p>
-        <div class="announce-actions">
-          <button class="announce-secondary-btn" type="button" data-beta="decline">暂不参加</button>
-          <button class="announce-secondary-btn" type="button" data-beta="later">稍后再说</button>
-          <button class="announce-primary-btn" type="button" data-beta="try">立即试玩</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 💌 作者定向来信弹窗（支持直接追问并回传作者后台） -->
   <div class="modal-backdrop" id="authorInboxModal" role="dialog" aria-modal="true" aria-labelledby="authorInboxTitle" hidden>
     <div class="community-modal author-inbox-modal">
@@ -1952,8 +1927,8 @@
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">V4.4 · 奶物重做</div>
-          <h2 class="modal-title" id="announceModalTitle">奶茶包的下午茶</h2>
+          <div class="modal-kicker">V5.0 · 正式上线</div>
+          <h2 class="modal-title" id="announceModalTitle">小世界，大冒险</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1963,12 +1938,12 @@
         </button>
       </header>
       <div class="modal-body announce-body">
-        <p class="announce-lead">点两次茶罐，请奶茶包下水。轻点四次泡出红茶，看看它还舍不舍得出来。</p>
-        <p>捏捏肚子，搅动金茶匙，或切到雨夜听雨。别忘了杯沿还有一张黄茶签。</p>
-        <p>奶茶包新增 5 态，原有进度保留。全馆 20 个物种共 125 态，「下一只」也有了新一轮的 2 票。</p>
+        <p class="announce-lead">五位老朋友搬进了全景新家，左右滑动就能探索奶猫、奶鼠、奶狗、奶蝎和奶龟。</p>
+        <p>去庭院参加大追捕，到浅溪挑战龟兔赛跑，再到图册里完成奇遇拼图。</p>
+        <p>全馆现在有 20 个物种、131 态。V5.0 的卡顿回访和全物种「捧腹大笑」偏好问卷也已开放。</p>
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceConfirmBtn" type="button">知道了</button>
-          <button class="announce-primary-btn" id="announceTeabagBtn" type="button">去泡茶</button>
+          <button class="announce-primary-btn" id="announceV5Btn" type="button">去探索</button>
         </div>
       </div>
     </div>
@@ -1976,6 +1951,62 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=4.4.0"></script>
+  <script>
+    (() => {
+      const gate = document.getElementById("startupGate");
+      const poster = document.getElementById("startupPoster");
+      const loading = document.getElementById("startupLoading");
+      const enter = document.getElementById("enterGameBtn");
+      const fill = document.getElementById("startupProgressFill");
+      const text = document.getElementById("startupProgressText");
+      const value = document.getElementById("startupProgressValue");
+      const bar = document.querySelector(".startup-progress");
+      const retry = document.getElementById("startupRetry");
+      retry.onclick = () => location.reload();
+      import("./js/session.js").catch(() => {
+        document.querySelector(".startup-visit-stat").hidden = true;
+      });
+
+      function progress(percent, message) {
+        if (percent < Number(bar.getAttribute("aria-valuenow"))) return;
+        fill.style.width = value.textContent = percent + "%";
+        bar.setAttribute("aria-valuenow", String(percent));
+        text.textContent = message;
+      }
+
+      enter.addEventListener("click", async () => {
+        poster.hidden = true;
+        loading.hidden = false;
+        progress(5, "加载游戏界面…");
+        function failed() {
+          text.textContent = "资源加载未完成，请检查网络后重试";
+          retry.hidden = false;
+        }
+        const timeout = setTimeout(failed, 35000);
+        const decoded = ({detail}) => {
+          progress(35 + Math.floor(60 * detail.done / detail.total),
+            `加载当前生境 · ${detail.done} / ${detail.total}`);
+        };
+        window.addEventListener("nai:scene-progress", decoded);
+        window.addEventListener("nai:scene-error", failed);
+        window.addEventListener("nai:startup-ready", () => {
+          clearTimeout(timeout);
+          window.removeEventListener("nai:scene-progress", decoded);
+          window.removeEventListener("nai:scene-error", failed);
+          progress(100, "小世界已经准备好");
+          document.body.classList.remove("startup-active");
+          gate.hidden = true;
+        }, { once: true });
+        try {
+          for (const img of document.querySelectorAll("[data-start-src]")) img.src = img.dataset.startSrc;
+          await import("./js/main.js?v=5.0.0");
+          progress(35, "加载当前生境…");
+        } catch (error) {
+          console.error(error);
+          failed();
+        }
+      }, { once: true });
+    })();
+  </script>
 </body>
 </html>
