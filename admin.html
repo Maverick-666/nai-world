@@ -571,13 +571,13 @@
         <div class="kpi-head">💌 给玩家发一封追问小信（对方下次打开游戏自动弹出并可回传后台）</div>
         <form id="adminInboxForm" style="display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input class="input" id="inboxTargetDeviceInput" type="text" placeholder="精准设备 ID（可选，如 d_abc123）" style="flex:1;min-width:180px;" />
-            <input class="input" id="inboxTargetNameInput" type="text" maxlength="16" placeholder="昵称兜底匹配（如：哈哈）" style="flex:1;min-width:160px;" />
+            <input class="input" id="inboxTargetDeviceInput" type="text" required pattern="d_[a-z0-9]{6,32}" placeholder="设备 ID（必填，如 d_abc123）" style="flex:1;min-width:180px;" />
+            <input class="input" id="inboxTargetNameInput" type="text" maxlength="16" placeholder="昵称备注（可选）" style="flex:1;min-width:160px;" />
           </div>
           <textarea class="input" id="inboxMessageInput" rows="3" maxlength="300" required
             placeholder="例如：感谢你的留言，我想知道奶蛇吃肉彩蛋具体哪里不好玩，我可以怎么改进？" style="resize:vertical;"></textarea>
           <div style="display:flex;justify-content:flex-end;gap:8px;align-items:center;">
-            <span style="font-size:12px;opacity:.75;">若填写了设备 ID 则优先按设备精准投递；未捕获设备 ID 的历史留言可留空设备 ID，只填昵称。</span>
+            <span style="font-size:12px;opacity:.75;">仅按设备 ID 投递。没有设备 ID 的历史公开留言可在原留言下回复。</span>
             <button class="btn btn-soft" type="submit">✉️ 立即发出小信</button>
           </div>
         </form>
@@ -1382,7 +1382,7 @@
           targetPill.className = "pill";
           targetPill.textContent = row.targetDeviceId
             ? `精准设备 ..${row.targetDeviceId.slice(-6)}${row.targetName ? ` (${row.targetName})` : ""}`
-            : `昵称匹配：${row.targetName || "未指定"}`;
+            : `旧信存档 · 暂停投递 · ${row.targetName || "未指定"}`;
           const statusPill = document.createElement("span");
           statusPill.className = "pill";
           statusPill.textContent = row.reply?.text ? "✅ 玩家已回信" : "⏳ 待对方下次打开";
@@ -1521,8 +1521,8 @@
         const targetDeviceId = inboxTargetDeviceInput?.value.trim() || "";
         const targetName = inboxTargetNameInput?.value.trim() || "";
         const message = inboxMessageInput?.value.trim() || "";
-        if (!targetDeviceId && !targetName) {
-          showToast("请填写设备 ID 或昵称（二选一）");
+        if (!targetDeviceId) {
+          showToast("请填写设备 ID");
           return;
         }
         if (message.length < 2) {

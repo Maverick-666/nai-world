@@ -4,13 +4,13 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.3";
+import { APP_VERSION, LIVE_HOST, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.3";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
 export const XHS_URL = "https://xhslink.cn/o/4RsLpNlzUfh";
 export const GITHUB_URL = "https://github.com/Maverick-666/nai-world";
-export const LIVE_URL = "https://nai-world.pages.dev";
+export const LIVE_URL = "https://" + LIVE_HOST;
 
 export const NEW_BADGE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -1028,7 +1028,7 @@ export class CommunityStore {
     this.recordUniqueOpen();
     // 生产环境：并行拉取全网统计 + 首次会话打开计数
     try {
-      const statsPromise = fetch(`/api/stats?deviceId=${encodeURIComponent(this.deviceId)}`, { cache: "no-store" })
+      const statsPromise = fetch(`/api/stats?view=home&deviceId=${encodeURIComponent(this.deviceId)}`, { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
 
@@ -1119,13 +1119,13 @@ export class CommunityStore {
     return [...fresh, ...rest];
   }
 
-  async refreshStats() {
+  async refreshStats(totals = true) {
     if (IS_LOCAL_STATIC) {
       this._emit();
       return;
     }
     try {
-      const res = await fetch(`/api/stats?deviceId=${encodeURIComponent(this.deviceId)}`, { cache: "no-store" });
+      const res = await fetch(`/api/stats?${totals ? "" : "view=home&"}deviceId=${encodeURIComponent(this.deviceId)}`, { cache: "no-store" });
       if (!res.ok) return;
       const stats = await res.json();
       this.syncBallot(stats.ballot);
@@ -2183,9 +2183,8 @@ export class CommunityStore {
 
   async fetchAuthorInbox() {
     if (IS_LOCAL_STATIC) return [];
-    const name = this.getSavedCommentAuthor();
     try {
-      const url = `/api/inbox?deviceId=${encodeURIComponent(this.deviceId)}&name=${encodeURIComponent(name)}`;
+      const url = `/api/inbox?deviceId=${encodeURIComponent(this.deviceId)}`;
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) return [];
       const data = await res.json();
@@ -2201,12 +2200,11 @@ export class CommunityStore {
   async replyAuthorInbox(id, text) {
     const cleanText = String(text || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
     if (cleanText.length < 2) return { ok: false, reason: "too_short" };
-    const name = this.getSavedCommentAuthor();
     try {
       const res = await fetch("/api/inbox", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "reply", id, text: cleanText, deviceId: this.deviceId, name }),
+        body: JSON.stringify({ action: "reply", id, text: cleanText, deviceId: this.deviceId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false, reason: data.error || "failed" };
@@ -2223,12 +2221,11 @@ export class CommunityStore {
     safeWriteJson(LS_DISMISSED_INBOX, [...dismissed]);
     this.authorInbox = this.authorInbox.filter((m) => m.id !== id);
     if (IS_LOCAL_STATIC) return { ok: true };
-    const name = this.getSavedCommentAuthor();
     try {
       await fetch("/api/inbox", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "dismiss", id, deviceId: this.deviceId, name }),
+        body: JSON.stringify({ action: "dismiss", id, deviceId: this.deviceId }),
       });
     } catch {
       // ignore
@@ -2408,7 +2405,7 @@ export class CommunityStore {
     g.textAlign = "right";
     g.fillStyle = isTop10 ? "#FFE294" : "#3E2C1B";
     g.font = '700 22px -apple-system, BlinkMacSystemFont, sans-serif';
-    g.fillText("nai-world.pages.dev", W - 68, 530);
+    g.fillText(LIVE_HOST, W - 68, 530);
 
     g.fillStyle = isTop10 ? "#C9B189" : "#8C745B";
     g.font = '500 16px "PingFang SC", sans-serif';

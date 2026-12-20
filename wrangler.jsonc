@@ -14,5 +14,22 @@
       "database_name": "nai-world-stats",
       "database_id": "e8f1518e-3634-4532-b247-e6cd63bc22dc"
     }
-  ]
+  ],
+  "env": {
+    "preview": {
+      "kv_namespaces": [
+        {
+          "binding": "STATS_KV",
+          "id": "2ce1e08e2ee34e94a30b4f190451e624"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "STATS_DB",
+          "database_name": "nai-world-preview-v5",
+          "database_id": "c73e115e-64c5-479b-953e-90f35a59063c"
+        }
+      ]
+    }
+  }
 }

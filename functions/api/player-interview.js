@@ -1,9 +1,10 @@
+import { playerScope } from "./player.js";
 import { INTERVIEW_QUESTIONS } from "../../js/player-interview.js";
 import { jsonResponse } from "./_shared.js";
 
 
 function interviewPrefix(request) {
-  const scope = new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
+  const scope = playerScope(request);
   return `player_interview_v1:${scope}:`;
 }
 

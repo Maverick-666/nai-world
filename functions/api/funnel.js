@@ -1,6 +1,6 @@
-import { jsonResponse } from "./_shared.js";
+import { jsonResponse, SPECIES_IDS } from "./_shared.js";
 import { playerScope } from "./player.js";
-import { APP_VERSION } from "../../js/release.js";
+import { APP_VERSION, acceptsTelemetry } from "../../js/release.js";
 
 const DAY = 86400000;
 const stages = ["open", "enter", "scene", "input", "feedback"];
@@ -8,14 +8,13 @@ const shanghaiDate = (now = Date.now()) =>
   new Date(now + 8 * 3600000).toISOString().slice(0, 10);
 const shiftDate = (date, amount) =>
   new Date(Date.parse(date + "T00:00:00Z") + amount * DAY).toISOString().slice(0, 10);
-const markerPrefix = request => `funnel_v1:${playerScope(request)}:${APP_VERSION}:`;
-const countPrefix = request => `funnel_v1:${playerScope(request)}:${APP_VERSION}:`;
+const funnelPrefix = (request, version) => `funnel_v1:${playerScope(request)}:${version}:`;
 
-async function mark(db, key) {
+async function mark(db, key, value = "1") {
   const row = await db.prepare(`
     INSERT INTO kv_json (key,value,updated_at) VALUES (?,?,?)
     ON CONFLICT(key) DO NOTHING RETURNING key
-  `).bind(key, "1", Date.now()).first();
+  `).bind(key, value, Date.now()).first();
   return Boolean(row?.key);
 }
 
@@ -29,20 +28,24 @@ async function increment(db, key) {
 export async function onRequestPost({ request, env }) {
   const body = await request.json().catch(() => null) || {};
   const { deviceId, stage, version } = body;
-  if (version !== APP_VERSION || typeof deviceId !== "string" || !/^d_[a-z0-9]{6,32}$/.test(deviceId) ||
+  if (!acceptsTelemetry(version) || typeof deviceId !== "string" || !/^d_[a-z0-9]{6,32}$/.test(deviceId) ||
       !stages.includes(stage)) return jsonResponse({ error: "invalid_event" }, 400);
   if (!env.STATS_DB) return jsonResponse({ error: "storage_unavailable" }, 503);
 
   const date = shanghaiDate();
-  const prefix = markerPrefix(request);
+  const prefix = funnelPrefix(request, version);
   const key = `${prefix}${date}:${stage}:${deviceId}`;
-  if (await mark(env.STATS_DB, key)) {
-    await increment(env.STATS_DB, `${countPrefix(request)}${date}:${stage}`);
+  const species = SPECIES_IDS.includes(body.species) ? body.species : "unknown";
+  const device = ["mobile","tablet","desktop"].includes(body.device) ? body.device : "unknown";
+  const value = stage === "open" ? JSON.stringify({device, entry: body.species === "default" ? "default" : species})
+    : stage === "scene" ? JSON.stringify({species}) : "1";
+  if (await mark(env.STATS_DB, key, value)) {
+    await increment(env.STATS_DB, `${prefix}${date}:${stage}`);
     if (stage === "feedback") {
       const previous = `${prefix}${shiftDate(date, -1)}:feedback:${deviceId}`;
       if (await env.STATS_DB.prepare("SELECT key FROM kv_json WHERE key=?").bind(previous).first()) {
         const d1 = `${prefix}${date}:d1:${deviceId}`;
-        if (await mark(env.STATS_DB, d1)) await increment(env.STATS_DB, `${countPrefix(request)}${date}:d1`);
+        if (await mark(env.STATS_DB, d1)) await increment(env.STATS_DB, `${prefix}${date}:d1`);
       }
     }
   }
@@ -52,7 +55,7 @@ export async function onRequestPost({ request, env }) {
 export async function readFunnel(db, request) {
   if (!db) return [];
   const today = shanghaiDate();
-  const prefix = countPrefix(request);
+  const prefix = funnelPrefix(request, APP_VERSION);
   const start = shiftDate(today, -29);
   const { results } = await db.prepare(
     "SELECT key,value FROM counters WHERE key>=? AND key<?"

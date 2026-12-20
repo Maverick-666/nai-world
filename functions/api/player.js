@@ -1,8 +1,9 @@
+import { LIVE_HOST } from "../../js/release.js";
 import { jsonResponse } from "./_shared.js";
 import { countUniquePlayers, getDb, getKv, recordUniquePlayer } from "./_d1.js";
 
 export function playerScope(request) {
-  return new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
+  return new URL(request.url).hostname === LIVE_HOST ? "prod" : "preview";
 }
 
 export async function countPlayers(storage, request) {

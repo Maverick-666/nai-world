@@ -1,17 +1,14 @@
 import { MAX_VOTES_PER_USER, RELEASE_ROUND } from "../../js/release.js";
 import { CANDIDATE_IDS, CANDIDATE_NAME_TO_ID, jsonResponse } from "./_shared.js";
+import { playerScope } from "./player.js";
 import { getPlayerRank } from "./leaderboard.js";
 
 const DEVICE_ID = /^d_[a-z0-9]{6,32}$/;
 const PUBLIC_NOMINATIONS_LIMIT = 60;
 const MAX_NOMINATION_LENGTH = 12;
 
-function getScope(request) {
-  return new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
-}
-
 function roundPrefix(request) {
-  return `next_vote:${RELEASE_ROUND}:${getScope(request)}:`;
+  return `next_vote:${RELEASE_ROUND}:${playerScope(request)}:`;
 }
 
 function validDeviceId(deviceId) {
@@ -22,8 +19,8 @@ export function emptyBallot() {
   return { candidates: [], nominations: [] };
 }
 
-async function readRound(kv, request, deviceId) {
-  const scope = getScope(request);
+async function readRound(kv, request, deviceId, totals = true) {
+  const scope = playerScope(request);
   const prefix = roundPrefix(request);
   const ballotKey = validDeviceId(deviceId) ? `${prefix}ballot:${deviceId}` : null;
   const others = [];
@@ -31,7 +28,7 @@ async function readRound(kv, request, deviceId) {
   const legacyVotes = {};
   let legacyNominations = {};
   const ballot = (kv && ballotKey && await kv.get(ballotKey, "json")) || emptyBallot();
-  if (kv) {
+  if (kv && totals) {
     let cursor;
     do {
       const page = await kv.list({ prefix: "next_vote:", cursor });
@@ -111,10 +108,12 @@ function summarizeRound({ ballot, others, removed, legacyVotes = {}, legacyNomin
 }
 
 export async function readRoundSnapshot(kv, request, deviceId, env = null) {
-  const round = await readRound(kv, request, deviceId);
-  const { votes, customNominations } = summarizeRound(round);
+  const totals = new URL(request.url).searchParams.get("view") !== "home";
+  const round = await readRound(kv, request, deviceId, totals);
   const myRank = env && validDeviceId(deviceId) ? await getPlayerRank(env, deviceId, request).catch(() => null) : null;
   const voteWeight = myRank && myRank <= 10 ? 2 : 1;
+  if (!totals) return { ballot: round.ballot, myRank, voteWeight };
+  const { votes, customNominations } = summarizeRound(round);
   return {
     votes,
     customNominations: customNominations.slice(0, PUBLIC_NOMINATIONS_LIMIT),
@@ -130,7 +129,7 @@ export async function readRoundNominations(kv, request) {
 
 export async function deleteRoundNomination(kv, request, name) {
   if (!kv || typeof name !== "string" || !name || name.length > MAX_NOMINATION_LENGTH) return;
-  const key = `next_vote:all:${getScope(request)}:removed:${JSON.stringify(name)}`;
+  const key = `next_vote:all:${playerScope(request)}:removed:${JSON.stringify(name)}`;
   if (await kv.get(key) === null) await kv.put(key, "1");
 }
 

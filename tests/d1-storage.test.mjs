@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { onRequestPost as visit } from "../functions/api/visit.js";
@@ -230,4 +231,14 @@ test("high-frequency endpoints read/write D1 with zero KV puts", async () => {
 
   // Zero KV writes for all high-frequency operations!
   assert.equal(kv.putCalls, 0);
+});
+
+test("Pages preview bindings are separate from production", () => {
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  for (const [group, id] of [["kv_namespaces","id"],["d1_databases","database_id"]]) {
+    const live = config[group][0], preview = config.env?.preview?.[group]?.[0];
+    assert.ok(preview?.[id]);
+    assert.equal(preview.binding, live.binding);
+    assert.notEqual(preview[id], live[id]);
+  }
 });

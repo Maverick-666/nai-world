@@ -1,9 +1,10 @@
+import { playerScope } from "./player.js";
 import { jsonResponse, SPECIES_IDS } from "./_shared.js";
 
 const CHOICES = [...SPECIES_IDS, "all_good"];
 
 function responsePrefix(request) {
-  const isProduction = new URL(request.url).hostname === "nai-world.pages.dev";
+  const isProduction = playerScope(request) === "prod";
   return isProduction ? "rework_survey_v1:" : "rework_survey_preview_v1:";
 }
 

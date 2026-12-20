@@ -334,7 +334,7 @@ test("Leaderboard Top 10 grants 2x voting weight, Top 3 gold nominations, and co
   assert.equal(cOther.deviceId, undefined);
 });
 
-test("Author 1v1 inbox & public comment replies work via deviceId and legacy nickname fallback (哈哈)", async () => {
+test("Author 1v1 inbox & public comment replies require device delivery, keep old letters in the admin archive", async () => {
   const env = createMemoryEnv();
 
   // Seed a legacy comment from "哈哈" with no deviceId (exact situation from screenshot)
@@ -375,8 +375,9 @@ test("Author 1v1 inbox & public comment replies work via deviceId and legacy nic
     "感谢你的留言，我想知道奶蛇吃肉彩蛋具体哪里不好玩，我可以怎么改进？"
   );
 
-  // Admin also sends 1v1 inbox letter targeted by nickname "哈哈" AND one targeted by deviceId "d_target01"
-  await postAdmin({
+  // Old nickname-only records stay in the admin archive.
+  await env.STATS_KV.put("author_inbox_v1:legacy-name", JSON.stringify({targetName:"哈哈",message:"老信"}));
+  const rejected = await postAdmin({
     env,
     request: new Request("https://nai-world.pages.dev/api/admin", {
       method: "POST",
@@ -388,6 +389,7 @@ test("Author 1v1 inbox & public comment replies work via deviceId and legacy nic
       }),
     }),
   });
+  assert.equal(rejected.status, 400);
   await postAdmin({
     env,
     request: new Request("https://nai-world.pages.dev/api/admin", {
@@ -395,31 +397,45 @@ test("Author 1v1 inbox & public comment replies work via deviceId and legacy nic
       headers: { "Content-Type": "application/json", "X-Admin-Password": "secret-admin-password" },
       body: JSON.stringify({
         action: "send_author_message",
-        targetDeviceId: "d_target01",
-        targetName: "小测试",
+        targetDeviceId: "d_haha88",
+        targetName: "哈哈",
         message: "专属设备追问测试",
       }),
     }),
   });
 
+  // A single unreadable message must neither break other deliveries nor cache the incomplete list.
+  env.STATS_KV = { ...env.STATS_KV };
+  const readLetter = env.STATS_KV.get;
+  env.STATS_KV.get = async (key, type) => {
+    if (key.endsWith("legacy-name")) throw new Error("temporary read error");
+    return readLetter.call(env.STATS_KV, key, type);
+  };
+  const partial = await getInbox({env, request:new Request("https://nai-world.pages.dev/api/inbox?deviceId=d_haha88")});
+  assert.equal((await partial.json()).messages.length, 1);
+  env.STATS_KV.get = readLetter;
+
   // Unrelated player gets nothing
   const inboxNone = await (
     await getInbox({
       env,
-      request: new Request("https://nai-world.pages.dev/api/inbox?deviceId=d_other99&name=路人甲"),
+      request: new Request("https://nai-world.pages.dev/api/inbox?deviceId=d_other99&name=哈哈"),
     })
   ).json();
   assert.equal(inboxNone.messages.length, 0);
 
-  // Player named "哈哈" sees the nickname-targeted letter without leaking internal target fields
+  const list = env.STATS_KV.list;
+  env.STATS_KV.list = () => assert.fail("热缓存不应重复列出信箱");
+  // Only the device-targeted letter is delivered, even if the nickname changes.
   const inboxHaha = await (
     await getInbox({
       env,
-      request: new Request("https://nai-world.pages.dev/api/inbox?deviceId=d_haha88&name=哈哈"),
+      request: new Request("https://nai-world.pages.dev/api/inbox?deviceId=d_haha88&name=改名了"),
     })
   ).json();
   assert.equal(inboxHaha.messages.length, 1);
   assert.equal(inboxHaha.messages[0].targetDeviceId, undefined);
+  assert.equal(inboxHaha.messages[0].message, "专属设备追问测试");
   const hahaLetterId = inboxHaha.messages[0].id;
 
   // "哈哈" replies directly back to author
@@ -447,6 +463,7 @@ test("Author 1v1 inbox & public comment replies work via deviceId and legacy nic
   ).json();
   assert.equal(inboxAfterReply.messages.length, 0);
 
+  env.STATS_KV.list = list;
   // Admin sees the reply inside authorMessages and can delete public reply or inbox message cleanly
   const adminSnap = await (
     await getAdmin({

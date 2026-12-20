@@ -1,3 +1,4 @@
+import { playerScope } from "./player.js";
 import { jsonResponse } from "./_shared.js";
 import { getDb, readJsonDoc } from "./_d1.js";
 import { RELEASE_ROUND } from "../../js/release.js";
@@ -6,7 +7,7 @@ const MAX_INVITER_BONUS = 2;
 const CLAIMER_BONUS = 1;
 
 function roundKey(request, round) {
-  const scope = new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
+  const scope = playerScope(request);
   return `referral_round_${scope}_${round}`;
 }
 

@@ -1,7 +1,8 @@
+import { playerScope } from "./player.js";
 import { jsonResponse, SPECIES_IDS } from "./_shared.js";
 
 function prefix(request) {
-  const scope = new URL(request.url).hostname === "nai-world.pages.dev" ? "prod" : "preview";
+  const scope = playerScope(request);
   return `rework_survey_v2:${scope}:`;
 }
 

@@ -1,10 +1,11 @@
+import { playerScope } from "./player.js";
 import { SPECIES_IDS, jsonResponse } from "./_shared.js";
 import { hasSpamUrl, sanitizeText } from "./comments.js";
 
 const DEVICE_ID_RE = /^d_[a-z0-9]{6,32}$/;
 
 function inboxPrefix(request) {
-  const production = new URL(request.url).hostname === "nai-world.pages.dev";
+  const production = playerScope(request) === "prod";
   return production ? "guestbook_private:" : "guestbook_private_preview:";
 }
 

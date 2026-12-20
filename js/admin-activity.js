@@ -70,7 +70,7 @@ export async function loadActivity(panel,password) {
     <section class="kpi-card">
       <div class="kpi-head">回访后先玩什么？</div>
       ${table(["日期","回访且游玩","日常互动","小游戏","跨图剧情"],days.map(d=>[label(d),d.oldGroup?.played||0,d.oldGroup?.scene||0,d.oldGroup?.game||0,d.oldGroup?.quest||0]))}
-      <div class="kpi-sub">仅看回访浏览器当天首次记录到的玩法。先摸角色再进小游戏会归为日常互动。数据反映行为，回访原因请结合专访第二题。</div>
+      <div class="kpi-sub">仅看回访浏览器当天首次记录到的玩法。拼图放对第一片计入小游戏，提示代放也计入。先摸角色再进小游戏会归为日常互动。数据反映行为，回访原因请结合专访第二题。</div>
     </section>`;
   const select = panel.querySelector("select");
   function update() {
@@ -137,20 +137,20 @@ export async function loadPerformance(panel,password,catalog) {
 }
 
 export async function loadFunnel(panel,password) {
-  panel.textContent = "正在读取首次访问漏斗…";
+  panel.textContent = "正在读取每日访问漏斗…";
   let days;
   try {
     const response = await fetch("/api/admin?funnel",{headers:{"X-Admin-Password":password},cache:"no-store"});
     days = (await response.json()).days;
     if (!response.ok || !Array.isArray(days)) throw new Error();
   } catch {
-    panel.textContent = "首次访问漏斗暂不可用，请刷新重试。";
+    panel.textContent = "每日访问漏斗暂不可用，请刷新重试。";
     return;
   }
   const labels = {open:"打开网页",enter:"点击进入",scene:"首场景就绪",input:"第一次主动操作",feedback:"第一次有效反馈",d1:"次日有效游玩"};
   const rows = days.map(day => [day.today ? "今天" : day.date.slice(5), ...Object.keys(labels).map(key => day[key] ?? 0)]);
-  panel.innerHTML = `<div class="kpi-head">首次访问漏斗 · 近 30 天
+  panel.innerHTML = `<div class="kpi-head">每日访问漏斗 · 当前版本近 30 天
     <span class="kpi-sub">按浏览器每日去重 · 次日数据需等自然日结束</span></div>
     ${rows.length ? table(["日期",...Object.values(labels)],rows) : "暂无漏斗记录"}
-    <p class="kpi-sub">每一步单独计数，后一步不要求前一步由同一页面完成。有效反馈沿用现有日常互动、小游戏和跨图剧情判断。次日有效游玩指前一天产生有效反馈的浏览器，次日再次产生有效反馈。该表不等同于完整用户转化率。</p>`;
+    <p class="kpi-sub">新老浏览器均计入。每一步单独计数，后一步不要求前一步由同一页面完成。有效反馈沿用现有日常互动、小游戏和跨图剧情判断。次日有效游玩指前一天产生有效反馈的浏览器，次日再次产生有效反馈。该表不等同于完整用户转化率。</p>`;
 }

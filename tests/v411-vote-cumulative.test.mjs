@@ -179,3 +179,26 @@ test("Cumulative votes aggregate legacy pre-3.0, historical rounds, and current 
   assert.equal(previewSnap.customNominations.length, 1);
   assert.equal(previewSnap.customNominations[0].name, "预览物种");
 });
+
+test("首屏读取本人额度和票权，不遍历历史票，完整榜单仍按跨轮口径", async () => {
+  const ballot = { candidates: ["sigma"], nominations: [] };
+  const kv = createVoteMemoryKV({
+    [`next_vote:${RELEASE_ROUND}:prod:ballot:d_player01`]: { value: ballot, metadata: ballot },
+    "vote:sigma": { value: 5 },
+    visits: { value: 30 },
+  });
+  let scans = 0;
+  const list = kv.list;
+  kv.list = options => { scans++; return list(options); };
+  const read = async suffix => (await getStats({ env: { STATS_KV: kv },
+    request: new Request("https://nai-world.pages.dev/api/stats?deviceId=d_player01" + suffix)
+  })).json();
+  const home = await read("&view=home");
+  assert.equal(scans, 0);
+  assert.equal(home.visits, 30);
+  assert.deepEqual(home.ballot, ballot);
+  assert.equal(home.voteWeight, 1);
+  assert.equal(home.votes, undefined);
+  assert.equal((await read("")).votes.sigma, 6);
+  assert.equal(scans, 1);
+});

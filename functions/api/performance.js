@@ -1,4 +1,4 @@
-import { APP_VERSION } from "../../js/release.js";
+import { acceptsTelemetry } from "../../js/release.js";
 import { SPECIES_IDS, jsonResponse } from "./_shared.js";
 import { incrementCounter } from "./_d1.js";
 import { playerScope } from "./player.js";
@@ -17,7 +17,7 @@ export async function onRequestPost({request, env}) {
        (["enter","switch","retry"].includes(phase) && ["error","interrupted","waiting"].includes(bucket)));
   const validScene = moduleIssue ? species === "unknown" :
     SPECIES_IDS.includes(species) || (frame && ["yard","race"].includes(species));
-  if (version !== APP_VERSION || !["mobile","tablet","desktop"].includes(device) ||
+  if (!acceptsTelemetry(version) || !["mobile","tablet","desktop"].includes(device) ||
       !validScene || !validBucket) {
     return jsonResponse({error:"invalid_event"},400);
   }

@@ -1,10 +1,11 @@
+import { playerScope } from "./player.js";
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
 
 const DEVICE_ID = /^d_[a-z0-9]{6,32}$/;
 const CHOICES = ["mobile", "desktop", "both", "other"];
 
 function responsePrefix(request) {
-  const isProduction = new URL(request.url).hostname === "nai-world.pages.dev";
+  const isProduction = playerScope(request) === "prod";
   return isProduction ? "device_survey_v1:" : "device_survey_preview_v1:";
 }
 

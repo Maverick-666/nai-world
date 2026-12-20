@@ -1,3 +1,4 @@
+import { playerScope } from "./player.js";
 import { jsonResponse, sanitizePlainText } from "./_shared.js";
 import { hasSpamUrl, sanitizeText } from "./comments.js";
 
@@ -5,26 +6,51 @@ const DEVICE_ID_RE = /^d_[a-z0-9]{6,32}$/;
 const MESSAGE_ID_RE = /^[a-z0-9-]{6,48}$/i;
 
 function inboxPrefix(request) {
-  const isProduction = new URL(request.url).hostname === "nai-world.pages.dev";
+  const isProduction = playerScope(request) === "prod";
   return isProduction ? "author_inbox_v1:" : "author_inbox_preview_v1:";
 }
 
-export async function readAuthorMessages(kv, request) {
+// 只短暂保存待收信的设备与信件编号。正文、回复及忽略状态每次从 KV 核实。
+const recipientIndex = new WeakMap();
+
+export async function readAuthorMessages(kv, request, deviceId = "") {
   if (!kv) return [];
   const prefix = inboxPrefix(request);
+  const cached = recipientIndex.get(kv);
   const list = [];
+  let complete = true;
+  async function readBatch(ids) {
+    for (let i = 0; i < ids.length; i += 8) {
+      const batch = ids.slice(i, i + 8);
+      const docs = await Promise.all(batch.map(id => kv.get(prefix + id, "json").catch(() => {
+        complete = false;
+        return null;
+      })));
+      docs.forEach((doc, j) => {
+        if (doc && typeof doc === "object") list.push({ id: batch[j], ...doc });
+      });
+    }
+  }
+  if (deviceId && cached?.prefix === prefix && cached.until > Date.now()) {
+    await readBatch(cached.byDevice.get(deviceId) || []);
+    return list;
+  }
   let cursor;
   do {
     const page = await kv.list({ prefix, cursor });
-    for (const { name } of page.keys) {
-      const doc = await kv.get(name, "json").catch(() => null);
-      if (doc && typeof doc === "object") {
-        list.push({ id: name.slice(prefix.length), ...doc });
-      }
-    }
+    await readBatch(page.keys.map(({ name }) => name.slice(prefix.length)));
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   list.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  if (!complete) return list;
+  const byDevice = new Map();
+  for (const letter of list) {
+    const target = letter.targetDeviceId;
+    if (!target || !matchesTarget(letter, target)) continue;
+    if (!byDevice.has(target)) byDevice.set(target, []);
+    byDevice.get(target).push(letter.id);
+  }
+  recipientIndex.set(kv, { prefix, byDevice, until: Date.now() + 60000 });
   return list;
 }
 
@@ -37,7 +63,7 @@ export async function createAuthorMessage(kv, request, payload) {
   const targetName = sanitizePlainText(payload?.targetName || "", 16);
   const message = sanitizeText(payload?.message || "", 300);
 
-  if (!targetDeviceId && !targetName) {
+  if (!targetDeviceId) {
     return { ok: false, error: "target_required" };
   }
   if (message.length < 2) {
@@ -54,6 +80,7 @@ export async function createAuthorMessage(kv, request, payload) {
     reply: null,
   };
   await kv.put(inboxPrefix(request) + id, JSON.stringify(doc));
+  recipientIndex.delete(kv);
   return { ok: true, id, doc };
 }
 
@@ -62,18 +89,12 @@ export async function deleteAuthorMessage(kv, request, id) {
   await kv.delete(inboxPrefix(request) + id);
 }
 
-function matchesTarget(letter, deviceId, name) {
+function matchesTarget(letter, deviceId) {
   if (letter.reply) return false;
   if (Array.isArray(letter.dismissedBy) && deviceId && letter.dismissedBy.includes(deviceId)) {
     return false;
   }
-  if (letter.targetDeviceId) {
-    return Boolean(deviceId && letter.targetDeviceId === deviceId);
-  }
-  if (letter.targetName && name) {
-    return letter.targetName === name;
-  }
-  return false;
+  return Boolean(deviceId && letter.targetDeviceId === deviceId);
 }
 
 export async function onRequestOptions() {
@@ -84,13 +105,12 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const rawDid = url.searchParams.get("deviceId") || "";
   const deviceId = DEVICE_ID_RE.test(rawDid) ? rawDid : "";
-  const name = sanitizePlainText(url.searchParams.get("name") || "", 16);
-  if (!deviceId && !name) {
+  if (!deviceId) {
     return jsonResponse({ messages: [] });
   }
-  const all = await readAuthorMessages(env?.STATS_KV, request);
+  const all = await readAuthorMessages(env?.STATS_KV, request, deviceId);
   const matched = all
-    .filter((m) => matchesTarget(m, deviceId, name))
+    .filter((m) => matchesTarget(m, deviceId))
     .map((m) => ({
       id: m.id,
       message: m.message,
@@ -107,16 +127,14 @@ export async function onRequestPost({ request, env }) {
   const action = String(body?.action || "");
   const id = String(body?.id || "");
   const deviceId = typeof body?.deviceId === "string" && DEVICE_ID_RE.test(body.deviceId) ? body.deviceId : "";
-  const name = sanitizePlainText(body?.name || "", 16);
-
-  if (!MESSAGE_ID_RE.test(id) || (!deviceId && !name)) {
+  if (!MESSAGE_ID_RE.test(id) || !deviceId) {
     return jsonResponse({ error: "invalid_request" }, 400);
   }
 
   const key = inboxPrefix(request) + id;
   const letter = await kv.get(key, "json").catch(() => null);
   if (!letter) return jsonResponse({ error: "not_found" }, 404);
-  if (!matchesTarget(letter, deviceId, name)) {
+  if (!matchesTarget(letter, deviceId)) {
     return jsonResponse({ error: "forbidden" }, 403);
   }
 

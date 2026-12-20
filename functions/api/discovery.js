@@ -1,10 +1,11 @@
+import { playerScope } from "./player.js";
 import { jsonResponse } from "./_shared.js";
 import { getDb, readJsonDoc, writeJsonDoc } from "./_d1.js";
 
 const discoveries = ["01", "02", "03"];
 
 export function boardKey(request) {
-  return !request || new URL(request.url).hostname === "nai-world.pages.dev"
+  return !request || playerScope(request) === "prod"
     ? "dex_leaderboard_v1" : "dex_leaderboard_preview_v42";
 }
 

@@ -1,5 +1,5 @@
 // 海报和主界面共用一次打开记录，保留按浏览器会话计数的规则。
-import { CommunityStore, formatCount } from "./community.js?v=5.1.3";
+import { CommunityStore, formatCount, SPECIES_CATALOG } from "./community.js?v=5.1.3";
 import { setupActivity } from "./activity.js?v=5.1.3";
 import { APP_VERSION } from "./release.js?v=5.1.3";
 import { createLoadMetrics } from "./loadMetrics.js";
@@ -14,13 +14,17 @@ export function sendTiming(phase, species, bucket) {
   }).catch(()=>{});
 }
 const funnelSeen = new Set();
-export function funnel(stage) {
+export function funnel(stage, species) {
   if (["localhost","127.0.0.1", ""].includes(location.hostname)) return;
   if (funnelSeen.has(stage)) return;
   funnelSeen.add(stage);
+  if (stage === "open") {
+    const id = new URLSearchParams(location.search).get("species");
+    species = SPECIES_CATALOG.some(s => s.id === id) ? id : "default";
+  }
   fetch("/api/funnel", {
     method:"POST", keepalive:true, headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({deviceId:community.deviceId,stage,version:APP_VERSION}),
+    body:JSON.stringify({deviceId:community.deviceId,stage,version:APP_VERSION,device,species}),
   }).then(response => {
     if (!response.ok) funnelSeen.delete(stage);
   }).catch(() => funnelSeen.delete(stage));
