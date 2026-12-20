@@ -441,6 +441,10 @@ body.startup-active .app { visibility: hidden; }
   mask-image: linear-gradient(transparent 40%, black 53%);
   -webkit-mask-image: linear-gradient(transparent 40%, black 53%);
 }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 540px) {
+  .startup-poster-backdrop { background-image: url("../assets/images/adventure-mobile-v514/valley.webp"); }
+  .startup-poster-backdrop::after { background-image: url("../assets/images/adventure-mobile-v514/yard.webp"); }
+}
 .startup-poster::after {
   content: "";
   position: absolute;

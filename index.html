@@ -23,15 +23,42 @@
     <section class="startup-poster" id="startupPoster" aria-labelledby="startupPosterTitle">
       <div class="startup-poster-backdrop" aria-hidden="true"></div>
       <div class="startup-poster-scene" aria-hidden="true">
-        <img class="startup-crowd startup-crowd-fox" src="assets/images/adventure-v5/fox.webp" alt="" />
-        <img class="startup-crowd startup-crowd-rabbit" src="assets/images/adventure-v5/rabbit.webp" alt="" />
-        <img class="startup-crowd startup-crowd-egg" src="assets/images/adventure-v5/egg.webp" alt="" />
-        <img class="startup-crowd startup-crowd-teabag" src="assets/images/adventure-v5/teabag.webp" alt="" />
-        <img class="startup-hero startup-hero-cat" src="assets/images/adventure-v5/cat.webp" alt="" />
-        <img class="startup-hero startup-hero-mouse" src="assets/images/adventure-v5/mouse.webp" alt="" />
-        <img class="startup-hero startup-hero-dog" src="assets/images/adventure-v5/dog.webp" alt="" />
-        <img class="startup-hero startup-hero-scorpion" src="assets/images/adventure-v5/scorpion.webp" alt="" />
-        <img class="startup-hero startup-hero-turtle" src="assets/images/adventure-v5/turtle.webp" alt="" />
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/fox.webp" />
+          <img class="startup-crowd startup-crowd-fox" src="assets/images/adventure-v5/fox.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/rabbit.webp" />
+          <img class="startup-crowd startup-crowd-rabbit" src="assets/images/adventure-v5/rabbit.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/egg.webp" />
+          <img class="startup-crowd startup-crowd-egg" src="assets/images/adventure-v5/egg.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/teabag.webp" />
+          <img class="startup-crowd startup-crowd-teabag" src="assets/images/adventure-v5/teabag.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/cat.webp" />
+          <img class="startup-hero startup-hero-cat" src="assets/images/adventure-v5/cat.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/mouse.webp" />
+          <img class="startup-hero startup-hero-mouse" src="assets/images/adventure-v5/mouse.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/dog.webp" />
+          <img class="startup-hero startup-hero-dog" src="assets/images/adventure-v5/dog.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/scorpion.webp" />
+          <img class="startup-hero startup-hero-scorpion" src="assets/images/adventure-v5/scorpion.webp" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/turtle.webp" />
+          <img class="startup-hero startup-hero-turtle" src="assets/images/adventure-v5/turtle.webp" alt="" />
+        </picture>
       </div>
       <div class="startup-poster-copy">
         <div class="startup-kicker">奶之世界 · V5.1</div>
@@ -2032,9 +2059,9 @@
           progress(100, "小世界已经准备好");
           document.body.classList.remove("startup-active");
           gate.hidden = true;
+          for (const img of document.querySelectorAll("[data-start-src]")) img.src = img.dataset.startSrc;
         }, { once: true });
         try {
-          for (const img of document.querySelectorAll("[data-start-src]")) img.src = img.dataset.startSrc;
           await import("./js/main.js?v=5.1.3");
           started = true;
           progress(35, "加载当前生境…");

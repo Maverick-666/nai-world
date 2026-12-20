@@ -8,12 +8,9 @@ import { viewport } from "./viewport.js?v=4.0.0-p0";
 import { NailongEasterEgg } from "./easterEgg.js?v=3.3.2";
 import { HabitatPropShow } from "./propEasterEgg.js?v=2.4.0";
 import { HabitatHandController } from "./hands.js?v=4.1.4";
-import { CrossQuestManager } from "./crossQuest.js?v=2.7.0";
-import { RaceQuestManager } from "./raceQuest.js?v=2.7.2";
 import { ScreenWaterOverlay } from "./screenWater.js?v=3.2.0";
 import {
   SPECIES_CATALOG,
-  CHANGELOG,
   APP_VERSION,
   LIVE_URL,
   EGG_RIDDLES,
@@ -160,7 +157,7 @@ function beginLoading(id, phase = "switch") {
   loadingAnimal.hidden = false;
   loadingAnimal.onerror = () => { loadingAnimal.hidden = true; };
   loadingAnimal.classList.toggle("cat", id === "cat");
-  loadingAnimal.src = "assets/images/loading-v51/" + id + ".webp";
+  if (!document.body.classList.contains("startup-active")) loadingAnimal.src = "assets/images/loading-v51/" + id + ".webp";
   stageLoading.hidden = false;
 }
 function reportLoading(done, total) {
@@ -405,7 +402,9 @@ const easterEgg = new NailongEasterEgg(audio, () => {
   handleStateDiscovery(currentSpeciesId, "laugh");
 });
 
-const crossQuest = new CrossQuestManager(audio, {
+// 旧地图的追捕和赛跑只在收到旧场景触发信号时载入。全景地图有自己的小游戏。
+let crossQuest = { active: false, phase: "idle" };
+const crossCallbacks = {
   onStateChange: (st) => {
     document.body.classList.toggle("is-quest-mode", Boolean(st.active));
     if (questExitBtn) {
@@ -451,11 +450,12 @@ const crossQuest = new CrossQuestManager(audio, {
     }
     updateCursorMode();
   },
-});
+};
 
 const RACE_RING_CIRCUMFERENCE = 2 * Math.PI * 26; // r=26 => ~163.36
 
-const raceQuest = new RaceQuestManager(audio, {
+let raceQuest = { active: false, phase: "idle" };
+const raceCallbacks = {
   onStateChange: (st) => {
     const anyActive = Boolean(st.active || crossQuest.active);
     document.body.classList.toggle("is-quest-mode", anyActive);
@@ -534,7 +534,7 @@ const raceQuest = new RaceQuestManager(audio, {
     scenes.turtle?.onRaceFinished(info?.day || 1, Boolean(info?.won));
     updateCursorMode();
   },
-});
+};
 
 function isChickenCatchActive() {
   return currentSpeciesId === "chicken" && Boolean(activeScene?.catchActive);
@@ -2703,9 +2703,9 @@ function renderCommentsPanel() {
   }
 }
 
-function renderChangelogModal() {
+function renderChangelogModal(entries) {
   changelogList.innerHTML = "";
-  for (const entry of CHANGELOG) {
+  for (const entry of entries) {
     const box = document.createElement("article");
     box.className = "changelog-entry";
 
@@ -4149,10 +4149,17 @@ deviceSurveyForm.addEventListener("submit", (event) => {
   );
 });
 
-function openChangelogModal() {
+async function openChangelogModal() {
   closePopovers();
-  renderChangelogModal();
   changelogModal.hidden = false;
+  if (changelogList.childElementCount) return;
+  changelogList.textContent = "正在加载更新日志…";
+  try {
+    const { CHANGELOG } = await import("./changelog.js");
+    renderChangelogModal(CHANGELOG);
+  } catch {
+    changelogList.textContent = "更新日志加载失败，请重新打开试试。";
+  }
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -4832,8 +4839,13 @@ function loop(now) {
     const raceInfo = activeScene.raceQuestReady;
     activeScene.raceQuestReady = null;
     closePopovers();
-    raceQuest.startRace(raceInfo.day, canvasW, canvasH);
-    activity.report("quest");
+    const source = activeScene;
+    import("./raceQuest.js?v=2.7.2").then(({ RaceQuestManager }) => {
+      if (activeScene !== source || pendingModule) return;
+      raceQuest = new RaceQuestManager(audio, raceCallbacks);
+      raceQuest.startRace(raceInfo.day, canvasW, canvasH);
+      activity.report("quest");
+    }).catch(() => showToast("赛跑加载失败，请重试"));
     requestAnimationFrame(loop);
     return;
   }
@@ -4843,8 +4855,13 @@ function loop(now) {
     const startInfo = activeScene.cat.catMouseChaseReady;
     activeScene.cat.catMouseChaseReady = null;
     closePopovers();
-    crossQuest.startCatMouseChase(startInfo, canvasW, canvasH);
-    activity.report("quest");
+    const source = activeScene;
+    import("./crossQuest.js?v=2.7.0").then(({ CrossQuestManager }) => {
+      if (activeScene !== source || pendingModule) return;
+      crossQuest = new CrossQuestManager(audio, crossCallbacks);
+      crossQuest.startCatMouseChase(startInfo, canvasW, canvasH);
+      activity.report("quest");
+    }).catch(() => showToast("追捕加载失败，请重试"));
     requestAnimationFrame(loop);
     return;
   }
