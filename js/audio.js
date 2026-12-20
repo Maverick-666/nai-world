@@ -105,7 +105,7 @@ export class SoundEngine {
       if (!this.sceneAudio) this._setupAmbientLoops();
     }
 
-    if (this.ctx.state === "suspended") {
+    if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
       try {
         await this.ctx.resume();
       } catch {
@@ -1897,7 +1897,7 @@ export class SoundEngine {
 
     // 热路径：已解码缓冲直接 0ms 同步起播，无任何 await 延迟！
     if (this.ctx && this._clipBuffers.has(url)) {
-      if (this.ctx.state === "suspended") {
+      if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
         this.ctx.resume().catch(() => {});
       }
       const buf = this._clipBuffers.get(url);
@@ -1916,7 +1916,7 @@ export class SoundEngine {
     (async () => {
       try {
         if (this.ctx) {
-          if (this.ctx.state === "suspended") {
+          if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
             await this.ctx.resume().catch(() => {});
           }
           const buf = (await this.preloadAudioClip(url)) || this._clipBuffers.get(url);
@@ -3558,7 +3558,7 @@ export class SoundEngine {
   /** 端起茶杯真喝光：吸溜声 + 三声咕噜下咽 + 满足叹气（~2.2s） */
   playTeaDrink() {
     if (!this.ctx || !this.enabled || !this.masterGain) return;
-    if (this.ctx.state === "suspended") {
+    if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
       this.ctx.resume().catch(() => {});
     }
     const now = this.ctx.currentTime;

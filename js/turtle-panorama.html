@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>奶龟 · 晴溪试滑</title>
 <style>
+html{overscroll-behavior-x:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#f9f6e8;color:#204939;font:15px system-ui,"PingFang SC",sans-serif}
 main{max-width:1120px;margin:auto;padding:clamp(10px,3vh,32px) 14px}
@@ -145,7 +146,7 @@ function unlock(){
   if(!audio)return
   loadSounds()
  }
- if(audio.state==='suspended')audio.resume()
+ if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{})
 }
 document.addEventListener('pointerdown',unlock,true)
 document.addEventListener('keydown',unlock,true)
@@ -153,7 +154,7 @@ document.addEventListener('pointerup',unlock,true)
 document.addEventListener('visibilitychange',()=>{
  if(!audio)return
  if(document.hidden)audio.suspend()
- else if(sound)audio.resume()
+ else if(sound&&(!naiHost||naiHost.volume))audio.resume().catch(()=>{})
 })
 $('#audio').onclick=()=>{
  if(naiHost){naiHost.host.toggleVolume();return}
@@ -964,7 +965,7 @@ function draw(){
  }
  if(!day&&speed&&!press){oval(tx,ty,17,6,'#fff9bcba');oval(tx,ty,10,3,'#09878d')}
  const frame=pose()
- const size=day?107:shot||reaction?124:(193-69*tuck)*(naiHost?.zoom??1)
+ const size=day?107:(shot||reaction?124:193-69*tuck)*(naiHost?.zoom??1)
  const w=size*362/315
  const bottom=[333,333,333,316,304,299,293,295,335,335,335,335][frame]
  const lift=shot?0:stun?18*Math.abs(Math.sin(stun*9)):Math.sin(clock*3.1)*2
@@ -982,7 +983,7 @@ function draw(){
  }
  g.save();g.translate(x,y+4+depth-lift-air)
  if(bump&&bump.t>0)g.translate(Math.sin(12*bump.t)*5*(1.65-bump.t),0)
- if(!day&&!shot&&!reaction&&naiHost)g.scale(naiHost.width,1)
+ if(!day&&naiHost)g.scale(naiHost.width,1)
  if(right)g.scale(-1,1)
  if(shot){
   const turn=Math.floor(shot.spin)%10

@@ -218,7 +218,7 @@ function startupReady() {
   }
   rememberLastSpecies(currentSpeciesId);
   loadMetrics.ready();
-  funnel("scene");
+  funnel("scene", currentSpeciesId);
   clearTimeout(sceneTimeout);
   stageLoading.hidden = true;
   if (pendingChallenge) {
@@ -340,11 +340,12 @@ function triggerHaptic(pattern = 10) {
 
 const firstHint = document.getElementById("firstHint");
 const firstActions = {cat:"轻轻摸摸奶猫的头，看看它的反应", turtle:"按住奶龟往后拉，松手打水漂"};
+const shownHints = new Set();
 let firstHintTimer;
 function stopFirstHint(done = false) {
   clearTimeout(firstHintTimer);
   firstHint.hidden = true;
-  if (done && firstVisit && firstActions[currentSpeciesId] && firstHintTimer) {
+  if (done && firstVisit && firstActions[currentSpeciesId]) {
     try { localStorage.setItem("nai:first-hint:" + currentSpeciesId, "1"); } catch {}
   }
   firstHintTimer = null;
@@ -352,15 +353,16 @@ function stopFirstHint(done = false) {
 firstHint.onclick = () => stopFirstHint(true);
 function scheduleFirstHint() {
   const id = currentSpeciesId;
-  if (!firstVisit || !firstActions[id] || document.hidden || firstHintTimer) return;
+  if (!firstVisit || !firstActions[id] || shownHints.has(id) || document.hidden || firstHintTimer) return;
   try { if (localStorage.getItem("nai:first-hint:" + id)) return; } catch {}
   firstHintTimer = setTimeout(() => {
+    firstHintTimer = null;
     if (document.hidden || !infoPopover.hidden || !sizePopover.hidden || !volumePopover.hidden || id !== currentSpeciesId || !stageLoading.hidden || !toolHintPill.hidden ||
         document.querySelector("dialog:modal,.modal-backdrop:not([hidden])")) return;
     firstHint.textContent = firstActions[id] + "　×";
     firstHint.setAttribute("aria-label", firstActions[id] + "，点击关闭提示");
     firstHint.hidden = false;
-    try { localStorage.setItem("nai:first-hint:" + id, "1"); } catch {}
+    shownHints.add(id);
     firstHintTimer = setTimeout(stopFirstHint, 6800);
   }, 8000);
 }
@@ -1292,6 +1294,24 @@ function setForcedLandscape(next) {
   });
 }
 
+// 输入时让文字和原生键盘同向。连续切换输入框不来回旋转。
+const typingFields = 'textarea,input:not([type]),input:is([type=text],[type=search],[type=email],[type=tel],[type=url],[type=number],[type=password])';
+let restoreLandscape = false;
+document.addEventListener("focusin", event => {
+  if (forcedLandscape && event.target.matches(typingFields)) {
+    restoreLandscape = true;
+    setForcedLandscape(false);
+  }
+});
+document.addEventListener("focusout", () => {
+  if (!restoreLandscape) return;
+  requestAnimationFrame(() => {
+    if (!restoreLandscape || document.activeElement?.matches(typingFields)) return;
+    restoreLandscape = false;
+    if (innerWidth < innerHeight) setForcedLandscape(true);
+  });
+});
+
 function resizeCanvas() {
   // 若玩家在强制横屏期间实际把手机横了过来，自动解除 CSS 90° 旋转，无缝接管原生横屏！
   if (forcedLandscape && window.innerWidth > window.innerHeight) {
@@ -1546,7 +1566,7 @@ async function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
 function syncVolumeUI() {
   const pct = Math.round(audio.getVolume() * 100);
   const isOn = audio.enabled && pct > 0;
-  if (activeScene instanceof PanoramaScene) activeScene.setVolume(isOn ? audio.getVolume() : 0);
+  if (activeScene instanceof PanoramaScene) activeScene.setVolume(isOn && !puzzleDialog.open ? audio.getVolume() : 0);
   soundBtn.setAttribute("aria-checked", isOn ? "true" : "false");
   volumeSlider.value = String(pct);
   volumeValLabel.textContent = `${pct}%`;
@@ -1554,7 +1574,10 @@ function syncVolumeUI() {
 }
 
 async function autoUnlockAudioOnFirstGesture() {
-  if (audioUnlockedOnce) return;
+  if (audioUnlockedOnce) {
+    if (audio.enabled && !puzzleDialog.open && audio.ctx?.state === "interrupted") audio.ctx.resume().catch(() => {});
+    return;
+  }
   audioUnlockedOnce = true;
   if (audio.masterVolume > 0.01) {
     const id = currentSpeciesId;
@@ -2178,7 +2201,7 @@ photoBtn.addEventListener("click", () => {
         ? `${m.tag} · TOP ${myRank}`
         : m.tag,
     pad,
-    textY - 8 * dpr
+    textY - 8 * dpr, canvas.width * .48
   );
 
   og.fillStyle = isTop10 ? "#FFF4D6" : isNight ? "#E2EFFD" : "#3E3224";
@@ -2190,21 +2213,22 @@ photoBtn.addEventListener("click", () => {
       : easterEgg.active
         ? m.photoLaughCaption
         : m.photoCaption;
-  og.fillText(photoTitle, pad, textY + 14 * dpr);
+  og.fillText(photoTitle, pad, textY + 14 * dpr, canvas.width * .48);
 
   const now = new Date();
   const stamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
+  const site = new URL(LIVE_URL).hostname;
   og.textAlign = "right";
   og.fillStyle = isTop10 ? "#FFD978" : isNight ? "#93B7D4" : "#7A6A58";
   og.font = `700 ${Math.round(12 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
   og.fillText(
-    isTop10 ? `👑 全服第 ${myRank} 名 · NAI WORLD` : "nai-world.pages.dev · NAI WORLD",
+    isTop10 ? `👑 第 ${myRank} 名 · ${site}` : `${site} · NAI WORLD`,
     out.width - pad,
-    textY - 8 * dpr
+    textY - 8 * dpr, canvas.width * .48
   );
   og.fillStyle = isTop10 ? "#C9B189" : isNight ? "#7A9AB8" : "#8F8272";
   og.font = `500 ${Math.round(12 * dpr)}px -apple-system, sans-serif`;
-  og.fillText(`${isNight ? m.nightTag : m.dayTag} · ${stamp}`, out.width - pad, textY + 13 * dpr);
+  og.fillText(`${isNight ? m.nightTag : m.dayTag} · ${stamp}`, out.width - pad, textY + 13 * dpr, canvas.width * .48);
 
   const link = document.createElement("a");
   const photoSlug = raceQuest.active
@@ -3449,23 +3473,41 @@ for (const tab of gallerySeriesTabs) {
 // 首次打开才取画稿。收起时保留拼板，刷新后可从最近一次落片继续。
 document.getElementById("puzzleBtn").addEventListener("click", () => {
   const frame = puzzleDialog.querySelector("iframe");
+  frame.dataset.site = new URL(LIVE_URL).hostname;
   frame.dataset.volume = audio.enabled ? audio.masterVolume : 0;
   if (!frame.hasAttribute("src")) frame.src = "js/puzzle.html?v=5.1.3";
   puzzleDialog.showModal();
-  audio.ctx?.suspend();
+  audio.ctx?.suspend().catch(() => {});
+  if (activeScene instanceof PanoramaScene) {
+    activeScene.setVolume(0);
+    activeScene.audioContext?.suspend().catch(() => {});
+  }
 });
 puzzleDialog.addEventListener("close", () => {
   closeGalleryModal();
-  if (audio.enabled) audio.ctx?.resume();
+  if (audio.enabled) audio.ctx?.resume().catch(() => {});
+  if (activeScene instanceof PanoramaScene) {
+    activeScene.setVolume(activeScene.host.volume());
+    if (activeScene.volume) activeScene.audioContext?.resume().catch(() => {});
+  }
   galleryBtn.focus({ preventScroll: true });
 });
 
 window.addEventListener("message", (event) => {
   const frame = puzzleDialog.querySelector("iframe");
-  if (!frame || event.source !== frame.contentWindow || event.data?.type !== "nai-puzzle-completed" || !event.data.first) return;
+  if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
+  if (event.data?.type === "nai-puzzle-play" && puzzleDialog.open) {
+    activity.input();
+    activity.report("game");
+    activity.reset();
+    return;
+  }
+  if (event.data?.type !== "nai-puzzle-completed" || !event.data.first) return;
   if (community.claimPuzzleFirstReward()) {
     renderClueAllowance();
-    showToast("🧩 首次完成奇遇拼图，获得 1 次迷雾提示！");
+    const message = event.data.recovered ? "🧩 已补发奇遇拼图首通的 1 次迷雾提示" : "🧩 首次完成奇遇拼图，获得 1 次迷雾提示！";
+    if (puzzleDialog.open) frame.contentWindow.postMessage({ type: "nai-puzzle-reward", message }, location.origin);
+    else showToast(message);
   }
 });
 
@@ -3500,7 +3542,7 @@ function openGalleryModal() {
   galleryModal.hidden = false;
   galleryModal.querySelector(".modal-body").scrollTop = 0;
   renderGalleryModal();
-  community.refreshStats();
+  community.refreshStats(false);
 }
 
 function closeGalleryModal() {

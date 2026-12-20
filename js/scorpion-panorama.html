@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>奶之世界 · 奶蝎立绘</title>
 <style>
+html{overscroll-behavior-x:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#faf5e9;color:#413120;font:16px system-ui,"PingFang SC",sans-serif;margin:0}
 main{width:min(94vw,1024px);margin:auto;padding:clamp(10px,3vh,32px) 0}
@@ -253,7 +254,7 @@ function unlock(){
   output.gain.value=naiHost?.volume??1
   output.connect(audioCtx.destination)
  }
- if(audioCtx.state!=='running')audioCtx.resume()
+ if(audioCtx.state==='suspended'||audioCtx.state==='interrupted')audioCtx.resume().catch(()=>{})
 }
 function quiet(){
  for(const [src,volume] of voices){

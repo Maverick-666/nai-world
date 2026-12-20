@@ -171,6 +171,7 @@ export class PanoramaScene {
     if (!document.hidden) observeAudio(ctx, start, bucket => {
       if (this.frame.isConnected) this.host.audioReady(bucket);
     });
+    this.audioContext = ctx;
     return ctx;
   }
 
@@ -234,6 +235,7 @@ export class PanoramaScene {
     for (const canvas of canvases || []) canvas.width = 0;
     for (const image of this.images) image.removeAttribute("src");
     this.images.clear();
+    this.audioContext = null;
     this.foley = null;
     this.view = null;
   }

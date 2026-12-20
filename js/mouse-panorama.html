@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>奶之世界 · 奶鼠的暖阳厨房</title>
 <style>
+html{overscroll-behavior-x:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#f8f6ec;color:#334a36;font:15px system-ui,"PingFang SC",sans-serif}
 main{width:min(1160px,96%,max(855px,300svh - 624px));margin:auto;padding:clamp(9px,2vh,22px) 0}
@@ -116,7 +117,7 @@ function unlock(){
   sound.masterGain.gain.value=.65*(naiHost?.volume??1)
   sound.masterGain.connect(sound.ctx.destination)
  }
- if(sound.ctx.state==='suspended')sound.ctx.resume()
+ if(sound.ctx.state==='suspended'||sound.ctx.state==='interrupted')sound.ctx.resume().catch(()=>{})
 }
 const W=2172,H=724,hole=1349
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t
@@ -390,7 +391,7 @@ function start(){
  canvas.onpointerdown=e=>{
   if(drag||e.button!==0||!e.isPrimary)return
   canvas.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,start:e.clientX,left,food:feeding,...coords(e)}
+  drag={id:e.pointerId,start:e.clientX,threshold:e.pointerType==="touch"?12:6,left,food:feeding,...coords(e)}
   if(drag.food){follow=false;offer(left+drag.a,drag.b)}
  }
  canvas.onpointermove=e=>{
@@ -398,7 +399,7 @@ function start(){
   Object.assign(drag,coords(e))
   if(drag.food)return
   const dx=e.clientX-drag.start
-  if(Math.abs(dx)>6||drag.panned){
+  if(Math.abs(dx)>drag.threshold||drag.panned){
    drag.panned=true;follow=false
    left=clamp(drag.left-dx*view/canvas.getBoundingClientRect().width,0,W-view)
   }
@@ -406,14 +407,14 @@ function start(){
  canvas.onpointerup=e=>{
   if(e.pointerId!==drag?.id)return
   const {a,b}=coords(e)
-  if(!drag.food&&!drag.panned&&Math.abs(e.clientX-drag.start)<7){
+  if(!drag.food&&!drag.panned&&Math.abs(e.clientX-drag.start)<=drag.threshold){
    if(!inside()&&!busy())follow=false
    tap(left+a,b)
   }
   if(drag.food&&cheese&&state!=='sniff'){offer(left+a,Math.max(600,b));follow=true}
   drag=null
  }
- canvas.onlostpointercapture=e=>{
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(e.pointerId!==drag?.id)return
   if(drag.food&&cheese)mode(false)
   drag=null

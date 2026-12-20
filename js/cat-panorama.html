@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>奶之世界 · 奶猫的阳光房</title>
 <style>
+html{overscroll-behavior-x:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#f8f6ec;color:#334a36;font:15px system-ui,"PingFang SC",sans-serif}
 main{width:min(1160px,96%);margin:auto;padding:clamp(9px,2vh,22px) 0}
@@ -379,7 +380,7 @@ function unlock(){
   sound.masterGain.gain.value=naiHost?.volume??1
   sound.masterGain.connect(sound.ctx.destination)
  }
- if(sound.ctx.state==='suspended')sound.ctx.resume()
+ if(sound.ctx.state==='suspended'||sound.ctx.state==='interrupted')sound.ctx.resume().catch(()=>{})
 }
 const W=2172,H=724,sill=407,floor=635
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -1317,6 +1318,11 @@ function setup(){
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
   if(round){
+   if(round.yard&&e.pointerType==='touch'){
+    if(round.pointer!=null)return
+    const r=$('#burst').getBoundingClientRect()
+    if(r.width&&e.clientX>=r.left-12&&e.clientX<=r.right+12&&e.clientY>=r.top-12&&e.clientY<=r.bottom+12)return
+   }
    if(e.isPrimary&&e.button===0){const [u,v]=point(e);chaseTap(u-left-view/2,v)}
    return
   }
@@ -1338,7 +1344,7 @@ function setup(){
   if(press?.id!==e.pointerId)return
   if(press.toy){aim(press.toy,e);return}
   const dx=e.clientX-press.x
-  if(!press.drag&&Math.hypot(dx,e.clientY-press.y)<8)return
+  if(!press.drag&&Math.hypot(dx,e.clientY-press.y)<(e.pointerType==="touch"?12:8))return
   if(press.part!==null){
    if(!press.drag){
     if(scene?.loops)sceneTap(...point(e))
@@ -1353,7 +1359,7 @@ function setup(){
   if(press?.pan===e.pointerId){press.pan=null;return}
   if(press?.id!==e.pointerId)return
   if(press.toy){press.toy.down=false;press=null;return}
-  if(!press.drag&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<8)tap(...point(e))
+  if(!press.drag&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<(e.pointerType==="touch"?12:8))tap(...point(e))
   press=null
  }
  canvas.onlostpointercapture=canvas.onpointercancel=e=>{

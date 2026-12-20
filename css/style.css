@@ -7186,6 +7186,16 @@ body:not(.side-layout) #layoutSwitch {
   background: var(--stage-fallback);
 }
 .stage-frame .panorama:modal { position: fixed; height: 100dvh; }
+/* 顶层对话框脱离舞台变换。普通地图仍跟随舞台，只旋转一次。 */
+body.is-forced-landscape :is(#puzzleDialog, .panorama):modal {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  width: 100dvh;
+  height: 100vw;
+  transform-origin: top left;
+  transform: translateX(100vw) rotate(90deg);
+}
 .panorama iframe { display: block; width: 100%; height: 100%; border: 0; }
 .stage-frame:has(.panorama) #scene { visibility: hidden; }
 

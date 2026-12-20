@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>奇遇拼图 · 奶之世界</title>
 <style>
+html{overscroll-behavior-x:none}
 *{box-sizing:border-box}
 :root{--ink:#183f3b;--green:#13765f;--muted:#5d746a;--line:#d9ded0;--paper:#fffef6;--orange:#d25d35;--gold:#ffce58;--shadow:0 10px 28px #203e2c12,0 2px 4px #1631270b}
 body{margin:0;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background-color:#f3f2e7;background-image:linear-gradient(#7a9c8310 1px,transparent 1px),linear-gradient(90deg,#7a9c8310 1px,transparent 1px),radial-gradient(ellipse at 20% 10%,#fff8df,transparent 65%);background-size:26px 26px,26px 26px,auto;min-height:100svh}
@@ -243,9 +244,9 @@ try{
 function tell(t){clearTimeout(toastTimer);$("status").hidden=false;$("status").textContent=t;toastTimer=setTimeout(()=>$("status").hidden=true,2600)}
 function ding(note=580,delay=0){
  const volume=Number(window.frameElement?.dataset.volume??1);
- if(!loud||!volume||!window.AudioContext)return;
+ if(!loud||!volume||!window.AudioContext||host?.open===false)return;
  audio??=new AudioContext();
- if(audio.state==="suspended")audio.resume();
+ if(audio.state==="suspended"||audio.state==="interrupted")audio.resume().catch(()=>{});
  const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();
  o.frequency.value=note;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.075*volume,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.24);
  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.25)
@@ -278,6 +279,12 @@ for(const [name,img] of Object.entries(photos))img.src=art[name];
 const pairName=k=>duos[k].map(i=>parents[i][0]).join(" × ");
 const pairIds=k=>stories.flatMap((s,i)=>s.pair===k?[i]:[]);
 const have=index=>saved[stories[index].id]===true;
+// 旧版可能已保存照片但未通知主站。仅认本图册中确实完成的照片，主站按浏览器去重。
+window.addEventListener("message",e=>{
+ if(e.source===window.parent&&e.origin===location.origin&&e.data?.type==="nai-puzzle-reward")tell(e.data.message);
+});
+const recovered=stories.findIndex((_,i)=>have(i));
+if(recovered>=0)window.parent.postMessage({type:"nai-puzzle-completed",first:true,recovered:true,storyId:stories[recovered].id},location.origin);
 const count=k=>pairIds(k).filter(have).length;
 const pick=list=>list[Math.floor(Math.random()*list.length)];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)");
@@ -456,6 +463,7 @@ function fit(i,slot,help=false){
   $("hint").textContent="这里好像不合适，再试试别处吧";
   ding(235);paint();return
  }
+ window.parent.postMessage({type:"nai-puzzle-play"},location.origin);
  placed.add(i);tiles[i].button.disabled=true;select(-1);
  if(placed.size<tiles.length)savePartial();
  if(help)$("hint").textContent="已帮你放好 "+assists+" 片 · 长按提示可连续拼";
@@ -469,7 +477,7 @@ function fit(i,slot,help=false){
  $("hint").textContent="最后一块归位，照片冲洗好了！";
  ctx.drawImage(puzzle,0,0);
  [660,830,990,1320].forEach((v,j)=>ding(v,.1+j*.1));
- if(first)window.parent.postMessage({type:"nai-puzzle-completed",first:true,storyId:stories[card].id},"*");
+ if(first)window.parent.postMessage({type:"nai-puzzle-completed",first:true,storyId:stories[card].id},location.origin);
  setTimeout(()=>{
   finishing=false;result(card,first?"new":"repeat");
   if(!persistent)tell("当前浏览器无法存档，请保存明信片")
@@ -501,6 +509,10 @@ assist.oncontextmenu=e=>e.preventDefault();
 assist.onclick=e=>{if(e.detail===0)helpOne()};
 window.addEventListener("blur",stopAssist);
 const host=window.frameElement?.closest("dialog");
+host?.addEventListener("close",()=>{
+ stopAssist();
+ audio?.close().catch(()=>{});audio=null;
+});
 if(host)window.addEventListener("keydown",e=>{
  if(e.key==="Escape"){e.preventDefault();stopAssist();host.close()}
 });
@@ -520,7 +532,7 @@ function begin(e,i){
 function move(e){
  if(!drag||e.pointerId!==drag.id)return;
  const {x,y,i}=drag;
- if(!drag.active&&Math.hypot(e.clientX-x,e.clientY-y)<6)return;
+ if(!drag.active&&Math.hypot(e.clientX-x,e.clientY-y)<(e.pointerType==="touch"?12:6))return;
  const d=$("drag");
  if(!drag.active){
   drag.active=true;const t=tiles[i].piece;
@@ -592,7 +604,9 @@ $("save").onclick=()=>{
  g.fillStyle="#fffdf3";g.fillRect(0,0,out.width,out.height);g.drawImage(photo(card),32,32);
  g.fillStyle="#b04b2a";g.font="bold 24px sans-serif";g.fillText("NO. 0"+(stories[card].id+1)+"   /   "+pairName(group),46,985);
  g.fillStyle="#183f3b";g.font="bold 44px sans-serif";g.fillText(title,44,1050);
- g.textAlign="right";g.fillStyle="#13765f";g.font="bold 29px sans-serif";g.fillText("奶之世界  ·  奇遇拼图",1212,1049);
+ g.textAlign="right";g.fillStyle="#13765f";
+ if(window.frameElement?.dataset.site)g.fillText(window.frameElement.dataset.site,1212,985);
+ g.font="bold 29px sans-serif";g.fillText("奶之世界  ·  奇遇拼图",1212,1049);
  const link=document.createElement("a");link.href=out.toDataURL("image/png");link.download="奶之世界-"+title+".png";link.click();ding()
 };
 function openAlbum(){
