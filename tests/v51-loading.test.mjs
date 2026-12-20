@@ -43,3 +43,15 @@ test("普通场景只计入初始化图片，每个资源只推进一次", () =>
   }
   assert.deepEqual(updates, [[true, 1, 2], [true, 2, 2]]);
 });
+
+test("手机全景先加载轻量背景，原有动作贴图和桌面路径不变", t => {
+  const scene = new PanoramaScene("dog", {volume: () => 0});
+  const src = "../assets/images/panorama/d1c710107e276e7a.webp";
+  const original = globalThis.matchMedia;
+  t.after(() => { if (original) globalThis.matchMedia = original; else delete globalThis.matchMedia; });
+  globalThis.matchMedia = () => ({matches: true});
+  assert.match(scene.asset(src, true), /preview-v51/);
+  assert.match(scene.asset(src), /mobile-v51/);
+  globalThis.matchMedia = () => ({matches: false});
+  assert.equal(scene.asset(src, true), src);
+});

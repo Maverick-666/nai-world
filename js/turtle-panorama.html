@@ -84,7 +84,7 @@ main:not(.chasing) #readout{right:50px}
 const $=s=>document.querySelector(s),canvas=$('canvas'),g=canvas.getContext('2d')
 const naiHost=window.frameElement?.panorama
 const raceKey='nai_world_turtle_race_prog_v1'
-const images=["../assets/images/panorama/a46a0a64583c0bf8.webp","../assets/images/panorama/3da1569400772de7.webp","../assets/images/panorama/83885e07048343cb.webp","../assets/images/panorama/2337c2b7a169105a.webp","../assets/images/panorama/8afa9a547cd01d64.webp","../assets/images/panorama/cdd452763647b4b4.webp","../assets/images/panorama/b84d6cd5657357c9.webp"].map(src=>{const img=new Image;img.src=naiHost ? naiHost.asset(src) : src;return img})
+const images=["../assets/images/panorama/a46a0a64583c0bf8.webp","../assets/images/panorama/3da1569400772de7.webp","../assets/images/panorama/83885e07048343cb.webp","../assets/images/panorama/2337c2b7a169105a.webp","../assets/images/panorama/8afa9a547cd01d64.webp","../assets/images/panorama/cdd452763647b4b4.webp","../assets/images/panorama/b84d6cd5657357c9.webp"].map((src,i)=>{const img=new Image;img.src=naiHost ? naiHost.asset(src,i===0||i===6) : src;return img})
 const [river,turtle,props,bounds,restingRabbit,spinningShell,raceBank]=images
 const W=2172,H=724,finish=2010,clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
 const rocks=[[475,508],[692,603],[918,419],[1145,505],[1380,412],[1630,588],[1815,500]]
@@ -703,8 +703,9 @@ function drawBankRabbit(){
    g.save()
    g.beginPath();g.moveTo(1270,194);g.lineTo(1330,209);g.lineTo(1380,196);g.lineTo(1480,215)
    g.lineTo(1480,326);g.lineTo(1270,326);g.closePath();g.clip()
-   g.drawImage(river,1264,180,222,150,1264,180,222,150)
-   g.drawImage(river,1330,212,110,29,1330+sway,212,110,29)
+   const bg=naiHost?naiHost.background(river):river,k=bg.naturalWidth/W
+   g.drawImage(bg,1264*k,180*k,222*k,150*k,1264,180,222,150)
+   g.drawImage(bg,1330*k,212*k,110*k,29*k,1330+sway,212,110,29)
    g.restore()
   }
   return
@@ -919,7 +920,8 @@ function dizzyStars(){
 function draw(){
  g.setTransform(canvas.width/view,0,0,canvas.height/H,0,0)
  g.save();g.translate(-left,0)
- g.drawImage(day?raceBank:river,0,0,W,H)
+ const bank=day?raceBank:river
+ g.drawImage(naiHost?naiHost.background(bank):bank,0,0,W,H)
  waterfall()
  for(let i=0;i<45;i++){
   const shine=Math.max(0,Math.sin(i*47+clock*2.3))

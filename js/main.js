@@ -3293,8 +3293,8 @@ function renderGalleryCardHTML(s, rankIdx) {
 
   const badges = [];
   if (s.id === "lamp") badges.push('<span class="gallery-badge is-mashup">👑 蒋介蛙 提名</span>');
-  if (isMashup) badges.push(`<span class="gallery-badge is-mashup">万物可奶</span>`);
-  if (isAncient) badges.push(`<span class="gallery-badge is-ancient">远古奶物</span>`);
+  if (isMashup) badges.push(`<span class="gallery-badge is-mashup is-series">万物可奶</span>`);
+  if (isAncient) badges.push(`<span class="gallery-badge is-ancient is-series">远古奶物</span>`);
   if (isFresh) badges.push(`<span class="gallery-badge is-new">NEW</span>`);
   else if (rankIdx >= 0 && rankIdx < 3) badges.push(`<span class="gallery-badge is-hot">#${rankIdx + 1}</span>`);
   if (delta > 0) badges.push(`<span class="gallery-badge is-hot">+${formatCount(delta)}/h</span>`);
@@ -3360,7 +3360,7 @@ function renderGalleryModal() {
       galleryOrderNote.textContent =
         community.hourlyUpdatedAt > 0
           ? "按前 1 小时爱心增量实时排位 · 上新和重做后 24 小时内标记 NEW"
-          : "按全站人气与每小时增量排位 · 点卡片直达观察箱";
+          : "按人气与每小时增量排序";
     }
   }
 
@@ -3392,6 +3392,7 @@ function renderGalleryModal() {
 for (const tab of gallerySeriesTabs) {
   tab.addEventListener("click", () => {
     activeGallerySeries = tab.dataset.gallerySeries || "all";
+    galleryModal.querySelector(".modal-body").scrollTop = 0;
     renderGalleryModal();
   });
 }

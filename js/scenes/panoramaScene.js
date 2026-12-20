@@ -71,9 +71,26 @@ export class PanoramaScene {
     };
   }
 
-  asset(src) {
-    return matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 540px)").matches
-      ? src.replace("/panorama/", "/panorama/mobile-v51/") : src;
+  asset(src, background = false) {
+    if (!matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 540px)").matches) return src;
+    return src.replace("/panorama/", background ? "/panorama/preview-v51/" : "/panorama/mobile-v51/");
+  }
+
+  // 只为实际画到的背景补清晰图。解码完成前或请求失败时继续绘制轻量图。
+  background(img) {
+    if (img.detail) return img.detail;
+    img.detail = img;
+    if (img.src.includes("/preview-v51/") && !navigator.connection?.saveData) {
+      const full = new this.frame.contentWindow.Image();
+      full.fetchPriority = "low";
+      full.src = img.src.replace("/preview-v51/", "/mobile-v51/");
+      full.decode().then(() => {
+        if (!this.frame.isConnected) return;
+        img.detail = full;
+        this.view?.draw();
+      }, () => {});
+    }
+    return img;
   }
 
   async decode(images) {
@@ -84,8 +101,9 @@ export class PanoramaScene {
         try {
           await img.decode();
         } catch (error) {
-          if (!this.frame.isConnected || !img.src.includes("/mobile-v51/")) throw error;
-          img.src = img.src.replace("/mobile-v51/", "/");
+          const fallback = img.src.replace(/\/(?:preview|mobile)-v51\//, "/");
+          if (!this.frame.isConnected || fallback === img.src) throw error;
+          img.src = fallback;
           await img.decode();
         }
         if (!this.frame.isConnected) return;

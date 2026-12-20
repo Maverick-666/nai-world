@@ -121,8 +121,8 @@ main:not(.chasing) #readout{right:50px}
 <nav><button id="desert" aria-pressed="true">沙漠</button><button id="paper" aria-pressed="false">看细节</button></nav></header>
 <section>
 <div id="sand">
-<img class="land" id="valley" alt="" src="../assets/images/panorama/53be441cc1e5b6f8.webp">
-<img class="land" id="night" alt="" src="../assets/images/panorama/6fee1ab612239320.webp">
+<img class="land" id="valley" alt="" data-src="../assets/images/panorama/53be441cc1e5b6f8.webp">
+<img class="land" id="night" alt="" data-src="../assets/images/panorama/6fee1ab612239320.webp">
 <div id="beam"></div>
 <canvas id="stage" aria-label="左右滑动看沙谷，点沙地走动，点尾巴举钳，点身体挠痒，选面包虫后点沙地投喂"></canvas>
 <div id="tips"></div>
@@ -181,6 +181,7 @@ let width,height,base,paper=false,tool='',beamTimer,spot=null
 let den='',depth=0
 const mouth=.844
 const valley=$('valley'),caption=$('caption')
+for(const img of [valley,night])img.src=naiHost?naiHost.asset(img.dataset.src):img.dataset.src
 let world,offset=0,press=null
 let x=.5,y,face=1,turn=0,turnMs=0,stride=0,speed=0,goal=null
 let last,raf=0,meal=0,biteMs=0

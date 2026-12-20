@@ -96,7 +96,7 @@ main:not(.chasing) #readout{right:50px}
 <script>
 const naiHost=window.frameElement?.panorama
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
-const art=["../assets/images/panorama/d1c710107e276e7a.webp","../assets/images/panorama/deb49c40a505f03f.webp","../assets/images/panorama/151fe7267d0374cc.webp","../assets/images/panorama/9661a734babde555.webp","../assets/images/panorama/c8f14a9787f3b480.webp","../assets/images/panorama/f5ae01527cb9dbef.webp","../assets/images/panorama/fc424b87a26de327.webp","../assets/images/panorama/8cfe6007b7fea87f.webp"].map(src=>{const img=new Image();img.src=naiHost ? naiHost.asset(src) : src;return img})
+const art=["../assets/images/panorama/d1c710107e276e7a.webp","../assets/images/panorama/deb49c40a505f03f.webp","../assets/images/panorama/151fe7267d0374cc.webp","../assets/images/panorama/9661a734babde555.webp","../assets/images/panorama/c8f14a9787f3b480.webp","../assets/images/panorama/f5ae01527cb9dbef.webp","../assets/images/panorama/fc424b87a26de327.webp","../assets/images/panorama/8cfe6007b7fea87f.webp"].map((src,i)=>{const img=new Image();img.src=naiHost ? naiHost.asset(src,i<2) : src;return img})
 const sound={enabled:true,
 playBoneCrunch(){foley('bite',.93,.93+bite%3*.066)},
   playDogBark(happy = true) {
@@ -263,7 +263,7 @@ const releaseAt=1.2,dropTime=.46
 function draw(){
  ctx.save()
  ctx.translate(-left,0)
- ctx.drawImage(art[+night],0,0,W,H)
+ ctx.drawImage(naiHost?naiHost.background(art[+night]):art[+night],0,0,W,H)
  if(bone)drawBone()
  const size=sizeAt(y)
  const lift=action==='jump'?110*4*age/.57*(1-age/.57):0
