@@ -198,20 +198,39 @@ function rememberLastSpecies(id) {
 function readLastChallenge() {
   try {
     const value = JSON.parse(localStorage.getItem(LAST_CHALLENGE_KEY) || "null");
-    return value?.species && value?.type ? value : null;
+    if (value?.type === "snake" && value.species === "snake") return value;
+    if (value?.type === "yard" && value.species === "cat" &&
+        ["mouse", "cat"].includes(value.role) && typeof value.hard === "boolean" &&
+        (value.lead == null || (Number.isInteger(value.lead) && value.lead >= 2 && value.lead <= 12))) return value;
+    if (value?.type === "race" && value.species === "turtle") {
+      if (value.day === 1) return value;
+      const race = JSON.parse(localStorage.getItem("nai_world_turtle_race_prog_v1") || "null");
+      if (value.day === 2 && race?.day1Won && !race.day2Won) return value;
+    }
+    return null;
   } catch { return null; }
 }
 function rememberLastChallenge(value) {
-  if (!value?.species || !value?.type) return;
-  try { localStorage.setItem(LAST_CHALLENGE_KEY, JSON.stringify({...value, savedAt: Date.now()})); } catch {}
+  try { localStorage.setItem(LAST_CHALLENGE_KEY, JSON.stringify(value)); } catch {}
 }
+function completeChallenge(species) {
+  if (readLastChallenge()?.species !== species) return;
+  try { localStorage.removeItem(LAST_CHALLENGE_KEY); } catch {}
+}
+let pendingChallenge = null;
 function startupReady() {
   rememberLastSpecies(currentSpeciesId);
   loadMetrics.ready();
   funnel("scene");
   clearTimeout(sceneTimeout);
   stageLoading.hidden = true;
-  scheduleFirstHint();
+  if (pendingChallenge) {
+    const challenge = pendingChallenge;
+    pendingChallenge = null;
+    prepareChallenge(challenge);
+  } else {
+    scheduleFirstHint();
+  }
   if (document.body.classList.contains("startup-active")) {
     window.dispatchEvent(new Event("nai:startup-ready"));
   }
@@ -738,7 +757,10 @@ function syncSnakeControls() {
 
   const wasInArcade = document.body.classList.contains("is-snake-arcade");
   document.body.classList.toggle("is-snake-arcade", inArcade);
-  if (inArcade && !wasInArcade) activity.report("game");
+  if (inArcade && !wasInArcade) {
+    if (!practice) rememberLastChallenge({species: "snake", type: "snake"});
+    if (!game.onFirstMove) activity.report("game");
+  }
   if (inArcade || wasInArcade) {
     document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
     if (questExitBtn && !crossQuest.active && !raceQuest.active && !isChickenCatchActive()) {
@@ -905,8 +927,8 @@ function panorama(id) {
       handleStateDiscovery("rabbit", "duo_race");
     },
     challenge(info) {
-      rememberLastChallenge({species: id, ...info});
-      renderGalleryModal();
+      if (info) rememberLastChallenge({species: id, ...info});
+      else completeChallenge(id);
     },
     chaseEnd(winningRole, hard) {
       handleStateDiscovery("cat", "duo_laugh");
@@ -936,6 +958,7 @@ const SCENE_FACTORIES = {
   snake: () => {
     const sc = new SnakeScene(audio);
     sc.onArcadeRunEnd = (info) => {
+      if (info?.phase === "won") completeChallenge("snake");
       if (info && info.score > 0) {
         community.recordSnakeScore(info.bestScore || info.score);
         if (community.hasJoinedLeaderboard()) {
@@ -1350,6 +1373,7 @@ if (landscapeBtn) {
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
 function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
+  if (pendingChallenge?.species !== speciesId) pendingChallenge = null;
   activity.reset();
   sizeTween = null;
   stopLikeHold();
@@ -3259,6 +3283,9 @@ function renderGalleryCardHTML(s, rankIdx) {
   const pct = Math.round((spProg.unlocked / spProg.total) * 100);
   const likes = community.getSpeciesLikeCount(s.id);
   const delta = Number(community.hourlyDeltas?.[s.id]) || 0;
+  // 仅提示玩过的物种还缺的日常动作，隐藏彩蛋和比赛结果留待发现。
+  const nextAction = spProg.unlocked && s.states.find(({key}) =>
+    !spProg.unlockedSet.has(key) && !isEggStateKey(key) && !/^(yard|race)_/.test(key));
   const isCur = s.id === currentSpeciesId;
   const isFresh = isSpeciesNew(s);
   const isAncient = s.series === "ancient";
@@ -3280,7 +3307,7 @@ function renderGalleryCardHTML(s, rankIdx) {
         <div class="gallery-card-badges">${badges.join("")}</div>
       </div>
       <div class="gallery-card-title">${s.name} <small>${s.en}</small></div>
-      <div class="gallery-card-habitat">${s.habitat}</div>
+      <div class="gallery-card-habitat">${s.habitat}${nextAction ? " · 试试" + nextAction.label : ""}</div>
       <div class="dex-card-progress"><div class="dex-card-progress-fill" style="width:${pct}%"></div></div>
       <div class="gallery-card-foot">
         <span class="gallery-card-likes">♥ ${formatCount(likes)}</span>
@@ -3293,7 +3320,13 @@ function renderGalleryCardHTML(s, rankIdx) {
 function renderGalleryModal() {
   if (!galleryGrid) return;
   const lastChallenge = readLastChallenge();
-  if (galleryResumeBtn) galleryResumeBtn.hidden = !lastChallenge;
+  galleryResumeBtn.hidden = !lastChallenge;
+  if (lastChallenge) {
+    const {type, day, hard, role} = lastChallenge;
+    const name = type === "snake" ? "贪吃奶蛇" : type === "race" ? "龟兔赛跑 · 第" + (day === 2 ? "二" : "一") + "天"
+      : "庭院大追捕 · " + (role === "cat" ? "奶猫" : "奶鼠") + " · " + (hard ? "困难" : "普通");
+    galleryResumeBtn.textContent = "↻ 继续挑战 · " + name;
+  }
   const order = community.getDisplayOrder();
   const orderedLive = order
     .map((id) => SPECIES_CATALOG.find((s) => s.id === id))
@@ -3363,7 +3396,7 @@ for (const tab of gallerySeriesTabs) {
   });
 }
 
-// 首次打开才取画稿。收起时保留拼板，刷新后只恢复已收录的照片。
+// 首次打开才取画稿。收起时保留拼板，刷新后可从最近一次落片继续。
 document.getElementById("puzzleBtn").addEventListener("click", () => {
   const frame = puzzleDialog.querySelector("iframe");
   frame.dataset.volume = audio.enabled ? audio.masterVolume : 0;
@@ -3386,31 +3419,30 @@ window.addEventListener("message", (event) => {
   }
 });
 
-function prepareChallenge(challenge, attempt = 0) {
-  if (currentSpeciesId !== challenge.species) return;
-  if (!(activeScene instanceof PanoramaScene) || !activeScene.view) {
-    if (attempt < 30) setTimeout(() => prepareChallenge(challenge, attempt + 1), 100);
-    return;
+function prepareChallenge(challenge) {
+  stopFirstHint();
+  if (challenge.type === "snake") {
+    activeScene.portalTransition = null;
+    activeScene.arcade.start(false, () => activity.report("game"));
+    syncSnakeControls();
+    updateCursorMode();
+    stageFrame.focus({preventScroll: true});
+  } else {
+    activeScene.view.resume(challenge);
   }
-  const frame = activeScene.frame?.contentWindow;
-  if (!frame) return;
-  try {
-    if (challenge.type === "yard") {
-      frame.enterYard?.();
-      frame.setDifficulty?.(Boolean(challenge.hard));
-      frame.chooseRole?.(challenge.role || "cat");
-    } else if (challenge.type === "race") {
-      frame.reset?.(Number(challenge.day) === 2 ? 2 : 1);
-    }
-  } catch {}
 }
+
 function resumeLastChallenge() {
   const challenge = readLastChallenge();
-  if (!challenge || !SCENE_FACTORIES[challenge.species]) return;
+  if (!challenge) return;
+  activity.input();
   closeGalleryModal();
-  applySpeciesUI(challenge.species, true, "switch");
-  prepareChallenge(challenge);
-  showToast("已回到上次挑战 · 进入后可以继续准备");
+  if (currentSpeciesId === challenge.species && stageLoading.hidden) {
+    prepareChallenge(challenge);
+  } else {
+    pendingChallenge = challenge;
+    if (currentSpeciesId !== challenge.species) applySpeciesUI(challenge.species);
+  }
 }
 function openGalleryModal() {
   hasUserInteracted = true;

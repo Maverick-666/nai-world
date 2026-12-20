@@ -39,3 +39,21 @@ test("snake practice blocks best, unlock, endless and ranking, then restores off
   g.retry();win();
   assert.deepEqual([wins,ends,g.bestScore,g.failures],[1,4,12,0]);
 });
+
+test("resuming snake waits for a direction and starts a fresh official round",()=>{
+  const reports=[];
+  const g=new SnakeArcadeGame(null,{onRunEnd:info=>reports.push(info)});
+  g.start(true);
+  g.score=7;
+  g.exit();
+  let moves=0;
+  g.start(false,()=>moves++);
+  for(let i=0;i<120;i++)g.update(.05);
+  assert.deepEqual([g.phase,g.score,g.practice,g.endless,g.lives],["ready",0,false,false,0]);
+  assert.equal(g.queueDirection(-1,0),false);
+  assert.equal(moves,0);
+  assert.equal(g.queueDirection(0,-1),true);
+  assert.equal(g.phase,"playing");
+  assert.equal(moves,1);
+  assert.deepEqual(reports,[]);
+});

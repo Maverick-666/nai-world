@@ -122,7 +122,8 @@ export class SnakeArcadeGame {
     };
   }
 
-  start(practice = false) {
+  start(practice = false, onFirstMove = null) {
+    this.onFirstMove = onFirstMove;
     this.practice = practice;
     this.active = true;
     this._resetRound();
@@ -153,6 +154,7 @@ export class SnakeArcadeGame {
   }
 
   exit() {
+    this.onFirstMove = null;
     this.practice = false;
     this.active = false;
     this.phase = "idle";
@@ -166,8 +168,9 @@ export class SnakeArcadeGame {
   }
 
   _resetRound() {
-    this.phase = viewport.isTouch ? "ready" : "playing";
-    this.readyReason = viewport.isTouch ? "start" : "";
+    const waitForInput = viewport.isTouch || this.onFirstMove;
+    this.phase = waitForInput ? "ready" : "playing";
+    this.readyReason = waitForInput ? "start" : "";
     this.endless = false;
     this.lives = 0;
     this.endlessHealCounter = 0;
@@ -442,6 +445,8 @@ export class SnakeArcadeGame {
       this.dir = { x: nx, y: ny };
       this.dirQueue = [];
       this.phase = "playing";
+      this.onFirstMove?.();
+      this.onFirstMove = null;
       this.readyReason = "";
       this.moveAccum = this.stepInterval * 0.65;
       if (this.endless) this.audio?.setSnakeArcadeBgmRate?.(1.05);
@@ -990,7 +995,7 @@ export class SnakeArcadeGame {
 
     // 7. 定格待出发提示条 / 划屏操控轻提示 / 撞晕或通关提示横幅
     if (this.phase === "ready") {
-      const pillText = this.readyReason === "start" ? (pad ? "按下方方向键出发 · 也可点按或短滑" : "轻点蛇头前方或两侧 · 也可短滑出发")
+      const pillText = this.readyReason === "start" ? (pad ? "按下方方向键出发 · 也可点按或短滑" : viewport.isTouch ? "轻点蛇头前方或两侧 · 也可短滑出发" : "按方向键或 WASD 出发")
         : this.readyReason === "endless" ? "无尽就绪 · 点按、短滑或方向键出发"
         : `剩余 ${this.lives} 条命 · 选方向继续`;
       ctx.font = `700 ${clamp(Math.round(cell * 0.36), 11, 13)}px "PingFang SC", sans-serif`;

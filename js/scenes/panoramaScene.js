@@ -148,12 +148,19 @@ export class PanoramaScene {
     this.view?.draw();
   }
 
-  chase(active) {
+  startChallenge(area) {
+    this.gameArea = area;
+    if (this.preparing) this.host.quest();
+    this.preparing = false;
+  }
+
+  chase(active, preparing = false) {
+    this.preparing = preparing;
     this.gameArea = null;
     this.panel.close();
     if (active) {
       this.panel.showModal();
-      this.host.quest();
+      if (!preparing) this.host.quest();
     } else this.panel.show();
   }
 

@@ -194,7 +194,7 @@ main{max-width:1216px;padding:0 28px 32px;margin:auto}
   <div class="headline section"><h2><span class="num">02</span>选择片数</h2></div>
   <div class="levels"><button data-size="4"><b>16 片</b><span>4 × 4</span></button><button data-size="5"><b>25 片</b><span>5 × 5</span></button></div>
   <button class="primary" id="start" disabled>正在装入胶卷…</button>
-    <button class="light" id="resume" hidden>↻ 继续上次拼图</button>
+  <button class="light" id="resume" hidden>↻ 继续上次拼图</button>
   <p class="desc">提示不限次数，每次帮你放好一片。</p>
  </div>
 </section>
@@ -292,9 +292,12 @@ function photo(id,w=W){
  return c
 }
 function isValidPartial(value=partial){
- if(!value||!Number.isInteger(value.card)||!stories[value.card]||have(value.card))return false;
- const count=(Number(value.size)||0)**2;
- return (value.size===4||value.size===5)&&Array.isArray(value.placed)&&value.placed.length>0&&value.placed.length<count&&Array.isArray(value.order)&&value.order.length===count&&value.edges?.horizontal?.length===count&&value.edges?.vertical?.length===count;
+ if(!value||!Number.isInteger(value.card)||!stories[value.card]||![4,5].includes(value.size))return false;
+ const count=value.size**2;
+ const validIds=ids=>Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.every(i=>Number.isInteger(i)&&i>=0&&i<count);
+ return validIds(value.placed)&&value.placed.length>0&&value.placed.length<count&&validIds(value.order)&&value.order.length===count&&
+  Number.isInteger(value.assists)&&value.assists>=0&&value.assists<=value.placed.length&&
+  [value.edges?.horizontal,value.edges?.vertical].every(list=>Array.isArray(list)&&list.length===count&&list.every(v=>v===1||v===-1));
 }
 function syncResume(){
  const button=$("resume");
@@ -303,6 +306,11 @@ function syncResume(){
  const story=stories[partial.card];
  button.hidden=false;
  button.textContent="↻ 继续："+story.title+" · "+partial.placed.length+" / "+(partial.size*partial.size);
+}
+function replacePartial(){
+ if(!isValidPartial())return true;
+ if(!confirm("开始新拼图会替换现有的续拼进度，确定继续吗？"))return false;
+ clearPartial();return true
 }
 function clearPartial(){
  partial=null;
@@ -375,7 +383,7 @@ Promise.all(Object.values(photos).map(img=>img.decode())).then(()=>{
 $("book").disabled=true;
 function draw(){
  if(!ready||(view==="home"&&selected.length!==2)||view==="drawing"||view==="game")return;
- clearPartial();
+ if(!replacePartial())return;
  const pool=pairIds(group),fresh=pool.filter(i=>!have(i));
  const id=pick(fresh.length?fresh:pool);
  $("drawPair").textContent=pairName(group);
@@ -385,7 +393,7 @@ function draw(){
 $("start").onclick=draw;
 $("resume").onclick=()=>{if(ready&&isValidPartial()){group=stories[partial.card].pair;start(partial.card,partial)}};
 function home(){choose(group);syncResume();show("home")}
-$("back").onclick=()=>{if(!placed.size||confirm("返回配对会结束这一局，确定返回吗？")){savePartial();home()}};
+$("back").onclick=home;
 
 // 用相邻两片共享的同一条贝塞尔轮廓，同时切原图、绘制空槽并做命中测试。
 const board=$("board"),ctx=board.getContext("2d");
@@ -453,7 +461,7 @@ function fit(i,slot,help=false){
  if(help)$("hint").textContent="已帮你放好 "+assists+" 片 · 长按提示可连续拼";
  ding(415+placed.size*19);paint();
  if(placed.size!==tiles.length)return;
- finishing=true;stopAssist();
+ finishing=true;stopAssist();clearPartial();
  const first=!have(card);
  saved[stories[card].id]=true;
  try{localStorage.setItem(key,JSON.stringify(saved))}catch{persistent=false}
@@ -461,8 +469,8 @@ function fit(i,slot,help=false){
  $("hint").textContent="最后一块归位，照片冲洗好了！";
  ctx.drawImage(puzzle,0,0);
  [660,830,990,1320].forEach((v,j)=>ding(v,.1+j*.1));
+ if(first)window.parent.postMessage({type:"nai-puzzle-completed",first:true,storyId:stories[card].id},"*");
  setTimeout(()=>{
-  if(first)window.parent.postMessage({type:"nai-puzzle-completed",first:true,storyId:id},"*");
   finishing=false;result(card,first?"new":"repeat");
   if(!persistent)tell("当前浏览器无法存档，请保存明信片")
  },reduce.matches?0:620)
@@ -575,7 +583,7 @@ function result(id,source){
  $("again").textContent=book?"返回奇遇册":"重新配对";
  $("again").onclick=()=>book?openAlbum():home();
  $("replay").textContent=book||pairIds(group).length===1?"重拼这张":"再抽一张";
- $("replay").onclick=()=>book?start(id):draw();
+ $("replay").onclick=()=>{if(!book)draw();else if(replacePartial())start(id)};
  show("finish")
 }
 $("save").onclick=()=>{
@@ -593,12 +601,12 @@ function openAlbum(){
  $("entries").replaceChildren();
  for(const [id,story] of stories.entries()){
   const el=document.createElement("button");el.className="entry";
-  if(have(id)){
-   el.append(photo(id,312),story.title);el.onclick=()=>result(id,"book")
-  }else if(isValidPartial()&&partial.card===id){
+  if(isValidPartial()&&partial.card===id){
    el.classList.add("is-resumable");
    el.innerHTML='<div class="locked">'+icon("mail")+'<div>继续拼 · '+partial.placed.length+' / '+(partial.size*partial.size)+'</div></div>'+story.title;
    el.onclick=()=>{group=story.pair;start(id,partial)}
+  }else if(have(id)){
+   el.append(photo(id,312),story.title);el.onclick=()=>result(id,"book")
   }else{
    const k=story.pair;
    el.innerHTML='<div class="locked">'+icon("mail")+'<div>未揭晓 · 0'+(stories[id].id+1)+'</div></div>'+pairName(k);

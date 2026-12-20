@@ -3379,6 +3379,16 @@ html[data-theme="night"] .comment-author-reply-head {
   max-width: 740px;
 }
 
+#galleryResumeBtn {
+  width: 100%;
+  min-height: 42px;
+  height: auto;
+  margin-bottom: 12px;
+  background: var(--surface-hover);
+  font-size: 14px;
+}
+#galleryResumeBtn:hover { border-color: currentColor; }
+
 #puzzleBtn {
   margin-left: auto;
   align-self: center;

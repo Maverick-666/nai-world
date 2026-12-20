@@ -1172,15 +1172,18 @@ function* pursue(){
  beginChase()
  yield // 退出时由阳光房重新接管
 }
-function beginChase(){
+function openChase(preparing=false){
  naiHost?.host.coach.clear()
  if(naiHost)naiHost.gameArea=null
  toy=scene=press=goal=null
  selectTool('')
- if(!round)naiHost?.chase(true)
+ if(!round)naiHost?.chase(true,preparing)
  $('main').classList.add('chasing')
  $('main').classList.remove('done','yard','finished')
  $('#status').classList.remove('low')
+}
+function beginChase(){
+ openChase()
  $('#title').textContent='厨房追捕'
  canvas.setAttribute('aria-label','厨房追捕，点击画面换边闪避番茄，换杯后点击藏着奶鼠的杯子')
  round={n:0,hits:0,side:-1,pos:-1,move:1,aim:-1,order:[0,1,2],swaps:0}
@@ -1816,7 +1819,7 @@ function chooseRole(id){
  $('#difficulty').hidden=true
  const r=round
  r.role=id;r.me=r.players[id]
- naiHost?.host.challenge({type:'yard',role:id,hard:r.hard})
+ if(!r.practice)naiHost?.host.challenge({type:'yard',role:id,hard:r.hard,lead:r.lead})
  $('#helpers').classList.add('playing')
  $('#burst').setAttribute('aria-disabled','false')
  $('#burst').textContent=id==='cat'?'飞扑':'冲刺'
@@ -2120,6 +2123,7 @@ function finishYard(id){
  const r=round
  if(naiHost)naiHost.gameArea=null
  r.winner=id
+ if(!r.practice&&id===r.role)naiHost?.host.challenge(null)
  if(!r.practice)naiHost?.host.chaseEnd(id===r.role?r.role:null,r.hard)
  $('main').classList.add('finished')
  const outcome={cat:'奶猫逮到小尾巴了！',mouse:'带着奶酪溜回家！',dog:'奶狗截住了奶猫！',timeout:hardSeconds+' 秒到了！'}
@@ -2151,7 +2155,7 @@ function updateYard(dt){
  const input=steering(),asCat=r.role==='cat'
  if(r.phase==='readyRun'){
   if(!input&&!r.me.dash&&!r.me.vault)return
-  if(naiHost)naiHost.gameArea='yard'
+  naiHost?.startChallenge('yard')
   phase('race','','')
   music.level(.79)
  }
@@ -2496,6 +2500,23 @@ function setup(){
  play(routine())
  naiHost?.ready({canvas,draw,
   tool:key=>selectTool({primary:'',secondary:'wand',tertiary:'laser'}[key]),
+  async resume({role,hard,lead}){
+   unlock()
+   if(!tracks.kitchen){
+    naiHost.host.hint('正在准备庭院…')
+    try{await loadChase()}catch{
+     if(naiHost.frame.isConnected)naiHost.host.hint('庭院加载失败，请从图册重试')
+     return
+    }
+   }
+   if(!naiHost.frame.isConnected||round)return
+   openChase(true)
+   round={lead,hard}
+   enterYard()
+   chooseRole(role)
+   clearTimeout(timer);cancelAnimationFrame(frame)
+   last=performance.now();tick(last)
+  },
   leave:()=>$('#leave').click(),
   volume(v){if(sound.masterGain)sound.masterGain.gain.value=v},
   dispose(){sound.ctx?.close()}

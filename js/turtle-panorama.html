@@ -222,13 +222,13 @@ function finishSound(win,secret){
 }
 
 let practice=false
-function reset(d){
+function reset(d,preparing=false){
  if(naiHost)naiHost.gameArea=null
  naiHost?.host.coach.clear()
  practice=false
  if(naiHost&&!!day!==!!d){
   $('main').classList.toggle('chasing',!!d)
-  naiHost.chase(!!d)
+  naiHost.chase(!!d,preparing)
   resize()
  }
  watching=!d&&rematch;approaching=false;shot=bump=null;reaction=air=rabbitTime=0
@@ -258,6 +258,7 @@ function end(win,secret=false){
   rematch=unlocked=day===1
  }
  if(!practice&&naiHost&&win){
+  naiHost.host.challenge(null)
   naiHost.host.discover(day===1?'race_first':'race_second')
   if(secret)naiHost.host.raceSecret()
   try{
@@ -299,7 +300,7 @@ $('#start').onclick=()=>{
 }
 function startRun(training){
  reset(day)
- if(naiHost)naiHost.gameArea="race"
+ naiHost?.startChallenge('race')
  if(naiHost&&!training)naiHost.host.challenge({type:'race',day})
  practice=training
  if(practice)$('#tip').textContent='慢速练习 · 奶兔放慢了脚步，本局不计图鉴和比赛进度。'
@@ -1061,6 +1062,7 @@ document.addEventListener('visibilitychange',()=>{release();last=performance.now
    if(!day&&!press&&!flip&&!$('#start').disabled){unlock();feedLeaf()}
    naiHost.host.select('primary')
   },
+  resume(info){unlock();reset(info.day,true)},
   leave(){reset(0)},
   volume(v){
    $('#audio').textContent=v?'声音开':'声音关'
