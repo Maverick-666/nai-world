@@ -9,11 +9,16 @@ const day = offset => new Date(Date.now() + 8*3600000 + offset*86400000).toISOSt
 export async function onRequestPost({request, env}) {
   const {version, device, species, phase, bucket} = await request.json().catch(()=>null) || {};
   const moduleIssue = phase === "module" && ["error","waiting"].includes(bucket);
+  const frame = phase === "frame";
+  const validBucket = frame ? ["smooth","occasional","frequent"].includes(bucket) :
+    phase === "audio" ? ["fast","delayed","slow","timeout","error"].includes(bucket) :
+    ["module","scene","enter","switch","retry","feedback"].includes(phase) &&
+      (["lt3","lt10","lt30","lt60","ge60"].includes(bucket) || moduleIssue ||
+       (["enter","switch","retry"].includes(phase) && ["error","interrupted","waiting"].includes(bucket)));
+  const validScene = moduleIssue ? species === "unknown" :
+    SPECIES_IDS.includes(species) || (frame && ["yard","race"].includes(species));
   if (version !== APP_VERSION || !["mobile","tablet","desktop"].includes(device) ||
-      !(moduleIssue ? species === "unknown" : SPECIES_IDS.includes(species)) ||
-      !["module","scene","enter","switch","retry","feedback"].includes(phase) ||
-      !(["lt3","lt10","lt30","lt60","ge60"].includes(bucket) || moduleIssue ||
-        (["enter","switch","retry"].includes(phase) && ["error","interrupted","waiting"].includes(bucket)))) {
+      !validScene || !validBucket) {
     return jsonResponse({error:"invalid_event"},400);
   }
   if (!env.STATS_DB) return jsonResponse({error:"storage_unavailable"},503);

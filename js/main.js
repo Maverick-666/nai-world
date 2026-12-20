@@ -1,5 +1,7 @@
 import { trackSceneImages } from "./imgLoader.js";
-import { community, activity, loadMetrics, funnel } from "./session.js";
+import { community, activity, loadMetrics, funnel, sendTiming } from "./session.js";
+import { createCoach } from "./coach.js";
+import { createFrameSampler, observeAudio } from "./loadMetrics.js";
 import { createFunnel, isFirstVisit, observeOffer } from "./feedback.js?v=4.4-archive";
 import { SoundEngine } from "./audio.js?v=5.0.0";
 import { viewport } from "./viewport.js?v=4.0.0-p0";
@@ -157,6 +159,7 @@ window.addEventListener("nai:scene-error", () => {
 });
 function beginLoading(id, phase = "switch") {
   if (!document.hidden) loadMetrics.begin(id, phase, phase === "enter" ? performance.getEntriesByName("nai-enter")[0]?.startTime : undefined);
+  stopFirstHint();
   clearTimeout(sceneTimeout);
   sceneTimeout = setTimeout(() => {
     loadMetrics.slow();
@@ -185,6 +188,7 @@ function startupReady() {
   funnel("scene");
   clearTimeout(sceneTimeout);
   stageLoading.hidden = true;
+  scheduleFirstHint();
   if (document.body.classList.contains("startup-active")) {
     window.dispatchEvent(new Event("nai:startup-ready"));
   }
@@ -293,6 +297,37 @@ function triggerHaptic(pattern = 10) {
     navigator.vibrate(pattern);
   } catch {}
 }
+
+const firstHint = document.getElementById("firstHint");
+const firstActions = {cat:"轻轻摸摸奶猫的头，看看它的反应", turtle:"按住奶龟往后拉，松手打水漂"};
+let firstHintTimer;
+function stopFirstHint(done = false) {
+  clearTimeout(firstHintTimer);
+  firstHint.hidden = true;
+  if (done && firstVisit && firstActions[currentSpeciesId] && firstHintTimer) {
+    try { localStorage.setItem("nai:first-hint:" + currentSpeciesId, "1"); } catch {}
+  }
+  firstHintTimer = null;
+}
+firstHint.onclick = () => stopFirstHint(true);
+function scheduleFirstHint() {
+  const id = currentSpeciesId;
+  if (!firstVisit || !firstActions[id] || document.hidden || firstHintTimer) return;
+  try { if (localStorage.getItem("nai:first-hint:" + id)) return; } catch {}
+  firstHintTimer = setTimeout(() => {
+    if (document.hidden || !infoPopover.hidden || !sizePopover.hidden || !volumePopover.hidden || id !== currentSpeciesId || !stageLoading.hidden || !toolHintPill.hidden ||
+        document.querySelector("dialog:modal,.modal-backdrop:not([hidden])")) return;
+    firstHint.textContent = firstActions[id] + "　×";
+    firstHint.setAttribute("aria-label", firstActions[id] + "，点击关闭提示");
+    firstHint.hidden = false;
+    try { localStorage.setItem("nai:first-hint:" + id, "1"); } catch {}
+    firstHintTimer = setTimeout(stopFirstHint, 6800);
+  }, 8000);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopFirstHint();
+  else if (stageLoading.hidden) scheduleFirstHint();
+});
 
 function handleStateDiscovery(speciesId, stateKey) {
   activity.state(speciesId, stateKey);
@@ -644,11 +679,16 @@ function syncSnakeControls() {
   if (snakeArcadeControls) {
     snakeArcadeControls.hidden = !inArcade;
   }
+  const game = inArcade && activeScene.arcade;
+  const practice = game?.practice;
   if (snakeArcadeContinue) {
-    snakeArcadeContinue.hidden = !(inArcade && phase === "won");
+    snakeArcadeContinue.hidden = !(inArcade && !practice && phase === "won");
   }
   if (snakeArcadeAction) {
-    if (inArcade && phase === "bonked") {
+    if (practice && (phase === "bonked" || phase === "won")) {
+      snakeArcadeAction.hidden = false;
+      snakeArcadeAction.textContent = "正式挑战";
+    } else if (inArcade && phase === "bonked") {
       snakeArcadeAction.hidden = false;
       snakeArcadeAction.textContent = "🔄 再来一局";
     } else if (inArcade && phase === "won") {
@@ -659,7 +699,17 @@ function syncSnakeControls() {
     }
   }
   if (snakeArcadeLbBtn) {
-    snakeArcadeLbBtn.hidden = !(inArcade && (phase === "won" || phase === "bonked"));
+    snakeArcadeLbBtn.hidden = !(inArcade && !practice && (phase === "won" || phase === "bonked"));
+  }
+  if (inArcade && (phase === "bonked" || (practice && phase === "won"))) {
+    coach.offer(document.getElementById("snakeArcadeActions"), game.failures, "snake",
+      [game.hitRock ? "看好苔石前一格" : "离边缘留一格", "向上转 ↑，绕开障碍", "再向左转 ←，别直接掉头"], () => {
+        game.start(true);
+        syncSnakeControls();
+        stageFrame.focus({preventScroll:true});
+      });
+  } else if (inArcade || document.body.classList.contains("is-snake-arcade")) {
+    coach.clear();
   }
 
   const wasInArcade = document.body.classList.contains("is-snake-arcade");
@@ -739,7 +789,7 @@ if (snakeArcadeAction) {
     e.stopPropagation();
     autoUnlockAudioOnFirstGesture();
     if (!isSnakeArcadeActive()) return;
-    if (activeScene.arcadePhase === "bonked") {
+    if (activeScene.arcade.practice || activeScene.arcadePhase === "bonked") {
       activeScene.retryArcade();
     } else if (activeScene.arcadePhase === "won") {
       activeScene.exitArcade();
@@ -791,13 +841,16 @@ if (toolQuestBallBtn) {
   });
 }
 
+const coach = createCoach();
 function panorama(id) {
   return new PanoramaScene(id, {
+    coach,
     mount(panel) {
       stageLoading.hidden = false;
       canvas.after(panel);
     },
     loaded: startupReady,
+    audioReady: bucket => sendTiming("audio", id, bucket),
     progress: reportLoading,
     input(e) {
       if (!e.isPrimary) return;
@@ -809,15 +862,20 @@ function panorama(id) {
     volume: () => audio.enabled ? audio.getVolume() : 0,
     select: syncToolButtons,
     hint: showToolHint,
-    discover: key => handleStateDiscovery(id, key),
-    quest: () => activity.report("quest"),
+    discover(key) {
+      if (firstActions[id]) stopFirstHint(true);
+      handleStateDiscovery(id, key);
+    },
+    quest() {
+      stopFirstHint(true);
+      activity.report("quest");
+    },
     quietCat() {
       if (community.hasCatFind) return false;
       community.syncObservation(true, "03");
       return true;
     },
     toggleVolume: () => volumeMuteBtn.click(),
-    hasRace: () => community.stateDex.turtle.has("duo_race") || community.stateDex.rabbit.has("duo_race"),
     raceSecret() {
       handleStateDiscovery("turtle", "duo_race");
       handleStateDiscovery("rabbit", "duo_race");
@@ -1286,7 +1344,7 @@ function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
     community.syncObservation(previous && !community.hasCatFind, "03");
   }
   document.documentElement.setAttribute("data-habitat", speciesId);
-  audio.setHabitat(speciesId);
+  audio.setHabitat(speciesId, activeScene instanceof PanoramaScene);
   handController.setSpecies(speciesId === "fox" ? "rabbit" : speciesId);
   easterEgg.setSpecies(speciesId);
   activeScene.setNightMode(isNight, true);
@@ -1395,7 +1453,13 @@ async function autoUnlockAudioOnFirstGesture() {
   if (audioUnlockedOnce) return;
   audioUnlockedOnce = true;
   if (audio.masterVolume > 0.01) {
-    await audio.setEnabled(true);
+    const id = currentSpeciesId;
+    const start = performance.now();
+    const enabled = audio.setEnabled(true);
+    if (!(activeScene instanceof PanoramaScene) && audio.ctx) {
+      observeAudio(audio.ctx, start, bucket => sendTiming("audio", id, bucket));
+    }
+    await enabled;
   }
   syncVolumeUI();
 }
@@ -1750,6 +1814,7 @@ function hideToolHint() {
 
 function showToolHint(text) {
   if (!toolHintPill || !text || isAnyQuestActive()) return;
+  if (!firstHint.hidden) stopFirstHint();
   if (toolHintTimer) clearTimeout(toolHintTimer);
   toolHintPill.textContent = text;
   toolHintPill.hidden = false;
@@ -3592,7 +3657,7 @@ document.addEventListener("keydown", (e) => {
         activeScene.queueArcadeDirection(keyDirs[e.code][0], keyDirs[e.code][1]);
         return;
       }
-      if ((e.code === "Space" || e.code === "Enter") && !snakeArcadeAction?.hidden) {
+      if (tag !== "BUTTON" && (e.code === "Space" || e.code === "Enter") && !snakeArcadeAction?.hidden) {
         e.preventDefault();
         snakeArcadeAction.click();
         return;
@@ -4493,8 +4558,12 @@ function showDiscovery(title, message, px, py) {
 // 初始化初始物种 UI
 applySpeciesUI(currentSpeciesId, false);
 
+const sampleFrames = createFrameSampler(sendTiming);
+document.addEventListener("visibilitychange", () => sampleFrames(null));
 let lastTime = performance.now();
 function loop(now) {
+  const measuring = !document.hidden && stageLoading.hidden && !puzzleDialog.open;
+  sampleFrames(measuring ? activeScene?.gameArea || currentSpeciesId : null, now);
   if (puzzleDialog.open) {
     lastTime = now;
     requestAnimationFrame(loop);

@@ -6464,6 +6464,17 @@ body.is-forced-landscape.is-snake-arcade .icon-fab svg {
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
+#firstHint {
+  top: 48px;
+  bottom: auto;
+  pointer-events: auto;
+  min-height: 44px;
+  width: max-content;
+  white-space: normal;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .tool-hint-pill.is-visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);

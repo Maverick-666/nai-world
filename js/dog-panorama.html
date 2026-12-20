@@ -175,7 +175,8 @@ function foley(name,level=1,rate=1){
 function unlock(){
  if(!sound.enabled||!window.AudioContext)return
  if(!sound.ctx){
-  sound.ctx=new AudioContext()
+  sound.ctx=naiHost?naiHost.createAudioContext():new AudioContext()
+  if(!sound.ctx)return
   sound.masterGain=sound.ctx.createGain()
   sound.masterGain.gain.value=.48*(naiHost?.volume??1)
   sound.masterGain.connect(sound.ctx.destination)

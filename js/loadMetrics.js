@@ -42,3 +42,44 @@ export function createLoadMetrics(send, now = () => performance.now()) {
     },
   };
 }
+
+// 每页每个场景取首个连续 5 秒的前台窗口，切走或遮挡时丢弃未完成窗口。
+export function createFrameSampler(send) {
+  const sampled = new Set();
+  let scene, start, last, frames, slow;
+  return (id, now) => {
+    if (id !== scene) {
+      scene = id;
+      start = last = now;
+      frames = slow = 0;
+      return;
+    }
+    if (!id || sampled.has(id)) return;
+    frames++;
+    if (now - last > 50) slow++;
+    last = now;
+    if (now - start < 5000) return;
+    sampled.add(id);
+    send("frame", id, !slow ? "smooth" : slow / frames < .05 ? "occasional" : "frequent");
+  };
+}
+
+// 从请求初始化到 Web Audio 可运行，不代表扬声器实际发声时间。
+export function observeAudio(ctx, start, report) {
+  const done = bucket => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", check);
+    ctx.removeEventListener("statechange", check);
+    if (bucket && !document.hidden) report(bucket);
+  };
+  const check = () => {
+    if (ctx.state === "closed" || document.hidden) return done();
+    if (ctx.state !== "running") return;
+    const ms = performance.now() - start;
+    done(ms < 100 ? "fast" : ms < 500 ? "delayed" : "slow");
+  };
+  const timer = setTimeout(() => done("timeout"), 3000);
+  document.addEventListener("visibilitychange", check);
+  ctx.addEventListener("statechange", check);
+  check();
+}

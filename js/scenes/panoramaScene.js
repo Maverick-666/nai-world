@@ -1,4 +1,6 @@
 // 地图按需载入。地图内保留自己的坐标、触控和动画，外层管理工具、图鉴及设置。
+import { observeAudio } from "../loadMetrics.js";
+
 const guides = {
   scorpion: ["奶蝎", "Scorpio nailongus", "05", "赤晶沙谷", "体长", "饱满",
     ["紫光灯", "面包虫", "空镊子"], [
@@ -56,6 +58,10 @@ export class PanoramaScene {
     // Pages 的 .html 会重定向。直接请求最终地址，本地静态服务器仍按文件名读取。
     const suffix = location.hostname.endsWith(".pages.dev") ? "" : ".html";
     frame.src = "js/" + this.meta.id + "-panorama" + suffix;
+    // 离线、错误页或脚本未执行时，立即给出重试入口。
+    frame.onload = () => {
+      if (frame.isConnected && !this.decoding) window.dispatchEvent(new Event("nai:scene-error"));
+    };
     panel.append(frame);
     this.host.mount(panel);
     panel.show();
@@ -71,6 +77,7 @@ export class PanoramaScene {
   }
 
   async decode(images) {
+    this.decoding = true;
     let done = 0;
     try {
       await Promise.all(images.map(async img => {
@@ -89,6 +96,21 @@ export class PanoramaScene {
       return false;
     }
     return this.frame.isConnected;
+  }
+
+  createAudioContext(options) {
+    const start = performance.now();
+    let ctx;
+    try {
+      ctx = new this.frame.contentWindow.AudioContext(options);
+    } catch {
+      this.host.audioReady("error");
+      return null;
+    }
+    if (!document.hidden) observeAudio(ctx, start, bucket => {
+      if (this.frame.isConnected) this.host.audioReady(bucket);
+    });
+    return ctx;
   }
 
   ready(view) {
@@ -127,6 +149,7 @@ export class PanoramaScene {
   }
 
   chase(active) {
+    this.gameArea = null;
     this.panel.close();
     if (active) {
       this.panel.showModal();

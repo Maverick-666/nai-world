@@ -373,7 +373,8 @@ const sound={enabled:true,
 function unlock(){
  if(!window.AudioContext)return
  if(!sound.ctx){
-  sound.ctx=new AudioContext()
+  sound.ctx=naiHost?naiHost.createAudioContext():new AudioContext()
+  if(!sound.ctx)return
   sound.masterGain=sound.ctx.createGain()
   sound.masterGain.gain.value=naiHost?.volume??1
   sound.masterGain.connect(sound.ctx.destination)
@@ -1172,6 +1173,8 @@ function* pursue(){
  yield // 退出时由阳光房重新接管
 }
 function beginChase(){
+ naiHost?.host.coach.clear()
+ if(naiHost)naiHost.gameArea=null
  toy=scene=press=goal=null
  selectTool('')
  if(!round)naiHost?.chase(true)
@@ -1202,6 +1205,7 @@ $('#trial').onclick=()=>{
 }
 const roomLabel=canvas.getAttribute('aria-label')
 $('#leave').onclick=()=>{
+ naiHost?.host.coach.clear()
  music.set(null)
  round=null
  naiHost?.chase(false)
@@ -1683,7 +1687,7 @@ function waypoint(p,target,walls=p.walls){
 }
 const cheeseCount=5,dogStart=2.7,hardSeconds=60
 function yardScore(r){
- return '奶酪 '+r.collected+'/'+cheeseCount+' · '+(r.hard?Math.ceil(hardSeconds-r.time)+' 秒':'不限时')
+ return '奶酪 '+r.collected+'/'+cheeseCount+' · '+(r.practice?'练习':r.hard?Math.ceil(hardSeconds-r.time)+' 秒':'不限时')
 }
 // 每次拾取才抽下一片。候选点覆盖四角及两侧，错开道具、出生点和鼠洞。
 const spots=[
@@ -1772,6 +1776,8 @@ function racer(x,y,dir,walls){
  return {x,y,dir,walls,step:0,moving:false,dash:0,rest:0,cool:0,slip:0,wind:0}
 }
 function enterYard(){
+ naiHost?.host.coach.clear()
+ $('#again').textContent='再跑一场'
  const lead=round.lead??6
  round={yard:true,lead,hard:round.hard??false,pounced:false,time:0,keys:new Set(),players:{
   cat:racer(225,204,1,solid),mouse:racer(410+lead*19,204,1,boxes),dog:racer(1294,214,-1,solid)
@@ -1791,7 +1797,13 @@ function enterYard(){
  sound.playDogBark(false)
 }
 $('#toYard').onclick=enterYard
-$('#again').onclick=enterYard
+function replayRole(practice){
+ const role=round.role
+ enterYard()
+ round.practice=practice
+ chooseRole(role)
+}
+$('#again').onclick=()=>round.practice?replayRole(false):enterYard()
 for(const b of document.querySelectorAll('[data-role]'))b.onclick=()=>chooseRole(b.dataset.role)
 function setDifficulty(hard){
  round.hard=hard
@@ -1807,6 +1819,7 @@ function chooseRole(id){
  $('#burst').setAttribute('aria-disabled','false')
  $('#burst').textContent=id==='cat'?'飞扑':'冲刺'
  phase('readyRun',id==='cat'?'奶猫 · 追上奶鼠':'奶鼠 · 收集奶酪','移动后开跑。白圈是你，红线是追兵的扑击方向。')
+ if(r.practice)$('#tip').textContent='慢速练习 · 不限时，不计图鉴或隐藏奖励。移动后开跑。'
  $('#score').textContent=yardScore(r)
 }
 const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],
@@ -1949,7 +1962,8 @@ function advanceRacer(p,dir,speed,dt){
    sound.playClip(p===mouse?'mouse_land':'dog_land',1.03,p===cat?1.15:.93)
   }
  }else{
-  if(round.hard&&p!==round.me)speed*=p===dog?(round.role==='cat'?1.15:.85):1.12
+  if(round.practice&&p!==round.me&&(p!==dog||round.role==='cat'))speed*=.75
+  else if(round.hard&&p!==round.me)speed*=p===dog?(round.role==='cat'?1.15:.85):1.12
   if(wet(p))speed*=.66
  }
  if(!dir)return
@@ -2102,14 +2116,28 @@ function drawCatFind(r){
 }
 function finishYard(id){
  const r=round
+ if(naiHost)naiHost.gameArea=null
  r.winner=id
- naiHost?.host.chaseEnd(id===r.role?r.role:null,r.hard)
+ if(!r.practice)naiHost?.host.chaseEnd(id===r.role?r.role:null,r.hard)
  $('main').classList.add('finished')
  const outcome={cat:'奶猫逮到小尾巴了！',mouse:'带着奶酪溜回家！',dog:'奶狗截住了奶猫！',timeout:hardSeconds+' 秒到了！'}
  phase('finish',id===r.role?'你赢了！':'追捕结束','用时 '+r.time.toFixed(1)+' 秒　·　奶酪 '+r.collected+'/'+cheeseCount)
  $('#score').textContent=outcome[id]
  music.set('finish')
- if(id==='cat'&&r.role==='cat'&&!r.hard&&!r.pounced)discoverCat(r)
+ if(!r.practice&&id==='cat'&&r.role==='cat'&&!r.hard&&!r.pounced)discoverCat(r)
+ if(r.practice){
+  $('#status').textContent=id===r.role?'练习成功！':'练习结束'
+  $('#again').textContent='正式挑战'
+  $('#tip').textContent='本局练习不计图鉴或隐藏奖励。'
+ }
+ if(naiHost){
+  const coach=naiHost.host.coach
+  const count=coach.result('yard:'+r.role+':'+r.hard,id===r.role,r.practice)
+  const steps=r.role==='mouse'?
+   [id==='timeout'?'先认准下一片奶酪':'看到红线，向侧面移动','钻进花丛，等奶猫走开','冲刺捡奶酪，集齐回左下角']:
+   [id==='dog'?'奶狗蓄力时向侧面躲':'先绕到奶酪前面','跟着奶鼠转向，贴近再飞扑','扑空后绕开奶狗再追']
+  coach.offer($('footer'),count,r.role,steps,()=>replayRole(true))
+ }
  if(id==='dog')sound.playDogBark()
  else sound.playClip(id==='cat'?'mew':id==='mouse'?'mouse_happy':'mouse_sigh')
 }
@@ -2121,12 +2149,13 @@ function updateYard(dt){
  const input=steering(),asCat=r.role==='cat'
  if(r.phase==='readyRun'){
   if(!input&&!r.me.dash&&!r.me.vault)return
+  if(naiHost)naiHost.gameArea='yard'
   phase('race','','')
   music.level(.79)
  }
  const beat=Math.floor(r.time*6)
  r.time+=dt
- if(r.hard&&r.time>=hardSeconds-1e-8){
+ if(!r.practice&&r.hard&&r.time>=hardSeconds-1e-8){
   r.time=hardSeconds
   return finishYard('timeout')
  }

@@ -249,7 +249,8 @@ if(window.OfflineAudioContext){
 function unlock(){
  if(muted||!window.AudioContext)return
  if(!audioCtx){
-  audioCtx=new AudioContext({latencyHint:'interactive'})
+  audioCtx=naiHost?naiHost.createAudioContext({latencyHint:'interactive'}):new AudioContext({latencyHint:'interactive'})
+  if(!audioCtx)return
   output=audioCtx.createGain()
   output.gain.value=naiHost?.volume??1
   output.connect(audioCtx.destination)

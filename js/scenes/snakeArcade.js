@@ -63,6 +63,8 @@ export class SnakeArcadeGame {
     this.onRunEnd = onRunEnd;
     this.rng = rng;
 
+    this.practice = false;
+    this.failures = 0;
     this.active = false;
     this.phase = "idle"; // idle | ready | playing | bonked | won
     this.readyReason = ""; // "start" | "endless" | "hurt" | ""
@@ -93,6 +95,7 @@ export class SnakeArcadeGame {
   }
 
   get stepInterval() {
+    if (this.practice) return 1 / 3;
     if (!this.endless) {
       const t = clamp(this.score / TARGET_SCORE, 0, 1);
       const speed = BASE_SPEED + (MAX_SPEED - BASE_SPEED) * t;
@@ -106,6 +109,7 @@ export class SnakeArcadeGame {
   getSnapshot() {
     return {
       active: this.active,
+      practice: this.practice,
       phase: this.phase,
       endless: this.endless,
       lives: this.lives,
@@ -118,18 +122,18 @@ export class SnakeArcadeGame {
     };
   }
 
-  start() {
+  start(practice = false) {
+    this.practice = practice;
     this.active = true;
     this._resetRound();
   }
 
   retry() {
-    if (!this.active) this.active = true;
-    this._resetRound();
+    this.start();
   }
 
   continueEndless() {
-    if (!this.active || this.phase !== "won") return false;
+    if (this.practice || !this.active || this.phase !== "won") return false;
     this.onPointerUp();
     this.endless = true;
     this.lives = ENDLESS_MAX_LIVES;
@@ -149,6 +153,7 @@ export class SnakeArcadeGame {
   }
 
   exit() {
+    this.practice = false;
     this.active = false;
     this.phase = "idle";
     this.readyReason = "";
@@ -190,7 +195,7 @@ export class SnakeArcadeGame {
   }
 
   _updateBestScore() {
-    if (this.score > this.bestScore) {
+    if (!this.practice && this.score > this.bestScore) {
       this.bestScore = this.score;
       writeStoredBestScore(this.bestScore);
     }
@@ -581,7 +586,8 @@ export class SnakeArcadeGame {
     this._spawnBoardParticles(head.x, head.y, "#ffe066", 12);
     this.audio?.stopSnakeArcadeBgm?.();
     this.audio?.playSnakeArcadeBonk?.();
-    if (this.onRunEnd) {
+    if (!this.practice && !this.endless) this.failures++;
+    if (!this.practice && this.onRunEnd) {
       this.onRunEnd({
         phase: "bonked",
         score: this.score,
@@ -615,6 +621,7 @@ export class SnakeArcadeGame {
     const next = { x: head.x + this.dir.x, y: head.y + this.dir.y };
 
     if (this._isStepCellBlocked(next.x, next.y)) {
+      this.hitRock = this._hasObstacleAt(next.x, next.y);
       this._handleCollision(head);
       return;
     }
@@ -647,7 +654,7 @@ export class SnakeArcadeGame {
             this.goldMeat = { x: gCell.x, y: gCell.y, timer: 9.0, maxTimer: 9.0 };
           }
         }
-        if (this.meatsEaten % OBSTACLE_INTERVAL === 0) {
+        if (!this.practice && this.meatsEaten % OBSTACLE_INTERVAL === 0) {
           this._trySpawnSafeObstacle();
         }
       }
@@ -672,6 +679,8 @@ export class SnakeArcadeGame {
       this._spawnBoardParticles(next.x, next.y, "#ffe36e", 22);
       this.audio?.stopSnakeArcadeBgm?.();
       this.audio?.playSnakeArcadeWin?.();
+      if (this.practice) return;
+      this.failures = 0;
       if (this.onWin) this.onWin();
       if (this.onRunEnd) {
         this.onRunEnd({
@@ -802,7 +811,7 @@ export class SnakeArcadeGame {
     } else {
       const shownScore = Math.min(TARGET_SCORE, this.score);
       ctx.fillText(
-        isNarrowHud ? `🥩 ${shownScore}/${TARGET_SCORE}` : `🥩 吃肉进度 ${shownScore}/${TARGET_SCORE}`,
+        this.practice ? `练习 ${shownScore}/${TARGET_SCORE}` : isNarrowHud ? `🥩 ${shownScore}/${TARGET_SCORE}` : `🥩 吃肉进度 ${shownScore}/${TARGET_SCORE}`,
         hudX + (isNarrowHud ? 9 : 14),
         hudY + hudH * 0.5
       );
@@ -1047,7 +1056,7 @@ export class SnakeArcadeGame {
           ? `本局 ${this.score} 分 · 最高 ${this.bestScore} 分 · 避开 ${this.obstacles.length} 块苔石`
           : `本局 ${this.score} 分 · 最高 ${this.bestScore} 分 · 点下方再战`;
       ctx.fillText(
-        this.phase === "won" ? "点「继续无尽」享 3 条命冲榜，或「返回竹林」✨" : bonkSub,
+        this.practice ? "练习不计分，随时返回正式挑战" : this.phase === "won" ? "点「继续无尽」享 3 条命冲榜，或「返回竹林」✨" : bonkSub,
         bx + bw * 0.5,
         cardY + cardH * 0.68
       );

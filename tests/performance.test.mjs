@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {APP_VERSION} from "../js/release.js";
-import {createLoadMetrics} from "../js/loadMetrics.js";
+import {createLoadMetrics,createFrameSampler,observeAudio} from "../js/loadMetrics.js";
 import {onRequestPost} from "../functions/api/performance.js";
 import {onRequestGet} from "../functions/api/admin.js";
 
@@ -56,6 +56,14 @@ test("admin only, bounded dimensions, Shanghai seven-day window and separate pre
   for(const bad of [{version:"bad"},{species:"foo"},{device:"iPhone"},{phase:"other"},{bucket:"-5"},{phase:"feedback",bucket:"error"}]){
     assert.equal((await send(bad)).status,400);
   }
+  for (const [phase,bucket] of [["frame","lt3"],["audio","frequent"],["frame","timeout"],["switch","fast"]]) {
+    assert.equal((await send({phase,bucket})).status,400);
+  }
+  for (const [phase,bucket,species] of [["frame","frequent","yard"],["audio","fast","cat"],["frame","smooth","race"]]) {
+    assert.equal((await send({phase,bucket,species})).status,200);
+  }
+  assert.equal((await read().then(r=>r.json())).rows.length,3);
+  db.exec("DELETE FROM counters");
   assert.equal((await send()).status,200);
   await send({},"https://preview-v511.nai-world.pages.dev/api/");
   t.mock.timers.setTime(start+1000);
@@ -64,4 +72,32 @@ test("admin only, bounded dimensions, Shanghai seven-day window and separate pre
   assert.equal(db.prepare("SELECT count(*) n FROM counters WHERE key LIKE '%not-stored%'").get().n,0);
   t.mock.timers.setTime(start+1000+6*86400000);
   assert.deepEqual((await (await read()).json()).rows,[{...event,n:1}]);
+});
+
+test("frame sampling excludes interruptions and separates the yard from the room",()=>{
+  const log=[], sample=createFrameSampler((...args)=>log.push(args));
+  sample("cat",0);sample("cat",1200);sample(null);
+  for(let i=0;i<=200;i++)sample("cat",9000+i*50);
+  for(let i=0;i<=50;i++)sample("yard",20000+i*100);
+  sample("cat",26000);sample("cat",32000);
+  assert.deepEqual(log,[["frame","cat","smooth"],["frame","yard","frequent"]]);
+});
+
+test("audio reports once and ignores a background or closed context",t=>{
+  t.mock.timers.enable({apis:["setTimeout"]});
+  globalThis.document=new EventTarget();
+  t.after(()=>delete globalThis.document);
+  const log=[];
+  for (const state of ["running","closed","hidden","suspended"]) {
+    const ctx=new EventTarget();
+    ctx.state="suspended";
+    observeAudio(ctx,performance.now(),b=>log.push(b));
+    if(state==="hidden"){
+      document.hidden=true; document.dispatchEvent(new Event("visibilitychange"));document.hidden=false;
+    }
+    ctx.state=state;
+    ctx.dispatchEvent(new Event("statechange"));
+    t.mock.timers.tick(3001);
+  }
+  assert.deepEqual(log,["fast","timeout"]);
 });

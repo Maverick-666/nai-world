@@ -98,21 +98,34 @@ export async function loadPerformance(panel,password,catalog) {
   const phases = {enter:"进入游戏",module:"启动模块",scene:"初次场景",switch:"换物种",retry:"重试",feedback:"首个反馈"};
   const devices = {mobile:"手机",tablet:"平板",desktop:"电脑"};
   const names = Object.fromEntries(catalog.map(s=>[s.id,s.name]));
+  Object.assign(names, {yard:"庭院大追捕",race:"龟兔赛跑"});
   panel.innerHTML = `<div class="kpi-head">加载与操作 · 近 7 天
     <select aria-label="筛选设备"><option value="">全部设备</option>
     ${Object.entries(devices).map(([id,name])=>`<option value="${id}">${name}</option>`).join("")}</select></div>
     <div class="timings"></div>
-    <p class="kpi-sub">含今天（上海时间），按次数统计。设备由触控和屏幕估算。进入游戏包含启动模块和初次场景。首个反馈从场景就绪起算，含思考时间，仅统计有反馈的场景。等满 30 秒可与完成或中断重叠。加载中切走、转后台均算中断。断网可能漏报。</p>`;
+    <p class="kpi-sub">含今天（上海时间），按次数统计。设备由触控和屏幕估算。进入游戏包含启动模块和初次场景。首个反馈从场景就绪起算，含思考时间，仅统计有反馈的场景。等满 30 秒可与完成或中断重叠。加载中切走、转后台均算中断。断网可能漏报。</p>
+    <div class="frames"></div><div class="audio"></div>`;
   const filter = panel.querySelector("select");
   function render() {
     const groups = new Map();
     for (const r of rows) {
       if (filter.value && r.device !== filter.value) continue;
       const key = [r.version,r.phase,r.device,r.species].join(":");
-      if (!groups.has(key)) groups.set(key,{...r,lt3:0,lt10:0,lt30:0,lt60:0,ge60:0,error:0,interrupted:0,waiting:0});
+      if (!groups.has(key)) groups.set(key,{...r,lt3:0,lt10:0,lt30:0,lt60:0,ge60:0,error:0,interrupted:0,waiting:0,smooth:0,occasional:0,frequent:0,fast:0,delayed:0,slow:0,timeout:0});
       groups.get(key)[r.bucket] += r.n;
     }
-    const data = [...groups.values()].sort((a,b)=>b.waiting+b.error-a.waiting-a.error);
+    const all = [...groups.values()];
+    const frames = all.filter(r=>r.phase==="frame");
+    const audio = all.filter(r=>r.phase==="audio");
+    panel.querySelector(".frames").innerHTML = `<div class="kpi-head">前台流畅度</div>
+      ${frames.length ? table(["场景","设备","窗口数","无慢帧","低于 5%","至少 5%","版本"],
+        frames.map(r=>[names[r.species],devices[r.device],r.smooth+r.occasional+r.frequent,r.smooth,r.occasional,r.frequent,r.version])) : "暂无记录"}
+      <p class="kpi-sub">每页每场景首个连续 5 秒前台窗口，按帧间隔超过 50 毫秒的比例分组。短停留不计。只反映页面调度，含静止画面。</p>`;
+    panel.querySelector(".audio").innerHTML = `<div class="kpi-head">音频启动</div>
+      ${audio.length ? table(["场景","设备","低于 100 ms","100–<500 ms","500 ms 起","等满 3 秒","失败","版本"],
+        audio.map(r=>[names[r.species],devices[r.device],r.fast,r.delayed,r.slow,r.timeout,r.error,r.version])) : "暂无记录"}
+      <p class="kpi-sub">从初始化到 Web Audio 可运行。全景按场景创建，其他场景共用主音频。扬声器首响、素材解码需另测。</p>`;
+    const data = all.filter(r=>phases[r.phase]).sort((a,b)=>b.waiting+b.error-a.waiting-a.error);
     panel.querySelector(".timings").innerHTML = data.length ? table(
       ["场景","阶段","设备","完成","失败","中断","等满 30 秒","<3 秒","3–<10","10–<30","30–<60","≥60 秒","版本"],
       data.map(r=>[names[r.species] || "启动前",phases[r.phase],devices[r.device],

@@ -64,7 +64,8 @@ main:not(.chasing):has(#readout) :is(#tip,nav button:first-child){display:none}
 main:not(.chasing):has(#readout) nav{position:absolute;bottom:9px;right:9px;margin:0;z-index:1}
 main:not(.chasing):has(#readout) nav button,main:not(.chasing):has(#readout) #back{white-space:nowrap}
 main:not(.chasing):has(#readout) nav button,main:not(.chasing):has(#readout) #back{font-size:12px;padding:8px 10px;background:#fffbedeb}
-main:not(.chasing):has(#readout) footer{display:block;position:absolute;bottom:9px;left:9px;padding:0}
+.chasing footer button{white-space:nowrap}
+@media(max-width:410px){.chasing footer{gap:4px}.chasing footer button{padding:10px 4px;font-size:13px}}
 body.moon main:not(.chasing):has(#readout) canvas{filter:brightness(.72) saturate(.84)}
 main:not(.chasing) #readout{right:50px}
 
@@ -125,7 +126,11 @@ async function loadSounds(){
 }
 function unlock(){
  if(!window.AudioContext||!sound)return
- if(!audio){audio=new AudioContext();loadSounds()}
+ if(!audio){
+  audio=naiHost?naiHost.createAudioContext():new AudioContext()
+  if(!audio)return
+  loadSounds()
+ }
  if(audio.state==='suspended')audio.resume()
 }
 document.addEventListener('pointerdown',unlock,true)
@@ -216,7 +221,11 @@ function finishSound(win,secret){
  if(secret)[1175,1480,1760].forEach((hz,i)=>ping(hz,.32+i*.077))
 }
 
+let practice=false
 function reset(d){
+ if(naiHost)naiHost.gameArea=null
+ naiHost?.host.coach.clear()
+ practice=false
  if(naiHost&&!!day!==!!d){
   $('main').classList.toggle('chasing',!!d)
   naiHost.chase(!!d)
@@ -238,38 +247,61 @@ function reset(d){
  $('#rematch').hidden=!watching
  $('#badge').textContent=d?(d===1?'第一天 · 起跑线':'第二天 · 再来一次'):rematch?'奶兔在等你！':'奶龟 · 晒太阳'
 $('#back').textContent=d?'回浅溪':'返回浅溪'
- $('#start').textContent=d?'开始比赛':'喂菜叶'
+ $('#start').textContent='开始比赛'
  $('#carrot').hidden=!d;$('#carrot').disabled=true;$('#carrot').textContent='递胡萝卜'
  $('#tip').textContent=d?'自动前进，点水面换道。按住缩壳，划过蓝色水流加速，绕开石头。':'按住奶龟往后拉，松手打水漂。白圈是弹水点，金圈是落点。试试一口气打出三连漂！'
 }
 function say(text,seconds=1.3){$('#badge').textContent=text;notice=seconds}
 function end(win,secret=false){
- if(win&&day===1)rematch=true
- if(naiHost&&win){
+ if(naiHost)naiHost.gameArea=null
+ if(!practice&&win){
+  rematch=unlocked=day===1
+ }
+ if(!practice&&naiHost&&win){
   naiHost.host.discover(day===1?'race_first':'race_second')
   if(secret)naiHost.host.raceSecret()
   try{
-   const previous=JSON.parse(localStorage.getItem(raceKey)||'{}')
-   localStorage.setItem(raceKey,JSON.stringify({day1Won:true,day2Won:day===2||!!previous?.day2Won}))
+   // 图鉴永久保留，溪边只记本轮待进行的复赛。
+   if(rematch)localStorage.setItem(raceKey,JSON.stringify({day1Won:true,day2Won:false}))
+   else localStorage.removeItem(raceKey)
   }catch{}
  }
  secretWin=secret;reverse=false;boost=stun=0
  phase=win?'won':'lost';press=null;speed=0
  say(secret?'从另一头冒出来了！':win?'奶龟先到！':'奶兔先到！')
- $('#start').textContent=win&&day===1?'回浅溪找奶兔':'再跑一次'
+ $('#start').textContent=win?(day===1?'回浅溪找奶兔':'返回浅溪'):'再跑一次'
  $('#tip').textContent=win&&day===1?'回到浅溪，点奶兔头上的红色感叹号。':'撞石 '+hits+' 次。'+(secret?'逆着水流也有路。':win?'漂亮！换一条水路还能更快吗？':'试试提前换道，缩壳滑过蓝色急流。')
- $('#carrot').disabled=true;syncScore();finishSound(win,secret)
+ $('#carrot').hidden=true;syncScore();finishSound(win,secret)
+ if(practice){
+  say(win?'练习成功！':'练习结束')
+  $('#start').textContent='正式挑战'
+  $('#tip').textContent='练习不计图鉴和比赛进度。'
+ }
+ if(naiHost){
+  const coach=naiHost.host.coach
+  const count=coach.result('race:'+day,win,practice)
+  const steps=hits?['看到前方石头','提前点石头上方或下方的水面','绕开后按住，滑进蓝色水流']:
+   ['点水面，对准蓝色水流','按住不松，缩壳加速',day===1?'奶兔醒来后，递出胡萝卜':'拖到下一道急流，接着加速']
+  coach.offer($('footer'),count,'turtle',steps,()=>startRun(true))
+ }
 }
-$('#start').onclick=()=>{
- if(!day){
+function feedLeaf(){
   if(flip)return
   snack=true;lean=2.1;tx=x;ty=y;follow=true
   left=clamp(x-view/2,0,W-view)
-  say('菜叶先抱稳！',2.1);ping(490);return
- }
+  say('菜叶先抱稳！',2.1);ping(490)
+}
+$('#start').onclick=()=>{
+ if(!day)return
  if(phase==='racing'){reset(day);return}
- if(phase==='won'&&day===1){reset(0);return}
- else reset(day)
+ if(!practice&&phase==='won'){reset(0);return}
+ startRun(false)
+}
+function startRun(training){
+ reset(day)
+ if(naiHost)naiHost.gameArea="race"
+ practice=training
+ if(practice)$('#tip').textContent='慢速练习 · 奶兔放慢了脚步，本局不计图鉴和比赛进度。'
  phase='racing';$('#carrot').disabled=false;$('#start').textContent='重新准备';tone(590,1175,.103,.21)
 }
 function acceptRematch(){
@@ -575,7 +607,7 @@ function update(dt){
   stop=Math.max(0,stop-dt);nap=Math.max(0,nap-dt)
   if(!stop&&!nap){
    // Rest on a landing, never in mid-stride.
-   const next=rx+(day===1?192:206)*dt
+   const next=rx+(day===1?192:206)*dt*(practice ? .72 : 1)
    const rest=rx<575?575:1247
    if(day===1&&rx<rest&&next>=rest){
     rx=rest;nap=1.25;tone(260,365,.062,.56);tone(440,240,.054,.48,.52)
@@ -995,6 +1027,7 @@ function draw(){
   if(visitor+23>left+view)text='奶兔 →'
  }
  if(day)text=phase==='ready'?'等待起跑':time.toFixed(1)+' 秒 · '+(x>rx?'领先':x<rx?'落后':'并排')
+ if(practice)text='练习 · '+text
  if($('#readout').textContent!==text)$('#readout').textContent=text
 }
 function resize(){
@@ -1009,10 +1042,9 @@ function tick(now){
 document.addEventListener('visibilitychange',()=>{release();last=performance.now()})
 ;(naiHost ? naiHost.decode(images) : Promise.all(images.map(img=>img.decode()))).then(ok=>{if(!ok)return;
  if(naiHost){
-  rematch=naiHost.host.hasRace()
   try{
    const saved=JSON.parse(localStorage.getItem(raceKey))
-   rematch ||= !!(saved?.day1Won||saved?.day2Won)
+   rematch=!!saved?.day1Won&&!saved.day2Won
   }catch{}
   unlocked=rematch
  }
@@ -1025,7 +1057,7 @@ document.addEventListener('visibilitychange',()=>{release();last=performance.now
  naiHost?.ready({canvas,draw,
   tool(key){
    if(key!=='secondary')return
-   if(!day&&!press&&!flip&&!$('#start').disabled){unlock();$('#start').click()}
+   if(!day&&!press&&!flip&&!$('#start').disabled){unlock();feedLeaf()}
    naiHost.host.select('primary')
   },
   leave(){reset(0)},
