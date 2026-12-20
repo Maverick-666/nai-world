@@ -5,6 +5,8 @@ const root=path.resolve(process.argv[2]),out=process.argv[3]
  const browser=await chromium.launch({channel:'chrome'})
  try{
   const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'})
+  // 此用例验证普通网络的预览图和高清补图。弱网由 scene-order 覆盖。
+  await p.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{downlink:8}}))
   const errors=[],requests=[]
   let releaseDay
   const pendingDay=new Promise(resolve=>{releaseDay=resolve})

@@ -127,6 +127,9 @@ export class ChickenScene {
         onLoad: () => this.syncHabitatReady(),
       });
     }
+  }
+
+  warmAssets() {
     this.voice.preload();
     this.audio.preloadAudioClip?.("assets/audio/crab-scream.mp3");
   }
@@ -386,7 +389,7 @@ export class ChickenScene {
     this.h = h;
     this.time += dt;
     this.setNightMode(isNight);
-    this.voice.warm();
+    if (this.habitat.bgLoaded) this.voice.warm();
     if (!this.voice.enabled || (this.voice.node && this.voice.node.ctx.state !== "running")) this.voice.stop(0);
 
     if (this.catchGame) {

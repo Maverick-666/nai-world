@@ -91,7 +91,7 @@ main:not(.chasing) #readout{right:50px}
 <script>
 const naiHost=window.frameElement?.panorama
 const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d')
-const art=["../assets/images/panorama/df45ddac3654efbb.webp","../assets/images/panorama/838d7b0a998b05f6.webp","../assets/images/panorama/733cff760ce2b168.webp","../assets/images/panorama/1effe1e9372203bf.webp","../assets/images/panorama/243a5e52d860eaef.webp","../assets/images/panorama/770a77b22dd1329d.webp","../assets/images/panorama/b0861b45c2b703f5.webp"].map((src,i)=>{const img=new Image();img.src=naiHost ? naiHost.asset(src,i===0?'preview':'motion') : src;return img})
+const art=["../assets/images/panorama/df45ddac3654efbb.webp","../assets/images/panorama/838d7b0a998b05f6.webp","../assets/images/panorama/733cff760ce2b168.webp","../assets/images/panorama/1effe1e9372203bf.webp","../assets/images/panorama/243a5e52d860eaef.webp","../assets/images/panorama/770a77b22dd1329d.webp","../assets/images/panorama/b0861b45c2b703f5.webp"].map((src,i)=>{const img=new Image();img.src=naiHost ? naiHost.initial(img,src,i===0?'preview':'motion') : src;return img})
 const clips={"bite":[0,5760],"chew":[5760,5520],"nibble":[11280,3840],"fur":[15120,12000],"toe":[27120,3840],"heel":[30960,3840],"land":[34800,3840],"skid":[38640,4320],"swish":[42960,5040],"sniff":[48000,5040],"bell":[53040,15120],"startle":[68160,7200],"happy":[75360,7200],"sigh":[82560,7200]}
 const sound={enabled:true,
  playClip(name,volume=1,rate=1){

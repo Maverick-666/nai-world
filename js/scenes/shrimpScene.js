@@ -955,7 +955,7 @@ export class ShrimpScene {
     this.sprites = {};
     for (const name of ["idle", "swim", "curl", "eat", "scared", "dash"]) {
       const img = new Image();
-      img.src = `assets/images/shrimp-${name}.webp`;
+      loadImageWithRetry(img, `assets/images/shrimp-${name}.webp`, {priority: name === "idle" ? "high" : "auto"});
       this.sprites[name] = img;
     }
 

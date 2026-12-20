@@ -142,7 +142,7 @@ const naiHost=window.frameElement?.panorama
 const $=id=>document.getElementById(id)
 const stage=$('stage'),compare=$('compare')
 const labels=['晒太阳','一愣','试探','戒备','举钳','探头','犯困','眯眼']
-const files=['../assets/images/panorama/fdbe85813698f7d5.webp','../assets/images/panorama/70691ae93e131df2.webp','../assets/images/panorama/0a0ceac7ad329a00.webp',naiHost?'../assets/images/panorama/fdbe85813698f7d5.webp':'../assets/images/panorama/04b4a6bdb881b10f.webp','../assets/images/panorama/76ce3d580e0bc134.webp','../assets/images/panorama/252d890a7f54af4d.webp','../assets/images/panorama/f55f1309cd1c2f24.webp','../assets/images/panorama/a09774fc54d49260.webp'].map((src,i)=>{const img=new Image();img.src=naiHost ? naiHost.asset(src,i<4||i===6?'motion':'mobile') : src;return img})
+const files=['../assets/images/panorama/fdbe85813698f7d5.webp','../assets/images/panorama/70691ae93e131df2.webp','../assets/images/panorama/0a0ceac7ad329a00.webp',naiHost?'../assets/images/panorama/fdbe85813698f7d5.webp':'../assets/images/panorama/04b4a6bdb881b10f.webp','../assets/images/panorama/76ce3d580e0bc134.webp','../assets/images/panorama/252d890a7f54af4d.webp','../assets/images/panorama/f55f1309cd1c2f24.webp','../assets/images/panorama/a09774fc54d49260.webp'].map((src,i)=>{const img=new Image();img.src=naiHost ? naiHost.initial(img,src,i<4||i===6?'motion':'mobile') : src;return img})
 let current=0,old=false,timer
 // Position the feet on the same ground line throughout both sequences.
 const feet=[
@@ -181,7 +181,7 @@ let width,height,base,paper=false,tool='',beamTimer,spot=null
 let den='',depth=0
 const mouth=.844
 const valley=$('valley'),caption=$('caption')
-for(const img of [valley,night])img.src=naiHost?naiHost.asset(img.dataset.src):img.dataset.src
+for(const img of [valley,night])img.src=naiHost?naiHost.initial(img,img.dataset.src):img.dataset.src
 let world,offset=0,press=null
 let x=.5,y,face=1,turn=0,turnMs=0,stride=0,speed=0,goal=null
 let last,raf=0,meal=0,biteMs=0
@@ -330,7 +330,7 @@ function center(){
 }
 function sprite(img,i,cols,dx,dy,scale){
  const cell=img.naturalWidth/cols
- ctx.drawImage(img,i%cols*cell,Math.floor(i/cols)*cell,cell,cell,-dx*scale/cell,-dy*scale/cell,scale,scale)
+ ctx.drawImage(img,i%cols*cell,Math.floor(i/cols)*cell,cell,cell,-dx*scale/(1254/cols),-dy*scale/(1254/cols),scale,scale)
 }
 const saveKey=naiHost?'nai_scorpion_valley_v1':'nai_scorpion_valley_preview_v1'
 let treasure='',swing=0,glitter=0,hook=null
@@ -339,10 +339,15 @@ function save(next){
  treasure=next
  try{localStorage.setItem(saveKey,next)}catch{}
 }
+// 道具图以原图的 724 像素格定位，弱网首批图和清晰图共用同一组锚点。
+function item(brush,x,y,w,h,...dest){
+ const k=files[4].naturalWidth/2172
+ brush.drawImage(files[4],x*k,y*k,w*k,h*k,...dest)
+}
 function icon(button,index){
  const brush=button.firstElementChild.getContext('2d')
  brush.clearRect(0,0,96,96)
- brush.drawImage(files[4],index*724,0,724,724,0,0,96,96)
+ item(brush,index*724,0,724,724,0,0,96,96)
 }
 function sparkle(px,py,r){
  ctx.save()
@@ -362,11 +367,11 @@ function mallet(px,py,size,angle,hanging=false){
  ctx.translate(px,py)
  ctx.rotate(angle)
  const split=hanging?94:0
- ctx.drawImage(files[4],0,split,724,724-split,-size*.5,size*(split/724-.13),size,size*(1-split/724))
+ item(ctx,0,split,724,724-split,-size*.5,size*(split/724-.13),size,size*(1-split/724))
  if(hanging){
   // Thread the back half of the loop behind the painted stinger.
   ctx.globalCompositeOperation='destination-over'
-  ctx.drawImage(files[4],0,0,724,split,-size*.5,-size*.13,size,size*split/724)
+  item(ctx,0,0,724,split,-size*.5,-size*.13,size,size*split/724)
  }
  ctx.restore()
 }
@@ -423,7 +428,7 @@ function crown([hx,hy]){
  ctx.translate(hx,hy)
  ctx.rotate(.014)
  shadow(ctx,0,-.012,.154,.033,'#69200b9c')
- ctx.drawImage(files[4],1480,145,656,480,-.147,-.20,.294,.215)
+ item(ctx,1480,145,656,480,-.147,-.20,.294,.215)
  if(glitter>0){
   const r=.055*Math.sin(glitter/850*Math.PI)
   sparkle(.045,-.18,r)
@@ -451,7 +456,7 @@ function drawMine(){
  const gx=rockX+(gemX-rockX)*t,gy=rockY+(gemY-rockY)*t-base*.71*t*(1-t)
  const s=Math.max(42,base*.235)
  shadow(ctx,gemX,gemY+s*.38,s*.47,s*.09,'#743616ad')
- ctx.drawImage(files[4],724,0,724,724,gx-s/2,gy-s/2,s,s)
+ item(ctx,724,0,724,724,gx-s/2,gy-s/2,s,s)
  sparkle(gx+s*.16,gy-s*.27,s*.15)
 }
 function wear(){
@@ -525,7 +530,8 @@ function render(){
   ctx.translate(p.cx,p.cy)
   ctx.scale(p.size*f.side,p.size)
   shadow(ctx,reach,.045,.1,.023,'#462400b0')
-  ctx.drawImage(files[7],231,354,60,33,reach-30/400,(354-9)/400-.89,60/400,33/400)
+  const k=files[7].naturalWidth/1254
+  ctx.drawImage(files[7],231*k,354*k,60*k,33*k,reach-30/400,(354-9)/400-.89,60/400,33/400)
   ctx.restore()
  }
  if(goal&&!food.length&&!meal){

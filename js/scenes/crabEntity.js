@@ -1,3 +1,4 @@
+import { loadImageWithRetry } from "../imgLoader.js";
 import { viewport } from "../viewport.js?v=2.7.0";
 
 /**
@@ -74,7 +75,7 @@ export class NaiCrab {
     this.sprites = {};
     for (const name of ["idle", "happy", "guard", "walk"]) {
       const img = new Image();
-      img.src = `assets/images/crab-${name}.webp`;
+      loadImageWithRetry(img, `assets/images/crab-${name}.webp`, {priority: name === "idle" ? "high" : "auto"});
       this.sprites[name] = img;
     }
   }

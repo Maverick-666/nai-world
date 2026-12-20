@@ -113,7 +113,10 @@ export class SoundEngine {
       }
     }
 
-    if (!this.sceneAudio) this._decodeCustomLaughIfReady();
+    // 首次手势也可能是切换物种，让切换先决定是否需要通用笑声。
+    if (this.habitatWarmed) setTimeout(() => {
+      if (this.habitatWarmed) this._decodeCustomLaughIfReady();
+    }, 100);
     this._decodePrefetchedClips();
     this._syncSnakeBgm();
     return true;
@@ -269,15 +272,20 @@ export class SoundEngine {
   setHabitat(habitat, sceneAudio = false) {
     // 全景地图自带环境声。首次手势不重复合成主场景噪声，离开旧场景时淡出。
     this.sceneAudio = sceneAudio;
+    this.habitatWarmed = false;
     if (sceneAudio && this.oceanGain) {
       for (const gain of [this.oceanGain, this.forestGain, this.savannaGain]) {
         gain.gain.setTargetAtTime(0, this.ctx.currentTime, .04);
       }
     } else if (!sceneAudio && this.ctx && !this.oceanGain) {
       this._setupAmbientLoops();
-      this._decodeCustomLaughIfReady();
     }
     this.habitat = habitat;
+  }
+
+  preloadHabitat(habitat) {
+    this.habitatWarmed = true;
+    this._decodeCustomLaughIfReady();
     if (habitat === "crab") {
       this.preloadAudioClip("assets/audio/crab-scream.mp3");
     } else if (habitat === "shrimp") {

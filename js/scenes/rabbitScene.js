@@ -287,7 +287,7 @@ class NaiRabbit {
     const names = ["idle", "hop", "lie", "shy", "carrot"];
     for (const n of names) {
       const img = new Image();
-      img.src = `assets/images/rabbit-${n}.webp?v=2.2.2`;
+      loadImageWithRetry(img, `assets/images/rabbit-${n}.webp?v=2.2.2`, {priority: n === "idle" ? "high" : "auto"});
       this.sprites[n] = img;
     }
 

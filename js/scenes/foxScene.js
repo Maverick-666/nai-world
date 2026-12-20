@@ -77,33 +77,60 @@ export class FoxScene {
     let loaded = 0;
     for (const name of first) {
       this.images[name] = loadImageWithRetry(new Image(), "assets/images/autumn-v5/"+name+".webp", {
-        priority:"high", onLoad:() => {
+        priority:"high", onLoad:img => {
+          // 秋林的水纹、落脚点和越框动作使用原图像素坐标。
+          if (img.src.includes("/light-v51/")) this.light = true;
+          if (img.src.includes("/light-v51/") && name !== "idle") {
+            const sheet = document.createElement("canvas");
+            const bg = name === "bank" || name === "glade";
+            sheet.width = bg ? 2172 : 1254;
+            sheet.height = bg ? 724 : 1254;
+            sheet.getContext("2d").drawImage(img,0,0,sheet.width,sheet.height);
+            this.images[name] = sheet;
+          }
           if (++loaded !== first.length || this.disposed) return;
           this.forest = makeForest(this.images);
           delete this.images.glade;
           delete this.images.bank;
           this.habitat.bgLoaded = true;
-          this.loadExtras();
+          if (!this.light) this.warmAssets();
         },
       });
     }
   }
-  loadExtras() {
+  warmAssets() {
+    if (this.preloaded) return;
+    this.preloaded = true;
+    this.pendingImages = new Set();
     const queue = ["carry","pounce","hug","meal","play","maple","hide","dig","litter","prank","oak","secret"];
+    if (this.light && !navigator.connection?.saveData) {
+      queue.push("idle","walk","express","study","bank","glade");
+    }
     const next = () => {
       if (this.disposed || !queue.length) return;
       const key = queue.shift();
       const image = new Image();
+      this.pendingImages.add(image);
       // 首次失败即释放队列位置，后台重试成功时只更新图片。
       const advance = () => {
+        this.pendingImages.delete(image);
         image.removeEventListener("load", advance);
         image.removeEventListener("error", advance);
         next();
       };
       image.addEventListener("error", advance);
       image.addEventListener("load", advance);
-      loadImageWithRetry(image, "assets/images/fox-"+key+".webp", {
-        priority:"low", onLoad:img => { if (!this.disposed) this.images[key] = img; }
+      const path = ["idle","walk","express","study","bank","glade"].includes(key) ? "autumn-v5/" : "fox-";
+      loadImageWithRetry(image, "assets/images/"+path+key+".webp", {
+        priority:"low", onLoad:img => {
+          if (this.disposed) return;
+          this.images[key] = img;
+          if (this.images.glade && this.images.bank) {
+            this.forest = makeForest(this.images);
+            delete this.images.glade;
+            delete this.images.bank;
+          }
+        }
       });
     };
     next();
@@ -113,6 +140,10 @@ export class FoxScene {
     this.tricks.cancelTheft();
     this.sound.stop();
     this.disposed = true;
+    for (const image of this.pendingImages || []) {
+      image.onerror = null;
+      image.removeAttribute("src");
+    }
     this.forest = null;
     this.keys.clear();
     this.onPointerUp(true);

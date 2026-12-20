@@ -1,3 +1,4 @@
+import { weakMobile } from "../imgLoader.js";
 // 地图按需载入。地图内保留自己的坐标、触控和动画，外层管理工具、图鉴及设置。
 import { loadFoley } from "../panoramaAudio.js";
 import { observeAudio } from "../loadMetrics.js";
@@ -51,6 +52,7 @@ export class PanoramaScene {
   }
 
   init() {
+    this.light = weakMobile();
     if (this.meta.id !== "turtle") {
       this.audioRequest = new AbortController();
       this.foley = loadFoley(this.meta.id, "assets/audio/panorama/", this.audioRequest.signal);
@@ -81,21 +83,35 @@ export class PanoramaScene {
     return src.replace("/panorama/", "/panorama/" + group + "-v51/");
   }
 
-  // 只为实际画到的背景补清晰图。解码完成前或请求失败时继续绘制轻量图。
+  initial(img, src, group = "mobile") {
+    const normal = this.asset(src, group);
+    if (!this.light) return normal;
+    img.normal = normal;
+    return src.replace("/panorama/", "/panorama/light-v51/");
+  }
+
+  // 只为画到的背景补图。连切时让下一张地图先用带宽。
   background(img) {
     if (img.detail) return img.detail;
     img.detail = img;
-    if (img.src.includes("/preview-v51/") && !navigator.connection?.saveData) {
-      const full = new this.frame.contentWindow.Image();
-      full.fetchPriority = "low";
-      full.src = img.src.replace("/preview-v51/", "/mobile-v51/");
-      full.decode().then(() => {
-        if (!this.frame.isConnected) return;
-        img.detail = full;
-        this.view?.draw();
-      }, () => {});
+    const src = img.normal || img.src;
+    if (src.includes("/preview-v51/") && !navigator.connection?.saveData) {
+      const load = () => this.upgrade(img, src.replace("/preview-v51/", "/mobile-v51/"));
+      if (this.light) this.frame.contentWindow.setTimeout(load, 1200);
+      else load();
     }
     return img;
+  }
+
+  async upgrade(img, src) {
+    const full = new this.frame.contentWindow.Image();
+    full.fetchPriority = "low";
+    full.src = src;
+    try { await full.decode(); } catch { return; }
+    if (!this.frame.isConnected) return;
+    if (img.detail) img.detail = full;
+    else img.src = full.src;
+    this.view?.draw();
   }
 
   async decode(images) {
@@ -106,7 +122,7 @@ export class PanoramaScene {
         try {
           await img.decode();
         } catch (error) {
-          const fallback = img.src.replace(/\/(?:preview|mobile|motion)-v51\//, "/");
+          const fallback = img.src.replace(/\/(?:preview|mobile|motion|light)-v51\//, "/");
           if (!this.frame.isConnected || fallback === img.src) throw error;
           img.src = fallback;
           await img.decode();
@@ -117,6 +133,21 @@ export class PanoramaScene {
     } catch (error) {
       if (this.frame.isConnected) window.dispatchEvent(new Event("nai:scene-error"));
       return false;
+    }
+    // 小图可能先于拟音完成。给首触留出解码时间，单个音频卡住也能进场。
+    if (this.light && this.foley && this.frame.isConnected) {
+      await Promise.race([this.foley, new Promise(resolve => setTimeout(resolve, 300))]);
+    }
+    if (this.light && this.frame.isConnected && !navigator.connection?.saveData) {
+      // 一次只补一张，退出地图时随 iframe 停止。
+      this.frame.contentWindow.setTimeout(async () => {
+        for (const img of images) {
+          if (!this.frame.isConnected) break;
+          if (img.normal && !img.normal.includes("/preview-v51/")) {
+            await this.upgrade(img, img.normal);
+          }
+        }
+      }, 1800);
     }
     return this.frame.isConnected;
   }

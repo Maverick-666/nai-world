@@ -357,10 +357,10 @@ export class HabitatHandController {
     });
   }
 
-  setSpecies(speciesId) {
+  setSpecies(speciesId, preload = true) {
     if (HAND_RIGS[speciesId]) {
       this.speciesId = speciesId;
-      this.ensureLoaded(speciesId);
+      if (preload) this.ensureLoaded(speciesId);
     }
     this.progress = 0;
     this.tilt = 0;

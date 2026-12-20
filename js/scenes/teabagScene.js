@@ -1628,10 +1628,10 @@ export class TeabagScene {
       const frame = poseKey === "guard" ? [561, 21, 452, 497] : [22, 21, 493, 497];
       ctx.drawImage(this.sprites.squeeze, ...frame, -drawW / 2, -drawH / 2, drawW, drawH);
     } else if (spinFrames[poseKey] && this.sprites.spin?.naturalWidth) {
-      ctx.drawImage(this.sprites.spin, ...spinFrames[poseKey], -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.drawImage(this.sprites.spin, ...spinFrames[poseKey].map(v => v * this.sprites.spin.naturalWidth / 1254), -drawW / 2, -drawH / 2, drawW, drawH);
       if (poseKey === "dizzy") drawDizzyStars(ctx, drawW, drawH, this.swirl.glide);
     } else if (poses[poseKey] && this.sprites.poses?.naturalWidth) {
-      ctx.drawImage(this.sprites.poses, ...poses[poseKey], -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.drawImage(this.sprites.poses, ...poses[poseKey].map(v => v * this.sprites.poses.naturalWidth / 1254), -drawW / 2, -drawH / 2, drawW, drawH);
       if (doze > 0) drawDoze(ctx, drawW, drawH, doze);
     } else ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
     ctx.restore();
@@ -2468,7 +2468,10 @@ export class TeabagScene {
     ctx.beginPath();
     ctx.ellipse(x, L.cupBottom - w * .04, w * .48, w * .085, 0, 0, 2 * Math.PI);
     ctx.fill();
-    if (tin?.naturalWidth) ctx.drawImage(tin, 16, 49, 688, 395, x - w / 2, y, w, w * .57);
+    if (tin?.naturalWidth) {
+      const k = tin.naturalWidth / 720;
+      ctx.drawImage(tin, 16*k, 49*k, 688*k, 395*k, x - w / 2, y, w, w * .57);
+    }
     if (this.bagState !== "dropping") {
       const drag = this.tinPress?.pos;
       const hide = this.peekTime === null ? 0 : Math.min(1, this.peekTime / .85);

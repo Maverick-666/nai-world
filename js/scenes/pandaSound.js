@@ -16,8 +16,9 @@ export class PandaSound {
     }
     if (!this.loading) {
       this.loading = true;
+      this.requests = new AbortController();
       for (const id of clips) {
-        fetch("assets/audio/panda/" + id + ".mp3")
+        fetch("assets/audio/panda/" + id + ".mp3", {signal:this.requests.signal})
           .then(r => r.arrayBuffer()).then(bytes => ctx.decodeAudioData(bytes))
           .then(buf => { this.buffers[id] = buf; })
           .catch(() => {});

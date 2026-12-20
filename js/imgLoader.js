@@ -3,13 +3,73 @@
  * 解决国内安卓/微信/抖音内置浏览器访问海外边缘节点偶发丢包导致背景不显示的问题
  */
 let collecting;
+const later = new WeakMap();
+const waiting = new WeakSet();
+let timer, pauseImage;
+
+export function firstImagesReady(scene) {
+  return !waiting.has(scene);
+}
+
+export function weakMobile() {
+  if (typeof matchMedia !== "function" || !matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 540px)").matches) return false;
+  const net = navigator.connection;
+  // 内置浏览器可能没有网络类型，用本页已完成的大文件传输估算。
+  return net?.saveData || (net?.downlink ? net.downlink <= 1.5 :
+    performance.getEntriesByType("resource").some(r => r.transferSize > 80000 &&
+      r.responseEnd - r.responseStart > r.transferSize / 180));
+}
+
+// 仅在普通生境可以互动以后串行补图。切走即暂停，返回缓存场景后接着取。
+export function setImageScene(scene) {
+  clearTimeout(timer);
+  pauseImage?.();
+  pauseImage = null;
+  timer = null;
+  const queue = later.get(scene);
+  if (!queue?.length) return;
+  const job = timer = setTimeout(async () => {
+    while (job === timer && queue.length) {
+      const load = queue.shift();
+      pauseImage = () => {
+        if (load.img.complete) return;
+        load.img.onerror = null;
+        load.img.removeAttribute("src");
+        queue.unshift(load);
+      };
+      try { await load.run(); } catch {} // 图片本身负责失败重试
+    }
+    if (job === timer) pauseImage = null;
+  }, 600);
+}
+
+const previews = new Set(`
+  bg-lamp-desk-topdown bg-lamp-day bg-lamp-night bg-egg-day bg-egg-night bg-pterosaur-day bg-pterosaur-night
+  bg-tearoom-day bg-tearoom-night bg-snake-day bg-snake-night bg-capybara-day bg-capybara-night
+  glacier-day glacier-night savanna-day savanna-night chicken-yard-day chicken-yard-night
+  panda-grove-day panda-grove-night forest-moss meadow-day beach-day tank-day
+  lamp-mini-walk1 lamp-mini-walk2 lamp-enemy-snake puzzle-scorpion-a2 lamp-item-battery lamp-item-bulb lamp-item-bolt lamp-prop-book lamp-prop-mug lamp-prop-switch
+  lamp-on lamp-off lamp-pet lamp-run autumn-v5/glade autumn-v5/bank
+  autumn-v5/idle autumn-v5/study autumn-v5/walk autumn-v5/express teatime-v5/cup-empty teatime-v5/cup-clear
+  teatime-v5/cup teatime-v5/poses teatime-v5/spin teabag-tin teabag-tug teabag-reach
+  teabag-idle teabag-spoon
+`.trim().split(/\s+/));
 
 // 只统计场景构造期间发起的图片，不把后续彩蛋和重试计作新资源。
 export function trackSceneImages(create, progress) {
   const images = [];
-  collecting = images;
+  collecting = {images, weak: weakMobile(), required: [], extra: [], full: []};
   try {
     const scene = create();
+    if (collecting.weak) {
+      later.set(scene, [...collecting.extra, ...collecting.full]);
+      // 背景先到时，不能把还缺主角的画面计入就绪。
+      let remaining = collecting.required.length;
+      if (remaining) waiting.add(scene);
+      for (const img of collecting.required) {
+        img.addEventListener("load", () => { if (--remaining === 0) waiting.delete(scene); }, { once: true });
+      }
+    }
     let done = 0;
     for (const img of images) {
       img.addEventListener("load", () => progress(scene, ++done, images.length), { once: true });
@@ -21,7 +81,26 @@ export function trackSceneImages(create, progress) {
 }
 
 export function loadImageWithRetry(img, src, options = {}) {
-  collecting?.push(img);
+  let preview = false;
+  if (collecting?.weak) {
+    if (options.priority === "high") collecting.required.push(img);
+    const name = src.replace("assets/images/", "").replace(/\.webp$/, "");
+    preview = previews.has(name);
+    if (!preview && options.priority !== "high") {
+      collecting.extra.push({img, run: () => loadImageWithRetry(img, src, options).decode()});
+      return img;
+    }
+    if (preview && !navigator.connection?.saveData && !name.startsWith("autumn-v5/")) {
+      const full = new Image();
+      collecting.full.push({img:full, async run() {
+        full.fetchPriority = "low";
+        full.src = src;
+        await full.decode();
+        if (preview) img.src = src;
+      }});
+    }
+  }
+  collecting?.images.push(img);
   const { priority = "auto", maxRetries = 3, onLoad = null } = options;
   let attempts = 0;
 
@@ -39,6 +118,11 @@ export function loadImageWithRetry(img, src, options = {}) {
   };
 
   img.onerror = () => {
+    if (preview) {
+      preview = false;
+      img.src = src;
+      return;
+    }
     if (attempts >= maxRetries) return;
     attempts += 1;
     const delay = 550 * Math.pow(2, attempts - 1); // 550ms -> 1100ms -> 2200ms
@@ -48,6 +132,6 @@ export function loadImageWithRetry(img, src, options = {}) {
     }, delay);
   };
 
-  img.src = src;
+  img.src = preview ? src.replace("assets/images/", "assets/images/light-v51/") : src;
   return img;
 }

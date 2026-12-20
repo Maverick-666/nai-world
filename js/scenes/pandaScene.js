@@ -1,5 +1,5 @@
 import { viewport } from "../viewport.js?v=4.0.0-p0";
-import { loadImageWithRetry } from "../imgLoader.js";
+import { loadImageWithRetry, weakMobile } from "../imgLoader.js";
 import { PandaSound } from "./pandaSound.js";
 
 const sheets = ["01-touch","02-bamboo","03-apple","04-rest","05-climb","06-endings","07-walk","08-embrace","keeper","props","09-rescue"];
@@ -47,9 +47,11 @@ export class PandaScene {
   init(w,h) {
     this.w = w;
     this.h = h;
+    this.light=weakMobile();
     this.load(sheets[0],"high");
     this.load("keeper");
     this.load("09-rescue");
+    if (this.light) this.warmAssets();
   }
   setNightMode(night) {
     this.night = night;
@@ -61,6 +63,11 @@ export class PandaScene {
   getAmbienceMetric() { return .12; }
   isHoveringEasterHotspot() { return false; }
   onKeyAction() {}
+  warmAssets() {
+    if (this.preloaded) return;
+    this.preloaded=true;
+    for (const id of sheets.slice(1)) this.load(id,"low");
+  }
   onResize(prevW,prevH,w,h) {
     this.w=w;
     this.h=h;
@@ -73,6 +80,13 @@ export class PandaScene {
   }
   dispose() {
     this.sound.stop();
+    this.sound.requests?.abort();
+    for (const img of Object.values(this.images)) {
+      if (img.src && !img.complete) {
+        img.onerror = null;
+        img.removeAttribute("src");
+      }
+    }
     this.press=null;
     this.images={};
   }
@@ -198,10 +212,7 @@ export class PandaScene {
     this.habitat.bgLoaded=!!(this.images[this.bg]?.naturalWidth && this.images[sheets[0]]?.naturalWidth);
     if (!visible) { this.onPointerUp(true); return; }
     if (!this.habitat.bgLoaded) return;
-    if (!this.preloaded) {
-      this.preloaded=true;
-      for (const id of sheets.slice(1)) this.load(id,"low");
-    }
+    if (!this.light) this.warmAssets();
     this.input=input;
     this.time+=dt;
     this.t+=dt*this.tempo;

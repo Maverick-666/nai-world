@@ -1,4 +1,4 @@
-import { trackSceneImages } from "./imgLoader.js";
+import { firstImagesReady, setImageScene, trackSceneImages, weakMobile } from "./imgLoader.js";
 import { community, activity, loadMetrics, funnel, sendTiming } from "./session.js";
 import { createCoach } from "./coach.js";
 import { createFrameSampler, observeAudio } from "./loadMetrics.js";
@@ -24,23 +24,8 @@ import {
 } from "./community.js?v=5.1.3";
 import { V5_SURVEYS } from "./v5-surveys.js";
 import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.3";
-import { CrabScene } from "./scenes/crabScene.js?v=2.5.0";
-import { BirdScene } from "./scenes/birdScene.js?v=2.5.0";
-import { ElephantScene } from "./scenes/elephantScene.js?v=3.2.1";
-import { RabbitScene } from "./scenes/rabbitScene.js?v=2.5.0";
 import { PanoramaScene } from "./scenes/panoramaScene.js";
-import { ShrimpScene } from "./scenes/shrimpScene.js?v=2.5.0";
-import { PenguinScene } from "./scenes/penguinScene.js?v=2.5.0";
-import { PterosaurScene } from "./scenes/pterosaurScene.js?v=4.3.1";
-import { EggScene } from "./scenes/eggScene.js?v=4.3.1";
-import { ChickenScene } from "./scenes/chickenScene.js?v=4.3.1";
-import { CapybaraScene } from "./scenes/capybaraScene.js?v=4.3.1";
-import { SnakeScene } from "./scenes/snakeScene.js?v=4.3.5";
 import { FoxDock } from "./scenes/foxDock.js";
-import { FoxScene } from "./scenes/foxScene.js";
-import { PandaScene } from "./scenes/pandaScene.js?v=4.2.2";
-import { LampScene } from "./scenes/lampScene.js?v=4.3.5";
-import { TeabagScene } from "./scenes/teabagScene.js?v=5.0.0";
 
 const stageShell = document.getElementById("stageShell");
 const stageFrame = document.getElementById("stageFrame");
@@ -157,7 +142,10 @@ window.addEventListener("nai:scene-error", () => {
   loadMetrics.stop("error");
   loadingFailed();
 });
+let warmTimer;
 function beginLoading(id, phase = "switch") {
+  clearTimeout(warmTimer);
+  setImageScene(null);
   if (!document.hidden) loadMetrics.begin(id, phase, phase === "enter" ? performance.getEntriesByName("nai-enter")[0]?.startTime : undefined);
   stopFirstHint();
   clearTimeout(sceneTimeout);
@@ -171,6 +159,7 @@ function beginLoading(id, phase = "switch") {
   loadingCaption.textContent = loadingLines[id];
   loadingAnimal.hidden = false;
   loadingAnimal.onerror = () => { loadingAnimal.hidden = true; };
+  loadingAnimal.classList.toggle("cat", id === "cat");
   loadingAnimal.src = "assets/images/loading-v51/" + id + ".webp";
   stageLoading.hidden = false;
 }
@@ -219,6 +208,17 @@ function completeChallenge(species) {
 }
 let pendingChallenge = null;
 function startupReady() {
+  if (pendingModule) return;
+  setImageScene(activeScene);
+  if (!(activeScene instanceof PanoramaScene)) {
+    // 先让场景接收手势。尚未预热时，实际操作仍会直接请求对应素材。
+    warmTimer = setTimeout(() => {
+      easterEgg.ensureSpeciesLoaded(currentSpeciesId);
+      handController.ensureLoaded(handController.speciesId);
+      if (!audio.habitatWarmed) audio.preloadHabitat(currentSpeciesId);
+      activeScene?.warmAssets?.();
+    }, weakMobile() ? 600 : 250);
+  }
   rememberLastSpecies(currentSpeciesId);
   loadMetrics.ready();
   funnel("scene");
@@ -897,7 +897,7 @@ function panorama(id) {
     },
     loaded: startupReady,
     audioReady: bucket => sendTiming("audio", id, bucket),
-    progress: reportLoading,
+    progress: (done, total) => { if (!pendingModule) reportLoading(done, total); },
     input(e) {
       if (!e.isPrimary) return;
       hasUserInteracted = true;
@@ -938,24 +938,41 @@ function panorama(id) {
   });
 }
 
-// 按需懒加载场景工厂：首屏仅实例化当前 1 个物种，避免同时并发 60+ 图片请求挤爆安卓/弱网带宽
+// 全景玩法由各自的 iframe 载入，其他物种首次选中时再下载对应模块。
+const sceneModules = {
+  crab: () => import("./scenes/crabScene.js?v=2.5.0"),
+  bird: () => import("./scenes/birdScene.js?v=2.5.0"),
+  elephant: () => import("./scenes/elephantScene.js?v=3.2.1"),
+  rabbit: () => import("./scenes/rabbitScene.js?v=2.5.0"),
+  shrimp: () => import("./scenes/shrimpScene.js?v=2.5.0"),
+  penguin: () => import("./scenes/penguinScene.js?v=2.5.0"),
+  pterosaur: () => import("./scenes/pterosaurScene.js?v=4.3.1"),
+  egg: () => import("./scenes/eggScene.js?v=4.3.1"),
+  chicken: () => import("./scenes/chickenScene.js?v=4.3.1"),
+  capybara: () => import("./scenes/capybaraScene.js?v=4.3.1"),
+  snake: () => import("./scenes/snakeScene.js?v=4.3.5"),
+  fox: () => import("./scenes/foxScene.js"),
+  panda: () => import("./scenes/pandaScene.js?v=4.2.2"),
+  lamp: () => import("./scenes/lampScene.js?v=4.3.5"),
+  teabag: () => import("./scenes/teabagScene.js?v=5.0.0"),
+};
 const SCENE_FACTORIES = {
-  crab: () => new CrabScene(audio),
-  bird: () => new BirdScene(audio),
-  elephant: () => new ElephantScene(audio, { onScreenSpray: () => screenWater.spray() }),
-  rabbit: () => new RabbitScene(audio),
+  crab: ({ CrabScene }) => new CrabScene(audio),
+  bird: ({ BirdScene }) => new BirdScene(audio),
+  elephant: ({ ElephantScene }) => new ElephantScene(audio, { onScreenSpray: () => screenWater.spray() }),
+  rabbit: ({ RabbitScene }) => new RabbitScene(audio),
   scorpion: () => panorama("scorpion"),
   mouse: () => panorama("mouse"),
-  shrimp: () => new ShrimpScene(audio),
+  shrimp: ({ ShrimpScene }) => new ShrimpScene(audio),
   cat: () => panorama("cat"),
   dog: () => panorama("dog"),
-  penguin: () => new PenguinScene(audio),
-  pterosaur: () => new PterosaurScene(audio),
+  penguin: ({ PenguinScene }) => new PenguinScene(audio),
+  pterosaur: ({ PterosaurScene }) => new PterosaurScene(audio),
   turtle: () => panorama("turtle"),
-  egg: () => new EggScene(audio),
-  chicken: () => new ChickenScene(audio),
-  capybara: () => new CapybaraScene(audio),
-  snake: () => {
+  egg: ({ EggScene }) => new EggScene(audio),
+  chicken: ({ ChickenScene }) => new ChickenScene(audio),
+  capybara: ({ CapybaraScene }) => new CapybaraScene(audio),
+  snake: ({ SnakeScene }) => {
     const sc = new SnakeScene(audio);
     sc.onArcadeRunEnd = (info) => {
       if (info?.phase === "won") completeChallenge("snake");
@@ -968,7 +985,7 @@ const SCENE_FACTORIES = {
     };
     return sc;
   },
-  fox: () => new FoxScene(audio, () => setTool("primary"),
+  fox: ({ FoxScene }) => new FoxScene(audio, () => setTool("primary"),
     new FoxDock(canvas,toolSecondaryBtn,
       () => verticalDock || forcedLandscape || isNativeMobileLandscape() || matchMedia("(pointer: coarse)").matches,
       () => forcedLandscape),
@@ -989,7 +1006,7 @@ const SCENE_FACTORIES = {
       for (const label of names) handleStateDiscovery("fox", states.find(s => s.label === label).key);
       if (names.length > 1) showToast("奶狐狸 · " + name);
     }, key => handleStateDiscovery("fox", key)),
-  panda: () => new PandaScene(audio, {
+  panda: ({ PandaScene }) => new PandaScene(audio, {
     hand: () => setTool("primary"),
     record: key => handleStateDiscovery("panda", key),
     found: () => community.hasFind,
@@ -999,8 +1016,8 @@ const SCENE_FACTORIES = {
         canvasW*(activeScene.x-.5), canvasH*.335 - activeScene.size*.42);
     },
   }),
-  lamp: () => new LampScene(audio),
-  teabag: () => new TeabagScene(audio),
+  lamp: ({ LampScene }) => new LampScene(audio),
+  teabag: ({ TeabagScene }) => new TeabagScene(audio),
 };
 const scenes = {};
 
@@ -1312,27 +1329,28 @@ function resizeCanvas() {
   updateDockArrows();
 }
 
-function getOrCreateScene(speciesId) {
+function getOrCreateScene(speciesId, module) {
   if (!scenes[speciesId] && SCENE_FACTORIES[speciesId]) {
     scenes[speciesId] = trackSceneImages(() => {
-      const sc = SCENE_FACTORIES[speciesId]();
+      const sc = SCENE_FACTORIES[speciesId](module);
       sc.init(canvasW, canvasH);
       sc.setNightMode(isNight, true);
       return sc;
     }, (scene, done, total) => {
-      if (activeScene === scene) reportLoading(done, total);
+      if (!pendingModule && activeScene === scene) reportLoading(done, total);
     });
   }
   return scenes[speciesId];
 }
 
 resizeCanvas();
-beginLoading(currentSpeciesId, "enter");
-activeScene = getOrCreateScene(currentSpeciesId);
+let pendingModule = null;
 function retryScene() {
   if (stageLoading.hidden) return;
-  activeScene.dispose?.();
+  if (pendingModule) return applySpeciesUI(pendingModule.id, true, "retry");
+  activeScene?.dispose?.();
   delete scenes[currentSpeciesId];
+  activeScene = null;
   applySpeciesUI(currentSpeciesId, true, "retry");
 }
 sceneRetry.addEventListener("click", retryScene);
@@ -1372,30 +1390,52 @@ if (landscapeBtn) {
 }
 
 /** 同步底部工具栏、物种档案卡与标题到当前选中物种 */
-function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
+async function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
   if (pendingChallenge?.species !== speciesId) pendingChallenge = null;
+  if (pendingModule && activeScene && currentSpeciesId === speciesId) {
+    pendingModule = null;
+    beginLoading(speciesId, phase);
+    if (activeScene instanceof PanoramaScene && activeScene.view) startupReady();
+    return;
+  }
+  pendingModule = null;
+  if (withFade || !scenes[speciesId]) beginLoading(speciesId, phase);
+  if (activeScene && speciesId !== currentSpeciesId &&
+      (activeScene instanceof PanoramaScene || currentSpeciesId === "panda" || currentSpeciesId === "fox")) {
+    document.getElementById("findReveal")?.remove();
+    activeScene.dispose();
+    delete scenes[currentSpeciesId];
+    activeScene = null;
+    input.down = input.active = false;
+  }
+  let module;
+  if (!scenes[speciesId] && sceneModules[speciesId]) {
+    // 下载期间允许重新选择。迟到的模块不能替换新场景或结束它的进度条。
+    const request = pendingModule = { id: speciesId };
+    try {
+      module = await sceneModules[speciesId]();
+    } catch {
+      if (pendingModule === request) window.dispatchEvent(new Event("nai:scene-error"));
+      return;
+    }
+    if (pendingModule !== request) return;
+    pendingModule = null;
+  }
   activity.reset();
   sizeTween = null;
   stopLikeHold();
   hideToolHint();
   if (currentSpeciesId === "chicken" && speciesId !== "chicken") activeScene?.onPointerUp(true);
   if (currentSpeciesId === "lamp" && speciesId !== "lamp") {
-    activeScene.exitAdventure();
+    activeScene?.exitAdventure();
     syncLampControls();
-  }
-  if ((activeScene instanceof PanoramaScene || currentSpeciesId === "panda" || currentSpeciesId === "fox") && speciesId !== currentSpeciesId) {
-    activeScene.dispose();
-    delete scenes[currentSpeciesId];
-    document.getElementById("findReveal")?.remove();
-    input.down = input.active = false;
   }
   currentSpeciesId = speciesId;
   if (dockSeries.value !== "all" && SPECIES_CATALOG.find(sp => sp.id === speciesId)?.series !== dockSeries.value) {
     dockSeries.value = "all";
     filterDock();
   }
-  if (withFade || !scenes[speciesId]) beginLoading(speciesId, phase);
-  activeScene = getOrCreateScene(speciesId);
+  activeScene = getOrCreateScene(speciesId, module);
   if (speciesId === "panda") community.syncObservation();
   if (speciesId === "fox") community.syncObservation(false, "02");
   if (speciesId === "cat") {
@@ -1405,8 +1445,12 @@ function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
   }
   document.documentElement.setAttribute("data-habitat", speciesId);
   audio.setHabitat(speciesId, activeScene instanceof PanoramaScene);
-  handController.setSpecies(speciesId === "fox" ? "rabbit" : speciesId);
-  easterEgg.setSpecies(speciesId);
+  if (!(activeScene instanceof PanoramaScene)) {
+    const preload = !weakMobile();
+    if (preload) audio.preloadHabitat(speciesId);
+    easterEgg.setSpecies(speciesId);
+    handController.setSpecies(speciesId === "fox" ? "rabbit" : speciesId, preload);
+  }
   activeScene.setNightMode(isNight, true);
   syncChickenControls();
   syncSnakeControls();
@@ -1537,6 +1581,7 @@ function getCanvasPoint(e) {
 }
 
 function updateCursorMode() {
+  if (!activeScene) return;
   if (activeScene instanceof PanoramaScene) {
     stageFrame.removeAttribute("data-cursor");
     return;
@@ -1585,6 +1630,7 @@ canvas.addEventListener("touchmove", e => {
 }, {passive:false});
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (!activeScene || pendingModule) return;
   if ((currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
   e.preventDefault();
   hasUserInteracted = true;
@@ -1637,6 +1683,7 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 
 canvas.addEventListener("pointermove", (e) => {
+  if (!activeScene || pendingModule) return;
   if ((currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || isSnakeArcadeActive() || currentSpeciesId === "panda" || currentSpeciesId === "fox") && !e.isPrimary) return;
   const p = getCanvasPoint(e);
   input.isTouch = e.pointerType === "touch";
@@ -1708,7 +1755,7 @@ window.addEventListener("blur", (event) => {
   if (isSnakeArcadeActive() || currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox") handlePointerUp(event);
 });
 document.addEventListener("visibilitychange", (event) => {
-  if (document.hidden && (currentSpeciesId === "panda" || currentSpeciesId === "fox")) activeScene.sound.stop();
+  if (document.hidden && (currentSpeciesId === "panda" || currentSpeciesId === "fox")) activeScene?.sound.stop();
   if (document.hidden && isLampAdventureActive()) activeScene.clearAdventureInput();
   if (document.hidden && (isSnakeArcadeActive() || currentSpeciesId === "chicken" || currentSpeciesId === "capybara" || currentSpeciesId === "teabag" || currentSpeciesId === "lamp" || currentSpeciesId === "panda" || currentSpeciesId === "fox")) handlePointerUp(event);
 });
@@ -1727,7 +1774,7 @@ stageFrame.addEventListener("keydown", (e) => {
     e.preventDefault();
     autoUnlockAudioOnFirstGesture();
     activity.input();
-    activeScene.onKeyAction?.(canvasW, easterEgg);
+    activeScene?.onKeyAction?.(canvasW, easterEgg);
     if (currentSpeciesId === "chicken") syncChickenControls();
   }
 });
@@ -1739,7 +1786,7 @@ for (const btn of speciesBtns) {
     hasUserInteracted = true;
     autoUnlockAudioOnFirstGesture();
     const target = btn.dataset.species;
-    if (target && target !== currentSpeciesId && SCENE_FACTORIES[target]) {
+    if (target && target !== (pendingModule?.id ?? currentSpeciesId) && SCENE_FACTORIES[target]) {
       applySpeciesUI(target, true);
     }
   });
@@ -1913,7 +1960,7 @@ function syncToolButtons(tool) {
 }
 
 function setTool(tool) {
-  if (isAnyQuestActive()) return;
+  if (!activeScene || isAnyQuestActive()) return;
   syncToolButtons(tool);
   activeScene.onToolChange(tool);
   syncEggOracleBar();
@@ -1935,7 +1982,7 @@ toolPrimaryBtn.addEventListener("click", () => {
 });
 
 toolSecondaryBtn.addEventListener("click", () => {
-  if (toolSecondaryBtn.disabled) return;
+  if (!activeScene || toolSecondaryBtn.disabled) return;
   if (currentSpeciesId==="fox") {
     const f=activeScene;
     if (f.tricks.stolen) {
@@ -2042,6 +2089,7 @@ document.addEventListener("click", (e) => {
 });
 
 function syncSizeInputs() {
+  if (!activeScene || pendingModule) return;
   const target = { scale: Number(entityScaleInput.value), plump: Number(entityPlumpInput.value) };
   sizeChoices.set(currentSpeciesId, target);
   sizeTween = { from: activeScene.getSizeParams(), ...target, elapsed: 0 };
@@ -2078,6 +2126,7 @@ fullscreenBtn.addEventListener("click", async () => {
 
 /** 咔嚓生态拍立得拍照导出（自动匹配当前物种编号与文案） */
 photoBtn.addEventListener("click", () => {
+  if (!activeScene || pendingModule) return;
   autoUnlockAudioOnFirstGesture();
   audio.playShutter();
   shutterFlash.classList.remove("is-flashing");
@@ -3262,7 +3311,7 @@ if (clueCardList) {
     if (target && SCENE_FACTORIES[target]) {
       hasUserInteracted = true;
       closeClueModal();
-      if (target !== currentSpeciesId) {
+      if (target !== (pendingModule?.id ?? currentSpeciesId)) {
         applySpeciesUI(target, true);
       }
     }
@@ -3442,7 +3491,7 @@ function resumeLastChallenge() {
     prepareChallenge(challenge);
   } else {
     pendingChallenge = challenge;
-    if (currentSpeciesId !== challenge.species) applySpeciesUI(challenge.species);
+    if ((pendingModule?.id ?? currentSpeciesId) !== challenge.species) applySpeciesUI(challenge.species);
   }
 }
 function openGalleryModal() {
@@ -3481,7 +3530,7 @@ if (galleryGrid) {
     const target = btn.dataset.jumpSpecies;
     if (target && SCENE_FACTORIES[target]) {
       hasUserInteracted = true;
-      if (target !== currentSpeciesId) {
+      if (target !== (pendingModule?.id ?? currentSpeciesId)) {
         applySpeciesUI(target, true);
       }
       closeGalleryModal();
@@ -3715,11 +3764,11 @@ communityModal.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keyup", (e) => {
-  if (currentSpeciesId === "fox") activeScene.setKey(e.code, false);
+  if (currentSpeciesId === "fox") activeScene?.setKey(e.code, false);
   if (isLampAdventureActive() && activeScene.setAdventureKey(e.code, false)) e.preventDefault();
 });
 document.addEventListener("keydown", (e) => {
-  if (puzzleDialog.open) return;
+  if (!activeScene || puzzleDialog.open) return;
   if (currentSpeciesId === "fox" && !e.ctrlKey && !e.metaKey && !e.altKey &&
       !e.target.closest?.("input,textarea,select,[contenteditable]") &&
       !document.querySelector('.modal-backdrop:not([hidden])') && activeScene.setKey(e.code, true)) {
@@ -4330,7 +4379,7 @@ function handleModalJumpClick(e) {
   if (!btn) return;
   const target = btn.dataset.jumpSpecies;
   if (target && SCENE_FACTORIES[target]) {
-    if (target !== currentSpeciesId) {
+    if (target !== (pendingModule?.id ?? currentSpeciesId)) {
       applySpeciesUI(target, true);
     }
     closeCommunityModal();
@@ -4657,7 +4706,7 @@ function showDiscovery(title, message, px, py) {
 }
 
 // 初始化初始物种 UI
-applySpeciesUI(currentSpeciesId, false);
+if (!activeScene && !pendingModule) applySpeciesUI(currentSpeciesId, false, "enter");
 
 const sampleFrames = createFrameSampler(sendTiming);
 document.addEventListener("visibilitychange", () => sampleFrames(null));
@@ -4665,7 +4714,7 @@ let lastTime = performance.now();
 function loop(now) {
   const measuring = !document.hidden && stageLoading.hidden && !puzzleDialog.open;
   sampleFrames(measuring ? activeScene?.gameArea || currentSpeciesId : null, now);
-  if (puzzleDialog.open) {
+  if (!activeScene || pendingModule || puzzleDialog.open) {
     lastTime = now;
     requestAnimationFrame(loop);
     return;
@@ -4806,7 +4855,7 @@ function loop(now) {
   easterEgg.update(dt);
 
   const bgReady = Boolean(activeScene.habitat?.bgLoaded || activeScene.habitat?.photoLoaded)
-    && activeScene.habitat.spritesReady !== false;
+    && activeScene.habitat.spritesReady !== false && firstImagesReady(activeScene);
   if (bgReady && !stageLoading.hidden) startupReady();
   if (!bgReady && stageLoading.hidden) beginLoading(currentSpeciesId);
 

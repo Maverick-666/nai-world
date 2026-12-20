@@ -86,8 +86,6 @@ export class NailongEasterEgg {
 
   setSpecies(speciesId) {
     this.speciesId = speciesId || "crab";
-    // 让首屏背景先发请求，250ms 后立刻静默预热当前物种专属破功图，避免秒点触发时未就绪
-    setTimeout(() => this.ensureSpeciesLoaded(this.speciesId), 250);
   }
 
   ensureFallbackLoaded() {

@@ -680,7 +680,7 @@ class NaiBird {
     this.sprites = {};
     for (const name of ["idle", "lie", "flap", "sleep"]) {
       const img = new Image();
-      img.src = `assets/images/bird-${name}.webp`;
+      loadImageWithRetry(img, `assets/images/bird-${name}.webp`, {priority: name === "idle" ? "high" : "auto"});
       this.sprites[name] = img;
     }
   }

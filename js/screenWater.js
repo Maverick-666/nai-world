@@ -91,6 +91,7 @@ export class ScreenWaterOverlay {
       this._mountDOM();
     }
     this.loadState();
+    if (this.active) this._loadCloth();
   }
 
   _mountDOM() {
@@ -117,15 +118,6 @@ export class ScreenWaterOverlay {
     this.maskCtx = this.maskCanvas.getContext("2d");
 
     this.fogCanvas = this._buildFogTexture(480, 280);
-
-    // 预加载写实抹布光标图
-    if (typeof Image !== "undefined") {
-      this.clothImg = new Image();
-      this.clothImg.onload = () => {
-        this.clothLoaded = true;
-      };
-      this.clothImg.src = "assets/images/prop-cloth.webp";
-    }
 
     this._bindEvents();
     this._syncViewportSize();
@@ -310,8 +302,16 @@ export class ScreenWaterOverlay {
     this.doc.documentElement.classList.toggle("is-water-hover-wet", hideCursor);
   }
 
+  _loadCloth() {
+    if (this.clothImg || typeof Image === "undefined") return;
+    this.clothImg = new Image();
+    this.clothImg.onload = () => { this.clothLoaded = true; };
+    this.clothImg.src = "assets/images/prop-cloth.webp";
+  }
+
   /** 对外触发全屏喷水（默认覆盖 100% 玻璃面积 + 约 132 颗真实立体水滴） */
   spray(opts = {}) {
+    this._loadCloth();
     this.grid.fill(255);
     this.active = true;
     this.fadeOutAlpha = 1;

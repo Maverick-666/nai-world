@@ -14,6 +14,12 @@
 <body class="startup-active">
   <button type="button" id="layoutSwitch" hidden>切回经典版</button>
   <div class="startup-gate" id="startupGate">
+    <button type="button" class="startup-music" id="startupMusic" hidden aria-pressed="false" aria-label="主题曲《小世界，大冒险》" title="播放主题曲">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 17V6l11-2v11M9 10l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>
+        <path class="music-off" d="M3 3l18 18"/>
+      </svg>
+    </button>
     <section class="startup-poster" id="startupPoster" aria-labelledby="startupPosterTitle">
       <div class="startup-poster-backdrop" aria-hidden="true"></div>
       <div class="startup-poster-scene" aria-hidden="true">
@@ -1962,6 +1968,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script async src="js/startupTheme.js"></script>
   <script>
     (() => {
       const gate = document.getElementById("startupGate");

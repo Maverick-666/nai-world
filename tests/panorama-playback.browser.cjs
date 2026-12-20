@@ -14,10 +14,11 @@ const root=path.resolve(process.argv[2])
    if(u.origin!=='https://test.invalid')return r.abort()
    if(u.pathname.startsWith('/api/'))return r.fulfill({json:{ok:true}})
    paths.push(u.pathname)
-   if(fallback&&(u.pathname.endsWith('.flac')||u.pathname.includes('/motion-v51/')))return r.abort()
+   if(fallback&&(u.pathname.endsWith('.flac')||/\/(motion|light)-v51\//.test(u.pathname)))return r.abort()
    return r.fulfill({path:path.join(root,u.pathname.slice(1)||'index.html')})
   })
-  await p.addInitScript(()=>{
+  await p.addInitScript(downlink=>{
+   Object.defineProperty(navigator,'connection',{value:{downlink}})
    window.voicesStarted=[]
    const play=AudioBufferSourceNode.prototype.start
    AudioBufferSourceNode.prototype.start=function(...args){
@@ -26,13 +27,13 @@ const root=path.resolve(process.argv[2])
    }
    const draw=CanvasRenderingContext2D.prototype.drawImage
    CanvasRenderingContext2D.prototype.drawImage=function(img,...a){
-    if(a.length===8&&img.src?.includes('/motion-v51/')){
+    if(a.length===8&&/\/(motion|light)-v51\//.test(img.src)){
      const [x,y,w,h]=a
      if(x<0||y<0||x+w>img.naturalWidth+.01||y+h>img.naturalHeight+.01)throw Error('裁切越界 '+img.src+' '+a)
     }
     return draw.call(this,img,...a)
    }
-  })
+  },process.argv.includes('--weak')?1:8)
   await p.goto('https://test.invalid/?species=dog')
   for(const id of ['dog','mouse','scorpion','turtle','cat','dog','cat']){
    if(!paths.some(v=>v.endsWith('panorama.html')))await p.tap('#enterGameBtn')
@@ -57,7 +58,7 @@ const root=path.resolve(process.argv[2])
     await f.waitForFunction(()=>water&&buffers.race)
     assert(!paths.some(v=>v.endsWith('7d379ef14077de7e.mp3')))
     await f.evaluate(()=>{reset(1);startRun(false);end(true);reset(0)})
-    await f.waitForFunction(()=>buffers.sprint)
+    await f.waitForFunction(()=>buffers.sprint&&buffers.win)
     await f.tap('#rematch')
     assert(await f.evaluate(()=>day===2&&score.src.buffer===buffers.sprint))
    }else{
