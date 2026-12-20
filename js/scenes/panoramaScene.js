@@ -53,6 +53,7 @@ export class PanoramaScene {
 
   init() {
     this.light = weakMobile();
+    this.images = new Set();
     if (this.meta.id !== "turtle") {
       this.audioRequest = new AbortController();
       this.foley = loadFoley(this.meta.id, "assets/audio/panorama/", this.audioRequest.signal);
@@ -84,6 +85,7 @@ export class PanoramaScene {
   }
 
   initial(img, src, group = "mobile") {
+    this.images.add(img);
     const normal = this.asset(src, group);
     if (!this.light) return normal;
     img.normal = normal;
@@ -105,12 +107,17 @@ export class PanoramaScene {
 
   async upgrade(img, src) {
     const full = new this.frame.contentWindow.Image();
+    this.images.add(full);
     full.fetchPriority = "low";
     full.src = src;
-    try { await full.decode(); } catch { return; }
+    try { await full.decode(); } catch { this.images.delete(full); return; }
     if (!this.frame.isConnected) return;
     if (img.detail) img.detail = full;
-    else img.src = full.src;
+    else {
+      img.src = full.src;
+      this.images.delete(full);
+      full.removeAttribute("src");
+    }
     this.view?.draw();
   }
 
@@ -221,7 +228,13 @@ export class PanoramaScene {
   dispose() {
     this.audioRequest?.abort();
     this.view?.dispose();
+    // 大图与画布可能在新地图解码后才被回收。先断开旧页，再释放绘图资源。
+    const canvases = this.frame.contentDocument?.querySelectorAll("canvas");
     this.panel.remove();
+    for (const canvas of canvases || []) canvas.width = 0;
+    for (const image of this.images) image.removeAttribute("src");
+    this.images.clear();
+    this.foley = null;
     this.view = null;
   }
 }
