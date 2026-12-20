@@ -83,7 +83,8 @@ export function trackSceneImages(create, progress) {
 export function loadImageWithRetry(img, src, options = {}) {
   let preview = false;
   if (collecting?.weak) {
-    if (options.priority === "high") collecting.required.push(img);
+    // 自带备用背景的场景由生境判断是否就绪，仍须等主角。
+    if (options.priority === "high" && !options.onFailure) collecting.required.push(img);
     const name = src.replace("assets/images/", "").replace(/\.webp$/, "");
     preview = previews.has(name);
     if (!preview && options.priority !== "high") {
@@ -123,7 +124,7 @@ export function loadImageWithRetry(img, src, options = {}) {
       img.src = src;
       return;
     }
-    if (attempts >= maxRetries) return;
+    if (attempts >= maxRetries) return options.onFailure?.();
     attempts += 1;
     const delay = 550 * Math.pow(2, attempts - 1); // 550ms -> 1100ms -> 2200ms
     setTimeout(() => {

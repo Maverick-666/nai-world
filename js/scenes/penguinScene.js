@@ -1358,6 +1358,19 @@ export class PenguinScene {
     }
   }
 
+  // 两只挨得很近时，按画面上的身体中心选中一只。
+  _penguinAt(p, canvasW, petting = false) {
+    let closest = null, distance = Infinity;
+    for (const pg of this.penguins) {
+      if (petting && (pg.state === "slide" || pg.state === "spinCharge")) continue;
+      if (!pg.hitTest(p.x, p.y, canvasW)) continue;
+      const cy = pg.y - pg.getMetrics(canvasW).baseH * .45 - pg.jumpZ;
+      const d = Math.hypot(p.x - pg.x, p.y - cy);
+      if (d < distance) { closest = pg; distance = d; }
+    }
+    return closest;
+  }
+
   onPointerDown(p, input, canvasW, canvasH, easterEgg, propShow) {
     if (easterEgg.active || this.auroraShow.active) return;
 
@@ -1390,26 +1403,24 @@ export class PenguinScene {
     }
 
     // 工具 1：极地绒手套按住企鹅 -> 轻点撒娇；持续按住绕同方向画圈旋转 -> 陀螺蓄力螺旋升天！
-    for (const pg of this.penguins) {
-      if (pg.hitTest(p.x, p.y, canvasW)) {
-        pg.state = "happy";
-        pg.stateTimer = 1.05;
-        pg.squash = 0.88;
-        this.didPetFlag = true;
-        this.habitat.spawnParticles(pg.x, pg.y - 58, 5, "happy");
-        if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(true);
+    const pg = this._penguinAt(p, canvasW);
+    if (pg) {
+      pg.state = "happy";
+      pg.stateTimer = 1.05;
+      pg.squash = 0.88;
+      this.didPetFlag = true;
+      this.habitat.spawnParticles(pg.x, pg.y - 58, 5, "happy");
+      if (this.audio?.playPenguinChirp) this.audio.playPenguinChirp(true);
 
-        // 开始捏住企鹅准备检测同方向旋转！
-        this.spinGrab = {
-          active: true,
-          penguin: pg,
-          lastAngle: Math.atan2(p.y - (pg.y - 56), p.x - pg.x),
-          direction: 0,
-          progress: 0,
-          idleDecay: 0,
-        };
-        return;
-      }
+      // 开始捏住企鹅准备检测同方向旋转！
+      this.spinGrab = {
+        active: true,
+        penguin: pg,
+        lastAngle: Math.atan2(p.y - (pg.y - 56), p.x - pg.x),
+        direction: 0,
+        progress: 0,
+        idleDecay: 0,
+      };
     }
   }
 
@@ -1491,13 +1502,12 @@ export class PenguinScene {
       }
 
       // 普通轻抚摸头（不触发爆笑，温和治愈）
-      for (const pg of this.penguins) {
-        if (pg.hitTest(p.x, p.y, canvasW) && pg.state !== "slide" && pg.state !== "spinCharge") {
-          pg.state = "happy";
-          pg.stateTimer = 0.75;
-          this.didPetFlag = true;
-          if (Math.random() < 0.08) this.habitat.spawnParticles(pg.x, pg.y - 62, 2, "happy");
-        }
+      const pg = this._penguinAt(p, canvasW, true);
+      if (pg) {
+        pg.state = "happy";
+        pg.stateTimer = 0.75;
+        this.didPetFlag = true;
+        if (Math.random() < 0.08) this.habitat.spawnParticles(pg.x, pg.y - 62, 2, "happy");
       }
     }
   }

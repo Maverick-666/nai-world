@@ -29,7 +29,9 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..'))
    await p.frameLocator('dialog.panorama iframe').locator('canvas').first().tap({position:{x:80+180*(i%2),y:200}})
    await p.waitForTimeout(3000)
   }
-  for(const id of ['cat','turtle','mouse','scorpion','dog']){
+  const route=['cat','turtle','mouse','scorpion','dog']
+  const rounds=Number(process.argv[4]||1)
+  for(let n=0;n<rounds;n++)for(const id of route){
    await p.evaluate(id=>{
     window.oldCanvas=document.querySelector('dialog.panorama iframe').panorama.view.canvas
     window.oldImages=images
@@ -41,6 +43,6 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..'))
    assert.deepEqual(state,[0,0,1],id)
   }
   assert.deepEqual(errors,[])
-  console.log('Panorama release PASS')
+  console.log('Panorama release PASS',rounds*route.length,'switches')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

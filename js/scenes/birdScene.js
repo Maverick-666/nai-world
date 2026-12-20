@@ -20,13 +20,17 @@ function createSeededRandom(seed = 42) {
 
 class ForestMossHabitat {
   constructor() {
-    this.offscreen = this._buildMacroForestBackdrop(1280, 800);
+    this.offscreen = null;
     this.photoLoaded = false;
     this.photoBg = new Image();
     loadImageWithRetry(this.photoBg, "assets/images/forest-moss.webp", {
       priority: "high",
       onLoad: () => {
         this.photoLoaded = true;
+        this.offscreen = null;
+      },
+      onFailure: () => {
+        if (!this.photoLoaded) this.offscreen ??= this._buildMacroForestBackdrop(1280, 800);
       },
     });
 
@@ -63,6 +67,10 @@ class ForestMossHabitat {
     this.mossPrints = [];
     this.debris = [];
     this.feathers = [];
+  }
+
+  get bgLoaded() {
+    return Boolean(this.offscreen);
   }
 
   /** 离屏预渲染 DSLR 微距自然纪录片质感的森林青苔倒木底图 */
@@ -454,8 +462,8 @@ class ForestMossHabitat {
   }
 
   _computeCoverRect(w, h) {
-    const srcW = this.photoLoaded ? this.photoBg.naturalWidth : this.offscreen.width;
-    const srcH = this.photoLoaded ? this.photoBg.naturalHeight : this.offscreen.height;
+    const srcW = this.photoLoaded ? this.photoBg.naturalWidth : 1280;
+    const srcH = this.photoLoaded ? this.photoBg.naturalHeight : 800;
     const scale = Math.max(w / srcW, h / srcH);
     const dw = srcW * scale;
     const dh = srcH * scale;
@@ -465,6 +473,7 @@ class ForestMossHabitat {
   drawBackground(ctx, w, h) {
     this._computeCoverRect(w, h);
     const src = this.photoLoaded ? this.photoBg : this.offscreen;
+    if (!src) return;
     ctx.drawImage(src, this.drawRect.x, this.drawRect.y, this.drawRect.w, this.drawRect.h);
 
     // 青苔鸭蹼压痕
