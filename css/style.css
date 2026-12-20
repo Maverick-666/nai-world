@@ -3329,6 +3329,27 @@ html[data-theme="night"] .comment-author-reply-head {
   display: none;
 }
 
+/* 上次成功加载的物种优先于 NEW，保留原有 NEW 角标。 */
+.species-btn.is-last-species {
+  outline: 2px solid #12674f;
+  outline-offset: 2px;
+}
+.species-btn.is-last-species::after {
+  content: "继续";
+  position: absolute;
+  left: -3px;
+  bottom: -3px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: #12674f;
+  color: #fffdf3;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.25;
+  pointer-events: none;
+  z-index: 3;
+}
+
 /* 底部「关于作者 · 反馈」红点 */
 .footer-about-btn {
   display: inline-flex;

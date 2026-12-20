@@ -300,6 +300,7 @@ $('#start').onclick=()=>{
 function startRun(training){
  reset(day)
  if(naiHost)naiHost.gameArea="race"
+ if(naiHost&&!training)naiHost.host.challenge({type:'race',day})
  practice=training
  if(practice)$('#tip').textContent='慢速练习 · 奶兔放慢了脚步，本局不计图鉴和比赛进度。'
  phase='racing';$('#carrot').disabled=false;$('#start').textContent='重新准备';tone(590,1175,.103,.21)

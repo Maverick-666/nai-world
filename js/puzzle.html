@@ -73,6 +73,8 @@ main{max-width:1216px;padding:0 28px 32px;margin:auto}
 #album{max-width:1020px;margin:auto}
 #album .panel{margin-top:20px}
 .collections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}
+.entry.is-resumable{border-color:#12674f;box-shadow:0 0 0 2px #12674f33}
+.entry.is-resumable .locked{color:#12674f}
 .entry{padding:8px;background:white;border:1px solid var(--line);box-shadow:0 2px 3px #0f402311;border-radius:12px;flex-direction:column;overflow:hidden}
 .entry canvas,.locked{width:100%;aspect-ratio:4/3;border-radius:7px}
 .locked{display:grid;place-items:center;align-content:center;gap:10px;background:repeating-linear-gradient(45deg,#e6eee4 0 7px,#edf2e6 7px 14px);font-size:14px}
@@ -192,6 +194,7 @@ main{max-width:1216px;padding:0 28px 32px;margin:auto}
   <div class="headline section"><h2><span class="num">02</span>选择片数</h2></div>
   <div class="levels"><button data-size="4"><b>16 片</b><span>4 × 4</span></button><button data-size="5"><b>25 片</b><span>5 × 5</span></button></div>
   <button class="primary" id="start" disabled>正在装入胶卷…</button>
+    <button class="light" id="resume" hidden>↻ 继续上次拼图</button>
   <p class="desc">提示不限次数，每次帮你放好一片。</p>
  </div>
 </section>
@@ -230,8 +233,13 @@ const paths={
 function icon(k){return '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'}
 document.querySelectorAll("i[data-icon]").forEach(el=>el.outerHTML=icon(el.dataset.icon));
 const key="nai_puzzle_fusion_v2";
-let saved={}, persistent=true, audio, loud=true, toastTimer;
-try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}; loud=localStorage.getItem(key+"_sound")!=="0"}catch{persistent=false}
+const partialKey=key+"_partial";
+let saved={},partial=null,persistent=true, audio, loud=true, toastTimer;
+try{
+ saved=JSON.parse(localStorage.getItem(key)||"{}")||{};
+ partial=JSON.parse(localStorage.getItem(partialKey)||"null");
+ loud=localStorage.getItem(key+"_sound")!=="0"
+}catch{persistent=false;partial=null}
 function tell(t){clearTimeout(toastTimer);$("status").hidden=false;$("status").textContent=t;toastTimer=setTimeout(()=>$("status").hidden=true,2600)}
 function ding(note=580,delay=0){
  const volume=Number(window.frameElement?.dataset.volume??1);
@@ -283,6 +291,35 @@ function photo(id,w=W){
  else g.drawImage(photos.sheet,cell%2?594:3,[3,446,890][Math.floor(cell/2)],585,437,0,0,c.width,c.height);
  return c
 }
+function isValidPartial(value=partial){
+ if(!value||!Number.isInteger(value.card)||!stories[value.card]||have(value.card))return false;
+ const count=(Number(value.size)||0)**2;
+ return (value.size===4||value.size===5)&&Array.isArray(value.placed)&&value.placed.length>0&&value.placed.length<count&&Array.isArray(value.order)&&value.order.length===count&&value.edges?.horizontal?.length===count&&value.edges?.vertical?.length===count;
+}
+function syncResume(){
+ const button=$("resume");
+ if(!button)return;
+ if(!ready||!isValidPartial()){button.hidden=true;return}
+ const story=stories[partial.card];
+ button.hidden=false;
+ button.textContent="↻ 继续："+story.title+" · "+partial.placed.length+" / "+(partial.size*partial.size);
+}
+function clearPartial(){
+ partial=null;
+ try{localStorage.removeItem(partialKey)}catch{}
+ syncResume();
+}
+function savePartial(){
+ if(finishing||!placed?.size||placed.size>=tiles.length)return;
+ partial={card,size,placed:[...placed],order:[...trayOrder],edges:edgePattern,assists};
+ try{localStorage.setItem(partialKey,JSON.stringify(partial))}catch{persistent=false}
+ syncResume();
+}
+function setSize(next){
+ size=next;
+ levels.forEach(btn=>btn.setAttribute("aria-pressed",Number(btn.dataset.size)===size));
+}
+
 function show(id){
  view=id;
  for(const v of ["home","game","finish","album","drawing"])$(v).hidden=v!==id;
@@ -330,14 +367,15 @@ levels.forEach(el=>el.onclick=()=>{
  size=Number(el.dataset.size);
  levels.forEach(btn=>btn.setAttribute("aria-pressed",btn===el))
 });
-levels[0].click();choose(0);
+levels[0].click();choose(0);syncResume();
 Promise.all(Object.values(photos).map(img=>img.decode())).then(()=>{
- ready=true;$("book").disabled=false;refreshPair();
+ ready=true;$("book").disabled=false;refreshPair();syncResume();
  $("start").innerHTML="抽一张，开始拼图"+icon("arrow")
 }).catch(()=>tell("画稿加载失败，请刷新后重试"));
 $("book").disabled=true;
 function draw(){
  if(!ready||(view==="home"&&selected.length!==2)||view==="drawing"||view==="game")return;
+ clearPartial();
  const pool=pairIds(group),fresh=pool.filter(i=>!have(i));
  const id=pick(fresh.length?fresh:pool);
  $("drawPair").textContent=pairName(group);
@@ -345,14 +383,17 @@ function draw(){
  setTimeout(()=>start(id),reduce.matches?0:840)
 }
 $("start").onclick=draw;
-function home(){choose(group);show("home")}
-$("back").onclick=()=>{if(!placed.size||confirm("返回配对会结束这一局，确定返回吗？"))home()};
+$("resume").onclick=()=>{if(ready&&isValidPartial()){group=stories[partial.card].pair;start(partial.card,partial)}};
+function home(){choose(group);syncResume();show("home")}
+$("back").onclick=()=>{if(!placed.size||confirm("返回配对会结束这一局，确定返回吗？")){savePartial();home()}};
 
 // 用相邻两片共享的同一条贝塞尔轮廓，同时切原图、绘制空槽并做命中测试。
 const board=$("board"),ctx=board.getContext("2d");
-let assists=0,puzzle,tiles=[],placed,held=-1,drag,cursor=-1,finishing=false;
-function edges(n){
- const dirs=()=>Array.from({length:n*n},()=>Math.random()<.5?1:-1),horizontal=dirs(),vertical=dirs();
+let assists=0,puzzle,tiles=[],placed,held=-1,drag,cursor=-1,finishing=false,trayOrder=[],edgePattern=null;
+function edges(n,pattern=null){
+ const dirs=values=>Array.from({length:n*n},(_,i)=>values?.[i]===1||values?.[i]===-1?values[i]:Math.random()<.5?1:-1);
+ const horizontal=dirs(pattern?.horizontal),vertical=dirs(pattern?.vertical);
+ edgePattern={horizontal,vertical};
  const w=W/n,h=H/n;
  return Array.from({length:n*n},(_,i)=>{
   const col=i%n,row=Math.floor(i/n),x=col*w,y=row*h,p=new Path2D();
@@ -408,6 +449,7 @@ function fit(i,slot,help=false){
   ding(235);paint();return
  }
  placed.add(i);tiles[i].button.disabled=true;select(-1);
+ if(placed.size<tiles.length)savePartial();
  if(help)$("hint").textContent="已帮你放好 "+assists+" 片 · 长按提示可连续拼";
  ding(415+placed.size*19);paint();
  if(placed.size!==tiles.length)return;
@@ -502,22 +544,25 @@ board.onkeydown=e=>{
  if(e.key==="Enter"||e.key===" "){e.preventDefault();fit(held,cursor);if(view==="game")$("tray").querySelector("button:not(:disabled)")?.focus()}
 };
 
-function start(id){
+function start(id,resumeState=null){
  card=id;puzzle=photo(id);
- tiles=edges(size);placed=new Set();held=cursor=-1;assists=0;
+ const state=isValidPartial(resumeState)?resumeState:null;
+ setSize(state?.size||size);
+ tiles=edges(size,state?.edges);placed=new Set(state?.placed||[]);held=cursor=-1;assists=state?.assists||0;
  const tray=$("tray");tray.replaceChildren();tray.style.setProperty("--n",size);
- const ids=tiles.map((_,i)=>i);
- for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ const ids=state?.order?.length===tiles.length?[...state.order]:tiles.map((_,i)=>i);
+ if(!state)for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ trayOrder=[...ids];
  for(const i of ids){
   const b=tiles[i].button=document.createElement("button");b.append(tiles[i].piece);
   b.setAttribute("aria-label","选择第 "+(tray.children.length+1)+" 块碎片");
   b.onpointerdown=e=>begin(e,i);
   b.onclick=e=>{if(e.detail===0&&!placed.has(i)){select(i);cursor=0;paint();board.focus()}};
-  tray.append(b)
+  b.disabled=placed.has(i);tray.append(b)
  }
  $("trip").textContent=pairName(stories[card].pair);
  $("assist").disabled=$("back").disabled=false;
- select(-1);paint();show("game");ding()
+ select(-1);paint();show("game");savePartial();ding()
 }
 function result(id,source){
  if(!have(id))return;
@@ -550,6 +595,10 @@ function openAlbum(){
   const el=document.createElement("button");el.className="entry";
   if(have(id)){
    el.append(photo(id,312),story.title);el.onclick=()=>result(id,"book")
+  }else if(isValidPartial()&&partial.card===id){
+   el.classList.add("is-resumable");
+   el.innerHTML='<div class="locked">'+icon("mail")+'<div>继续拼 · '+partial.placed.length+' / '+(partial.size*partial.size)+'</div></div>'+story.title;
+   el.onclick=()=>{group=story.pair;start(id,partial)}
   }else{
    const k=story.pair;
    el.innerHTML='<div class="locked">'+icon("mail")+'<div>未揭晓 · 0'+(stories[id].id+1)+'</div></div>'+pairName(k);

@@ -183,7 +183,30 @@ function reportLoading(done, total) {
     window.dispatchEvent(new CustomEvent("nai:scene-progress", { detail: { done, total } }));
   }
 }
+const LAST_SPECIES_KEY = "nai:last-species:v1";
+const LAST_CHALLENGE_KEY = "nai:last-challenge:v1";
+function readLastSpecies() {
+  try {
+    const id = localStorage.getItem(LAST_SPECIES_KEY);
+    return id && SCENE_FACTORIES[id] ? id : "";
+  } catch { return ""; }
+}
+function rememberLastSpecies(id) {
+  if (!SCENE_FACTORIES[id]) return;
+  try { localStorage.setItem(LAST_SPECIES_KEY, id); } catch {}
+}
+function readLastChallenge() {
+  try {
+    const value = JSON.parse(localStorage.getItem(LAST_CHALLENGE_KEY) || "null");
+    return value?.species && value?.type ? value : null;
+  } catch { return null; }
+}
+function rememberLastChallenge(value) {
+  if (!value?.species || !value?.type) return;
+  try { localStorage.setItem(LAST_CHALLENGE_KEY, JSON.stringify({...value, savedAt: Date.now()})); } catch {}
+}
 function startupReady() {
+  rememberLastSpecies(currentSpeciesId);
   loadMetrics.ready();
   funnel("scene");
   clearTimeout(sceneTimeout);
@@ -210,6 +233,7 @@ const galleryCloseBtn = document.getElementById("galleryCloseBtn");
 const gallerySeriesTabs = Array.from(document.querySelectorAll("#gallerySeriesTabs [data-gallery-series]"));
 const galleryOrderNote = document.getElementById("galleryOrderNote");
 const galleryCountPill = document.getElementById("galleryCountPill");
+const galleryResumeBtn = document.getElementById("galleryResumeBtn");
 const galleryGrid = document.getElementById("galleryGrid");
 
 const aboutBtn = document.getElementById("aboutBtn");
@@ -880,6 +904,10 @@ function panorama(id) {
       handleStateDiscovery("turtle", "duo_race");
       handleStateDiscovery("rabbit", "duo_race");
     },
+    challenge(info) {
+      rememberLastChallenge({species: id, ...info});
+      renderGalleryModal();
+    },
     chaseEnd(winningRole, hard) {
       handleStateDiscovery("cat", "duo_laugh");
       handleStateDiscovery("mouse", "duo");
@@ -956,12 +984,14 @@ const scenes = {};
 // 支持 URL 参数直达指定物种（?species=crab / bird / elephant / cat ...）
 const urlParams = new URLSearchParams(window.location.search);
 const requestedSpecies = urlParams.get("species");
-const initialDockOrder = community.getDisplayOrder();
+const lastSpeciesId = readLastSpecies();
+const displayOrder = community.getDisplayOrder();
+const initialDockOrder = !requestedSpecies && lastSpeciesId
+  ? [lastSpeciesId, ...displayOrder.filter(id => id !== lastSpeciesId)]
+  : displayOrder;
 let currentSpeciesId = SCENE_FACTORIES[requestedSpecies]
   ? requestedSpecies
-  : SCENE_FACTORIES[initialDockOrder[0]]
-    ? initialDockOrder[0]
-    : "crab";
+  : lastSpeciesId || (SCENE_FACTORIES[initialDockOrder[0]] ? initialDockOrder[0] : "crab");
 let activeScene = null;
 const sizeChoices = new Map();
 let sizeTween = null;
@@ -988,6 +1018,12 @@ function syncNewBadges() {
     if (!btn) continue;
     const badge = btn.querySelector(".species-new-badge");
     if (badge) badge.hidden = !isSpeciesNew(sp);
+    btn.classList.toggle("is-last-species", sp.id === lastSpeciesId && !requestedSpecies);
+    btn.setAttribute("data-last-species", sp.id === lastSpeciesId && !requestedSpecies ? "true" : "false");
+    if (sp.id === lastSpeciesId && !requestedSpecies) {
+      btn.title = "继续上次 · " + sp.name;
+      btn.setAttribute("aria-label", "继续上次 · " + sp.name);
+    }
   }
 }
 
@@ -3256,6 +3292,8 @@ function renderGalleryCardHTML(s, rankIdx) {
 
 function renderGalleryModal() {
   if (!galleryGrid) return;
+  const lastChallenge = readLastChallenge();
+  if (galleryResumeBtn) galleryResumeBtn.hidden = !lastChallenge;
   const order = community.getDisplayOrder();
   const orderedLive = order
     .map((id) => SPECIES_CATALOG.find((s) => s.id === id))
@@ -3348,6 +3386,32 @@ window.addEventListener("message", (event) => {
   }
 });
 
+function prepareChallenge(challenge, attempt = 0) {
+  if (currentSpeciesId !== challenge.species) return;
+  if (!(activeScene instanceof PanoramaScene) || !activeScene.view) {
+    if (attempt < 30) setTimeout(() => prepareChallenge(challenge, attempt + 1), 100);
+    return;
+  }
+  const frame = activeScene.frame?.contentWindow;
+  if (!frame) return;
+  try {
+    if (challenge.type === "yard") {
+      frame.enterYard?.();
+      frame.setDifficulty?.(Boolean(challenge.hard));
+      frame.chooseRole?.(challenge.role || "cat");
+    } else if (challenge.type === "race") {
+      frame.reset?.(Number(challenge.day) === 2 ? 2 : 1);
+    }
+  } catch {}
+}
+function resumeLastChallenge() {
+  const challenge = readLastChallenge();
+  if (!challenge || !SCENE_FACTORIES[challenge.species]) return;
+  closeGalleryModal();
+  applySpeciesUI(challenge.species, true, "switch");
+  prepareChallenge(challenge);
+  showToast("已回到上次挑战 · 进入后可以继续准备");
+}
 function openGalleryModal() {
   hasUserInteracted = true;
   closePopovers();
@@ -3371,6 +3435,7 @@ if (galleryBtn) {
 if (galleryCloseBtn) {
   galleryCloseBtn.addEventListener("click", closeGalleryModal);
 }
+if (galleryResumeBtn) galleryResumeBtn.addEventListener("click", resumeLastChallenge);
 if (galleryModal) {
   galleryModal.addEventListener("click", (e) => {
     if (e.target === galleryModal) closeGalleryModal();
@@ -3559,8 +3624,11 @@ function syncCommunityUI() {
   if (community.loaded && !hasAppliedServerDockOrder) {
     hasAppliedServerDockOrder = true;
     const order = community.getDisplayOrder();
-    applyDockOrder(order);
-    if (!requestedSpecies && !hasUserInteracted && !isAnyQuestActive() && order[0] && SCENE_FACTORIES[order[0]] && order[0] !== currentSpeciesId) {
+    const dockOrder = !requestedSpecies && lastSpeciesId
+      ? [lastSpeciesId, ...order.filter(id => id !== lastSpeciesId)]
+      : order;
+    applyDockOrder(dockOrder);
+    if (!requestedSpecies && !lastSpeciesId && !hasUserInteracted && !isAnyQuestActive() && order[0] && SCENE_FACTORIES[order[0]] && order[0] !== currentSpeciesId) {
       applySpeciesUI(order[0], false);
     }
   }

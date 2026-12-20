@@ -1778,8 +1778,9 @@ function racer(x,y,dir,walls){
 function enterYard(){
  naiHost?.host.coach.clear()
  $('#again').textContent='再跑一场'
- const lead=round.lead??6
- round={yard:true,lead,hard:round.hard??false,pounced:false,time:0,keys:new Set(),players:{
+ const lead=round?.lead??6
+ const hard=round?.hard??false
+ round={yard:true,lead,hard,pounced:false,time:0,keys:new Set(),players:{
   cat:racer(225,204,1,solid),mouse:racer(410+lead*19,204,1,boxes),dog:racer(1294,214,-1,solid)
  },collected:0,used:new Set(),ball:{x:688,y:694}}
  spawnCheese(round)
@@ -1815,6 +1816,7 @@ function chooseRole(id){
  $('#difficulty').hidden=true
  const r=round
  r.role=id;r.me=r.players[id]
+ naiHost?.host.challenge({type:'yard',role:id,hard:r.hard})
  $('#helpers').classList.add('playing')
  $('#burst').setAttribute('aria-disabled','false')
  $('#burst').textContent=id==='cat'?'飞扑':'冲刺'
