@@ -18,7 +18,8 @@
   ];
   const chords = [[43,59,62,66], [42,57,62,66], [47,59,62,66], [45,57,61,64], [38,57,62,66], [40,55,59,62]];
   const sequence = [0,1,2,3,0,1,3,4,0,1,2,3,5,1,3,4];
-  const step = 60 / 108 / 2;
+  const bpm = 124;
+  const step = 60 / bpm / 2;
   let ctx, master, timer, next, bar = 0, volume = .72, muted = false;
   try {
     volume = Number(localStorage.getItem("nai_world_volume_v1") ?? .72);
@@ -26,6 +27,7 @@
   } catch {}
 
   function note(time, pitch, level, length, type = "sine", ratio = 1) {
+    length *= 108 / bpm; // 尾音跟着原谱的节拍缩短。
     const osc = ctx.createOscillator(), env = ctx.createGain();
     osc.type = type;
     osc.frequency.value = 440 * 2 ** ((pitch - 69) / 12) * ratio;
@@ -46,7 +48,7 @@
       chord.forEach((p, j) => note(t + step * beat + .018 * j, p, beat ? .066 : .09, beat ? .59 : 1.35, "triangle"));
     }
     tune[i].forEach((p, j, line) => {
-      const at = t + step * j + (j % 2 ? .026 : 0);
+      const at = t + step * j + (j % 2 ? step * .09 : 0);
       if (!p) return;
       const v = j % 2 ? .24 : .31;
       note(at, p, v, line[j+1] ? .62 : 1.36);
@@ -62,6 +64,7 @@
   }
 
   function schedule() {
+    timer = null;
     if (ctx.state !== "running" || gate.hidden || document.hidden || muted) return;
     next = Math.max(next, ctx.currentTime + .025);
     playBar(bar, next);
@@ -71,11 +74,13 @@
   }
 
   function sync() {
-    clearTimeout(timer);
     const on = !muted && ctx?.state === "running" && !document.hidden && !gate.hidden;
-    button.setAttribute("aria-pressed", String(!!on));
-    button.title = on ? "暂停主题曲" : "播放主题曲";
-    if (on) schedule();
+    button.setAttribute("aria-pressed", String(!muted));
+    button.title = muted ? "播放主题曲" : on ? "暂停主题曲" : "主题曲已开启，轻触画面播放";
+    if (!on) {
+      clearTimeout(timer);
+      timer = null;
+    } else if (!timer) schedule();
   }
 
   function start() {
@@ -99,25 +104,32 @@
     else start();
   }
 
+  function unlock(event) {
+    if (!button.contains(event.target) && ctx?.state !== "running") start();
+  }
+
   button.hidden = false;
   button.onclick = () => {
-    muted = ctx?.state === "running" && !muted;
+    muted = !muted;
     try { localStorage.setItem("nai:theme:muted", muted ? "1" : "0"); } catch {}
-    if (muted) ctx.suspend().catch(sync);
+    sync();
+    if (muted) ctx?.suspend().catch(sync);
     else start();
   };
-  const enter = document.getElementById("enterGameBtn");
-  enter.addEventListener("click", start, {once:true});
+  gate.addEventListener("touchend", unlock, {capture:true, passive:true});
+  gate.addEventListener("click", unlock, true);
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("nai:startup-ready", () => {
     document.removeEventListener("visibilitychange", visibility);
     clearTimeout(timer);
     button.onclick = null;
-    enter.removeEventListener("click", start);
+    gate.removeEventListener("touchend", unlock, true);
+    gate.removeEventListener("click", unlock, true);
     if (!ctx) return;
     ctx.onstatechange = null;
     master.gain.setTargetAtTime(0, ctx.currentTime, .09);
     setTimeout(() => ctx.close().catch(() => {}), 450);
   }, {once:true});
+  sync();
   start();
 })();

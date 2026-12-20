@@ -21,19 +21,32 @@ const root=path.resolve(process.argv[2])
   await p.addInitScript(()=>{
    window.notes=0
    window.AudioContext=class extends AudioContext {
-    constructor(){super();window.theme??=this}
+    constructor(){super();window.theme??=this;if(location.search.includes('blocked'))this.suspend()}
+    resume(){
+     if(location.search.includes('blocked')&&!navigator.userActivation.isActive)return Promise.reject(new Error('blocked'))
+     return super.resume()
+    }
     createOscillator(){if(this===window.theme)notes++;return super.createOscillator()}
    }
   })
   await p.goto('https://test.invalid/?species=cat')
   await p.waitForFunction(()=>notes>0&&startupMusic.getAttribute('aria-pressed')==='true')
+  await p.goto('https://test.invalid/?species=cat&blocked=1')
+  await p.waitForFunction(()=>theme.state==='suspended'&&startupMusic.getAttribute('aria-pressed')==='true')
+  await p.touchscreen.tap(90,250)
+  await p.waitForFunction(()=>notes>0&&theme.state==='running')
   await p.tap('#startupMusic')
   await p.waitForFunction(()=>theme.state==='suspended')
+  await p.touchscreen.tap(90,250)
+  assert(await p.evaluate(()=>theme.state==='suspended'&&startupMusic.getAttribute('aria-pressed')==='false'))
   await p.reload()
   assert(await p.evaluate(()=>!window.theme))
   await p.tap('#startupMusic')
   await p.waitForFunction(()=>notes>0)
+  await p.reload()
+  await p.waitForFunction(()=>theme.state==='suspended')
   await p.tap('#enterGameBtn')
+  await p.waitForFunction(()=>notes>0)
   assert(await p.evaluate(()=>!startupLoading.hidden&&theme.state==='running'))
   assert.deepEqual(audio,[])
   release()
