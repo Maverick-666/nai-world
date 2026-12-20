@@ -70,7 +70,7 @@ const key='nai:last-challenge:v1'
    await open('fox')
    await resume(/庭院大追捕.*奶鼠.*困难/)
    f=await frame('cat')
-   await f.waitForFunction(()=>round?.phase==='readyRun'&&round.role==='mouse'&&round.hard&&round.lead===9&&tracks.yard&&art.slice(16).every(i=>i.naturalWidth))
+   await f.waitForFunction(()=>round?.phase==='readyRun'&&round.role==='mouse'&&round.hard&&round.lead===9&&tracks.yard&&!tracks.kitchen&&art.slice(16).every(i=>[kitchen,dodges,mouseAct].includes(i)?!i.src:i.naturalWidth))
    assert(await f.isVisible('#leave'))
    assert.deepEqual(plays,[])
    await f.evaluate(()=>round.keys.add('ArrowRight'))

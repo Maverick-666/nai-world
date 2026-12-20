@@ -1,4 +1,5 @@
 // 地图按需载入。地图内保留自己的坐标、触控和动画，外层管理工具、图鉴及设置。
+import { loadFoley } from "../panoramaAudio.js";
 import { observeAudio } from "../loadMetrics.js";
 
 const guides = {
@@ -50,6 +51,10 @@ export class PanoramaScene {
   }
 
   init() {
+    if (this.meta.id !== "turtle") {
+      this.audioRequest = new AbortController();
+      this.foley = loadFoley(this.meta.id, "assets/audio/panorama/", this.audioRequest.signal);
+    }
     const panel = this.panel = document.createElement("dialog");
     panel.className = "panorama";
     const frame = this.frame = document.createElement("iframe");
@@ -71,9 +76,9 @@ export class PanoramaScene {
     };
   }
 
-  asset(src, background = false) {
+  asset(src, group = "mobile") {
     if (!matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 540px)").matches) return src;
-    return src.replace("/panorama/", background ? "/panorama/preview-v51/" : "/panorama/mobile-v51/");
+    return src.replace("/panorama/", "/panorama/" + group + "-v51/");
   }
 
   // 只为实际画到的背景补清晰图。解码完成前或请求失败时继续绘制轻量图。
@@ -101,7 +106,7 @@ export class PanoramaScene {
         try {
           await img.decode();
         } catch (error) {
-          const fallback = img.src.replace(/\/(?:preview|mobile)-v51\//, "/");
+          const fallback = img.src.replace(/\/(?:preview|mobile|motion)-v51\//, "/");
           if (!this.frame.isConnected || fallback === img.src) throw error;
           img.src = fallback;
           await img.decode();
@@ -183,6 +188,7 @@ export class PanoramaScene {
   }
 
   dispose() {
+    this.audioRequest?.abort();
     this.view?.dispose();
     this.panel.remove();
     this.view = null;
