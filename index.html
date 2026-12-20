@@ -2059,7 +2059,18 @@
           progress(100, "小世界已经准备好");
           document.body.classList.remove("startup-active");
           gate.hidden = true;
-          for (const img of document.querySelectorAll("[data-start-src]")) img.src = img.dataset.startSrc;
+          // 只给进入视野的物种、道具和二维码取图，避免与第一次切换争用带宽。
+          const icons = window.IntersectionObserver && new IntersectionObserver(entries => {
+            for (const { target, isIntersecting } of entries) {
+              if (!isIntersecting) continue;
+              icons.unobserve(target);
+              target.src = target.dataset.startSrc;
+            }
+          });
+          for (const img of document.querySelectorAll("[data-start-src]")) {
+            if (icons) icons.observe(img);
+            else img.src = img.dataset.startSrc;
+          }
         }, { once: true });
         try {
           await import("./js/main.js?v=5.1.3");
