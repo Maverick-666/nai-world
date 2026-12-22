@@ -12,7 +12,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   // 背景和碰撞共用浅湾坐标。旋转手机只改变取景宽度。
   const edge=24,bank=edge-2.65
   const bay=$('bay'),locate=$('locate'),seek=$('seek')
-  let game,camera=0,following=true,panLimit,search,previousSpot
+  let game,camera=center[0],following=true,panLimit,search,previousSpot
   const sites=[
     {x:-15.85,z:.85,name:'陶罐旁',color:[.83,.70,.54]},
     {x:-7.45,z:-1.3,name:'浅沙滩',color:[.83,.77,.63]},
@@ -1868,7 +1868,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   let raf,lastPose,slow=0,light=0
   function frame(ms){
     raf=requestAnimationFrame(frame)
-    if(document.hidden||gl.isContextLost())return
+    if(document.hidden||gl.isContextLost()||ms<last)return
     const dt=last?min(.06,(ms-last)/1000):0
     if(last&&ms-last<150&&light>.95)slow=min(2,max(0,slow+(ms-last>39?dt:-dt*2)))
     last=ms;t+=dt
@@ -1936,7 +1936,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(game)catchRings()
   }
   shellHint()
-  frame(performance.now())
+  // 同步画首帧，等浏览器首次回调再开始计时，避免慢编译时镜头和颈部反向插值。
+  frame(0)
   const detailTimer=setTimeout(sharpen,naiHost.light?1800:500)
   naiHost.ready({
     canvas,overlay:fx,volume:adjust,tool:changeTool,setPinned,

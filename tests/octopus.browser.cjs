@@ -34,7 +34,7 @@ async function check(browser,mobile){
     window.moveCamera=scrollToX
     window.bayState={
       x:center[0],carried:!!motion.gem?.hands[4]&&motion.gem.active&&motion.gem.p[2]>1.9,
-      light:motion.sun?.amount||0,
+      t,lean,cx:lastPose.cx,light:motion.sun?.amount||0,
       pot:pot?.phase,passage:passage?.phase,jar:project(rimPoint()),arch:project([archX,(archFloor()+2)/.954,0]),
       home:project(nest()),pearl:pearl?.p&&here(pearl.p),phase:pearl?.phase,
       shell:project(dock(camera<0?-1:1)),stage,center:project(center),scale,walking:!!walk,site:search?.site.x,
@@ -87,6 +87,21 @@ async function check(browser,mobile){
     await page.click('#infoBtn')
   }
   assert.equal(await f.locator('#locate').isVisible(),false)
+  // 首次编译着色器可能很慢，首个动画回调的时间戳早于同步绘制。
+  const initial=await f.evaluate(()=>{
+    const frames=[window.bayState]
+    for(const ms of [1,601,600,617]){
+      window.renderFrame(ms)
+      frames.push(window.bayState)
+    }
+    window.frameNo=617*24/1000
+    return frames
+  })
+  assert.equal(initial[1].t,0)
+  assert.equal(initial[3].t,initial[2].t)
+  for(const {cx,lean} of initial){
+    assert(Math.abs(cx-.5)<.001&&Math.abs(lean)<.05)
+  }
   await advance(20);assert.equal(state.light,1)
   await page.emulateMedia({reducedMotion:'reduce'})
   await advance(20);assert.equal(state.light,0)
