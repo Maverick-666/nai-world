@@ -72,7 +72,8 @@ export class PanoramaScene {
     frame.panorama = this;
     // Pages 的 .html 会重定向。直接请求最终地址，本地静态服务器仍按文件名读取。
     const suffix = location.hostname.endsWith(".pages.dev") ? "" : ".html";
-    frame.src = "js/" + this.meta.id + "-panorama" + suffix;
+    const scene = typeof __NAI_SCENES__ !== "undefined" && __NAI_SCENES__[this.meta.id];
+    frame.src = (scene || "js/" + this.meta.id + "-panorama") + suffix;
     // 离线、错误页或脚本未执行时，立即给出重试入口。
     frame.onload = () => {
       if (frame.isConnected && !this.decoding) window.dispatchEvent(new Event("nai:scene-error"));
