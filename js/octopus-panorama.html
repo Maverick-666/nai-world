@@ -18,6 +18,7 @@ button{border:1px solid #fff6;color:white;background:#063b41cf;border-radius:24p
 button:disabled,[hidden]{display:none!important}
 #route{position:absolute;inset:auto 9px 7px;display:flex;justify-content:space-between;pointer-events:none;gap:4px}
 #route button{pointer-events:auto}
+#leave{margin-left:auto}
 #leave,#seek{background:#ffde8c;color:#553812}
 #status,#spot{position:absolute;clip-path:inset(50%);pointer-events:none}
 #hint{position:absolute;top:16%;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:20px;background:#07323bbf;font-size:clamp(12px,1.6vw,15px);width:max-content;max-width:80%;text-align:center;pointer-events:none}
@@ -37,7 +38,7 @@ button:disabled,[hidden]{display:none!important}
 #result:not([hidden]){display:grid;justify-items:center;top:4%;padding:10px 22px;gap:4px;border-radius:22px;font-size:14px}
 #result strong{font-size:21px;color:#ffedb2}
 #result button{background:#ffdc75;border:0;min-height:36px;padding:6px 25px;font-size:15px}
-.finished #catchHud{display:none}
+.finished #catchHud,.finished #hint{display:none}
 @media(max-height:510px) and (orientation:landscape){
   #catchHud{padding:3px 14px}
   #result:not([hidden]){padding:6px 20px;gap:1px}
@@ -50,7 +51,7 @@ button:disabled,[hidden]{display:none!important}
 <div id="status" role="status"></div>
 <div id="hint" role="status"></div>
 <div id="route">
-<button id="locate">跟随奶章鱼</button>
+<button id="locate" hidden>给个提示</button>
 <button id="leave" hidden>放下椰壳</button>
 <button id="seek" hidden>结束寻找</button>
 </div>

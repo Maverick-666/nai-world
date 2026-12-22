@@ -435,6 +435,7 @@ export const NEXT_CANDIDATES = [
   { id: "pufferfish", name: "奶河豚", emoji: "🐡", vibe: "圆滚带刺 · 遇吓秒鼓大刺球" },
   { id: "sigma", name: "西格玛奶蛙", emoji: "🐸", vibe: "眼神一斜 · 谁也不服" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
+  { id: "horse", name: "奶马", emoji: "🐴", vibe: "迎风小跑 · 在草坡上打个滚" },
   { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
   { id: "hedgehog", name: "奶刺猬", emoji: "🦔", vibe: "卷成圆刺球 · 咕噜滚着找浆果" },
@@ -1291,7 +1292,8 @@ export class CommunityStore {
 
   async submitBallot(endpoint, { candidate, name }) {
     if (this.votePending) return { ok: false, reason: "pending" };
-    if (this.userVotes.has(candidate) || this.userNominations.has(name)) return { ok: false, reason: "already", name };
+    const choiceName = name ?? NEXT_CANDIDATES.find(c => c.id === candidate)?.name;
+    if (this.userVotes.has(candidate) || this.userNominations.has(choiceName)) return { ok: false, reason: "already", name };
     if (this.getRemainingVotes() === 0) return { ok: false, reason: "limit", max: MAX_VOTES_PER_USER };
 
     if (IS_LOCAL_STATIC) {
@@ -2178,7 +2180,7 @@ export class CommunityStore {
           ...c,
           votes: count,
           pct,
-          voted: this.userVotes.has(c.id),
+          voted: this.userVotes.has(c.id) || this.userNominations.has(c.name),
         };
       })
       .sort((a, b) => b.votes - a.votes);

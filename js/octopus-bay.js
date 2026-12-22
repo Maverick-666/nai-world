@@ -1,7 +1,7 @@
 // 与八腕试模共用模型。沙面坐标绕画面中心，腕足路径相对身体。
 function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   const {max,min,sin,cos,PI,hypot,exp,pow}=Math
-  const fx=$('fx'),ctx=fx.getContext('2d'),hint=''
+  const fx=$('fx'),ctx=fx.getContext('2d')
   const limit=(n,r)=>min(r,max(-r,n))
   const pulse=(t,a,b,c,d)=>ease(t,a,b)-ease(t,c,d)
   let t=0,last=0,width,scale,base,w,h
@@ -34,9 +34,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(dx){e.preventDefault();scrollToX(camera+dx/scale)}
   }
   locate.onclick=()=>{
-    if(search){
-      $('hint').textContent='听到动静了，去「'+search.site.name+'」看看。留心沙地上的眼睛。'
-    }else following=true
+    if(search)$('hint').textContent='听到动静了，去「'+search.site.name+'」看看。留心沙地上的眼睛。'
   }
   function follow(dt){
     if(!following)return
@@ -800,7 +798,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
 
   // 两半壳始终保留原尺寸。first 是先拿起的壳所在的一侧，另一侧作盖。
   const banks={'-1':-bank,1:bank}
-  const dock=side=>[banks[side],1.88,-2.45]
+  // 中段落壳停在爬行带后方。最靠后的落脚点 z=-1.38，搬壳时也要留出两只半壳的直径。
+  const dock=side=>[banks[side],1.88,-5.85+2.75*ease(Math.abs(banks[side]),bank-2.4,bank)]
   // 放下时壳只滚到身旁，下一次拾取仍从实际落点开始。
   function setDown(){
     const both=stage==='hide'||stage==='cover'||(stage==='drop'&&paired)
@@ -830,7 +829,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       inspect:'它在翻看椰壳。再点一下这半只壳，看看它想干什么。',
       carry:'带着半个家出发吧。左右滑动浅湾，点另一半椰壳让它走过去。',
       hide:'轻敲椰壳，或按住壳缝慢慢移动手指。点沙地也能搬家。'
-    })[stage]||(t<invite?'贝壳又在抖了！点它试试「接不住啦」。':found.has('双腕还珠')?'点粉色扇面挑战「接不住啦」，点珍珠再玩还珠。':hint)
+    })[stage]||''
   }
   function pickShell(p){
     for(const side of [-1,1]){
@@ -886,7 +885,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const roll=ease(age,.02,.31),settle=ease(age,.35,1.38)
     const push=add(back,[-dir*.79*roll,2.065+(height-2.065)*(1-roll),-.34*roll])
     bottom.p=mix(push,bottom.p,settle)
-    bottom.p[2]+=(-2.45-center[2]-bottom.p[2])*ease(age,.19,.74)
+    bottom.p[2]+=(dock(closed?-dir:side)[2]-center[2]-bottom.p[2])*ease(age,.19,.74)
     bottom.spin+=(-dir*.79*roll-bottom.spin)*(1-settle)+.13*sin(PI*2*settle)
     bottom.pitch*=settle
     if(closed){
@@ -909,6 +908,19 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     }
   }
 
+  // 后腕扫过落壳时沿外壁收拢。仅约束壳外的腕段，翻壳、钻壳仍走原动作。
+  function clearShells(m){
+    if(!m.shells||pot||passage||search)return
+    for(const {p:[x,y,z]} of m.shells){
+      if(Math.abs(x)>7||z>-3)continue
+      for(const path of m.paths)for(const v of path){
+        if(v[2]>=0)continue
+        const r=2.2+v[3],dx=v[0]-x,dy=v[1]-y
+        const span=r*r-dx*dx-dy*dy
+        if(span>0)v[2]=max(v[2],z+Math.sqrt(span))
+      }
+    }
+  }
   function shells(m,dt){
     if(stage==='approach'&&!walk)stageTo(first?'cover':'inspect')
     const age=t-since
@@ -1073,9 +1085,28 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   // 珍珠一直使用同一个球心。内壳的位置对齐 2172 × 724 全景中的贝壳。
   let pearl
   const nest=()=>[3.29,((724-461)*48/2172-.225*h/scale-.45)/.954,-1.5]
+  // 一次靠近只邀请一次。镜头移走就收起，不覆盖其他互动的提示。
+  const invitation='点粉色扇面，挑战「接不住啦」'
+  let nearScallop=false
+  function updateInvitation(){
+    if(!found.has('双腕还珠'))return
+    const [x,,z]=nest()
+    const near=hypot(center[0]-x,center[2]-z)<(t<invite?4.8:3.4)
+    const visible=Math.abs(x-camera)<width/2-1.35
+    const free=!stage&&!search&&!jet&&!pot&&!passage&&!meal&&!pearl&&tool==='hand'
+    const node=$('hint')
+    if(!near||!visible||!free){
+      if(node.textContent===invitation)node.textContent=''
+      if(!near)nearScallop=false
+    }else if(!nearScallop&&!walk&&!node.textContent){
+      nearScallop=true
+      node.textContent=invitation
+    }
+  }
   function finishPearl(){
     if(pearl.phase==='call'&&walk)go(center,true)
     if(pearl.returned){
+      nearScallop=false
       invite=t+10
       bubbles={start:t,p:nest()}
     }
@@ -1188,7 +1219,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const gem=m.gem={home,p:home,opening:0,hands:[]}
     if(!pearl||walk){
       if(!pearl&&invite){
-        if(t>=invite){invite=0;if(!stage&&!search)shellHint()}
+        if(t>=invite)invite=0
         else gem.opening=1.22*pow(.5+.5*sin(11*t),3)
       }
       return
@@ -1232,7 +1263,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(k>=.78&&!pearl.passed){pearl.passed=true;cue('pass')}
       if(k>=2.74&&!pearl.returned){
         pearl.returned=true;stamp('双腕还珠')
-        $('hint').textContent='珍珠回家了！再点贝壳，试试「接不住啦」。'
+        $('hint').textContent='珍珠回家了！'
         bubbles={start:t,p:shell};cue('home')
       }
       m.label=pearl.returned?'物归原主':'送回贝壳'
@@ -1487,7 +1518,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       $('record').textContent='接住 '+game.score+' 颗　·　个人最佳 '+best+' 颗'
       $('daily').classList.add('finished')
       $('result').hidden=false
-      $('hint').textContent='点捧着的珍珠就能归还，记得给下一颗留条空腕。'
+      $('hint').textContent=''
     }
     game.stress+=((game.end?1-ease(over,.49,1.25):ease(load,2,6))-game.stress)*(1-0.78)
     m.alert=game.stress
@@ -1548,7 +1579,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     search.tap=p?[(p[0]-x)/scale,(y-p[1])/scale]:[0,1]
     if(win){stamp('我明明藏好了');cue('found')}
     following=true
-    locate.disabled=seek.hidden=true
+    locate.hidden=seek.hidden=true
     $('hint').textContent=win?'找到啦！它刚才藏在'+search.site.name+'。':'奶章鱼又游回来了。'
   }
   seek.onclick=()=>finishSearch(false)
@@ -1565,8 +1596,6 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const [x,y]=project(add(center,[0,jet.shell?2.22:1.15,1]))
     const size=128
     search={site,start:t,cover:true,x:x/w,y:y/h,mask:{size,data:new Uint8Array(size*size),dirty:true,cleared:0}}
-    locate.disabled=true
-    locate.textContent='给个提示'
     $('hint').textContent='它朝你喷墨了！用手指或鼠标来回擦开墨水。'
   }
 
@@ -1605,7 +1634,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(age<1.73)return
       if(!fade){
         search.cover=false
-        locate.disabled=seek.hidden=false
+        locate.hidden=seek.hidden=false
         $('hint').textContent='左右滑动找找它，留心沙地上的轮廓和眼睛。'
       }
     }
@@ -1631,9 +1660,6 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     })
     if(elapsed>1.32){
       search=null
-      locate.disabled=false
-      seek.hidden=true
-      locate.textContent='跟随奶章鱼'
       shellHint()
     }
   }
@@ -1826,6 +1852,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       shells(motion,dt)
       if(search)searchFrame(motion)
       pearlFrame(motion)
+      updateInvitation()
     }
     const {squash=0,held}=touch?respond(lower):{}
     const age=pot?.bait?t-pot.bait.start:meal?.start==null?0:t-meal.start
@@ -1851,6 +1878,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       motion.shrimpSide=meal.side
       motion.shrimpTilt=tilt
     }
+    clearShells(motion)
     const blink=max(stage==='carry'?pulse(t-lastKnock,0,.05,.09,.19):0,meal?0:pow(max(0,cos(t*1.73+1.7)),180),squash,swallow,duck,pulse(flightTime,1.29,1.37,1.42,1.55))
     const chew=first?0:pulse(age,2.34,2.44,2.47,2.57)+.64*pulse(age,2.62,2.72,2.74,2.88)
     const label=airborne?'溜了溜了':held?'吸住啦':touch?touch.i<0?'眯起眼睛':'卷卷腕尖':

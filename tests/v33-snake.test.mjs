@@ -68,7 +68,7 @@ test("V3.3+ catalog & backend constants register 21 species, 137 states, and hed
   assert.equal(SPECIES_IDS.includes("snake"), true);
   assert.equal(SPECIES_IDS.includes("teabag"), true);
   assert.equal(MAX_TOTAL_STATES, 137);
-  assert.equal(CANDIDATE_IDS.length, 9);
+  assert.equal(CANDIDATE_IDS.length, 10);
   assert.equal(CANDIDATE_IDS.includes("hedgehog"), true);
   assert.equal(CANDIDATE_IDS.includes("snake"), false);
 

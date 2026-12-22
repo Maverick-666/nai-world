@@ -126,7 +126,8 @@ void main(){
     }
   }
   localView=v.xy;
-  gl_Position=vec4(v.xy*view.xy+view.zw,-v.z*.14,1.);
+  // 给近景腕足和后排椰壳留出完整的深度范围。
+  gl_Position=vec4(v.xy*view.xy+view.zw,-v.z*.10,1.);
   N=camera(normal);C=tone;P=p;K=kind;
 }`)
   shader(gl.FRAGMENT_SHADER,`#version 300 es

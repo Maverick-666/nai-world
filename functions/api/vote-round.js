@@ -174,7 +174,9 @@ export async function submitRoundChoice(kv, request, deviceId, kind, choice, env
   const voteWeight = myRank && myRank <= 10 ? 2 : 1;
 
   let conflict;
-  if (!ballot[targetKind].includes(targetChoice)) {
+  // 提名转为预设候选后，同一轮的原票已在汇总中计入。
+  const nominated = !isNomination && ballot.nominations.some(name => CANDIDATE_NAME_TO_ID[name] === targetChoice);
+  if (!nominated && !ballot[targetKind].includes(targetChoice)) {
     if (isNomination && removed.has(targetChoice)) {
       conflict = { error: "nomination_removed" };
     } else if (ballot.candidates.length + ballot.nominations.length >= MAX_VOTES_PER_USER) {

@@ -35,7 +35,7 @@ test("v3.1+ shared config exposes 21 species, 137 states, and pufferfish in cand
   assert.equal(SPECIES_IDS.length, 21);
   assert.equal(SPECIES_IDS.includes("capybara"), true);
   assert.equal(MAX_TOTAL_STATES, 137);
-  assert.equal(CANDIDATE_IDS.length, 9);
+  assert.equal(CANDIDATE_IDS.length, 10);
   assert.equal(CANDIDATE_IDS.includes("pufferfish"), true);
   assert.equal(CANDIDATE_IDS.includes("capybara"), false);
 });

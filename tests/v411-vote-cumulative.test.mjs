@@ -204,3 +204,24 @@ test("首屏读取本人额度和票权，不遍历历史票，完整榜单仍�
   assert.equal((await read("")).votes.sigma, 6);
   assert.equal(scans, 1);
 });
+
+test("奶马补位后同名提名归入候选，本轮已提名者不能再投同一只", async () => {
+  const deviceId = "d_horse001";
+  const ballot = { candidates: [], nominations: ["奶马"] };
+  const kv = createVoteMemoryKV({
+    [`next_vote:${RELEASE_ROUND}:prod:ballot:${deviceId}`]: { value: ballot, metadata: ballot },
+    custom_nominations: { value: { "奶马": 3 } },
+    "vote:octopus": { value: "7" },
+  });
+  const env = { STATS_KV: kv };
+  const url = "https://nai-world.pages.dev/api/vote";
+  const vote = async id => (await postVote({env, request: new Request(url, {
+    method: "POST", body: JSON.stringify({deviceId: id, candidate: "horse"}),
+  })})).json();
+  const snapshot = await readRoundSnapshot(kv, new Request(url), deviceId);
+  assert.equal(snapshot.votes.horse, 4);
+  assert.equal(snapshot.votes.octopus, 7);
+  assert.deepEqual(snapshot.customNominations, []);
+  assert.equal((await vote(deviceId)).count, 4);
+  assert.equal((await vote("d_horse002")).count, 5);
+});
