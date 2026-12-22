@@ -722,8 +722,7 @@ body.startup-active .app { visibility: hidden; }
   overflow-y: auto;
 }
 
-.bay-hints { display: none; }
-html[data-habitat="octopus"] .bay-hints {
+.action-hints {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -732,8 +731,8 @@ html[data-habitat="octopus"] .bay-hints {
   font-weight: 700;
   cursor: pointer;
 }
-.bay-hints small { font-weight: 400; opacity: .8; }
-.bay-hints input {
+.action-hints small { font-weight: 400; opacity: .8; }
+.action-hints input {
   appearance: none;
   flex: none;
   width: 34px;
@@ -743,7 +742,7 @@ html[data-habitat="octopus"] .bay-hints {
   background: #859497;
   cursor: pointer;
 }
-.bay-hints input::before {
+.action-hints input::before {
   content: "";
   display: block;
   margin: 3px;
@@ -752,8 +751,8 @@ html[data-habitat="octopus"] .bay-hints {
   border-radius: 50%;
   background: white;
 }
-.bay-hints input:checked { background: #128177; }
-.bay-hints input:checked::before { transform: translateX(14px); }
+.action-hints input:checked { background: #128177; }
+.action-hints input:checked::before { transform: translateX(14px); }
 
 .guide-section-title {
   font-size: 11px;
@@ -6596,6 +6595,13 @@ body.is-forced-landscape.is-snake-arcade .icon-fab svg {
   -webkit-backdrop-filter: blur(8px);
   opacity: 0;
   transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* 下方留给提问框、笛孔、奶龟重赛和收集到的道具。 */
+.stage-frame:has(#eggOracleBar:not([hidden]), #snakeFluteBar:not([hidden])) #toolHintPill,
+html:is([data-habitat="scorpion"], [data-habitat="turtle"], [data-habitat="chicken"]) #toolHintPill {
+  top: max(48px, 15%);
+  bottom: auto;
 }
 
 #firstHint {

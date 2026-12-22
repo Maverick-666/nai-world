@@ -18,9 +18,9 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=5.1.5";
+} from "./community.js?v=5.2.0";
 import { V5_SURVEYS } from "./v5-surveys.js";
-import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.5";
+import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.2.0";
 import { PanoramaScene } from "./scenes/panoramaScene.js";
 import { FoxDock } from "./scenes/foxDock.js";
 
@@ -226,7 +226,8 @@ function startupReady() {
     pendingChallenge = null;
     prepareChallenge(challenge);
   } else {
-    scheduleFirstHint();
+    if (actionHints.checked) showActionHint();
+    else scheduleFirstHint();
   }
   if (document.body.classList.contains("startup-active")) {
     window.dispatchEvent(new Event("nai:startup-ready"));
@@ -339,10 +340,30 @@ function triggerHaptic(pattern = 10) {
 }
 
 const firstHint = document.getElementById("firstHint");
-const bayHints = document.getElementById("bayHints");
-bayHints.onchange = () => {
+const actionHints = document.getElementById("actionHints");
+const pinnedKey = "nai:tips:pinned";
+const taught = new Set();
+try {
+  actionHints.checked = (localStorage.getItem(pinnedKey) ?? localStorage.getItem("nai:octopus:pinned")) === "1";
+} catch {}
+function allowTip(key) {
+  if (!taught.has(key)) {
+    taught.add(key);
+    try {
+      if (!localStorage.getItem("nai:tip:" + key)) {
+        localStorage.setItem("nai:tip:" + key, "1");
+        return true;
+      }
+    } catch { return true; }
+  }
+  return actionHints.checked;
+}
+actionHints.onchange = () => {
+  try { localStorage.setItem(pinnedKey, actionHints.checked ? "1" : "0"); } catch {}
   stopFirstHint(true);
-  activeScene?.view?.setPinned?.(bayHints.checked);
+  hideToolHint();
+  activeScene?.view?.setPinned?.(actionHints.checked);
+  if (actionHints.checked) showActionHint();
 };
 const firstActions = {octopus:"点一下粉色贝壳里的珍珠，看看它会怎么接", cat:"轻轻摸摸奶猫的头，看看它的反应", turtle:"按住奶龟往后拉，松手打水漂"};
 const shownHints = new Set();
@@ -358,20 +379,19 @@ function stopFirstHint(done = false) {
 firstHint.onclick = () => stopFirstHint(true);
 function scheduleFirstHint() {
   const id = currentSpeciesId;
-  if (id === "octopus" && bayHints.checked) return;
+  if (actionHints.checked) return;
   if (!firstVisit || !firstActions[id] || shownHints.has(id) || document.hidden || firstHintTimer) return;
   try { if (localStorage.getItem("nai:first-hint:" + id)) return; } catch {}
   firstHintTimer = setTimeout(() => {
     firstHintTimer = null;
     if (document.hidden || !infoPopover.hidden || !sizePopover.hidden || !volumePopover.hidden || id !== currentSpeciesId || !stageLoading.hidden || !toolHintPill.hidden ||
         document.querySelector("dialog:modal,.modal-backdrop:not([hidden])")) return;
+    if (id !== "octopus" && !allowTip(id + ":primary")) return;
     firstHint.textContent = firstActions[id] + "　×";
     firstHint.setAttribute("aria-label", firstActions[id] + "，点击关闭提示");
     firstHint.hidden = false;
     shownHints.add(id);
-    if (id === "octopus") {
-      try { localStorage.setItem("nai:first-hint:" + id, "1"); } catch {}
-    }
+    try { localStorage.setItem("nai:first-hint:" + id, "1"); } catch {}
     firstHintTimer = setTimeout(stopFirstHint, 6800);
   }, 8000);
 }
@@ -573,7 +593,11 @@ function syncLampControls() {
     questExitBtn.textContent = "✕";
     questExitBtn.title = "退出冒险，返回书桌";
     questExitBtn.setAttribute("aria-label", questExitBtn.title);
-    if (!viewport.isTouch) showToast("💡 轻点地面移动，点脚下停步 · 拖动可用摇杆");
+    const teachMove = allowTip("lamp:move");
+    activeScene.adventure.showMoveHint = viewport.isTouch && teachMove;
+    if (!viewport.isTouch && teachMove) showToast("💡 轻点地面移动，点脚下停步 · 拖动可用摇杆");
+  } else if (actionHints.checked) {
+    showActionHint();
   }
   resizeCanvas();
   updateCursorMode();
@@ -619,6 +643,7 @@ function syncChickenControls() {
   }
   if (inCatch === wasInCatch) return;
   if (inCatch) { activity.report("game"); hideToolHint(); }
+  else if (actionHints.checked) showActionHint();
   document.body.classList.toggle("is-quest-mode", isAnyQuestActive());
   questExitBtn.hidden = !inCatch;
   questExitBtn.classList.remove("is-complete");
@@ -768,6 +793,7 @@ function syncSnakeControls() {
 
   const wasInArcade = document.body.classList.contains("is-snake-arcade");
   document.body.classList.toggle("is-snake-arcade", inArcade);
+  if (!inArcade && wasInArcade && actionHints.checked) showActionHint();
   if (inArcade && !wasInArcade) {
     if (!practice) rememberLastChallenge({species: "snake", type: "snake"});
     if (!game.onFirstMove) activity.report("game");
@@ -906,13 +932,9 @@ function panorama(id) {
       stageLoading.hidden = false;
       canvas.after(panel);
     },
-    loaded() {
-      if (id === "octopus") {
-        bayHints.disabled = !activeScene.view.setPinned;
-        bayHints.checked = !!activeScene.view.pinned;
-      }
-      startupReady();
-    },
+    loaded: startupReady,
+    get pinned() { return actionHints.checked; },
+    teach: showActionHint,
     audioReady: bucket => sendTiming("audio", id, bucket),
     progress: (done, total) => { if (!pendingModule) reportLoading(done, total); },
     input(e) {
@@ -928,7 +950,11 @@ function panorama(id) {
     },
     unlocked: key => community.getSpeciesStateProgress(id).unlockedSet.has(key),
     volume: () => audio.enabled ? audio.getVolume() : 0,
-    select: syncToolButtons,
+    select(tool) {
+      const changed = input.tool !== tool;
+      syncToolButtons(tool);
+      if (changed && actionHints.checked && id !== "scorpion") showActionHint();
+    },
     hint: showToolHint,
     discover(key) {
       if (firstActions[id]) stopFirstHint(true);
@@ -1903,8 +1929,18 @@ function syncTeabagControls() {
   }
 }
 
-const MOBILE_TOOL_HINTS = {
+const TOOL_HINTS = {
   primary: {
+    crab: "轻摸蟹背，连戳几下看看它往哪儿躲",
+    bird: "摸摸奶鸟的头，看看它会不会趴下",
+    elephant: "点水洼，留心奶象的长鼻子",
+    rabbit: "摸摸长耳朵，轻戳逗它害羞",
+    shrimp: "轻触虾尾，看看它怎么躲开",
+    pterosaur: "摸摸肚子，试试把它抛向空中",
+    mouse: "点地板带路，轻揉肚子",
+    cat: "轻抚奶猫，点猫爬架带它上去",
+    turtle: "按住奶龟往后拉，松手打水漂",
+    dog: "点草地让它跑过去，摸摸它的头",
     fox: "点地面带路，左右拖动空地探索秋林",
     panda: "轻点耳朵或脚掌，来回揉揉小肚皮",
     lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚，往上拖提起",
@@ -1917,6 +1953,11 @@ const MOBILE_TOOL_HINTS = {
     default: "✋ 轻点互动、按住拖动逗弄",
   },
   secondary: {
+    turtle: "轻点菜叶，让奶龟停下来慢慢嚼",
+    penguin: "点冰面抛小鱼，或投进冰洞看它潜水",
+    elephant: "把香蕉递到长鼻子旁",
+    shrimp: "撒一片绿藻，看看谁来抢",
+    pterosaur: "把小鱼抛向半空，引它俯冲",
     fox: "点草地放鸡腿，留意它的白尾巴",
     panda: "点一下递竹子，啃着也能再递一根",
     capybara: "🍊 轻点画面落下橘子，试着叠满 5 层",
@@ -1925,13 +1966,14 @@ const MOBILE_TOOL_HINTS = {
     rabbit: "🥕 按住胡萝卜喂奶兔，或悬空晃动逗跳",
     crab: "🪵 举树枝贴近蟹钳逗它拔河",
     dog: "🥏 轻点草坪甩出飞盘，按住半秒再松手假扔",
-    egg: "🔮 在上方输入框提问，让奶蛋举 ✅ / ❌ 决定",
+    egg: "🔮 在输入框提问，让奶蛋举 ✅ / ❌ 决定",
     cat: "晃动羽毛，松手让奶猫扑过来",
-    scorpion: "按住扫光，快速横滑移动视角",
     mouse: "🧀 放奶酪引奶鼠出洞，或悬空晃动逗它",
     chicken: "🌾 轻点院子撒玉米粒喂奶鸡",
   },
   tertiary: {
+    elephant: "试试给奶象洗个红泥浴",
+    pterosaur: "从下方扇风，托住滑翔的奶翼龙",
     fox: "按住拖动枫叶，等它伏低身子再松手",
     panda: "点草地放苹果，或把它举到高处",
     capybara: "🪵 拖入泉水舀汤，提到头顶脑门淋水",
@@ -1939,7 +1981,6 @@ const MOBILE_TOOL_HINTS = {
     chicken: "🪨 轻点画面丢出小石子逗奶鸡",
     shrimp: "🕸️ 拖动大抄网，把双奶虾逼向角落捕捞",
     cat: "红点移到边缘可以带动画面，试试爬架和鼠洞",
-    scorpion: "点沙地放面包虫，可以连续放三只",
     mouse: "摇响铃铛，留意洞口",
     dog: "🦴 轻点草地放下骨头，看它抱着啃",
     penguin: "❄️ 轻点冰面砸雪球，左侧雪坡按住蓄力大雪球",
@@ -1947,7 +1988,6 @@ const MOBILE_TOOL_HINTS = {
   quaternary: {
     penguin: "🎣 轻点冰洞下竿，浮标下沉时再点提竿",
     elephant: "🍉 轻点抛出大西瓜，配合节奏长鼻连颠 5 次",
-    scorpion: "🥢 空旷处用镊子逗钳，靠近石穴试着碰它",
   },
 };
 
@@ -1963,15 +2003,36 @@ function hideToolHint() {
   toolHintPill.hidden = true;
 }
 
-function showToolHint(text) {
+// 只给日常教学去重。加载失败等反馈始终可见，结束后恢复常驻提示。
+function showActionHint(tool = input.tool) {
+  if (!stageLoading.hidden || isAnyQuestActive() || currentSpeciesId === "octopus") return;
+  const id = currentSpeciesId;
+  const text = id === "scorpion"
+    ? activeScene.view?.tip()
+    : getToolActionHint(id, tool);
+  if (!text) return;
+  const key = id === "scorpion" ? text : id === "teabag" && tool === "secondary" ? activeScene.getSecondaryToolMode() : tool;
+  if (!allowTip(id + ":" + key)) {
+    if (toolHintPill.textContent !== text) hideToolHint();
+    return;
+  }
+  showToolHint(text, true);
+}
+
+function showToolHint(text, teaching = false) {
   if (!toolHintPill || !text || isAnyQuestActive()) return;
   if (!firstHint.hidden) stopFirstHint();
+  if (teaching && !toolHintPill.hidden && toolHintPill.textContent === text) return;
   if (toolHintTimer) clearTimeout(toolHintTimer);
   toolHintPill.textContent = text;
   toolHintPill.hidden = false;
   void toolHintPill.offsetWidth;
   toolHintPill.classList.add("is-visible");
-  toolHintTimer = setTimeout(hideToolHint, 1800);
+  if (teaching && actionHints.checked) return;
+  toolHintTimer = setTimeout(() => {
+    hideToolHint();
+    if (actionHints.checked) showActionHint();
+  }, teaching ? 3600 : 1800);
 }
 
 function getToolActionHint(speciesId, tool) {
@@ -1980,12 +2041,12 @@ function getToolActionHint(speciesId, tool) {
     if (mode === "kettle") return "🫖 点击空茶杯，注入热水";
     if (mode === "teabag") return "🧋 点击水杯中央，投入奶茶包";
   }
-  const byTool = MOBILE_TOOL_HINTS[tool];
+  const byTool = TOOL_HINTS[tool];
   if (byTool?.[speciesId]) return byTool[speciesId];
-  if (tool === "primary") return MOBILE_TOOL_HINTS.primary.default;
+  if (tool === "primary") return TOOL_HINTS.primary.default;
   const titleKey = `${tool}ToolTitle`;
   const titleText = activeScene?.meta?.[titleKey];
-  return titleText || MOBILE_TOOL_HINTS.primary.default;
+  return titleText || TOOL_HINTS.primary.default;
 }
 
 function syncToolButtons(tool) {
@@ -2010,17 +2071,15 @@ function setTool(tool) {
   syncEggOracleBar();
   syncSnakeControls();
   syncTeabagControls();
+  if (actionHints.checked) showActionHint();
 }
 
 function handleToolbarToolSelect(tool) {
   autoUnlockAudioOnFirstGesture();
   triggerHaptic(10);
   setTool(tool);
-  if (currentSpeciesId === "octopus") {
-    stopFirstHint(true);
-  } else if (viewport.isTouch || viewport.isCompact) {
-    showToolHint(getToolActionHint(currentSpeciesId, tool));
-  }
+  stopFirstHint(true);
+  if (!actionHints.checked) showActionHint(tool);
 }
 
 toolPrimaryBtn.addEventListener("click", () => {
@@ -3499,7 +3558,7 @@ document.getElementById("puzzleBtn").addEventListener("click", () => {
   const frame = puzzleDialog.querySelector("iframe");
   frame.dataset.site = new URL(LIVE_URL).hostname;
   frame.dataset.volume = audio.enabled ? audio.masterVolume : 0;
-  if (!frame.hasAttribute("src")) frame.src = "js/puzzle.html?v=5.1.5";
+  if (!frame.hasAttribute("src")) frame.src = "js/puzzle.html?v=5.2.0";
   puzzleDialog.showModal();
   audio.ctx?.suspend().catch(() => {});
   if (activeScene instanceof PanoramaScene) {
@@ -4868,6 +4927,7 @@ function loop(now) {
       toolSecondaryBtn?.classList.contains("is-kettle-mode") !== (modeNow === "kettle")
     ) {
       syncTeabagControls();
+      if (actionHints.checked) showActionHint();
     }
   }
   if (!wasCatching && isChickenCatchActive()) {

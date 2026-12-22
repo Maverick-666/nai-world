@@ -33,6 +33,7 @@ async function check(browser,mobile){
     const body=source.replace('    effects()',`    effects()
     window.moveCamera=scrollToX
     window.bayState={
+      light:motion.sun?.amount||0,
       pot:pot?.phase,passage:passage?.phase,jar:project(rimPoint()),arch:project([archX,(archFloor()+2)/.954,0]),
       home:project(nest()),pearl:pearl?.p&&here(pearl.p),phase:pearl?.phase,
       shell:project(dock(camera<0?-1:1)),stage,center:project(center),scale,walking:!!walk,site:search?.site.x,
@@ -81,11 +82,16 @@ async function check(browser,mobile){
   }
   const pin=async enabled=>{
     await page.click('#infoBtn')
-    await page.locator('#bayHints').setChecked(enabled)
+    await page.locator('#actionHints').setChecked(enabled)
     await page.click('#infoBtn')
   }
   assert.equal(await f.locator('#locate').isVisible(),false)
-  await advance(2)
+  await advance(20);assert.equal(state.light,1)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await advance(20);assert.equal(state.light,0)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await advance(20);assert.equal(state.light,1)
+  await advance(80);assert.equal(state.light,0) // 固定 24 帧持续低帧后退回静态海床。
   await pan(-24);await tap(state.jar);await advance(18);await leave();await advance(30)
   assert(!state.pot)
   await progress(0)
@@ -150,7 +156,7 @@ async function check(browser,mobile){
   assert.equal(await hint(),'')
   await pin(true)
   await page.reload();f=await enter()
-  assert(await page.isChecked('#bayHints'))
+  assert(await page.isChecked('#actionHints'))
   await advance(2);await pan(-24);await tap(state.jar);await advance(260)
   assert.match(await hint(),/沙地/)
   await pin(false)

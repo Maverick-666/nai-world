@@ -50,10 +50,9 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     found.add(name)
     naiHost.host.discover(keys[name])
   }
-  const hint=$('hint'),pinKey='nai:octopus:pinned',seenKey='nai:octopus:tips:v1'
-  let reminder,pinned=false,tipId='',tipText='',seen=new Set()
+  const hint=$('hint'),seenKey='nai:octopus:tips:v1'
+  let reminder,pinned=naiHost.host.pinned,tipId='',tipText='',seen=new Set()
   try{
-    pinned=localStorage.getItem(pinKey)==='1'
     seen=new Set(JSON.parse(localStorage.getItem(seenKey)||'[]'))
   }catch{}
   function renderTip(){
@@ -82,7 +81,6 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   }
   function setPinned(on){
     pinned=on
-    try{localStorage.setItem(pinKey,on?'1':'0')}catch{}
     renderTip()
   }
   let backdrop=reef
@@ -1852,12 +1850,17 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       }
     }
   }
-  let raf,lastPose
+  // 跟随原有帧循环。持续低帧时平滑退回静态海床，切后台的间隔不参与判断。
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let raf,lastPose,slow=0,light=0
   function frame(ms){
     raf=requestAnimationFrame(frame)
     if(document.hidden||gl.isContextLost())return
     const dt=last?min(.06,(ms-last)/1000):0
+    if(last&&ms-last<150&&light>.95)slow=min(2,max(0,slow+(ms-last>39?dt:-dt*2)))
     last=ms;t+=dt
+    const sunlight=!reduced.matches&&!naiHost.night&&!game&&slow<2
+    light=max(0,min(1,light+(sunlight?dt:-dt)*1.8))
     const flightTime=jet?t-jet.start:-1
     const airborne=jet&&flightTime<1.73
     const motion=airborne?jetAway(flightTime):walk?crawl():{paths:pose(t,0,0)}
@@ -1913,6 +1916,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const label=airborne?'溜了溜了':held?'吸住啦':touch?touch.i<0?'眯起眼睛':'卷卷腕尖':
       walk?meal?'闻到虾味了':'贴沙爬行':meal?age<.76?'探腕找虾':age<2.12?'卷起小虾':'嚼一嚼':'晒太阳'
     status(motion.label||label)
+    if(light>0)motion.sun={t,amount:light,camera,height:h/scale}
     lastPose={motion,lower,lean,breathe:breathe-(motion.gem?.dip||0)+.078*swallow-.048*chew,blink,open:open+.31*chew+pow(motion.alert||0,3),food,size,width,cx:x/w,cy:y/h,lookX,lookY}
     draw(lastPose)
     effects()
@@ -1923,7 +1927,6 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   const detailTimer=setTimeout(sharpen,naiHost.light?1800:500)
   naiHost.ready({
     canvas,overlay:fx,volume:adjust,tool:changeTool,setPinned,
-    get pinned(){return pinned},
     draw:layout,
     leave(){if(game)$('quit').click()},
     background(context,pad,width,height){

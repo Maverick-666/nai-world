@@ -50,7 +50,7 @@ const gold=[1,.783,.274],cream=[1,.834,.64],sucker=[1,.856,.638],coal=[.067,.032
 
 // 所有曲面与贴地阴影共用一组可复用缓冲。
 const verts=new Float32Array(22000*10),indices=new Uint16Array(112000)
-let build,skin,reveal,heading,passage,jar,flight,alarm,view,turn,lids,gaze
+let sun,build,skin,reveal,heading,passage,jar,flight,alarm,view,turn,lids,gaze
 function setupGL(){
   const program=gl.createProgram()
   function shader(type,src){
@@ -65,6 +65,7 @@ layout(location=1) in vec3 n;
 layout(location=2) in vec3 tint;
 layout(location=3) in float kind;
 uniform vec4 view;
+uniform vec3 sun;
 uniform vec4 passage;
 uniform vec2 heading;
 uniform vec2 turn;
@@ -128,6 +129,12 @@ void main(){
   localView=v.xy;
   // 给近景腕足和后排椰壳留出完整的深度范围。
   gl_Position=vec4(v.xy*view.xy+view.zw,-v.z*.10,1.);
+  // 腕背和外套膜只接收柔和的水光，眼睛与吸盘保留原有材质。
+  if(sun.z>0. && kind==0. && skin.a==0.){
+    float x=v.x+sun.y+view.z/view.x;
+    float glint=sin(x*2.4+pos.z*3.+sin(3.*v.y+sun.x)+sun.x*.85);
+    tone+=vec3(.045,.064,.085)*glint*max(0.,normal.y)*sun.z;
+  }
   N=camera(normal);C=tone;P=p;K=kind;
 }`)
   shader(gl.FRAGMENT_SHADER,`#version 300 es
@@ -213,7 +220,34 @@ vec4 inkScreen(vec2 uv,float age,vec3 origin){
   return vec4(ink,depth*(1.-clear)*origin.z*smoothstep(0.,.08,age));
 }
 
+// 与背景使用同一组海床坐标。上方是穿过波面的扇形光束，下方是受水波折射的焦散。
+vec4 waterLight(vec2 p,float t,float amount){
+  float y=p.y;
+  if(y<.64){
+    float u=(p.x+2.)/(1.+.52*y);
+    float shift=.26*sin(1.33*u+.84*t)+.18*sin(2.4*u-.7*t);
+    float x=u+shift;
+    float streak=.5+.5*sin(3.7*x+sin(1.56*u+.65*t)-.34*t);
+    float fine=.5+.5*cos(10.5*x+.81*t+sin(3.2*u-.54*t));
+    float wide=.5+.5*sin(1.62*x+.48*t);
+    float rays=wide*wide*(.34+.66*streak*streak)*(.62+.38*fine);
+    float glow=(.014+.38*rays)*(1.-smoothstep(.23,.64,y));
+    return vec4(.82,1.,.97,glow*amount);
+  }
+  vec2 q=vec2(p.x*1.65,(y-.84)*67.)/(.45+y*.68);
+  q+=.52*sin(q.yx*1.78+vec2(.8,-.64)*t)+.65*sin(q.yx*.66+vec2(-.58,.75)*t);
+  vec3 waves=sin(vec3(q.x,q.y,.76*q.x-.9*q.y)+vec3(.52,-.76,.38)*t);
+  float ridge=min(abs(waves.x-waves.y),abs(waves.y-waves.z));
+  float lines=1.-smoothstep(.0,.24,ridge);
+  float pool=.5+.5*sin(.95*q.x+.61*q.y+.68*t);
+  float strength=amount*smoothstep(.64,.82,y);
+  float lit=lines*(.18+.33*pool)+.075*pool;
+  return vec4(mix(vec3(.05,.47,.58),vec3(1.,1.,.92),smoothstep(.02,.11,lit)),
+              strength*(lit+.085*(1.-pool)));
+}
+
 void main(){
+  if(K< -3.5){color=waterLight(N.xy,N.z,C.r);return;}
   if(K< -2.5){color=inkScreen(N.xy,N.z,C);return;}
   if(K< -1.5){color=plume(N.xy,N.z);return;}
   if(K<-.5){
@@ -348,6 +382,7 @@ void main(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,null)
   const location=name=>gl.getUniformLocation(program,name)
+  sun=location('sun')
   build=location('build')
   skin=location('skin');reveal=location('reveal')
   heading=location('heading');passage=location('passage');jar=location('jar')
@@ -609,6 +644,17 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
   const pot=motion?.pot
   if(pot)gl.uniform4f(jar,...pot.rim,pot.squeeze)
   else gl.uniform4f(jar,0,0,0,0)
+  // 两个三角形并入投影批次，沿用透明画布，墨水和躲藏遮罩仍在最上层。
+  const light=motion?.sun
+  if(light){
+    const {t,camera,height,amount}=light
+    gl.uniform3f(sun,t,camera,amount)
+    for(const u of [0,1])for(const v of [0,1]){
+      const depth=1.-(1.-v)*height/max(16,height)
+      point([2*u-1,1-2*v,0],[camera+(u-.5)*width,depth,t],[amount,0,0],-4)
+    }
+    for(const k of [0,1,2,1,2,3])indices[idx++]=k
+  }else gl.uniform3f(sun,0,0,0)
   const shadowStrength=pot?pot.shadow:1-(disguise?.flat||0)*.61
   const lift=motion?.lift||0,tilt=motion?.tilt||0
   if(motion?.passage)shade(0,.16,2.48,2.13,.53*(1-motion.passage.zoom))

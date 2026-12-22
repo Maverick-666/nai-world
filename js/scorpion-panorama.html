@@ -823,7 +823,7 @@ function mode(id){
  if(treasure==='worn')hints['']='戴上赤晶王冠了！点工具栏里的王冠可摘下。'
  if(treasure==='stored')hints['']='王冠已收好，点工具栏里的王冠可再戴。'
  $('hint').textContent=old?'看完旧版，点右上角回到新稿。':paper?'点小图看姿势，碰尾巴或肚子看动作。':den==='out'?'闻到香味了，等它出来。':den?'在洞口放三只面包虫，引它出来。':hints[tool]
- if(naiHost?.view&&(den||treasure||tool))naiHost.host.hint($('hint').textContent)
+ if(naiHost?.view&&(den||treasure||tool||naiHost.host.pinned))naiHost.host.teach()
 }
 function stop(){
  press=null
@@ -1001,6 +1001,7 @@ const pet=()=>play([[5,185,'pet'],[6,210],[7,910],[6,145],[5,105],[0]])
  }
  naiHost?.ready({
   canvas:stage,draw:render,
+  tip:()=>$('hint').textContent,
   tool(key){
    if(!den)mode({primary:'',secondary:'uv',tertiary:'feed',quaternary:'tongs'}[key])
    else naiHost.host.select('tertiary')

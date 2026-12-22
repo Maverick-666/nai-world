@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('v5.1 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
-  const usedKey = 'nai_world_used_clues:5.1';
+test('v5.2 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
+  const usedKey = 'nai_world_used_clues:5.2';
   const scratchedKey = 'nai_world_scratched_clues_v1';
-  const storage = new Map([["nai_world_used_clues:5.0", JSON.stringify(["crab:prop"])]]);
+  const storage = new Map([["nai_world_used_clues:5.1", JSON.stringify(["crab:prop"])]]);
   storage.set(scratchedKey, JSON.stringify(["elephant:egg_rainbow"]));
   globalThis.window = { location: { hostname: 'localhost' } };
   Object.defineProperty(globalThis, 'localStorage', {
@@ -15,9 +15,9 @@ test('v5.1 round starts with 4 clues, keeps the previous survey bonus, and prese
     },
   });
 
-  const { CommunityStore } = await import('../js/community.js?clue_test=5.1');
-  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=5.1');
-  assert.equal(RELEASE_ROUND, '5.1');
+  const { CommunityStore } = await import('../js/community.js?clue_test=5.2');
+  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=5.2');
+  assert.equal(RELEASE_ROUND, '5.2');
   assert.equal(new CommunityStore().getRemainingClues(), 4);
 
   // Scratch 4 distinct clues uses up base allowance (4 -> 0), already-scratched stays viewable, 5th hits limit
@@ -49,7 +49,7 @@ test('v5.1 round starts with 4 clues, keeps the previous survey bonus, and prese
   assert.equal((await returning.recordClueReveal('turtle', 'duo_race')).ok, true);
   assert.equal(new CommunityStore().getRemainingClues(), 0);
   assert.equal(JSON.parse(storage.get(usedKey)).length, 5);
-  assert.deepEqual(JSON.parse(storage.get("nai_world_used_clues:5.0")), ["crab:prop"]);
+  assert.deepEqual(JSON.parse(storage.get("nai_world_used_clues:5.1")), ["crab:prop"]);
   assert.ok(JSON.parse(storage.get(scratchedKey)).includes("elephant:egg_rainbow"));
   assert.equal(JSON.parse(storage.get(scratchedKey)).includes('capybara:egg_tower'), true);
 });

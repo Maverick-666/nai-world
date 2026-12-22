@@ -11,7 +11,7 @@
   <meta property="og:image:alt" content="奶之世界 · 小世界，大冒险" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=5.1.5" />
+  <link rel="stylesheet" href="css/style.css?v=5.2.0" />
 </head>
 <body class="startup-active">
   <button type="button" id="layoutSwitch" hidden>切回经典版</button>
@@ -82,7 +82,7 @@
         </div>
         <div class="startup-progress-value" id="startupProgressValue">0%</div>
         <div class="startup-update-card">
-          <strong>V5.1.5 灰度预览</strong>
+          <strong>V5.2.0 灰度预览</strong>
           <span>奶章鱼来到珊瑚浅湾，等你来点亮六项图鉴。</span>
           <span>点一下贝壳里的珍珠，再点一次送回去。</span>
           <span>网络慢时可以重试当前场景。</span>
@@ -130,7 +130,7 @@
             <div class="field-tag" id="fieldTag">NAI FIELD GUIDE · NO. 01</div>
             <div class="species-name" id="speciesTitle">奶蟹 <span class="latin">Cancer nailongus</span></div>
             <p class="species-desc" id="speciesDesc"></p>
-            <label class="bay-hints"><input type="checkbox" id="bayHints" role="switch">常驻操作提示<small>默认每条只提示一次</small></label>
+            <label class="action-hints"><input type="checkbox" id="actionHints" role="switch">常驻操作提示<small>全馆通用 · 默认每条一次</small></label>
             <div class="guide-section-title">生态互动玩法</div>
             <ul class="guide-tips" id="speciesTips"></ul>
             <p class="species-warn" id="speciesWarn"></p>
@@ -1397,7 +1397,7 @@
         <div class="footer-row footer-meta">
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.5</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.2.0</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
@@ -1980,7 +1980,7 @@
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">V5.1.5 · 灰度预览</div>
+          <div class="modal-kicker">V5.2.0 · 灰度预览</div>
           <h2 class="modal-title" id="announceModalTitle">小世界，大冒险</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
@@ -2082,7 +2082,7 @@
           }
         }, { once: true });
         try {
-          await import("./js/main.js?v=5.1.5");
+          await import("./js/main.js?v=5.2.0");
           started = true;
           progress(35, "加载当前生境…");
         } catch (error) {
