@@ -29,11 +29,15 @@ async function check(browser,mobile){
     const source=readFileSync(path,'utf8').replace('function startBay(',`window.requestAnimationFrame=fn=>window.renderFrame=fn
     window.frameNo=performance.now()*24/1000
     Math.random=()=>.1
-    function startBay(`)
+    window.bites=[]
+    function startBay(`).replaceAll("cue('bite')","window.bites.push(t);cue('bite')")
     const body=source.replace('    effects()',`    effects()
     window.moveCamera=scrollToX
     window.bayState={
       x:center[0],carried:!!motion.gem?.hands[4]&&motion.gem.active&&motion.gem.p[2]>1.9,
+      stored:stash,bites:window.bites,
+      dining:!!feast,served:motion.snacks?.length||0,
+      tips:[4,5,2,3].map(i=>lower[i].at(-1)[1]),
       t,lean,cx:lastPose.cx,light:motion.sun?.amount||0,
       pot:pot?.phase,passage:passage?.phase,jar:project(rimPoint()),arch:project([archX,(archFloor()+2)/.954,0]),
       home:project(nest()),pearl:pearl?.p&&here(pearl.p),phase:pearl?.phase,
@@ -160,7 +164,19 @@ async function check(browser,mobile){
   assert.doesNotMatch(await hint(),/接不住啦/)
   await pan(24);await tap(state.shell,.58);await advance(105)
   await tap(state.shell,.58);await advance(59);assert.equal(state.stage,'carry')
+  const storeShrimp=async n=>{
+    await button('bait')
+    for(let i=1;i<=n;i++){
+      await tap([box.width*(i%2?.46:.54),box.height*.88])
+      await advance(128)
+      assert.equal(state.stored,i,'只计入已经收到壳里的虾')
+    }
+    await button('hand')
+  }
+  await storeShrimp(1)
   await pan(-24);await tap(state.shell,.58);await advance(320);await progress(5)
+  assert.equal(state.stored,1)
+  const before=state.bites.length
   assert(await f.locator('#leave').isVisible())
   for(let i=0;i<4;i++){await tap(state.center,-2.1);await advance(2)}
   await advance(45)
@@ -176,6 +192,11 @@ async function check(browser,mobile){
   await pan(state.site);await tap(state.center,-.8);await advance(46)
   assert.equal(await f.locator('#locate').isVisible(),false)
   await progress(6)
+  assert.equal(state.stored,0)
+  assert(state.dining)
+  await advance(440)
+  assert(!state.dining)
+  assert.equal(state.bites.length,before+1,'躲猫猫结束后回到落虾处')
   await pan(0);await tap(state.home);await advance(245);await tap(state.pearl);await advance(120)
   await progress(6)
   assert.equal(await f.evaluate(()=>gl.getError()),0)
@@ -190,6 +211,25 @@ async function check(browser,mobile){
   await advance(2);await pan(-24);await tap(state.jar);await advance(260)
   assert.match(await hint(),/沙地/)
   await pin(false)
+  await progress(6)
+  await page.reload();f=await enter()
+  await advance(5);await pan(24);await tap(state.shell,.58);await advance(195)
+  await tap(state.shell,.58);await advance(89);assert.equal(state.stage,'carry')
+  await storeShrimp(6)
+  assert.equal(state.bites.length,0)
+  await button('leave');await advance(59)
+  assert.equal(state.stored,0)
+  assert.equal(state.served,6)
+  await advance(42)
+  assert(state.tips.every(y=>y>.34),'四条腕一起拿虾')
+  await advance(72)
+  assert(state.bites.length>0&&state.bites.length<4&&state.served>0)
+  assert(state.tips[0]>.34,'第一条腕在其他腕送餐时再次取虾')
+  await advance(176)
+  assert(!state.dining)
+  assert.equal(state.bites.length,6)
+  state.bites.slice(1).forEach((at,i)=>assert(at-state.bites[i]>1))
+  assert.equal(await f.evaluate(()=>gl.getError()),0)
   await progress(6)
   const summary=await page.evaluate(async()=> (await import(document.querySelector('link[rel=modulepreload]')?'./js/start/session.js':'./js/session.js')).community.getDexProgress())
   assert.equal(summary.unlockedStates,137)

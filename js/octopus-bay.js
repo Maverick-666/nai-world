@@ -397,6 +397,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       arms:lower,squash:touch?.amount||0}
     if(first){
       setDown()
+      spill(.09)
       jet.shell={side:first,closed:stage==='hide',lid,lift:seatLift,tilt:seatTilt,height:seatHeight,initial:busy()?shellPose:null}
       first=lid=reach=0
     }
@@ -485,7 +486,13 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       meal.i=nearest(paths,[target[0],target[2]],false).i
     }
     if(meal.start==null)return {food,size:ease(age,0,.12)}
-    const {i,start,side}=meal,k=t-start
+    const k=t-meal.start
+    const result=takeBite(paths,lean,breathe,meal,k,target,food)
+    if(k>=3.36)meal=null
+    return result
+  }
+  function takeBite(paths,lean,breathe,item,k,target,food){
+    const {i,side}=item
     const reach=ease(k,0,.76),close=ease(k,.76,1.01)
     const tug=ease(k,.91,1.23),carry=ease(k,1.14,2.03)
     const bite=ease(k,2.02,2.27),release=ease(k,2.26,3.36)
@@ -495,6 +502,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const path=paths[i],n=path.length-1
     // 虾先留在沙上。腕尖越过虾、向下回钩，吸住后才带它离沙。
     const hold=mix(target,[target[0]*.81,.62,target[2]*.78+.42],tug)
+    // 等嘴巴腾空时腕尖仍托着虾轻轻起伏。
+    if(item.serve)hold[1]+=.063*sin(3*t+i)*pulse(k,.94,1.14,1.14,1.47)
     const hand=mix(hold,[lean+side*.085,2.42+breathe,1.24],carry)
     const arc=sin(PI*carry)
     hand[0]+=side*(target[2]<.5?1.36:.88)*arc
@@ -511,7 +520,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       [side*2.43,.27,1.32],ease(k,.91,1.75))
     const b=add(hook,[side*(-.42+1.18*carry),.55+.36*arch-.53*carry,.12+.77*carry])
     const uncurl=sin(PI*release),blend=reach*(1-release)
-    paths.forEach((other,m)=>{
+    if(!feast)paths.forEach((other,m)=>{
       if(m===i||m%2!==i%2)return
       other.forEach((v,j)=>{
         const brace=ease(j/(other.length-1),.14,.8)*pulse(k,.05,.59,1.75,2.94)
@@ -534,16 +543,87 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     })
     if(k>=.76){
       food=mix(hand,[lean,2.395+breathe,.82],bite)
-      if(k>=.91&&!meal.held){meal.held=true;cue('grip')}
+      if(k>=.91&&!item.held){item.held=true;cue('grip')}
     }
-    if(k>=2.18&&!meal.bitten){
-      meal.bitten=true
+    if(k>=2.18&&!item.bitten){
+      item.bitten=true
       bubbles={start:t,p:add(center,[lean,2.39+breathe,.96])}
       cue('bite')
     }
-    if(k>=3.36)meal=null
     const tilt=.24*sin(PI*close)-.25*sin(PI*tug)+.16*arc-.15*carry
     return {food,size,open,swallow,tilt}
+  }
+
+  // 收过壳沿才算藏好。落点留在沙地坐标中，喷墨游开时不会跟着身体走。
+  let stash=0,feast
+  function spill(delay){
+    if(!stash)return
+    const arms=[4,5,2,3].slice(0,stash).map((i,j)=>{
+      const side=i%2?1:-1
+      return {i,side,left:Math.ceil((stash-j)/4),slot:0}
+    })
+    feast={origin:center,start:t+delay,arms}
+    stash=0
+  }
+  function dine(m,lean,breathe){
+    const {origin,start,arms}=feast
+    const age=t-start
+    if(age<0)return {}
+    if(!first&&!jet&&!search&&!feast.returning){
+      feast.returning=true
+      go(origin)
+    }
+    const ready=feast.returning&&!walk&&age>1.36
+    const back=sub(origin,center)
+    m.snacks=[]
+    let open=0,swallow=0,chew=0
+    for(const arm of arms){
+      const {i,side,left}=arm
+      if(!left)continue
+      // 四腕一起取，先夹在腕弯等上一只送完。收腕后立刻去捡下一只。
+      if(ready&&!arm.item){
+        const start=t+(i<4?.12:0)
+        const serve=max(start+1.14,feast.next||0)
+        arm.item={i,side,start,serve}
+        feast.next=serve+1.12
+      }
+      // 每处最多露出三只，叠在底下的仍按实数逐只取，避免撑爆移动端几何缓冲。
+      for(let j=0;j<min(left,3);j++){
+        const slot=(arm.slot+j)%3
+        const offset=sin(i*4.7+slot*2.3)
+        const x=(i<4?3.14:1.33)+[0,.83,-.59][slot]+.13*offset
+        const z=(i<4?1.45:3.04)+[0,.46,.83][slot]+.38*cos(i*2.8+slot)
+        const target=add(back,[side*x,.22,z])
+        if(!j&&arm.item){
+          const {start,serve}=arm.item
+          const k=min(t-start,1.14)+max(0,t-serve)
+          const bite=takeBite(m.paths,lean,breathe,arm.item,k,target,target)
+          m.paths[i].feeding=true
+          open=max(open,bite.open)
+          swallow=max(swallow,bite.swallow)
+          chew=max(chew,chewing(k))
+          if(bite.size>0)m.snacks.push({...bite,side,tilt:bite.tilt+.33*offset*(1-ease(k,.76,1.13))})
+          if(left<=3||k<.93)continue
+        }
+        const elapsed=age-.055*(i-2)-.075*slot
+        if(elapsed<0)continue
+        const u=ease(elapsed,0,.74+.06*slot)
+        const food=mix(add(back,[side*x*.26,1.97,1.51]),target,u)
+        food[1]+=(1.52+.22*offset)*sin(PI*u)+.17*sin(PI*ease(elapsed,.74+.06*slot,1+.06*slot))
+        m.snacks.push({food,size:ease(elapsed,0,.12),side,tilt:side*sin(PI*u)*1.24+.33*offset})
+      }
+      if(arm.item&&t-arm.item.serve>=2.22){
+        arm.left--
+        arm.slot=(arm.slot+1)%3
+        arm.item=null
+      }
+    }
+    if(ready)m.label='一只一只吃'
+    if(arms.every(a=>!a.left)){feast=null;shellHint()}
+    return {open,swallow,chew}
+  }
+  function chewing(age){
+    return pulse(age,2.34,2.44,2.47,2.57)+.64*pulse(age,2.62,2.72,2.74,2.88)
   }
 
   // 拱门和海葵取自同一张全景，纵向从海床底边量起。
@@ -844,6 +924,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     shellHint()
   }
   function shellHint(){
+    if(feast)return tip()
     if(passage?.phase==='walk'||pot?.phase==='walk')return tip('cancel','点沙地取消前往')
     if(passage?.phase==='far')return tip('arch','点拱门或沙地叫它回来')
     if(pot?.phase==='inside'){
@@ -898,6 +979,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(walk)go(center,true)
     setDown()
     paired=stage==='hide'
+    spill(1.08)
     stageTo('drop')
     cue('knock')
   }
@@ -1105,7 +1187,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const food=add(hand,[0,1.56*(1-ease(t-drop,0,.55)),0])
     const size=ease(t-drop,0,.12)*(1-ease(k,1.76,1.93))
     if(!walk)m.label=k<.86?'有虾！':'悄悄拿走'
-    if(k>2.22){meal=null;lastKnock=t;cue('bite')}
+    if(k>=1.93&&!meal.stored){meal.stored=true;stash++;cue('knock')}
+    if(k>2.22){meal=null;lastKnock=t}
     return {food,size}
   }
 
@@ -1119,7 +1202,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const [x,,z]=nest()
     const near=hypot(center[0]-x,center[2]-z)<(t<invite?4.8:3.4)
     const visible=Math.abs(x-camera)<width/2-1.35
-    const free=!stage&&!search&&!jet&&!pot&&!passage&&!meal&&!pearl&&tool==='hand'
+    const free=!stage&&!search&&!jet&&!pot&&!passage&&!meal&&!feast&&!pearl&&tool==='hand'
     if(near&&visible&&free&&!walk)tip('invite',invitation)
     else if(tipId==='invite')shellHint()
   }
@@ -1719,7 +1802,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     drag={id:e.pointerId,p,camera,start:t}
     canvas.setPointerCapture(e.pointerId)
     if(search){if(search.cover)drag.wipe=p;return}
-    if(jet&&t-jet.start<1.73){drag.locked=true;return}
+    if(feast||jet&&t-jet.start<1.73){drag.locked=true;return}
     if(passage){drag.cross=passage;return}
     if(touchShell(p)){drag.used=true;return}
     // 躲猫猫可能结束在罐口前，优先响应前景的脑袋和腕足。
@@ -1889,7 +1972,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(flightTime>3.22)jet=null
     }
     lower=paths
-    if(!passage&&!pot&&!game&&!airborne&&!first&&!search&&!pearl)idle(lower,dt,walk||meal||touch)
+    if(!passage&&!pot&&!game&&!airborne&&!first&&!search&&!pearl)idle(lower,dt,walk||meal||feast||touch)
     if(drag?.grab?.target){
       drag.grab.offset=mix(drag.grab.offset,drag.grab.target,1-exp(-29*dt))
     }
@@ -1916,7 +1999,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const duck=airborne?max(jet.squash*(1-ease(flightTime,0,.17)),pulse(flightTime,0,.15,.17,.37)):0
     const land=pulse(flightTime,1.19,1.37,1.39,1.65)
     const breathe=.03*sin(t*2.45)+dipWalk-.34*squash-.32*duck-.18*land-.13*glance-.105*pulse(age,.55,.83,.89,1.15)+.09*pulse(age,.96,1.21,1.25,1.56)
-    const {food,size=0,open=0,swallow=0,tilt=0}=pot?.bait?jarBait(motion,lean,breathe):meal?(first?steal(motion):eat(lower,lean,breathe)):{}
+    const {food,size=0,open=0,swallow=0,tilt=0,chew:multiChew}=pot?.bait?jarBait(motion,lean,breathe):
+      meal?(first?steal(motion):eat(lower,lean,breathe)):feast?dine(motion,lean,breathe):{}
     if(meal){
       meal.aim=add(center,food)
       motion.feedingArm=meal.i
@@ -1925,7 +2009,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     }
     clearShells(motion)
     const blink=max(stage==='carry'?pulse(t-lastKnock,0,.05,.09,.19):0,meal?0:pow(max(0,cos(t*1.73+1.7)),180),squash,swallow,duck,pulse(flightTime,1.29,1.37,1.42,1.55))
-    const chew=first?0:pulse(age,2.34,2.44,2.47,2.57)+.64*pulse(age,2.62,2.72,2.74,2.88)
+    const chew=first?0:multiChew??chewing(age)
     const label=airborne?'溜了溜了':held?'吸住啦':touch?touch.i<0?'眯起眼睛':'卷卷腕尖':
       walk?meal?'闻到虾味了':'贴沙爬行':meal?age<.76?'探腕找虾':age<2.12?'卷起小虾':'嚼一嚼':'晒太阳'
     status(motion.label||label)

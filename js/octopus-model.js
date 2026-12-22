@@ -49,7 +49,7 @@ const up=[0,1,0],right=[1,0,0],front=[0,0,1]
 const gold=[1,.783,.274],cream=[1,.834,.64],sucker=[1,.856,.638],coal=[.067,.032,.018]
 
 // 所有曲面与贴地阴影共用一组可复用缓冲。
-const verts=new Float32Array(22000*10),indices=new Uint16Array(112000)
+const verts=new Float32Array(25000*10),indices=new Uint16Array(128000)
 let sun,build,skin,reveal,heading,passage,jar,flight,alarm,view,turn,lids,gaze
 function setupGL(){
   const program=gl.createProgram()
@@ -462,10 +462,15 @@ function cup(c,n,x,r){
 function arm(path,index,air,press=0,grip){
   const cups=[]
   const m=small?10:16
+  let axis
   for(let i=0;i<=40;i++){
     const t=i/40,a=at(path,t),p=a.slice(0,3),r=a[3]
     const tangent=unit(sub(at(path,t+.005),at(path,t-.005)))
-    const X=unit(cross(tangent,up)),Y=cross(tangent,X)
+    // 沿腕传递截面方向。越过壳沿或竖起接珠时，固定向上取叉积会让相邻两圈翻面。
+    const projected=axis?cross(tangent,cross(axis,tangent)):cross(tangent,up)
+    const X=unit(hypot(...projected)>.0001?projected:cross(tangent,Math.abs(tangent[1])>.9?right:up))
+    const Y=cross(tangent,X)
+    axis=X
     const col=mix(gold,[.96,.68,.25],ease(t,.89,1)*.46)
     const light=.875+.125*ease(t,.14,.45)
     const lit=mul(col,light),tip=mul(tangent,.08+ease(t,.95,1)*2)
@@ -612,11 +617,11 @@ function scallop(c,opening){
     if(i)join(m)
   }
 }
-function shrimp(center,size,side=1,angle=0){
+function shrimp(center,size,side=1,angle=0,steps=12){
   const red=[.99,.308,.114]
   function part([x,y,z],a,b,c,col,k=0){
     const p=[side*(x*cos(angle)-y*sin(angle)),x*sin(angle)+y*cos(angle),z]
-    ball(add(center,mul(p,size)),a*size,b*size,c*size,col,k,12)
+    ball(add(center,mul(p,size)),a*size,b*size,c*size,col,k,steps)
   }
   for(let i=4;i>=0;i--){
     const r=.106+.013*i
@@ -670,6 +675,9 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
     gl.uniform2f(heading,cos(crossing.yaw),sin(crossing.yaw))
   }else gl.uniform3f(passage,0,0,0)
   if(size>0&&!pot)shade(food[0],food[2],.52,.43,.45/(1+food[1]*2))
+  if(motion?.snacks)for(const {food:[x,y,z],size} of motion.snacks){
+    if(size>0)shade(x,z,.52,.43,.45*size/(1+2*y))
+  }
   // 两端的椰壳通常在视野外。给壳沿和贴地阴影都留出余量。
   const visibleShells=motion?.shells?.filter(({p})=>Math.abs((cx-.5)*width+p[0])<width/2+2.75)
   if(visibleShells)for(const {p:[x,y,z]} of visibleShells){
@@ -695,7 +703,7 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
   // 托虾的腕尖抬到嘴边时仍用自己的材质，不和肚皮混色。
   lower.forEach((path,i)=>{
     const grip=gem?.hands?.[i]
-    const raised=i===motion?.feedingArm?ease(path.at(-1)[1],.58,1.28):air
+    const raised=(i===motion?.feedingArm||path.feeding)?ease(path.at(-1)[1],.58,1.28):air
     arm(path,i,grip?grip.amount:raised,i===5?motion?.press:0,grip)
   })
   if(gem){
@@ -708,6 +716,9 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
     }else ball(gem.p,.4,.4,.4,cream,5,32)
   }
   if(size>0)shrimp(food,size,motion?.shrimpSide,motion?.shrimpTilt)
+  if(motion?.snacks)for(const {food,size,side,tilt} of motion.snacks){
+    if(size>0)shrimp(food,size,side,tilt,small?6:8)
+  }
   visibleShells?.forEach(coconut)
   const solid=idx
   if(motion?.cloud||motion?.ink){
