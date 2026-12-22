@@ -901,7 +901,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     stageTo('drop')
     cue('knock')
   }
-  $('leave').onclick=()=>passage?crossArch():pot?leaveJar():pearl?finishPearl():leaveShell()
+  $('leave').onclick=()=>passage?crossArch():pot?leaveJar():pearl?returnPearl():leaveShell()
 
   // 壳留在起跳点，底壳向反方向滚，盖子绕后沿翻开。喷射位移不带着壳走。
   function recoil(m,age){
@@ -1142,6 +1142,15 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const [x,y]=project(nest())
     return hypot((p[0]-x)/1.86,(p[1]-y+.62*scale)/1.62)<=scale
   }
+  const pearlDock=[-.85,0,0]
+  function returnPearl(){
+    if(pearl.send)return
+    pearl.send=true
+    pearl.destination=null
+    following=true
+    if(pearl.phase==='hold')go(pearlDock)
+    tip()
+  }
   function tapPearl(p){
     if(!pearl){
       if(first||meal||tool!=='hand')return false
@@ -1155,18 +1164,19 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       touch=null;pats=[]
       naiHost.host.feedback()
       pearl={phase:'call'}
-      $('leave').textContent='先不玩了'
+      $('leave').textContent='送回珍珠'
       $('leave').hidden=false
-      tip('','点沙地取消取珠')
-      go([-.85,0,0])
-    }else if(!pearl.send&&p[1]>h*.57&&!onScallop(p)&&!onPearl(p)){
-      finishPearl()
+      tip()
+      go(pearlDock)
     }else if(pearl.returned){
       if(onScallop(p))pearl.challenge=true
-    }else if(pearl.phase==='hold'||(pearl.phase==='take'&&t-pearl.start>=1.3)){
+    }else if(!pearl.send){
       if(onScallop(p)||onPearl(p)){
-        following=true;pearl.send=true
-        tip()
+        if(pearl.picked)returnPearl()
+      }else if(p[1]>h*.57){
+        const target=markSand(p)
+        if(pearl.phase==='hold')go(target)
+        else pearl.destination=target
       }
     }
     return true
@@ -1238,7 +1248,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(!pearl&&Math.abs(shell[0]-camera)>width/2+2)return
     const home=sub(shell,center)
     const gem=m.gem={home,p:home,opening:0,hands:[]}
-    if(!pearl||walk){
+    if(!pearl||(pearl.phase==='call'&&walk)){
       if(!pearl&&invite){
         if(t>=invite)invite=0
         else gem.opening=1.22*pow(.5+.5*sin(11*t),3)
@@ -1247,11 +1257,11 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     }
     if(pearl.phase==='call'){pearl.phase='take';pearl.start=t}
     // 收腕时就可以点第二下。等左腕托稳再送回，避免打断交接。
-    if(pearl.send&&pearl.phase==='hold'&&t-pearl.start>=2.56){
+    if(pearl.send&&!walk&&pearl.phase==='hold'&&t-pearl.start>=2.56){
       pearl.phase='pass';pearl.start=t
     }
     const k=t-pearl.start
-    const held=[-.36+.047*sin(2*t),1.61+.046*sin(2.9*t),2.04]
+    const held=[-.36+.047*sin(2*t)+.5*leanWalk,1.61+.046*sin(2.9*t)+.5*dipWalk,2.04]
     if(pearl.phase!=='pass'){
       // 右腕先贴住珠面，再向身前收。左腕兜稳，右腕才松开。
       const take=ease(k,.77,2.06)
@@ -1266,7 +1276,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(k>=.76&&!pearl.picked){pearl.picked=true;cue('take')}
       if(k>=2.06&&pearl.phase==='take'){
         pearl.phase='hold'
-        if(!pearl.send)tip('pearl','点珍珠或贝壳送回，点沙地取消')
+        if(pearl.destination)go(pearl.destination)
+        if(!pearl.send)tip('pearlWalk','点沙地带珠走，点珍珠或贝壳送回')
       }
       m.label=pearl.phase==='hold'?'捧着珍珠':'取珍珠'
     }else{
@@ -1766,6 +1777,12 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(!drag?.grab)return
     drag.grab.target=[limit((p[0]-drag.p[0])/scale,1.42),limit((drag.p[1]-p[1])/scale,1.22),0]
   }
+  function markSand(p){
+    naiHost.host.feedback()
+    ripple={p:floor(p),start:t}
+    cue('ripple')
+    return ripple.p
+  }
   function end(e){
     if(drag?.id!==e.pointerId)return
     if(drag.panning||drag.locked){drag=null;return}
@@ -1796,11 +1813,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(tapPearl(p)){drag=null;return}
       if(tool==='hand'&&pickShell(p)){drag=null;return}
       if(tool==='bait'){if(stage==='inspect')stageTo('');feed(p)}
-      else if(p[1]>h*.57){
-        naiHost.host.feedback()
-        ripple={p:floor(p),start:t};go(ripple.p)
-        cue('ripple')
-      }
+      else if(p[1]>h*.57)go(markSand(p))
     }
     drag=null
   }

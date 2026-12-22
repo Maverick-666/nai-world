@@ -7,6 +7,11 @@ const root=path.resolve(process.argv[2])
   const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   p.setDefaultTimeout(6000)
   const paths=[],errors=[]
+  let releaseElephant,releaseCat,releaseRoom
+  const elephant=new Promise(resolve=>{releaseElephant=resolve})
+  const cat=new Promise(resolve=>{releaseCat=resolve})
+  const room=new Promise(resolve=>{releaseRoom=resolve})
+  let holdPictures=false
   let release,fail=true
   const blocked=new Promise(resolve=>{release=resolve})
   p.on('pageerror',e=>errors.push(e.message))
@@ -16,6 +21,12 @@ const root=path.resolve(process.argv[2])
    if(u.origin!=='https://test.invalid')return r.abort()
    if(u.pathname.startsWith('/api/'))return r.fulfill({json:{ok:true}})
    paths.push(u.pathname)
+   if(holdPictures){
+    if(u.pathname.endsWith('/loading-v51/dog.webp'))return r.abort()
+    if(u.pathname.endsWith('/loading-v51/elephant.webp'))await elephant
+    if(u.pathname.endsWith('/loading-v51/cat.webp'))await cat
+    if(u.pathname.includes('elephantScene')||u.pathname.includes('cat-panorama'))await room
+   }
    if(u.pathname.includes('foxScene'))await blocked
    if(u.pathname.includes('birdScene')&&fail){fail=false;return r.abort()}
    return r.fulfill({path:path.join(root,u.pathname.slice(1)||'index.html')})
@@ -30,9 +41,28 @@ const root=path.resolve(process.argv[2])
   const pending=p.waitForRequest(/foxScene/)
   await select('fox')
   await pending
+  // 旧图仍可用、新图卡住、再切奶猫，奶象迟到也不能被放大裁切。
+  await p.locator('.loading-picture img').waitFor({state:'visible'})
+  holdPictures=true
+  const image=p.locator('.loading-picture img')
+  await select('elephant')
+  assert.match(await p.locator('#loadingCaption').textContent(),/奶象/)
+  assert(!await image.isVisible())
   await select('cat')
+  const elephantDone=p.waitForEvent("requestfinished",r=>r.url().endsWith("/loading-v51/elephant.webp"))
+  releaseElephant()
+  await elephantDone
+  assert.match(await p.locator('#loadingCaption').textContent(),/奶猫/)
+  assert(!await image.isVisible())
+  releaseCat()
+  await image.waitFor({state:'visible'})
+  assert(await image.evaluate(img=>img.currentSrc.endsWith('/cat.webp')&&img.naturalWidth===432&&Math.abs(img.clientWidth-img.parentElement.clientWidth*3)<=2))
+  releaseRoom()
   await ready('cat')
+  const failed=p.waitForEvent('requestfailed',r=>r.url().endsWith('/loading-v51/dog.webp'))
   await select('dog')
+  await failed
+  assert(await image.evaluate(img=>img.hidden))
   await ready('dog')
   const loaded=p.waitForEvent('requestfinished',r=>r.url().includes('foxScene'))
   release()

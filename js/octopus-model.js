@@ -63,13 +63,13 @@ function setupGL(){
 layout(location=0) in vec3 p;
 layout(location=1) in vec3 n;
 layout(location=2) in vec3 tint;
-layout(location=3) in float kind;
+layout(location=3) in float part;
 uniform vec4 view;
 uniform vec3 sun;
-uniform vec4 passage;
+uniform vec3 passage;
 uniform vec2 heading;
 uniform vec2 turn;
-uniform vec4 flight;
+uniform vec3 flight;
 uniform float build;
 uniform vec4 jar;
 out float depthInJar;
@@ -82,6 +82,9 @@ vec3 camera(vec3 v){
   return vec3(dot(v.xz,turn),.954*v.y-.30*z,.30*v.y+.954*z);
 }
 void main(){
+  // 上下两批索引绘制不能依赖驱动返回的顶点起始编号。7 是唇缘，沿用皮肤材质。
+  bool torso=part==3. || part==1. || part==7.;
+  float kind=part==7.?0.:part;
   if(kind< -1.5){
     gl_Position=vec4(p.xy,0.,1.);
     N=n;C=tint;P=p;K=kind;
@@ -89,7 +92,7 @@ void main(){
   }
   vec3 pos=p, normal=n;
   // 面部保留模型坐标。躯干以腕根为轴倾转，腕足和沙面投影独立计算。
-  if(kind>=0. && float(gl_VertexID)<flight.w){
+  if(torso){
     mat2 tilt=mat2(flight.x,-flight.y,flight.y,flight.x);
     pos.xz*=1.-.39*abs(flight.y)*(1.-smoothstep(.25,1.95,p.y));
     pos.xy=tilt*(pos.xy-vec2(0,.48))+vec2(0,.48+flight.z);
@@ -111,13 +114,13 @@ void main(){
       pos.y-=skin.a*(.68*min(p.y,2.25)+.23*max(p.y-2.25,0.));
       pos.xz*=1.+skin.a*(.49-.28*smoothstep(.85,2.52,p.y));
     }
+    pos.x*=build;
   }
-  if(kind>=0. && float(gl_VertexID)<flight.w)pos.x*=build;
   depthInJar=jar.z-pos.z;
   vec3 tone=tint;
   vec3 v=camera(pos);
-  // 只把穿行的奶章鱼与它的投影放到远景，椰壳保持在原处。
-  if(passage.x>0. && ((kind>=0. && kind<3.5) || float(gl_VertexID)<passage.w)){
+  // -1.25 是跟随奶章鱼穿行的投影。椰壳和道具的 -1 投影留在原处。
+  if(passage.x>0. && ((kind>=0. && kind<3.5) || kind== -1.25)){
     v.xy=v.xy*passage.x+vec2(0.,passage.y);
     v.z=v.z*passage.x-5.*(1.-passage.x);
     if(kind==0. || kind==3.){
@@ -432,16 +435,16 @@ function at(path,u){
   const a=path[max(0,i-1)],b=path[i],c=path[i+1],d=path[min(path.length-1,i+2)]
   return b.map((v,j)=>v+.5*t*(c[j]-a[j]+t*(2*a[j]-5*v+4*c[j]-d[j]+t*(3*(v-c[j])+d[j]-a[j]))))
 }
-function shade(x,z,rx,rz,alpha){
-  for(const i of [-1,1])for(const j of [-1,1])point([x+i*rx,0,z+j*rz],[i,j,0],[alpha,0,0],-1)
+function shade(x,z,rx,rz,alpha,kind=-1){
+  for(const i of [-1,1])for(const j of [-1,1])point([x+i*rx,0,z+j*rz],[i,j,0],[alpha,0,0],kind)
   const n=count-4
   for(const k of [0,1,2,1,2,3])indices[idx++]=n+k
 }
 function shadow(path,strength){
   for(let i=3;i<=26;i++){
     const [x,y,z,r]=at(path,i/26),h=max(0,y-r)
-    shade(x+.045*y,z-.04*y,1.7*r+.21+h*.55,1.8*r+.28+h*.55,.15*strength/(1+6*h))
-    shade(x,z,1.14*r+.157,1.07*r+.173,.36*strength/(1+22*h))
+    shade(x+.045*y,z-.04*y,1.7*r+.21+h*.55,1.8*r+.28+h*.55,.15*strength/(1+6*h),-1.25)
+    shade(x,z,1.14*r+.157,1.07*r+.173,.36*strength/(1+22*h),-1.25)
   }
 }
 // 吸盘的外沿、内壁和凹心沿同一法向移动。
@@ -559,7 +562,7 @@ function mouth(lean,breathe,open,stress){
       const u=i/12-1,w=max(.001,1-u*u)
       for(let j=0;j<12;j++){
         const v=j*PI/6
-        point([lean+.317*u*width,2.398+breathe+.018*u*u+((.054+.068*open+.034*stress)*side+.041*cos(v))*w,.807+(.063+.086*sin(v))*w],[u*.3,cos(v),sin(v)],side>0?gold:[1,.777,.332])
+        point([lean+.317*u*width,2.398+breathe+.018*u*u+((.054+.068*open+.034*stress)*side+.041*cos(v))*w,.807+(.063+.086*sin(v))*w],[u*.3,cos(v),sin(v)],side>0?gold:[1,.777,.332],7)
       }
       if(i)join(12)
     }
@@ -657,15 +660,15 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
   }else gl.uniform3f(sun,0,0,0)
   const shadowStrength=pot?pot.shadow:1-(disguise?.flat||0)*.61
   const lift=motion?.lift||0,tilt=motion?.tilt||0
-  if(motion?.passage)shade(0,.16,2.48,2.13,.53*(1-motion.passage.zoom))
-  shade(.72*sin(tilt),0,2.68+lift*.38,2.61+lift*.29,.44*shadowStrength/(1+lift))
-  shade(0,.32,1.87,1.78,.63*shadowStrength/(1+lift*7))
+  if(motion?.passage)shade(0,.16,2.48,2.13,.53*(1-motion.passage.zoom),-1.25)
+  shade(.72*sin(tilt),0,2.68+lift*.38,2.61+lift*.29,.44*shadowStrength/(1+lift),-1.25)
+  shade(0,.32,1.87,1.78,.63*shadowStrength/(1+lift*7),-1.25)
   for(const p of lower)shadow(p,shadowStrength)
   const crossing=motion?.passage
   if(crossing){
-    gl.uniform4f(passage,crossing.zoom,crossing.rise,crossing.coral,count)
+    gl.uniform3f(passage,crossing.zoom,crossing.rise,crossing.coral)
     gl.uniform2f(heading,cos(crossing.yaw),sin(crossing.yaw))
-  }else gl.uniform4f(passage,0,0,0,0)
+  }else gl.uniform3f(passage,0,0,0)
   if(size>0&&!pot)shade(food[0],food[2],.52,.43,.45/(1+food[1]*2))
   // 两端的椰壳通常在视野外。给壳沿和贴地阴影都留出余量。
   const visibleShells=motion?.shells?.filter(({p})=>Math.abs((cx-.5)*width+p[0])<width/2+2.75)
@@ -687,7 +690,7 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
   gl.uniform1f(alarm,stress)
   mouth(lean,breathe,open,stress)
   gl.uniform1f(build,1+(naiHost.width-1)*.55)
-  gl.uniform4f(flight,cos(tilt),sin(tilt),lift,count)
+  gl.uniform3f(flight,cos(tilt),sin(tilt),lift)
   const air=ease(lift,0,.88)
   // 托虾的腕尖抬到嘴边时仍用自己的材质，不和肚皮混色。
   lower.forEach((path,i)=>{

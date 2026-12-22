@@ -432,14 +432,14 @@ body.startup-active .app { visibility: hidden; }
   text-align: center;
 }
 .startup-poster-backdrop {
-  background: url("../assets/images/adventure-v5/valley.webp") 23% top / cover no-repeat;
+  background: url("../assets/images/adventure-desktop-v52/valley.webp") 23% top / cover no-repeat;
   bottom: 45%;
 }
 .startup-poster-backdrop::after {
   content: "";
   position: absolute;
   inset: -9.1% 0 -81.82%;
-  background: url("../assets/images/adventure-v5/yard.webp") center bottom / auto 100% no-repeat;
+  background: url("../assets/images/adventure-desktop-v52/yard.webp") center bottom / auto 100% no-repeat;
   mask-image: linear-gradient(transparent 40%, black 53%);
   -webkit-mask-image: linear-gradient(transparent 40%, black 53%);
 }

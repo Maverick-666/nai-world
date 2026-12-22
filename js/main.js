@@ -117,7 +117,7 @@ const shutterFlash = document.getElementById("shutterFlash");
 const stageLoading = document.getElementById("stageLoading");
 const toastEl = document.getElementById("toast");
 const loadingCaption = document.getElementById("loadingCaption");
-const loadingAnimal = document.getElementById("loadingAnimal");
+const loadingPicture = stageLoading.querySelector(".loading-picture");
 const sceneProgress = stageLoading.querySelector(".scene-progress");
 const sceneRetry = document.getElementById("sceneRetry");
 const loadingLines = {
@@ -154,10 +154,17 @@ function beginLoading(id, phase = "switch") {
   sceneProgress.removeAttribute("aria-valuenow");
   sceneProgress.firstElementChild.style.width = "";
   loadingCaption.textContent = loadingLines[id];
-  loadingAnimal.hidden = false;
-  loadingAnimal.onerror = () => { loadingAnimal.hidden = true; };
-  loadingAnimal.classList.toggle("cat", id === "cat");
-  if (!document.body.classList.contains("startup-active")) loadingAnimal.src = "assets/images/loading-v51/" + id + ".webp";
+  // 复用 img 时浏览器会保留上一张位图，甚至套上奶猫九宫格的裁切。
+  if (!document.body.classList.contains("startup-active")) {
+    const image = new Image();
+    image.id = "loadingAnimal";
+    image.alt = "";
+    image.hidden = true;
+    image.classList.toggle("cat", id === "cat");
+    image.onload = () => { image.hidden = false; };
+    loadingPicture.replaceChildren(image);
+    image.src = "assets/images/loading-v51/" + id + ".webp";
+  }
   stageLoading.hidden = false;
 }
 function reportLoading(done, total) {

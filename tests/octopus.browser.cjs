@@ -25,14 +25,15 @@ async function check(browser,mobile){
     if(url.origin!=='https://test.invalid')return route.abort()
     if(url.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true}})
     const path=resolve(root,url.pathname.slice(1)||'index.html')
-    if(!path.endsWith('/octopus-bay.js'))return route.fulfill({path})
-    const source=`window.requestAnimationFrame=fn=>window.renderFrame=fn
+    if(!/octopus-(bay\.js|panorama\.html)$/.test(path))return route.fulfill({path})
+    const source=readFileSync(path,'utf8').replace('function startBay(',`window.requestAnimationFrame=fn=>window.renderFrame=fn
     window.frameNo=performance.now()*24/1000
     Math.random=()=>.1
-    `+readFileSync(path,'utf8')
+    function startBay(`)
     const body=source.replace('    effects()',`    effects()
     window.moveCamera=scrollToX
     window.bayState={
+      x:center[0],carried:!!motion.gem?.hands[4]&&motion.gem.active&&motion.gem.p[2]>1.9,
       light:motion.sun?.amount||0,
       pot:pot?.phase,passage:passage?.phase,jar:project(rimPoint()),arch:project([archX,(archFloor()+2)/.954,0]),
       home:project(nest()),pearl:pearl?.p&&here(pearl.p),phase:pearl?.phase,
@@ -41,7 +42,7 @@ async function check(browser,mobile){
       ball:game?.balls[0]&&here(game.balls[0].p)
     }
     `)
-    return route.fulfill({body,contentType:'application/javascript'})
+    return route.fulfill({body,contentType:path.endsWith('.html')?'text/html':'application/javascript'})
   })
   await page.goto('https://test.invalid/?species=octopus')
   const enter=async()=>{
@@ -106,9 +107,23 @@ async function check(browser,mobile){
   await leave();await advance(68);assert(!state.pot)
   await pan(-24);await tap(state.shell,.58);await advance(105);assert.equal(state.stage,'inspect')
   await pan(0);await tap(state.home);assert.equal(state.phase,'call');await advance(15)
-  await leave();await advance(25);assert(!state.walking&&!state.phase)
-  await pan(0);await tap(state.home);await advance(240);assert.equal(state.phase,'hold')
-  await tap(state.pearl);await advance(65);await progress(1);await advance(47);await progress(2)
+  // 取珠路上先点目的地，持珠中途换方向，最后从远处走回扇贝。
+  await pan(-12);await tap([box.width*.5,box.height*.86])
+  for(let i=0;i<30&&state.phase==='call';i++)await advance(8)
+  assert.equal(state.phase,'take')
+  await advance(65)
+  assert(state.walking&&state.carried)
+  await advance(110);assert(state.x< -10&&state.carried)
+  await pan(12);await tap([box.width*.5,box.height*.86]);await advance(36)
+  assert(state.walking&&state.carried&&state.x> -10)
+  await pan(-15);await tap([box.width*.5,box.height*.86]);await advance(120)
+  assert(!state.walking&&state.carried&&state.x< -13)
+  if(mobile)await tap(state.pearl)
+  else {await pan(0);await tap(state.home)}
+  await advance(34);assert(state.walking&&state.carried)
+  for(let i=0;i<24&&state.phase==='hold';i++)await advance(5)
+  assert.equal(state.phase,'pass');assert(Math.abs(state.x+.85)<.01)
+  await advance(55);await progress(1);await advance(47);await progress(2)
   assert.match(await hint(),/接不住啦/)
   await pan(-24)
   assert.doesNotMatch(await hint(),/接不住啦/)

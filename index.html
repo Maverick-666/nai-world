@@ -11,6 +11,7 @@
   <meta property="og:image:alt" content="奶之世界 · 小世界，大冒险" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
+  <link rel="preload" as="image" href="assets/images/adventure-desktop-v52/yard.webp" media="(min-width: 641px) and (min-height: 541px)" fetchpriority="high" />
   <link rel="stylesheet" href="css/style.css?v=5.2.0" />
 </head>
 <body class="startup-active">
@@ -27,43 +28,43 @@
       <div class="startup-poster-scene" aria-hidden="true">
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/fox.webp" />
-          <img class="startup-crowd startup-crowd-fox" src="assets/images/adventure-v5/fox.webp" alt="" />
+          <img class="startup-crowd startup-crowd-fox" src="assets/images/adventure-desktop-v52/fox.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/rabbit.webp" />
-          <img class="startup-crowd startup-crowd-rabbit" src="assets/images/adventure-v5/rabbit.webp" alt="" />
+          <img class="startup-crowd startup-crowd-rabbit" src="assets/images/adventure-desktop-v52/rabbit.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/egg.webp" />
-          <img class="startup-crowd startup-crowd-egg" src="assets/images/adventure-v5/egg.webp" alt="" />
+          <img class="startup-crowd startup-crowd-egg" src="assets/images/adventure-desktop-v52/egg.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/teabag.webp" />
-          <img class="startup-crowd startup-crowd-teabag" src="assets/images/adventure-v5/teabag.webp" alt="" />
+          <img class="startup-crowd startup-crowd-teabag" src="assets/images/adventure-desktop-v52/teabag.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/cat.webp" />
-          <img class="startup-hero startup-hero-cat" src="assets/images/adventure-v5/cat.webp" alt="" />
+          <img class="startup-hero startup-hero-cat" src="assets/images/adventure-desktop-v52/cat.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/mouse.webp" />
-          <img class="startup-hero startup-hero-mouse" src="assets/images/adventure-v5/mouse.webp" alt="" />
+          <img class="startup-hero startup-hero-mouse" src="assets/images/adventure-desktop-v52/mouse.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/dog.webp" />
-          <img class="startup-hero startup-hero-dog" src="assets/images/adventure-v5/dog.webp" alt="" />
+          <img class="startup-hero startup-hero-dog" src="assets/images/adventure-desktop-v52/dog.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/scorpion.webp" />
-          <img class="startup-hero startup-hero-scorpion" src="assets/images/adventure-v5/scorpion.webp" alt="" />
+          <img class="startup-hero startup-hero-scorpion" src="assets/images/adventure-desktop-v52/scorpion.webp" alt="" />
         </picture>
         <picture>
           <source media="(max-width: 640px), (pointer: coarse) and (max-height: 540px)" srcset="assets/images/adventure-mobile-v514/turtle.webp" />
-          <img class="startup-hero startup-hero-turtle" src="assets/images/adventure-v5/turtle.webp" alt="" />
+          <img class="startup-hero startup-hero-turtle" src="assets/images/adventure-desktop-v52/turtle.webp" alt="" />
         </picture>
       </div>
       <div class="startup-poster-copy">
-        <div class="startup-kicker">奶之世界 · V5.1</div>
+        <div class="startup-kicker">奶之世界 · V5.2</div>
         <h1 id="startupPosterTitle">小世界，<span>大冒险</span></h1>
       </div>
       <div class="startup-actions">
@@ -73,7 +74,7 @@
     </section>
     <section class="startup-loading" id="startupLoading" aria-live="polite" hidden>
       <div class="startup-loading-card">
-        <div class="startup-kicker">NAI WORLD · V5.1</div>
+        <div class="startup-kicker">NAI WORLD · V5.2</div>
         <h2>正在进入小世界</h2>
         <p id="startupProgressText">准备游戏资源…</p>
         <div class="startup-progress" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -353,7 +354,7 @@
 
         <!-- 切换物种时显示，场景可用即收起 -->
         <div class="stage-loading" id="stageLoading" role="status" aria-live="polite">
-          <div class="loading-picture"><img id="loadingAnimal" alt="" /></div>
+          <div class="loading-picture"></div>
           <div class="scene-progress" role="progressbar" aria-label="物种加载进度" aria-valuemin="0" aria-valuemax="100">
             <span></span>
           </div>
