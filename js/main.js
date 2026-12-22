@@ -1,4 +1,4 @@
-import { firstImagesReady, setImageScene, trackSceneImages, weakMobile } from "./imgLoader.js";
+import { firstImagesReady, setImageScene, trackSceneImages, weakNetwork } from "./imgLoader.js";
 import { community, activity, loadMetrics, funnel, sendTiming } from "./session.js";
 import { createCoach } from "./coach.js";
 import { createFrameSampler, observeAudio } from "./loadMetrics.js";
@@ -221,7 +221,7 @@ function startupReady() {
       handController.ensureLoaded(handController.speciesId);
       if (!audio.habitatWarmed) audio.preloadHabitat(currentSpeciesId);
       activeScene?.warmAssets?.();
-    }, weakMobile() ? 600 : 250);
+    }, weakNetwork() ? 600 : 250);
   }
   rememberLastSpecies(currentSpeciesId);
   loadMetrics.ready();
@@ -1520,7 +1520,7 @@ async function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
   document.documentElement.setAttribute("data-habitat", speciesId);
   audio.setHabitat(speciesId, activeScene instanceof PanoramaScene);
   if (!(activeScene instanceof PanoramaScene)) {
-    const preload = !weakMobile();
+    const preload = !weakNetwork();
     if (preload) audio.preloadHabitat(speciesId);
     easterEgg.setSpecies(speciesId);
     handController.setSpecies(speciesId === "fox" ? "rabbit" : speciesId, preload);

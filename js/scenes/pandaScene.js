@@ -1,5 +1,5 @@
 import { viewport } from "../viewport.js?v=4.0.0-p0";
-import { loadImageWithRetry, weakMobile } from "../imgLoader.js";
+import { loadImageWithRetry, weakNetwork } from "../imgLoader.js";
 import { PandaSound } from "./pandaSound.js";
 
 const sheets = ["01-touch","02-bamboo","03-apple","04-rest","05-climb","06-endings","07-walk","08-embrace","keeper","props","09-rescue"];
@@ -47,7 +47,7 @@ export class PandaScene {
   init(w,h) {
     this.w = w;
     this.h = h;
-    this.light=weakMobile();
+    this.light=weakNetwork();
     this.load(sheets[0],"high");
     this.load("keeper");
     this.load("09-rescue");

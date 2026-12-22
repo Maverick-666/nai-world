@@ -105,6 +105,7 @@ const reward="nai_world_puzzle_first_reward_v1"
   assert.deepEqual(plays,[])
   await puzzle.locator("#start:enabled").click()
   const board=p.frames().find(f=>f.url().includes("puzzle.html"))
+  await board.waitForFunction(()=>view==="game")
   await board.evaluate(()=>fit(0,1))
   assert.deepEqual(plays,[])
   await Promise.all([

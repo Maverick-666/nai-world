@@ -2035,6 +2035,21 @@
         const clearEntry = () => performance.clearMarks("nai-enter");
         document.addEventListener("visibilitychange", clearEntry, { once:true });
         poster.hidden = true;
+        // 立即进入时，海报剩余的角色图不再与主程序争抢带宽。
+        for (const image of poster.querySelectorAll("picture img")) {
+          if (image.complete) continue;
+          image.parentNode.querySelector("source")?.removeAttribute("srcset");
+          image.removeAttribute("src");
+        }
+        let target = new URLSearchParams(location.search).get("species");
+        if (!target) {
+          try { target = localStorage.getItem("nai:last-species:v1"); } catch {}
+        }
+        if (target === "octopus") {
+          const reef = new Image();
+          reef.fetchPriority = "high";
+          reef.src = "assets/images/panorama/octopus-bay-light.webp";
+        }
         loading.hidden = false;
         progress(5, "加载游戏界面…");
         function failed() {

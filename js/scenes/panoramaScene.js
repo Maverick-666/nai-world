@@ -1,4 +1,4 @@
-import { weakMobile } from "../imgLoader.js";
+import { weakNetwork } from "../imgLoader.js";
 // 地图按需载入。地图内保留自己的坐标、触控和动画，外层管理工具、图鉴及设置。
 import { loadFoley } from "../panoramaAudio.js";
 import { observeAudio } from "../loadMetrics.js";
@@ -59,7 +59,7 @@ export class PanoramaScene {
   }
 
   init() {
-    this.light = weakMobile();
+    this.light = weakNetwork();
     this.images = new Set();
     if (this.meta.id !== "turtle" && this.meta.id !== "octopus") {
       this.audioRequest = new AbortController();

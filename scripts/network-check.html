@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>奶之世界 · 线路检测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#183c35;font:16px/1.6 system-ui,sans-serif}
+main{max-width:660px;margin:6vh auto;padding:20px}small{letter-spacing:.12em;font-weight:700;color:#427365}
+h1{font-size:clamp(27px,6vw,36px);margin:8px 0}p{color:#52685f;margin:8px 0 20px}
+section{background:white;border-radius:20px;border:1px solid #d9e2d8;padding:16px}
+button,select{font:inherit;border:1px solid #a7bfaf;border-radius:24px;background:white;color:inherit;padding:9px 16px}
+button{cursor:pointer;font-weight:650}button:disabled{opacity:.5;cursor:default}#start{background:#ffd75f;border-color:#f5c136;color:#342908;flex:1}
+nav{display:flex;gap:10px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:12px 2px;text-align:right;border-bottom:1px solid #edf0ea}th:first-child,td:first-child{text-align:left}
+progress{accent-color:#287c68;width:100%;height:10px;margin:20px 0 6px}footer{font-size:13px;color:#54695f;margin:14px 0}
+#status{font-size:14px;min-height:27px}#save{width:100%;margin-top:8px}
+</style>
+<main>
+<small>NAI WORLD　/　灰度联测</small>
+<h1>打开游戏，慢在哪一步？</h1>
+<p>请在平时玩游戏的网络下测试，先关闭 VPN。测试期间保持页面在前台，暂停其他下载。</p>
+<section>
+<nav><select id="rounds" aria-label="测试轮数"><option value="5">测 5 轮</option><option value="1">测 1 轮</option></select>
+<button id="start">开始检测</button></nav>
+<progress value="0" max="40"></progress>
+<div id="status" role="status">仅下载游戏静态文件，5 轮约用 1–3 MB。</div>
+<table><thead><tr><th>资源</th><th>首字节</th><th>下载</th><th>复用总计</th></tr></thead><tbody></tbody></table>
+<footer>单位为毫秒，显示成功请求的中位数。前两列强制重新请求，最后一列按浏览器缓存策略再次读取。结果不含游戏运行时间。</footer>
+<button id="save" disabled>保存本次结果</button>
+</section>
+<footer>结果留在本机，页面不会自动提交报告。可将结果文件发给开发者，不含 IP、设备编号或账号。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const start=el('start'),save=el('save'),rounds=el('rounds'),statusLine=el('status')
+const meter=document.querySelector('progress')
+const files=[
+  ['首页','/'],['主程序','/__MAIN__'],
+  ['浅湾场景','/js/octopus-panorama'],['海床图','/assets/images/panorama/octopus-bay-light.webp']
+]
+const rows=files.map(([name])=>{
+  const row=document.querySelector('tbody').insertRow()
+  for(const value of [name,'—','—','—'])row.insertCell().textContent=value
+  return row.cells
+})
+let results=[]
+async function read(file,cache){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),12000)
+  const t=performance.now()
+  try{
+    const r=await fetch(file,{cache,signal:controller.signal,credentials:'omit'})
+    const first=performance.now()
+    const type=file.endsWith(".js")?"javascript":file.endsWith(".webp")?"image/webp":"text/html"
+    if(!r.ok||!r.headers.get("content-type")?.includes(type))return {error:"响应异常 "+r.status}
+    const data=await r.arrayBuffer()
+    const end=performance.now()
+    const node=r.headers.get('cf-ray')?.match(/-([A-Z]{3})$/)?.[1]
+    return {first:Math.round(first-t),download:Math.round(end-first),total:Math.round(end-t),bytes:data.byteLength,node}
+  }catch(e){return {error:e.name==='AbortError'?'超时':'连接失败'}}
+  finally{clearTimeout(timer)}
+}
+function median(values){
+  if(!values.length)return '—'
+  values.sort((a,b)=>a-b)
+  const k=Math.floor(values.length/2)
+  return values.length%2?values[k]:Math.round((values[k-1]+values[k])/2)
+}
+function update(){
+  for(const [index,[name]] of files.entries()){
+    const values=results.filter(r=>r.name===name&&!r.error)
+    const fresh=values.filter(r=>r.cache==='reload')
+    const row=rows[index]
+    row[1].textContent=median(fresh.map(r=>r.first))
+    row[2].textContent=median(fresh.map(r=>r.download))
+    row[3].textContent=median(values.filter(r=>r.cache==='default').map(r=>r.total))
+  }
+}
+start.onclick=async()=>{
+  results=[]
+  update()
+  start.disabled=save.disabled=rounds.disabled=true
+  meter.value=0
+  meter.max=Number(rounds.value)*files.length*2
+  for(let round=1;round<=Number(rounds.value);round++){
+    for(const cache of ['reload','default'])for(const [name,file] of files){
+      statusLine.textContent='第 '+round+' 轮 · '+(cache==='reload'?'重新请求':'复用测试')+' · '+name
+      results.push({round,name,cache,...await read(file,cache)})
+      meter.value++
+      update()
+    }
+  }
+  const nodes=[...new Set(results.filter(r=>r.cache==='reload'&&r.node).map(r=>r.node))]
+  statusLine.textContent='完成 · '+results.filter(r=>r.error).length+' 次失败'+(nodes.length?' · 节点 '+nodes.join(' / '):'')
+  start.textContent='再测一次'
+  start.disabled=save.disabled=rounds.disabled=false
+}
+save.onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(results,null,2)],{type:'application/json'}))
+  a.download='nai-network-'+Date.now()+'.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+</script>
+</html>

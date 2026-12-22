@@ -11,13 +11,13 @@ export function firstImagesReady(scene) {
   return !waiting.has(scene);
 }
 
-export function weakMobile() {
-  if (typeof matchMedia !== "function" || !matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 540px)").matches) return false;
-  const net = navigator.connection;
-  // 内置浏览器可能没有网络类型，用本页已完成的大文件传输估算。
-  return net?.saveData || (net?.downlink ? net.downlink <= 1.5 :
-    performance.getEntriesByType("resource").some(r => r.transferSize > 80000 &&
-      r.responseEnd - r.responseStart > r.transferSize / 180));
+// 屏幕尺寸只决定清晰图分辨率。桌面和内置浏览器也可能走慢线路。
+export function weakNetwork(net = globalThis.navigator?.connection, samples) {
+  if (net?.saveData || ['slow-2g', '2g', '3g'].includes(net?.effectiveType) ||
+      (net?.downlink > 0 && net.downlink <= 1.5)) return true;
+  // 系统报的是接入速率，实际下载可能更慢。排除本地缓存、微小响应和等待首字节的时间。
+  const recent = samples ?? performance.getEntriesByType("resource").slice(-24);
+  return recent.some(r => r.transferSize > 32000 && r.responseEnd - r.responseStart > r.transferSize / 180);
 }
 
 // 仅在普通生境可以互动以后串行补图。切走即暂停，返回缓存场景后接着取。
@@ -58,7 +58,7 @@ const previews = new Set(`
 // 只统计场景构造期间发起的图片，不把后续彩蛋和重试计作新资源。
 export function trackSceneImages(create, progress) {
   const images = [];
-  collecting = {images, weak: weakMobile(), required: [], extra: [], full: []};
+  collecting = {images, weak: weakNetwork(), required: [], extra: [], full: []};
   try {
     const scene = create();
     if (collecting.weak) {

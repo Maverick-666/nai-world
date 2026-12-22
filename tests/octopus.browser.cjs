@@ -231,7 +231,7 @@ async function check(browser,mobile){
   state.bites.slice(1).forEach((at,i)=>assert(at-state.bites[i]>1))
   assert.equal(await f.evaluate(()=>gl.getError()),0)
   await progress(6)
-  const summary=await page.evaluate(async()=> (await import(document.querySelector('link[rel=modulepreload]')?'./js/start/session.js':'./js/session.js')).community.getDexProgress())
+  const summary=await page.evaluate(async()=> (await import(document.querySelector('link[rel=modulepreload][href*="/session-"]')?.href||'./js/session.js')).community.getDexProgress())
   assert.equal(summary.unlockedStates,137)
   assert.equal(summary.unlocked,21)
   assert.deepEqual(errors,[])
