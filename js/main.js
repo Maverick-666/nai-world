@@ -339,6 +339,11 @@ function triggerHaptic(pattern = 10) {
 }
 
 const firstHint = document.getElementById("firstHint");
+const bayHints = document.getElementById("bayHints");
+bayHints.onchange = () => {
+  stopFirstHint(true);
+  activeScene?.view?.setPinned?.(bayHints.checked);
+};
 const firstActions = {octopus:"点一下粉色贝壳里的珍珠，看看它会怎么接", cat:"轻轻摸摸奶猫的头，看看它的反应", turtle:"按住奶龟往后拉，松手打水漂"};
 const shownHints = new Set();
 let firstHintTimer;
@@ -353,6 +358,7 @@ function stopFirstHint(done = false) {
 firstHint.onclick = () => stopFirstHint(true);
 function scheduleFirstHint() {
   const id = currentSpeciesId;
+  if (id === "octopus" && bayHints.checked) return;
   if (!firstVisit || !firstActions[id] || shownHints.has(id) || document.hidden || firstHintTimer) return;
   try { if (localStorage.getItem("nai:first-hint:" + id)) return; } catch {}
   firstHintTimer = setTimeout(() => {
@@ -363,6 +369,9 @@ function scheduleFirstHint() {
     firstHint.setAttribute("aria-label", firstActions[id] + "，点击关闭提示");
     firstHint.hidden = false;
     shownHints.add(id);
+    if (id === "octopus") {
+      try { localStorage.setItem("nai:first-hint:" + id, "1"); } catch {}
+    }
     firstHintTimer = setTimeout(stopFirstHint, 6800);
   }, 8000);
 }
@@ -897,7 +906,13 @@ function panorama(id) {
       stageLoading.hidden = false;
       canvas.after(panel);
     },
-    loaded: startupReady,
+    loaded() {
+      if (id === "octopus") {
+        bayHints.disabled = !activeScene.view.setPinned;
+        bayHints.checked = !!activeScene.view.pinned;
+      }
+      startupReady();
+    },
     audioReady: bucket => sendTiming("audio", id, bucket),
     progress: (done, total) => { if (!pendingModule) reportLoading(done, total); },
     input(e) {
@@ -1890,7 +1905,6 @@ function syncTeabagControls() {
 
 const MOBILE_TOOL_HINTS = {
   primary: {
-    octopus: "点珍珠取来，再点一次送回。左右滑动探索浅湾",
     fox: "点地面带路，左右拖动空地探索秋林",
     panda: "轻点耳朵或脚掌，来回揉揉小肚皮",
     lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚，往上拖提起",
@@ -1903,7 +1917,6 @@ const MOBILE_TOOL_HINTS = {
     default: "✋ 轻点互动、按住拖动逗弄",
   },
   secondary: {
-    octopus: "点沙地放一只小虾，罐口也能喂",
     fox: "点草地放鸡腿，留意它的白尾巴",
     panda: "点一下递竹子，啃着也能再递一根",
     capybara: "🍊 轻点画面落下橘子，试着叠满 5 层",
@@ -2003,7 +2016,9 @@ function handleToolbarToolSelect(tool) {
   autoUnlockAudioOnFirstGesture();
   triggerHaptic(10);
   setTool(tool);
-  if (viewport.isTouch || viewport.isCompact) {
+  if (currentSpeciesId === "octopus") {
+    stopFirstHint(true);
+  } else if (viewport.isTouch || viewport.isCompact) {
     showToolHint(getToolActionHint(currentSpeciesId, tool));
   }
 }

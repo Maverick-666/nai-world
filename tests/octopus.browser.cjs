@@ -33,7 +33,7 @@ async function check(browser,mobile){
     const body=source.replace('    effects()',`    effects()
     window.moveCamera=scrollToX
     window.bayState={
-      jar:project(rimPoint()),arch:project([archX,(archFloor()+2)/.954,0]),
+      pot:pot?.phase,passage:passage?.phase,jar:project(rimPoint()),arch:project([archX,(archFloor()+2)/.954,0]),
       home:project(nest()),pearl:pearl?.p&&here(pearl.p),phase:pearl?.phase,
       shell:project(dock(camera<0?-1:1)),stage,center:project(center),scale,walking:!!walk,site:search?.site.x,
       ring:game?.balls[0]&&here([game.balls[0].target[0],0,game.balls[0].target[2]]),
@@ -73,38 +73,59 @@ async function check(browser,mobile){
     assert.equal(dex.octopus?.length||0,n)
   }
   assert(await f.evaluate(()=>!!gl), 'WebGL2 unavailable')
-  const hint=()=>f.locator('#hint').innerText()
+  const hint=()=>f.locator('#hint').textContent()
+  const leave=async()=>{
+    assert.equal(await f.locator('#leave').isVisible(),!mobile)
+    if(mobile)await tap([box.width*.64,box.height*.89])
+    else await button('leave')
+  }
+  const pin=async enabled=>{
+    await page.click('#infoBtn')
+    await page.locator('#bayHints').setChecked(enabled)
+    await page.click('#infoBtn')
+  }
   assert.equal(await f.locator('#locate').isVisible(),false)
   await advance(2)
-  await pan(-24);await tap(state.jar);await advance(18);await button('leave');await advance(30)
+  await pan(-24);await tap(state.jar);await advance(18);await leave();await advance(30)
+  assert(!state.pot)
   await progress(0)
   await pan(-24);await tap(state.jar);await advance(260);await progress(1)
-  await button('bait');await tap(state.jar,2);await advance(78);await button('hand')
-  await button('leave');await advance(68)
+  assert.match(await hint(),/沙地/)
+  await button('bait');assert.match(await hint(),/小虾/)
+  assert.equal(await page.locator('#toolHintPill').isVisible(),false)
+  await tap(state.jar,2);await advance(78);await button('hand')
+  assert.equal(await hint(),'')
+  await pin(true);assert.match(await hint(),/沙地/)
+  await pin(false);assert.equal(await hint(),'')
+  await leave();await advance(68);assert(!state.pot)
   await pan(-24);await tap(state.shell,.58);await advance(105);assert.equal(state.stage,'inspect')
   await pan(0);await tap(state.home);assert.equal(state.phase,'call');await advance(15)
-  await button('leave');await advance(25);assert(!state.walking&&!state.phase)
+  await leave();await advance(25);assert(!state.walking&&!state.phase)
   await pan(0);await tap(state.home);await advance(240);assert.equal(state.phase,'hold')
   await tap(state.pearl);await advance(65);await progress(1);await advance(47);await progress(2)
   assert.match(await hint(),/接不住啦/)
   await pan(-24)
   assert.doesNotMatch(await hint(),/接不住啦/)
   await pan(0)
-  await tap(state.home);await advance(25);await tap(state.ring);await advance(68);await progress(2)
+  assert.equal(await hint(),'')
+  await tap(state.home);assert.match(await hint(),/光圈/);await advance(25);await tap(state.ring);await advance(68);await progress(2)
   await tap(state.ball);await advance(10);await progress(2);await advance(30);await progress(3)
   await advance(240)
   assert(await f.locator('#result').isVisible())
   assert.equal(await f.locator('#hint').isVisible(),false)
   await button('again');await advance(20)
   assert.equal(await f.locator('#result').isVisible(),false)
-  assert.match(await hint(),/光圈/)
+  assert.equal(await hint(),'')
   await button('quit');await advance(8)
+  await pan(24);await tap(state.arch);await advance(10);await leave();await advance(24)
+  assert(!state.passage)
   await pan(24);await tap(state.arch);await advance(265);await progress(4)
-  await button('leave');await advance(94)
+  await leave();await advance(94);assert(!state.passage)
   assert.doesNotMatch(await hint(),/接不住啦/)
   await pan(24);await tap(state.shell,.58);await advance(105)
   await tap(state.shell,.58);await advance(59);assert.equal(state.stage,'carry')
   await pan(-24);await tap(state.shell,.58);await advance(320);await progress(5)
+  assert(await f.locator('#leave').isVisible())
   for(let i=0;i<4;i++){await tap(state.center,-2.1);await advance(2)}
   await advance(45)
   for(const y of [.45,.22,.72,.58]){
@@ -115,7 +136,7 @@ async function check(browser,mobile){
   }
   await advance(30)
   assert(await f.locator('#locate').isVisible())
-  await button('locate');assert.match(await hint(),/听到动静/)
+  for(let i=0;i<2;i++){await button('locate');assert.match(await hint(),/听到动静/)}
   await pan(state.site);await tap(state.center,-.8);await advance(46)
   assert.equal(await f.locator('#locate').isVisible(),false)
   await progress(6)
@@ -124,6 +145,15 @@ async function check(browser,mobile){
   assert.equal(await f.evaluate(()=>gl.getError()),0)
   assert.deepEqual(errors,[])
   await page.reload();f=await enter()
+  await advance(2);await pan(-24);await tap(state.jar);await advance(260)
+  assert.equal(state.pot,'inside')
+  assert.equal(await hint(),'')
+  await pin(true)
+  await page.reload();f=await enter()
+  assert(await page.isChecked('#bayHints'))
+  await advance(2);await pan(-24);await tap(state.jar);await advance(260)
+  assert.match(await hint(),/沙地/)
+  await pin(false)
   await progress(6)
   const summary=await page.evaluate(async()=> (await import(document.querySelector('link[rel=modulepreload]')?'./js/start/session.js':'./js/session.js')).community.getDexProgress())
   assert.equal(summary.unlockedStates,137)

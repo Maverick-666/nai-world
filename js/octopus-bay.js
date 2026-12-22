@@ -34,7 +34,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(dx){e.preventDefault();scrollToX(camera+dx/scale)}
   }
   locate.onclick=()=>{
-    if(search)$('hint').textContent='听到动静了，去「'+search.site.name+'」看看。留心沙地上的眼睛。'
+    if(search)feedback('听到动静了，去「'+search.site.name+'」看看。留心沙地上的眼睛。')
   }
   function follow(dt){
     if(!following)return
@@ -50,13 +50,41 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     found.add(name)
     naiHost.host.discover(keys[name])
   }
-  let reminder
-  const hints=new MutationObserver(()=>{
+  const hint=$('hint'),pinKey='nai:octopus:pinned',seenKey='nai:octopus:tips:v1'
+  let reminder,pinned=false,tipId='',tipText='',seen=new Set()
+  try{
+    pinned=localStorage.getItem(pinKey)==='1'
+    seen=new Set(JSON.parse(localStorage.getItem(seenKey)||'[]'))
+  }catch{}
+  function renderTip(){
     clearTimeout(reminder)
-    const node=$('hint')
-    if(!game&&node.textContent)reminder=setTimeout(()=>{node.textContent=''},3600)
-  })
-  hints.observe($('hint'),{childList:true})
+    if(!pinned&&(!tipId||seen.has(tipId))){
+      hint.textContent=''
+      return
+    }
+    hint.textContent=tipText
+    if(tipId&&!seen.has(tipId)){
+      seen.add(tipId)
+      try{localStorage.setItem(seenKey,JSON.stringify([...seen]))}catch{}
+    }
+    if(!pinned)reminder=setTimeout(()=>{hint.textContent=''},3600)
+  }
+  function tip(id='',text=''){
+    if(tipId===id&&tipText===text)return
+    tipId=id;tipText=text
+    renderTip()
+  }
+  // 主动求助和结果反馈不消耗教学提示，结束后恢复当前操作。
+  function feedback(text){
+    clearTimeout(reminder)
+    hint.textContent=text
+    reminder=setTimeout(renderTip,3600)
+  }
+  function setPinned(on){
+    pinned=on
+    try{localStorage.setItem(pinKey,on?'1':'0')}catch{}
+    renderTip()
+  }
   let backdrop=reef
   bay.style.backgroundImage='url('+reef.src+')'
   // 首帧用轻量海床，等角色可玩后再按视口补清晰图。
@@ -554,6 +582,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(walk)return
     if(passage.phase==='walk'){
       passage={phase:'in',since:t}
+      tip()
       $('leave').hidden=true
     }
     const back=passage.phase==='back',age=t-passage.since
@@ -666,7 +695,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       else go(porch)
       $('leave').hidden=false
       $('leave').textContent='先不去了'
-      $('hint').textContent='它想去看看那只陶罐。'
+      shellHint()
       return
     }
     if(pot.phase!=='inside'||pot.bait)return
@@ -693,7 +722,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(pot.phase==='walk'){
       pot.phase='in';pot.since=t;pot.knock=-10
       $('leave').hidden=true
-      $('hint').textContent='先伸一条腕进去探探。'
+      tip()
     }
     const out=pot.phase==='out',age=t-pot.since
     const k=out?4.18-age*(pot.flee?3.25:1.73):age
@@ -813,23 +842,23 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   function stageTo(next){
     stage=next;since=t
     $('leave').hidden=stage!=='carry'&&stage!=='hide'
+    $('leave').classList.toggle('shell',!$('leave').hidden)
     shellHint()
   }
   function shellHint(){
-    if(passage){
-      $('hint').textContent=passage.phase==='far'?'点拱门或近处的沙地，叫它回来。':passage.phase==='back'?'它正往回爬。':'它要从珊瑚拱门下面钻过去了。'
-      return
+    if(passage?.phase==='walk'||pot?.phase==='walk')return tip('cancel','点沙地取消前往')
+    if(passage?.phase==='far')return tip('arch','点拱门或沙地叫它回来')
+    if(pot?.phase==='inside'){
+      if(tool==='bait')return tip('jarBait','点罐口附近的沙地喂小虾')
+      return tip('jar','轻敲陶罐逗它，点沙地叫它出来')
     }
-    if(pot){
-      $('hint').textContent=pot.phase==='inside'?(tool==='bait'?'点罐口附近的沙地，看看谁来拿小虾。':'轻敲陶罐，或者在罐口喂小虾。'):pot.phase==='out'?'它要出来了。':'它想探探罐口。'
-      return
-    }
-    $('hint').textContent=tool==='bait'?(first?'点沙地放一只小虾，看看谁会来拿。':'点一下投喂小虾。放远一点，看看它会用哪条腕足来接。'):({
-      approach:first?'腕尖踩稳，带着半个家去找另一半。':'它看见椰壳了，等它靠近再点一次。',
-      inspect:'它在翻看椰壳。再点一下这半只壳，看看它想干什么。',
-      carry:'带着半个家出发吧。左右滑动浅湾，点另一半椰壳让它走过去。',
-      hide:'轻敲椰壳，或按住壳缝慢慢移动手指。点沙地也能搬家。'
-    })[stage]||''
+    if(pot||passage)return tip()
+    if(tool==='bait')return tip('bait','点沙地放一只小虾')
+    if(stage==='inspect')return tip('inspect','再点一下椰壳，看看它想干什么')
+    if(stage==='carry')return tip('carry','滑动浅湾，点另一半椰壳带它过去')
+    if(stage==='hide')return tip('hide','轻敲椰壳，或按住壳缝慢慢拖动')
+    if(stage)return tip()
+    tip('','点沙地带路 · 左右滑动探索浅湾')
   }
   function pickShell(p){
     for(const side of [-1,1]){
@@ -1085,28 +1114,20 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   // 珍珠一直使用同一个球心。内壳的位置对齐 2172 × 724 全景中的贝壳。
   let pearl
   const nest=()=>[3.29,((724-461)*48/2172-.225*h/scale-.45)/.954,-1.5]
-  // 一次靠近只邀请一次。镜头移走就收起，不覆盖其他互动的提示。
+  // 只有靠近且看得见扇贝时，才替换日常操作提示。
   const invitation='点粉色扇面，挑战「接不住啦」'
-  let nearScallop=false
   function updateInvitation(){
     if(!found.has('双腕还珠'))return
     const [x,,z]=nest()
     const near=hypot(center[0]-x,center[2]-z)<(t<invite?4.8:3.4)
     const visible=Math.abs(x-camera)<width/2-1.35
     const free=!stage&&!search&&!jet&&!pot&&!passage&&!meal&&!pearl&&tool==='hand'
-    const node=$('hint')
-    if(!near||!visible||!free){
-      if(node.textContent===invitation)node.textContent=''
-      if(!near)nearScallop=false
-    }else if(!nearScallop&&!walk&&!node.textContent){
-      nearScallop=true
-      node.textContent=invitation
-    }
+    if(near&&visible&&free&&!walk)tip('invite',invitation)
+    else if(tipId==='invite')shellHint()
   }
   function finishPearl(){
     if(pearl.phase==='call'&&walk)go(center,true)
     if(pearl.returned){
-      nearScallop=false
       invite=t+10
       bubbles={start:t,p:nest()}
     }
@@ -1138,14 +1159,16 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       pearl={phase:'call'}
       $('leave').textContent='先不玩了'
       $('leave').hidden=false
-      $('hint').textContent='它伸出腕足，去取那颗珍珠。'
+      tip('','点沙地取消取珠')
       go([-.85,0,0])
+    }else if(!pearl.send&&p[1]>h*.57&&!onScallop(p)&&!onPearl(p)){
+      finishPearl()
     }else if(pearl.returned){
       if(onScallop(p))pearl.challenge=true
     }else if(pearl.phase==='hold'||(pearl.phase==='take'&&t-pearl.start>=1.3)){
       if(onScallop(p)||onPearl(p)){
         following=true;pearl.send=true
-        $('hint').textContent='珍珠要回家了。'
+        tip()
       }
     }
     return true
@@ -1245,7 +1268,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(k>=.76&&!pearl.picked){pearl.picked=true;cue('take')}
       if(k>=2.06&&pearl.phase==='take'){
         pearl.phase='hold'
-        if(!pearl.send)$('hint').textContent='再点珍珠或空贝壳，让它把珍珠送回去。'
+        if(!pearl.send)tip('pearl','点珍珠或贝壳送回，点沙地取消')
       }
       m.label=pearl.phase==='hold'?'捧着珍珠':'取珍珠'
     }else{
@@ -1263,7 +1286,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(k>=.78&&!pearl.passed){pearl.passed=true;cue('pass')}
       if(k>=2.74&&!pearl.returned){
         pearl.returned=true;stamp('双腕还珠')
-        $('hint').textContent='珍珠回家了！'
+        feedback('珍珠回家了！')
         bubbles={start:t,p:shell};cue('home')
       }
       m.label=pearl.returned?'物归原主':'送回贝壳'
@@ -1289,9 +1312,9 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const used=game.balls.filter(b=>b.arm!=null)
     slots.forEach((el,i)=>el.classList.toggle('busy',used.some(b=>b.arm===i)))
     $('slots').setAttribute('aria-label',(6-used.length)+' 条空腕')
-    $('hint').textContent=used.length===6?'腕足都忙着！点腕上的珍珠，把它送回贝壳。':
-      game.score===0?'点沙上的光圈接珠，漏掉三颗就结束。':
-      !found.has('接不住啦')?'点腕上的珍珠，送回贝壳点亮图鉴。':'点光圈接珠 · 点捧着的珍珠归还，入壳后腾出空腕。'
+    if(used.length===6)tip('full','腕足都忙着！点珍珠送回贝壳')
+    else if(!game.score)tip('catch','点沙上的光圈接珠，漏掉三颗就结束')
+    else tip('return','点腕上的珍珠归还，腾出空腕')
   }
   function startCatch(){
     wake()
@@ -1518,7 +1541,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       $('record').textContent='接住 '+game.score+' 颗　·　个人最佳 '+best+' 颗'
       $('daily').classList.add('finished')
       $('result').hidden=false
-      $('hint').textContent=''
+      tip()
     }
     game.stress+=((game.end?1-ease(over,.49,1.25):ease(load,2,6))-game.stress)*(1-0.78)
     m.alert=game.stress
@@ -1580,7 +1603,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(win){stamp('我明明藏好了');cue('found')}
     following=true
     locate.hidden=seek.hidden=true
-    $('hint').textContent=win?'找到啦！它刚才藏在'+search.site.name+'。':'奶章鱼又游回来了。'
+    tip()
+    feedback(win?'找到啦！它刚才藏在'+search.site.name+'。':'奶章鱼又游回来了。')
   }
   seek.onclick=()=>finishSearch(false)
   function startSearch(){
@@ -1596,7 +1620,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     const [x,y]=project(add(center,[0,jet.shell?2.22:1.15,1]))
     const size=128
     search={site,start:t,cover:true,x:x/w,y:y/h,mask:{size,data:new Uint8Array(size*size),dirty:true,cleared:0}}
-    $('hint').textContent='它朝你喷墨了！用手指或鼠标来回擦开墨水。'
+    tip('wipe','来回擦开屏幕上的墨水')
   }
 
   // 线段两端用软边圆头。只统计新擦开的面积，来回擦同一条不会提前结束。
@@ -1635,7 +1659,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       if(!fade){
         search.cover=false
         locate.hidden=seek.hidden=false
-        $('hint').textContent='左右滑动找找它，留心沙地上的轮廓和眼睛。'
+        tip('search','左右滑动，找找沙地上的轮廓和眼睛')
       }
     }
     const elapsed=end?t-end:0
@@ -1748,15 +1772,20 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(drag?.id!==e.pointerId)return
     if(drag.panning||drag.locked){drag=null;return}
     if(search){
-      if(drag.wipe&&search.cover&&!search.drain&&search.mask.cleared>.1) $('hint').textContent='还有些墨水，换个地方再擦一擦。'
       if(e.type==='pointerup'&&!drag.wipe&&!search.cover&&!search.end)findAt(point(e))
       drag=null;return
     }
     const p=point(e)
     if(drag.cross||drag.jar){
       const tap=e.type==='pointerup'&&hypot(p[0]-drag.p[0],p[1]-drag.p[1])<14
-      if(tap&&drag.jar===(pot||true))tapJar(p)
-      if(tap&&drag.cross===(passage||true)&&(!passage||passage.phase==='far'&&(onArch(p)||p[1]>h*.57)))crossArch()
+      if(tap&&drag.jar===(pot||true)){
+        if(pot?.phase==='walk'&&p[1]>h*.57&&!onJar(p))leaveJar()
+        else tapJar(p)
+      }
+      if(tap&&drag.cross===(passage||true)){
+        const sand=p[1]>h*.57&&!onArch(p)
+        if(!passage||sand||passage.phase==='far'&&onArch(p))crossArch()
+      }
       drag=null;return
     }
     if(drag.stuck)cue('release')
@@ -1889,10 +1918,12 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     effects()
     if(game)catchRings()
   }
+  shellHint()
   frame(performance.now())
   const detailTimer=setTimeout(sharpen,naiHost.light?1800:500)
   naiHost.ready({
-    canvas,overlay:fx,volume:adjust,tool:changeTool,
+    canvas,overlay:fx,volume:adjust,tool:changeTool,setPinned,
+    get pinned(){return pinned},
     draw:layout,
     leave(){if(game)$('quit').click()},
     background(context,pad,width,height){
@@ -1907,7 +1938,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     dispose(){
       cancelAnimationFrame(raf)
       clearTimeout(reminder);clearTimeout(detailTimer)
-      hints.disconnect();observer.disconnect();viewportObserver.disconnect()
+      observer.disconnect();viewportObserver.disconnect()
       dispose()
       bay.style.backgroundImage='none'
     }
