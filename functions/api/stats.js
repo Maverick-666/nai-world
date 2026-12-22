@@ -58,11 +58,13 @@ async function resolveHourlyRanking(storage, currentLikes) {
     if (!cleanOrder.includes(id)) cleanOrder.push(id);
   }
 
+  const previousDeltas = Object.fromEntries(SPECIES_IDS.map(id => [id, state.hourlyDeltas?.[id] ?? 0]));
+
   // 2. 仍处于同一小时窗口：直接返回稳定排序，避免实时乱跳
   if (currentHour <= Number(state.bucketHour || 0)) {
     return {
       hourlyOrder: cleanOrder,
-      hourlyDeltas: state.hourlyDeltas || Object.fromEntries(SPECIES_IDS.map((id) => [id, 0])),
+      hourlyDeltas: previousDeltas,
       hourlyUpdatedAt: state.updatedAt || now,
     };
   }
@@ -100,7 +102,7 @@ async function resolveHourlyRanking(storage, currentLikes) {
     console.warn("Unable to update hourly ranking:", error.message);
     return {
       hourlyOrder: cleanOrder,
-      hourlyDeltas: state.hourlyDeltas || {},
+      hourlyDeltas: previousDeltas,
       hourlyUpdatedAt: state.updatedAt || now,
     };
   }

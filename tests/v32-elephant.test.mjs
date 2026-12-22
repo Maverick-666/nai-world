@@ -391,7 +391,7 @@ test("v3.2 temporary survey endpoints + admin aggregation + note deletion", asyn
   assert.equal(afterDel.difficultySurvey.counts.other, 0);
 });
 
-test("CommunityStore V3.2+ resets altered elephant states once and catalog sums to 131 states", async () => {
+test("CommunityStore V3.2+ resets altered elephant states once and catalog sums to 137 states", async () => {
   const storage = createStorage();
   installSceneStubs(storage);
 
@@ -409,7 +409,7 @@ test("CommunityStore V3.2+ resets altered elephant states once and catalog sums 
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
   assert.equal(totalStates, MAX_TOTAL_STATES);
-  assert.equal(MAX_TOTAL_STATES, 131);
+  assert.equal(MAX_TOTAL_STATES, 137);
 
   const elephant = SPECIES_CATALOG.find((s) => s.id === "elephant");
   assert.equal(isSpeciesNew({ releasedAt: new Date(Date.now() - 3600 * 1000).toISOString() }), true);

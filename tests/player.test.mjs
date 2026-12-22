@@ -50,7 +50,7 @@ test('statistics retain accumulated opens when hourly ranking cannot write', asy
     bucketHour: 0, snapshotLikes: {}, order: ['dog'],
     hourlyDeltas: { dog: 2 }, updatedAt: 123,
   };
-  for (const rank of [storedRank, null]) {
+  for (const rank of [storedRank, {...storedRank, bucketHour: Math.floor(Date.now()/3600000)}, null]) {
     const kv = {
       async get(key) {
         if (key === 'visits') return '1395';
@@ -67,7 +67,9 @@ test('statistics retain accumulated opens when hourly ranking cannot write', asy
     assert.equal(response.status, 200);
     const data = await response.json();
     assert.equal(data.visits, 1395);
-    assert.equal(data.hourlyOrder.length, 20);
+    assert.equal(data.hourlyOrder.length, 21);
+    assert.ok(data.hourlyOrder.includes('octopus'));
+    assert.equal(data.hourlyDeltas.octopus, 0);
     if (rank) {
       assert.equal(data.hourlyOrder[0], 'dog');
       assert.equal(data.hourlyDeltas.dog, 2);

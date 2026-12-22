@@ -29,9 +29,20 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..'))
    await p.frameLocator('dialog.panorama iframe').locator('canvas').first().tap({position:{x:80+180*(i%2),y:200}})
    await p.waitForTimeout(3000)
   }
-  const route=['cat','turtle','mouse','scorpion','dog']
+  const route=['cat','octopus','turtle','mouse','scorpion','dog']
   const rounds=Number(process.argv[4]||1)
   for(let n=0;n<rounds;n++)for(const id of route){
+   const leaving=await p.evaluate(()=>document.documentElement.dataset.habitat==='octopus')
+   if(leaving){
+    await p.evaluate(()=>document.querySelector('dialog.panorama iframe').panorama.setVolume(.4))
+    await p.frameLocator('dialog.panorama iframe').locator('canvas').first().tap({position:{x:100,y:180}})
+    await p.evaluate(()=>{
+     const scene=document.querySelector('dialog.panorama iframe').panorama
+     window.graphics=scene.view.canvas.getContext('webgl2')
+     window.sound=scene.audioContext
+    })
+    assert.deepEqual(await p.evaluate(()=>[graphics.isContextLost(),!!sound]),[false,true])
+   }
    await p.evaluate(id=>{
     window.oldCanvas=document.querySelector('dialog.panorama iframe').panorama.view.canvas
     window.oldImages=images
@@ -41,7 +52,21 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..'))
    await ready(id)
    const state=await p.evaluate(()=>[oldCanvas.width,oldImages.filter(img=>img.hasAttribute('src')).length,document.querySelectorAll('dialog.panorama iframe').length])
    assert.deepEqual(state,[0,0,1],id)
+   if(leaving)assert.deepEqual(await p.evaluate(()=>[graphics.isContextLost(),sound.state]),[true,'closed'])
+
   }
+  // 在 WebGL 已创建、海床解码还没结束时换走。
+  let held
+  await p.route('**/octopus-bay-light.webp',r=>{held=r})
+  await p.evaluate(()=>document.querySelector('[data-species="octopus"]').click())
+  await p.waitForFunction(()=>document.querySelector('.panorama iframe')?.panorama.releaseGL)
+  await p.evaluate(()=>{
+   window.graphics=document.querySelector('.panorama iframe').contentDocument.querySelector('canvas').getContext('webgl2')
+   document.querySelector('[data-species="dog"]').click()
+  })
+  await ready('dog')
+  await held.abort().catch(()=>{})
+  assert.equal(await p.evaluate(()=>graphics.isContextLost()),true)
   assert.deepEqual(errors,[])
   console.log('Panorama release PASS',rounds*route.length,'switches')
  }finally{await b.close()}

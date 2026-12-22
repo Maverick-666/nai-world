@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
-  <meta name="description" content="NAI 生态观察箱 — 20 大微缩生态（自然生境 + 远古奶物 + 万物可奶）× 奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
-  <meta property="og:title" content="NAI 生态观察箱 · 20 大微缩生态 × 奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、晴雨茶室奶茶包、暖光奶灯、溪畔奶熊猫和秋林奶狐狸，收集 20 物种 131 态全图鉴！" />
+  <meta name="description" content="NAI 生态观察箱 — 21 大微缩生态（自然生境 + 远古奶物 + 万物可奶）× 奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
+  <meta property="og:title" content="NAI 生态观察箱 · 21 大微缩生态 × 奶系生物" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、晴雨茶室奶茶包、暖光奶灯、溪畔奶熊猫、秋林奶狐狸和浅湾奶章鱼，收集 21 物种 137 态全图鉴！" />
   <meta property="og:image" content="https://nai-world.pages.dev/assets/images/nai-world-v5.jpg" />
   <meta property="og:image:alt" content="奶之世界 · 小世界，大冒险" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=5.1.3" />
+  <link rel="stylesheet" href="css/style.css?v=5.1.5" />
 </head>
 <body class="startup-active">
   <button type="button" id="layoutSwitch" hidden>切回经典版</button>
@@ -82,9 +82,9 @@
         </div>
         <div class="startup-progress-value" id="startupProgressValue">0%</div>
         <div class="startup-update-card">
-          <strong>V5.1 更新速览</strong>
-          <span>奶蛙跑起来啦！正在为你准备第一座生境。</span>
-          <span>手机竖屏道具加上了名字，切换时看看大家在忙什么。</span>
+          <strong>V5.1.5 灰度预览</strong>
+          <span>奶章鱼来到珊瑚浅湾，等你来点亮六项图鉴。</span>
+          <span>点一下贝壳里的珍珠，再点一次送回去。</span>
           <span>网络慢时可以重试当前场景。</span>
         </div>
         <button class="startup-enter-btn" id="startupRetry" type="button" hidden>重新加载</button>
@@ -153,7 +153,7 @@
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
             <span class="community-pill-label">榜单 · 下一只</span>
-            <span class="dex-mini-badge" id="dexMiniBadge">0/20</span>
+            <span class="dex-mini-badge" id="dexMiniBadge">0/21</span>
           </button>
 
           <button
@@ -939,6 +939,11 @@
             <img class="species-teabag-icon" data-start-src="assets/images/loading-v51/lamp.webp" width="32" height="32" alt="" />
             <span class="species-check" aria-hidden="true"></span>
           </button>
+          <button class="species-btn" id="speciesOctopus" data-species="octopus" type="button"
+            role="radio" aria-checked="false" aria-label="奶章鱼 · 珊瑚浅湾" title="NO.21 奶章鱼 · 珊瑚浅湾">
+            <img class="species-teabag-icon" data-start-src="assets/images/loading-v51/octopus.webp" width="32" height="32" alt="" />
+            <span class="species-check" aria-hidden="true"></span>
+          </button>
           <button class="species-btn" id="speciesFox" data-species="fox" type="button"
             role="radio" aria-checked="false" aria-label="奶狐狸 · 落日秋林" title="NO.20 奶狐狸 · 落日秋林">
             <img class="species-teabag-icon" loading="lazy" data-start-src="assets/images/loading-v51/fox.webp" width="32" height="32" alt="" />
@@ -991,6 +996,7 @@
             aria-label="海边小树枝逗蟹模式"
             title="小树枝逗钳"
           >
+            <span class="icon-octopus" aria-hidden="true">🦐</span>
             <span class="icon-fox" aria-hidden="true"></span>
             <img class="icon-panda" data-start-src="assets/images/panda-stem.webp" width="25" height="25" alt="">
             <!-- 奶蟹：树枝图标 -->
@@ -1390,7 +1396,7 @@
         <div class="footer-row footer-meta">
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.3</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.1.5</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
@@ -1430,7 +1436,7 @@
           ❤️ 人气榜
         </button>
         <button class="modal-tab" id="tabDex" data-tab="dex" type="button" role="tab" aria-selected="false">
-          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/20</span>
+          📘 图鉴 <span class="tab-badge" id="tabDexBadge">0/21</span>
         </button>
         <button class="modal-tab" id="tabLeaderboard" data-tab="leaderboard" type="button" role="tab" aria-selected="false">
           🏅 玩家榜 <span class="tab-badge" id="dexLbCountPill">—</span>
@@ -1441,8 +1447,8 @@
         <!-- Tab 1: 「下一只」实时投票 -->
         <section class="tab-panel" id="panelNext" role="tabpanel" aria-labelledby="tabNext">
           <div class="graduated-banner">
-            <span>🎉 大家提名的第 20 位朋友 <strong>奶狐狸</strong> 来到了落日秋林！</span>
-            <button class="graduated-jump-btn" type="button" data-jump-species="fox">去看奶狐狸 →</button>
+            <span>🎉 大家提名的第 21 位朋友 <strong>奶章鱼</strong> 来到了珊瑚浅湾！</span>
+            <button class="graduated-jump-btn" type="button" data-jump-species="octopus">去看奶章鱼 →</button>
           </div>
           <div class="vote-perk-banner" id="votePerkBanner" hidden></div>
           <div class="panel-intro">
@@ -1474,7 +1480,7 @@
         <!-- Tab 2: 全网单物种实时点赞人气榜 -->
         <section class="tab-panel" id="panelRank" role="tabpanel" aria-labelledby="tabRank" hidden>
           <div class="panel-intro">
-            <span>20 大生态物种全网实时点赞排行</span>
+            <span>21 大生态物种全网实时点赞排行</span>
             <span class="panel-pill" id="totalLikesPill">累计 0 赞</span>
           </div>
           <div class="rank-list" id="speciesRankList"></div>
@@ -1489,7 +1495,7 @@
           <div id="dexMyView">
             <div class="dex-banner">
               <div>
-                <strong id="dexStatusTitle">已点亮 0 / 20 个物种图鉴</strong>
+                <strong id="dexStatusTitle">已点亮 0 / 21 个物种图鉴</strong>
                 <p id="dexStatusDesc">必须集齐该物种的【全部常规动作 + 隐藏奇遇彩蛋 + 破防彩蛋】，才算正式点亮物种图鉴！</p>
               </div>
               <button class="cert-btn" id="exportCertBtn" type="button">
@@ -1507,7 +1513,7 @@
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">共 0/131 姿态/彩蛋 · 0/20 物种 · 🐍 0 分</span>
+                  <span id="lbMeStats">共 0/137 姿态/彩蛋 · 0/21 物种 · 🐍 0 分</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
@@ -1592,7 +1598,7 @@
       <div class="modal-body">
         <div class="panel-intro gallery-intro">
           <span id="galleryOrderNote">按前 1 小时爱心增量实时排位 · 点卡片直达观察箱</span>
-          <span class="panel-pill" id="galleryCountPill">已收录 20 种</span>
+          <span class="panel-pill" id="galleryCountPill">已收录 21 种</span>
         </div>
         <button class="modal-version-btn" id="galleryResumeBtn" type="button" hidden></button>
         <div class="gallery-grid" id="galleryGrid"></div>
@@ -1973,7 +1979,7 @@
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">V5.1 · 正式上线</div>
+          <div class="modal-kicker">V5.1.5 · 灰度预览</div>
           <h2 class="modal-title" id="announceModalTitle">小世界，大冒险</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
@@ -1984,9 +1990,9 @@
         </button>
       </header>
       <div class="modal-body announce-body">
-        <p class="announce-lead">手机上的五座全景生境换上了轻量贴图，竖屏道具也有了名字。</p>
-        <p>去庭院参加大追捕，到浅溪挑战龟兔赛跑，再到图册里完成奇遇拼图。</p>
-        <p>全馆共有 20 个物种、131 态。图鉴进度和已刮开的线索都会保留。</p>
+        <p class="announce-lead">第 21 位朋友奶章鱼，在珊瑚浅湾等你。</p>
+        <p>点珍珠再送回，试试「接不住啦」。滑动海水，去两边找找藏身之处。</p>
+        <p>全馆共有 21 个物种、137 态。图鉴进度和已刮开的线索都会保留。</p>
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceConfirmBtn" type="button">知道了</button>
           <button class="announce-primary-btn" id="announceV5Btn" type="button">去探索</button>
@@ -2075,7 +2081,7 @@
           }
         }, { once: true });
         try {
-          await import("./js/main.js?v=5.1.3");
+          await import("./js/main.js?v=5.1.5");
           started = true;
           progress(35, "加载当前生境…");
         } catch (error) {

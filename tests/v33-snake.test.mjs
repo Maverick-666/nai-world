@@ -59,21 +59,21 @@ function createMockAudio() {
   };
 }
 
-test("V3.3+ catalog & backend constants register 20 species, 131 states, and hedgehog candidate", async () => {
+test("V3.3+ catalog & backend constants register 21 species, 137 states, and hedgehog candidate", async () => {
   const storage = createStorage();
   installSceneStubs(storage);
   const { SPECIES_CATALOG, NEXT_CANDIDATES, isSpeciesNew, generateRandomNaiName } = await import("../js/community.js?v33_test=2");
 
-  assert.equal(SPECIES_IDS.length, 20);
+  assert.equal(SPECIES_IDS.length, 21);
   assert.equal(SPECIES_IDS.includes("snake"), true);
   assert.equal(SPECIES_IDS.includes("teabag"), true);
-  assert.equal(MAX_TOTAL_STATES, 131);
+  assert.equal(MAX_TOTAL_STATES, 137);
   assert.equal(CANDIDATE_IDS.length, 9);
   assert.equal(CANDIDATE_IDS.includes("hedgehog"), true);
   assert.equal(CANDIDATE_IDS.includes("snake"), false);
 
   const totalStates = SPECIES_CATALOG.reduce((sum, s) => sum + s.states.length, 0);
-  assert.equal(totalStates, 131);
+  assert.equal(totalStates, 137);
   const snake = SPECIES_CATALOG.find((s) => s.id === "snake");
   const teabag = SPECIES_CATALOG.find((s) => s.id === "teabag");
   assert.ok(snake);

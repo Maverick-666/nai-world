@@ -38,6 +38,7 @@ test("Cumulative votes aggregate legacy pre-3.0, historical rounds, and current 
   const devB = "d_cumul02bb";
   const kv = createVoteMemoryKV({
     "vote:fox": { value: "10" },
+    "vote:octopus": { value: "9" },
     "vote:panda": { value: "5" },
     "custom_nominations": { value: { "西格玛奶蛙": 13, "奶人鱼": 4, "奶跳过": 2, "奶熊猫": 6, "奶海豹": 1 } },
     [`next_vote:3.0:prod:ballot:${devA}`]: {
@@ -65,6 +66,7 @@ test("Cumulative votes aggregate legacy pre-3.0, historical rounds, and current 
 
   // fox: 10 (legacy) + 2 (3.0 devA weight 2) + 1 (current devB) = 13
   assert.equal(snap.votes.fox, 13);
+  assert.equal(snap.votes.octopus, 9);
   // panda: 5 (legacy) + 6 (legacy custom_nominations "奶熊猫") + 2 (4.0 devA weight 2) = 13
   assert.equal(snap.votes.panda, 13);
   // seal: 1 (legacy custom_nominations "奶海豹") + 2 (3.0 devA weight 2 "奶海豹") = 3

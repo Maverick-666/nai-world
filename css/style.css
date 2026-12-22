@@ -113,6 +113,7 @@ html[data-theme="day"][data-habitat="mouse"] {
 }
 
 /* 奶虾阳光水草缸白昼主题：清透薄荷冰蓝淡水生态质感 */
+html[data-theme="day"][data-habitat="octopus"],
 html[data-theme="day"][data-habitat="shrimp"] {
   --bg: #edf7f7;
   --ink: #1e4248;
@@ -291,6 +292,7 @@ html[data-theme="night"][data-habitat="scorpion"] {
   --fab-ink: #daf7f4;
 }
 
+html[data-theme="night"][data-habitat="octopus"],
 html[data-theme="night"][data-habitat="shrimp"] {
   --bg: #071522;
   --ink: #d4f4fb;
@@ -6813,6 +6815,8 @@ body.is-forced-landscape.is-lamp-adventure :is(#landscapeBtn, #questExitBtn) {
 }
 
 #aboutTabSurvey { gap: 2px; padding-inline: 3px; }
+.icon-octopus { display: none; }
+html[data-habitat="octopus"] .icon-octopus { display: block; font-size: 21px; }
 .icon-fox { display: none; }
 html[data-habitat="fox"] .stage-frame:not([data-cursor]) { cursor: grab; }
 html[data-habitat="fox"] .stage-frame:not([data-cursor]):active { cursor: grabbing; }

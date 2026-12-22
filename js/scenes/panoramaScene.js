@@ -4,6 +4,12 @@ import { loadFoley } from "../panoramaAudio.js";
 import { observeAudio } from "../loadMetrics.js";
 
 const guides = {
+  octopus: ["奶章鱼", "Octopus nailongus", "21", "珊瑚浅湾", "体型", "圆润",
+    ["喂小虾"], [
+      ["沙地探险", "点沙地带路，按住腕尖拖一拖。滑动海水，左边是陶罐，右边是拱门。"],
+      ["喂小虾", "选小虾后点沙地。它躲进陶罐时也能在罐口喂。"],
+      ["接不住啦", "点珍珠取来，再点一次送回。点抖动的贝壳进入挑战，点光圈接珠，再点腕上的珍珠归还。"]
+    ]],
   scorpion: ["奶蝎", "Scorpio nailongus", "05", "赤晶沙谷", "体长", "饱满",
     ["紫光灯", "面包虫", "空镊子"], [
       ["沙谷漫步", "点沙地带路，摸肚子看它眯眼，碰尾巴看它举钳。"],
@@ -54,7 +60,7 @@ export class PanoramaScene {
   init() {
     this.light = weakMobile();
     this.images = new Set();
-    if (this.meta.id !== "turtle") {
+    if (this.meta.id !== "turtle" && this.meta.id !== "octopus") {
       this.audioRequest = new AbortController();
       this.foley = loadFoley(this.meta.id, "assets/audio/panorama/", this.audioRequest.signal);
     }
@@ -229,8 +235,12 @@ export class PanoramaScene {
   dispose() {
     this.audioRequest?.abort();
     this.view?.dispose();
+    this.releaseGL?.();
+    this.releaseGL = null;
     // 大图与画布可能在新地图解码后才被回收。先断开旧页，再释放绘图资源。
     const canvases = this.frame.contentDocument?.querySelectorAll("canvas");
+    this.frame.onload = null;
+    this.frame.panorama = null;
     this.panel.remove();
     for (const canvas of canvases || []) canvas.width = 0;
     for (const image of this.images) image.removeAttribute("src");

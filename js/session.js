@@ -1,7 +1,7 @@
 // 海报和主界面共用一次打开记录，保留按浏览器会话计数的规则。
-import { CommunityStore, formatCount, SPECIES_CATALOG } from "./community.js?v=5.1.3";
-import { setupActivity } from "./activity.js?v=5.1.3";
-import { APP_VERSION } from "./release.js?v=5.1.3";
+import { CommunityStore, formatCount, SPECIES_CATALOG } from "./community.js?v=5.1.5";
+import { setupActivity } from "./activity.js?v=5.1.5";
+import { APP_VERSION } from "./release.js?v=5.1.5";
 import { createLoadMetrics } from "./loadMetrics.js";
 
 const device = !matchMedia("(pointer: coarse)").matches ? "desktop" :

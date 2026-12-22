@@ -18,9 +18,9 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=5.1.3";
+} from "./community.js?v=5.1.5";
 import { V5_SURVEYS } from "./v5-surveys.js";
-import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.3";
+import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.5";
 import { PanoramaScene } from "./scenes/panoramaScene.js";
 import { FoxDock } from "./scenes/foxDock.js";
 
@@ -127,7 +127,7 @@ const loadingLines = {
   penguin: "双奶企鹅正在滑冰", pterosaur: "奶翼龙正在兜风", turtle: "奶龟正在探水温",
   egg: "奶蛋正在想答案", chicken: "奶鸡正在找玉米", capybara: "奶水豚正在泡温泉",
   snake: "奶蛇正等着听曲子", teabag: "奶茶包在等水开", lamp: "奶灯正为你照亮书桌",
-  panda: "奶熊猫在挑嫩竹子", fox: "奶狐狸正竖着耳朵听",
+  octopus: "奶章鱼正在舒展腕足", panda: "奶熊猫在挑嫩竹子", fox: "奶狐狸正竖着耳朵听",
 };
 let sceneTimeout;
 function loadingFailed() {
@@ -339,7 +339,7 @@ function triggerHaptic(pattern = 10) {
 }
 
 const firstHint = document.getElementById("firstHint");
-const firstActions = {cat:"轻轻摸摸奶猫的头，看看它的反应", turtle:"按住奶龟往后拉，松手打水漂"};
+const firstActions = {octopus:"点一下粉色贝壳里的珍珠，看看它会怎么接", cat:"轻轻摸摸奶猫的头，看看它的反应", turtle:"按住奶龟往后拉，松手打水漂"};
 const shownHints = new Set();
 let firstHintTimer;
 function stopFirstHint(done = false) {
@@ -907,6 +907,11 @@ function panorama(id) {
       closePopovers();
       autoUnlockAudioOnFirstGesture();
     },
+    feedback() {
+      stopFirstHint(true);
+      activity.report("scene");
+    },
+    unlocked: key => community.getSpeciesStateProgress(id).unlockedSet.has(key),
     volume: () => audio.enabled ? audio.getVolume() : 0,
     select: syncToolButtons,
     hint: showToolHint,
@@ -963,6 +968,7 @@ const SCENE_FACTORIES = {
   bird: ({ BirdScene }) => new BirdScene(audio),
   elephant: ({ ElephantScene }) => new ElephantScene(audio, { onScreenSpray: () => screenWater.spray() }),
   rabbit: ({ RabbitScene }) => new RabbitScene(audio),
+  octopus: () => panorama("octopus"),
   scorpion: () => panorama("scorpion"),
   mouse: () => panorama("mouse"),
   shrimp: ({ ShrimpScene }) => new ShrimpScene(audio),
@@ -1884,6 +1890,7 @@ function syncTeabagControls() {
 
 const MOBILE_TOOL_HINTS = {
   primary: {
+    octopus: "点珍珠取来，再点一次送回。左右滑动探索浅湾",
     fox: "点地面带路，左右拖动空地探索秋林",
     panda: "轻点耳朵或脚掌，来回揉揉小肚皮",
     lamp: "✋ 居家暖手 · 轻拍灯罩开关，按住圆肚皮轻抚，往上拖提起",
@@ -1896,6 +1903,7 @@ const MOBILE_TOOL_HINTS = {
     default: "✋ 轻点互动、按住拖动逗弄",
   },
   secondary: {
+    octopus: "点沙地放一只小虾，罐口也能喂",
     fox: "点草地放鸡腿，留意它的白尾巴",
     panda: "点一下递竹子，啃着也能再递一根",
     capybara: "🍊 轻点画面落下橘子，试着叠满 5 层",
@@ -2175,6 +2183,7 @@ photoBtn.addEventListener("click", () => {
     og.save();
     og.filter = getComputedStyle(view.canvas).filter;
     og.drawImage(view.canvas, pad, pad, canvas.width, canvas.height);
+    if (view.overlay) og.drawImage(view.overlay, pad, pad, canvas.width, canvas.height);
     og.restore();
   } else og.drawImage(canvas, pad, pad);
 
@@ -3475,7 +3484,7 @@ document.getElementById("puzzleBtn").addEventListener("click", () => {
   const frame = puzzleDialog.querySelector("iframe");
   frame.dataset.site = new URL(LIVE_URL).hostname;
   frame.dataset.volume = audio.enabled ? audio.masterVolume : 0;
-  if (!frame.hasAttribute("src")) frame.src = "js/puzzle.html?v=5.1.3";
+  if (!frame.hasAttribute("src")) frame.src = "js/puzzle.html?v=5.1.5";
   puzzleDialog.showModal();
   audio.ctx?.suspend().catch(() => {});
   if (activeScene instanceof PanoramaScene) {
@@ -4392,7 +4401,7 @@ async function submitCustomNomination(name) {
   } else if (res.reason === "empty") {
     showToast("请先输入你想看的物种名称");
   } else if (res.reason === "graduated") {
-    showToast("奶熊猫已经来啦，去溪畔竹林看看它吧！");
+    showToast("这只奶物已经来啦，去图册里看看它吧！");
   } else if (res.reason === "already") {
     showToast(`已经支持过「${res.name}」啦`);
   } else if (res.reason === "limit") {

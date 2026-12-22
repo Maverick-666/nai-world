@@ -1,4 +1,4 @@
-export const APP_VERSION = "v5.1.3";
+export const APP_VERSION = "v5.1.5";
 export const LIVE_HOST = "nai-world.pages.dev";
 export const RELEASE_ROUND = APP_VERSION.slice(1).split(".").slice(0, 2).join(".");
 export const MAX_VOTES_PER_USER = 2;

@@ -11,7 +11,8 @@ export async function onRequestPost() {
 }
 
 export async function readReworkV2Survey(db, request) {
-  const counts = Object.fromEntries(SPECIES_IDS.map(id => [id, 0]));
+  // 归档时名单截止奶狐狸。
+  const counts = Object.fromEntries(SPECIES_IDS.slice(0, 20).map(id => [id, 0]));
   if (!db) return { total: 0, counts };
   const start = prefix(request);
   const { results } = await db.prepare("SELECT value FROM kv_json WHERE key >= ? AND key < ?")

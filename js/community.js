@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, LIVE_HOST, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.3";
+import { APP_VERSION, LIVE_HOST, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.1.5";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -414,13 +414,27 @@ export const SPECIES_CATALOG = [
       { key: "egg_snatch", label: "胆大包天", clue: "它看上的可不止这一口。" },
     ],
   },
+  {
+    id: "octopus", series: "nature", releasedAt: "2026-12-22T09:19:00+08:00",
+    name: "奶章鱼", en: "Nai-Octopus", emoji: "🐙",
+    habitat: "珊瑚浅湾", avatar: "assets/images/loading-v51/octopus.webp",
+    hint: "点粉色贝壳里的珍珠，拖动海水去找陶罐和拱门。",
+    shareHook: "奶章鱼朝我喷了满屏墨水，你能找出它藏在哪儿吗？",
+    states: [
+      { key: "jar", label: "罐子里有人", clue: "往左滑到陶罐旁，点一下罐口" },
+      { key: "arch", label: "穿过珊瑚门", clue: "去右边，点珊瑚拱门下的蓝色开口" },
+      { key: "pearl", label: "双腕还珠", clue: "拿到珍珠后，再点它或贝壳" },
+      { key: "catch", label: "接不住啦", clue: "还珠后再点贝壳，在挑战里接住一颗并送回去" },
+      { key: "egg_home", label: "椰壳搬家", clue: "浅湾两端各有半个家。" },
+      { key: "egg_hide", label: "我明明藏好了", clue: "墨水散开后，沙地上多了什么？" },
+    ],
+  },
 ];
 
 export const NEXT_CANDIDATES = [
   { id: "pufferfish", name: "奶河豚", emoji: "🐡", vibe: "圆滚带刺 · 遇吓秒鼓大刺球" },
   { id: "sigma", name: "西格玛奶蛙", emoji: "🐸", vibe: "眼神一斜 · 谁也不服" },
   { id: "pig", name: "奶猪", emoji: "🐷", vibe: "泥潭打滚 · 拱松露吹泥泡" },
-  { id: "octopus", name: "奶章鱼", emoji: "🐙", vibe: "珊瑚礁喷墨 · 八爪吸玻璃" },
   { id: "seal", name: "奶海豹", emoji: "🦭", vibe: "圆滚浮冰 · 拍圆肚皮顶皮球" },
   { id: "duck", name: "奶鸭", emoji: "🦆", vibe: "荷塘嘎嘎 · 踩水花追浮萍" },
   { id: "hedgehog", name: "奶刺猬", emoji: "🦔", vibe: "卷成圆刺球 · 咕噜滚着找浆果" },
@@ -437,6 +451,8 @@ export function isEggStateKey(k) {
  * - isCross: true 表示跨生境联动隐藏剧场，会在主屏幕以「🔗 隐藏联动」高亮提醒玩家
  */
 export const EGG_RIDDLES = {
+  "octopus:egg_home": { riddle: "看过一半椰壳，再点一次。带着它去浅湾另一头找另一半。" },
+  "octopus:egg_hide": { riddle: "连点四下脑袋，试几次，直到它朝你喷墨。擦开墨水，沿海床找那双眼睛。" },
   "egg:duo_catch": { isCross: true, riddle: "等院子里安静下来，草窝才有新的故事。", jumpSpecies: "chicken", jumpLabel: "去奶鸡的院子 →" },
   "chicken:duo_catch": { isCross: true, riddle: "睡着的那一位，会不会听见木门外的小动静？" },
   "chicken:egg_catch_master": { riddle: "在「接蛋牧场」小游戏里，第 5 关通关且本关掉落的每一颗奶蛋都稳稳接住、一颗不漏（漏了可点右上角重开本关）。" },
@@ -1264,7 +1280,7 @@ export class CommunityStore {
   async nominateCustom(rawName) {
     const name = String(rawName || "").replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
     if (!name) return { ok: false, reason: "empty" };
-    if (name === "奶熊猫") return { ok: false, reason: "graduated" };
+    if (SPECIES_CATALOG.some(sp => sp.name === name)) return { ok: false, reason: "graduated" };
     const matched = NEXT_CANDIDATES.find((c) => c.name === name);
     if (matched) {
       const res = await this.voteNext(matched.id);

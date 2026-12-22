@@ -1,0 +1,123 @@
+// 在有 Playwright 和 Chrome 的环境运行 node tests/octopus.browser.cjs。固定步长只验玩法，不测帧率。
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs')
+const {resolve}=require('node:path')
+const root=resolve(process.argv[2]||__dirname+'/..')
+async function check(browser,mobile){
+  const viewport=mobile?{width:390,height:844}:{width:1020,height:860}
+  const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(err.message))
+  const {SPECIES_CATALOG}=await import('../js/community.js')
+  const oldDex=Object.fromEntries(SPECIES_CATALOG.slice(0,20).map(s=>[s.id,s.states.map(x=>x.key)]))
+  await page.addInitScript(dex=>{
+    if(window!==top||localStorage.nai_world_state_dex_v2)return
+    localStorage.nai_world_state_dex_v2=JSON.stringify(dex)
+    localStorage.nai_world_hourly_order_v1=JSON.stringify(Object.keys(dex))
+    for(const tag of ['2_3','2_4_3','2_5_0','2_6_1','3_0_chicken','3_2_elephant','4_1_lamp_four_levels']){
+      localStorage.setItem('nai_world_dex_mig_v'+tag,'1')
+    }
+  },oldDex)
+  // 只在测试页读出屏幕触点和状态。通过真实控件完成操作，不直接改游戏状态。
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url())
+    if(url.origin!=='https://test.invalid')return route.abort()
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true}})
+    const path=resolve(root,url.pathname.slice(1)||'index.html')
+    if(!path.endsWith('/octopus-bay.js'))return route.fulfill({path})
+    const source=`window.requestAnimationFrame=fn=>window.renderFrame=fn
+    window.frameNo=performance.now()*24/1000
+    Math.random=()=>.1
+    `+readFileSync(path,'utf8')
+    const body=source.replace('    effects()',`    effects()
+    window.moveCamera=scrollToX
+    window.bayState={
+      jar:project(rimPoint()),arch:project([archX,(archFloor()+2)/.954,0]),
+      home:project(nest()),pearl:pearl?.p&&here(pearl.p),phase:pearl?.phase,
+      shell:project(dock(camera<0?-1:1)),stage,center:project(center),scale,walking:!!walk,site:search?.site.x,
+      ring:game?.balls[0]&&here([game.balls[0].target[0],0,game.balls[0].target[2]]),
+      ball:game?.balls[0]&&here(game.balls[0].p)
+    }
+    `)
+    return route.fulfill({body,contentType:'application/javascript'})
+  })
+  await page.goto('https://test.invalid/?species=octopus')
+  const enter=async()=>{
+    await page.click('#enterGameBtn')
+    await page.waitForFunction(()=>startupGate.hidden&&stageLoading.hidden&&document.querySelector('.panorama iframe')?.panorama.view)
+    return page.frames().find(f=>f.url().includes('octopus-panorama'))
+  }
+  let f=await enter(),box
+  let state
+  const advance=async frames=>{
+    box=await f.locator("#bay").boundingBox()
+    state=await f.evaluate(n=>{
+      for(let i=0;i<n;i++)window.renderFrame(++window.frameNo*1000/24)
+      return window.bayState
+    },frames)
+  }
+  const tap=async([x,y],dy=0)=>{
+    const input=mobile?page.touchscreen:page.mouse
+    await input[mobile?'tap':'click'](box.x+x,box.y+y+dy*state.scale)
+    await advance(1)
+  }
+  const pan=async x=>{
+    await f.evaluate(x=>window.moveCamera(x),x)
+    await advance(2)
+  }
+  const button=id=>id==='bait'||id==='hand'?page.click(id==='bait'?'#toolSecondary':'#toolPrimary'):f.locator('#'+id).click({timeout:2000})
+  const progress=async n=>{
+    const dex=await page.evaluate(()=>JSON.parse(localStorage.nai_world_state_dex_v2))
+    for(const id of Object.keys(oldDex))assert.deepEqual(dex[id],oldDex[id],id)
+    assert.equal(dex.octopus?.length||0,n)
+  }
+  assert(await f.evaluate(()=>!!gl), 'WebGL2 unavailable')
+  await advance(2)
+  await pan(-24);await tap(state.jar);await advance(18);await button('leave');await advance(30)
+  await progress(0)
+  await pan(-24);await tap(state.jar);await advance(260);await progress(1)
+  await button('bait');await tap(state.jar,2);await advance(78);await button('hand')
+  await button('leave');await advance(68)
+  await pan(-24);await tap(state.shell,.58);await advance(105);assert.equal(state.stage,'inspect')
+  await pan(0);await tap(state.home);assert.equal(state.phase,'call');await advance(15)
+  await button('leave');await advance(25);assert(!state.walking&&!state.phase)
+  await pan(0);await tap(state.home);await advance(240);assert.equal(state.phase,'hold')
+  await tap(state.pearl);await advance(65);await progress(1);await advance(47);await progress(2)
+  await tap(state.home);await advance(25);await tap(state.ring);await advance(68);await progress(2)
+  await tap(state.ball);await advance(10);await progress(2);await advance(30);await progress(3)
+  await button('quit');await advance(8)
+  await pan(24);await tap(state.arch);await advance(265);await progress(4)
+  await button('leave');await advance(94)
+  await pan(24);await tap(state.shell,.58);await advance(105)
+  await tap(state.shell,.58);await advance(59);assert.equal(state.stage,'carry')
+  await pan(-24);await tap(state.shell,.58);await advance(320);await progress(5)
+  for(let i=0;i<4;i++){await tap(state.center,-2.1);await advance(2)}
+  await advance(45)
+  for(const y of [.45,.22,.72,.58]){
+    await page.mouse.move(box.x+10,box.y+box.height*y)
+    await page.mouse.down()
+    await page.mouse.move(box.x+box.width-10,box.y+box.height*y,{steps:10})
+    await page.mouse.up()
+  }
+  await advance(30);await pan(state.site);await tap(state.center,-.8);await advance(46)
+  await progress(6)
+  await pan(0);await tap(state.home);await advance(245);await tap(state.pearl);await advance(120)
+  await progress(6)
+  assert.equal(await f.evaluate(()=>gl.getError()),0)
+  assert.deepEqual(errors,[])
+  await page.reload();f=await enter()
+  await progress(6)
+  const summary=await page.evaluate(async()=> (await import(document.querySelector('link[rel=modulepreload]')?'./js/start/session.js':'./js/session.js')).community.getDexProgress())
+  assert.equal(summary.unlockedStates,137)
+  assert.equal(summary.unlocked,21)
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log(viewport.width,'浅湾六项连续互动通过')
+}
+
+;(async()=>{
+  const browser=await chromium.launch({channel:'chrome'})
+  try{await Promise.all([check(browser,true),check(browser,false)])}
+  finally{await browser.close()}
+})()
