@@ -7,7 +7,7 @@ const root=resolve(process.argv[2]||__dirname+'/..')
 async function check(browser,mobile){
   const viewport=mobile?{width:390,height:844}:{width:1020,height:860}
   const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile})
-  const errors=[]
+  const errors=[],visits=[]
   page.on('pageerror',err=>errors.push(err.message))
   const {SPECIES_CATALOG}=await import('../js/community.js')
   const oldDex=Object.fromEntries(SPECIES_CATALOG.slice(0,20).map(s=>[s.id,s.states.map(x=>x.key)]))
@@ -23,6 +23,7 @@ async function check(browser,mobile){
   await page.route('**/*',route=>{
     const url=new URL(route.request().url())
     if(url.origin!=='https://test.invalid')return route.abort()
+    if(url.pathname==='/api/bay')visits.push(route.request().postDataJSON())
     if(url.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true}})
     const path=resolve(root,url.pathname.slice(1)||'index.html')
     if(!/octopus-(bay\.js|panorama\.html)$/.test(path))return route.fulfill({path})
@@ -201,6 +202,12 @@ async function check(browser,mobile){
   await progress(6)
   assert.equal(await f.evaluate(()=>gl.getError()),0)
   assert.deepEqual(errors,[])
+  await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')))
+  await page.waitForTimeout(100)
+  const last=visits.at(-1)
+  assert(last?.gl&&last.ready)
+  for(const key of ['jar','arch','ink','pickup','pearl','search','egg_hide','egg_home','coconut','feed'])assert(last.counts[key]>0,key)
+  assert.deepEqual(['start','finish','again','quit'].map(k=>last.counts[k]),[2,1,1,1])
   await page.reload();f=await enter()
   await advance(2);await pan(-24);await tap(state.jar);await advance(260)
   assert.equal(state.pot,'inside')

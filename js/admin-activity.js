@@ -154,3 +154,35 @@ export async function loadFunnel(panel,password) {
     ${rows.length ? table(["日期",...Object.values(labels)],rows) : "暂无漏斗记录"}
     <p class="kpi-sub">新老浏览器均计入。每一步单独计数，后一步不要求前一步由同一页面完成。有效反馈沿用现有日常互动、小游戏和跨图剧情判断。次日有效游玩指前一天产生有效反馈的浏览器，次日再次产生有效反馈。该表不等同于完整用户转化率。</p>`;
 }
+
+export async function loadBay(panel,password,catalog,device="") {
+  panel.textContent = "正在读取奶章鱼统计…";
+  let stats,first;
+  try {
+    const res = await fetch("/api/admin?bay&device="+device,{headers:{"X-Admin-Password":password},cache:"no-store"});
+    ({stats,first} = await res.json());
+    if (!res.ok || !stats) throw new Error();
+  } catch {
+    panel.textContent = "奶章鱼统计暂不可用，请刷新重试。";
+    return;
+  }
+  const count = key => stats[key]?.count || 0;
+  const reach = key => stats[key]?.browsers || 0;
+  const ratio = (key,total) => percent(count(key),count(total));
+  const rows = labels => Object.entries(labels).map(([key,label])=>[label,count(key),reach(key)]);
+  const next = catalog.filter(s=>count("to_"+s.id)).map(s=>[s.name,count("to_"+s.id),count("play_"+s.id)]);
+  panel.innerHTML = `<div class="kpi-head">奶章鱼 · 近 7 天
+    <select aria-label="奶章鱼设备"><option value="">全部设备</option><option value="mobile">手机</option>
+    <option value="tablet">平板</option><option value="desktop">电脑</option></select></div>
+    <div class="kpi-grid">${tile("浅湾浏览器",reach("probe"))}${tile("WebGL 2 不可用",ratio("fallback","probe"))}
+    ${tile("3D 就绪后互动",ratio("active","interactive"))}${tile("互动后玩到第二类",ratio("second","active"))}</div>
+    <p class="kpi-sub">${first ? "窗口内首条记录 "+new Date(first).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})+"（北京时间）" : "暂无记录"}。按进入浅湾的次数算比例，同一浏览器可多次进入。仅含更新后实际收到的记录。</p>
+    ${table(["浅湾进度","访问次数","浏览器"],rows({probe:"检测 3D",fallback:"未取得 WebGL 2",ready:"画面就绪（含静态）",interactive:"3D 就绪",active:"发生互动",second:"同次体验两类以上",switch:"换到其他物种",played:"换后继续互动"}))}
+    ${table(["接不住啦","次数","浏览器"],rows({start:"开局",finish:"自然结算",quit:"中途点退出",repeat:"同次访问追加开局",again:"其中点再来一局"}))}
+    ${table(["浅湾互动","次数","浏览器"],rows({touch:"触摸",sand:"点沙地",feed:"投虾",coconut:"坐进椰壳",egg_home:"双壳合拢",jar:"钻入陶罐",arch:"穿过拱门",pickup:"拿到珍珠",pearl:"送回珍珠",ink:"喷墨",search:"开始躲藏",egg_hide:"找到奶章鱼"}))}
+    ${next.length ? table(["离开后首站","就绪次数","继续互动次数"],next) : ""}
+    <p class="kpi-sub">同一访问内拿珠与还珠算一类，椰壳、喷墨躲藏、接珠也各算一类。结算与退出按实际动作统计，关闭页面不算点退出。仅统计切换后的首个就绪物种。</p>`;
+  const select = panel.querySelector("select");
+  select.value = device;
+  select.onchange = () => loadBay(panel,password,catalog,select.value);
+}

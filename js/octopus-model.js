@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id)
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{alpha:true,antialias:true})
 if(naiHost){
+  naiHost.host.bay?.probe(!!gl)
   if(!gl){
     // 不支持 WebGL2 的浏览器仍可切换到其他物种，不伪造互动和解锁。
     naiHost.decoding=true

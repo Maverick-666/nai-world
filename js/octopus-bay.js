@@ -45,7 +45,9 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   }
   const keys={'罐子里有人':'jar','穿过珊瑚门':'arch','双腕还珠':'pearl','接不住啦':'catch','椰壳搬家':'egg_home','我明明藏好了':'egg_hide'}
   const found=new Set(Object.keys(keys).filter(name=>naiHost.host.unlocked(keys[name])))
+  const metric=key=>naiHost.host.bay?.event(key)
   function stamp(name){
+    if(keys[name]!=='catch')metric(keys[name])
     if(found.has(name))return
     found.add(name)
     naiHost.host.discover(keys[name])
@@ -393,6 +395,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     pats.push(t)
     if(pats.length<4)return false
     const dir=center[0]>0?-1:1
+    metric('ink')
     jet={start:t,origin:center,end:[center[0]+dir*5.3,0,first ? .56 : -1],dir,
       arms:lower,squash:touch?.amount||0}
     if(first){
@@ -473,7 +476,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       go(add(center,mul(walk.dir,.23)))
     }
     naiHost.host.feedback()
-    cue('bait')
+    metric('feed');cue('bait')
   }
   function eat(paths,lean,breathe){
     const {drop,p}=meal,age=t-drop
@@ -783,7 +786,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       target[2]=limit(target[2],1.32)
       pot.bait={start:t,target}
       $('leave').hidden=true
-      cue('bait')
+      metric('feed');cue('bait')
     }else if(onJar(p)){
       pats=pats.filter(v=>t-v<1.6)
       pats.push(t)
@@ -872,6 +875,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       const flee=pot.flee
       pot=null;pats=[]
       if(flee){
+        metric('ink')
         jet={start:t,origin:center,end:[center[0]+6.3,0,-.5],dir:1,arms:m.paths,squash:0,jar:{lift:m.lift,tilt:m.tilt,squeeze:m.pot.squeeze}}
       }else cue('land')
       shellHint()
@@ -1037,7 +1041,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       recoil(m,t-jet.start)
       return
     }
-    if(stage==='lift'&&age>=2.06){stageTo('carry');cue('land')}
+    if(stage==='lift'&&age>=2.06){stageTo('carry');metric('coconut');cue('land')}
     if(stage==='cover'&&age>=2.12){stamp('椰壳搬家');stageTo('hide');lastKnock=t;cue('close')}
     if(stage==='drop'&&age>=2.72){
       first=0;stageTo('')
@@ -1358,7 +1362,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
       cradle(m,4,gem.p,ease(k,1.2,2.02))
       if(k>=.76&&!pearl.picked){pearl.picked=true;cue('take')}
       if(k>=2.06&&pearl.phase==='take'){
-        pearl.phase='hold'
+        pearl.phase='hold';metric('pickup')
         if(pearl.destination)go(pearl.destination)
         if(!pearl.send)tip('pearlWalk','点沙地带珠走，点珍珠或贝壳送回')
       }
@@ -1409,6 +1413,8 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     else tip('return','点腕上的珍珠归还，腾出空腕')
   }
   function startCatch(){
+    if(game?.end)metric('again')
+    metric('start')
     wake()
     invite=0;touch=drag=null;pats=[]
     game={balls:[],score:0,lives:3,next:t+.53,stress:0}
@@ -1423,6 +1429,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   }
   $('again').onclick=startCatch
   $('quit').onclick=()=>{
+    if(game&&!game.end)metric('quit')
     stopMusic()
     game=null
     $('daily').classList.remove('playing','finished')
@@ -1619,6 +1626,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     }
     separateArms(m,dt)
     if(!game.lives&&!game.end){
+      metric('finish')
       game.end=t
       best=max(best,game.score)
       try{localStorage.setItem(bestKey,String(best))}catch{}
@@ -1700,6 +1708,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   }
   seek.onclick=()=>finishSearch(false)
   function startSearch(){
+    metric('search')
     following=false
     // 避开上一次和椰壳附近，优先藏到视野外。
     const open=sites.filter(s=>s!==previousSpot&&Math.abs(s.x-banks[-1])>4&&Math.abs(s.x-banks[1])>4)
@@ -1824,6 +1833,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     // 空手路过贝壳时，腕尖可能正好挡在珍珠上。保留拖动视角，抬手后再取珠。
     if(part?.i>=0&&!first&&tool==='hand'&&onPearl(p))return
     if(part&&tool==='hand'){
+      metric('touch')
       naiHost.host.feedback()
       if(stage==='inspect')stageTo('')
       const previous=touch&&lower
@@ -1861,6 +1871,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     drag.grab.target=[limit((p[0]-drag.p[0])/scale,1.42),limit((drag.p[1]-p[1])/scale,1.22),0]
   }
   function markSand(p){
+    metric('sand')
     naiHost.host.feedback()
     ripple={p:floor(p),start:t}
     cue('ripple')

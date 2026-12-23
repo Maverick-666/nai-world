@@ -1,5 +1,5 @@
 import { firstImagesReady, setImageScene, trackSceneImages, weakNetwork } from "./imgLoader.js";
-import { community, activity, loadMetrics, funnel, sendTiming } from "./session.js";
+import { community, activity, bay, loadMetrics, funnel, sendTiming } from "./session.js";
 import { createCoach } from "./coach.js";
 import { createFrameSampler, observeAudio } from "./loadMetrics.js";
 import { createFunnel, isFirstVisit, observeOffer } from "./feedback.js?v=4.4-archive";
@@ -224,6 +224,7 @@ function startupReady() {
     }, weakNetwork() ? 600 : 250);
   }
   rememberLastSpecies(currentSpeciesId);
+  bay.ready(currentSpeciesId);
   loadMetrics.ready();
   funnel("scene", currentSpeciesId);
   clearTimeout(sceneTimeout);
@@ -938,6 +939,7 @@ if (toolQuestBallBtn) {
 const coach = createCoach();
 function panorama(id) {
   return new PanoramaScene(id, {
+    bay,
     coach,
     mount(panel) {
       stageLoading.hidden = false;

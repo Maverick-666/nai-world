@@ -1,3 +1,4 @@
+import { readBay } from "./bay.js";
 import { readPerformance } from "./performance.js";
 import { readFunnel } from "./funnel.js";
 import { readActivity } from "./activity.js";
@@ -158,6 +159,9 @@ export async function onRequestGet({ request, env }) {
   const auth = checkAuth(request, env);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
+  if (new URL(request.url).searchParams.has("bay")) {
+    return jsonResponse(await readBay(env.STATS_DB, request));
+  }
   if (new URL(request.url).searchParams.has("performance")) {
     return jsonResponse({ rows: await readPerformance(env.STATS_DB, request) });
   }
