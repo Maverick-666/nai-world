@@ -372,7 +372,7 @@ actionHints.onchange = () => {
   activeScene?.view?.setPinned?.(actionHints.checked);
   if (actionHints.checked) showActionHint();
 };
-const firstActions = {octopus:"点一下粉色贝壳里的珍珠，看看它会怎么接", cat:"轻轻摸摸奶猫的头，看看它的反应", turtle:"按住奶龟往后拉，松手打水漂"};
+const firstActions = {octopus:"点一下粉色贝壳里的珍珠，看看它会怎么接", cat:"可以摸摸\u200b我的头嘛？", turtle:"按住奶龟往后拉，松手打水漂"};
 const shownHints = new Set();
 let firstHintTimer;
 function stopFirstHint(done = false) {
@@ -393,14 +393,18 @@ function scheduleFirstHint() {
     firstHintTimer = null;
     if (document.hidden || !infoPopover.hidden || !sizePopover.hidden || !volumePopover.hidden || id !== currentSpeciesId || !stageLoading.hidden || !toolHintPill.hidden ||
         document.querySelector("dialog:modal,.modal-backdrop:not([hidden])")) return;
+    const dialogue = id === "cat";
+    if (dialogue && !activeScene?.view?.invite) return;
     if (id !== "octopus" && !allowTip(id + ":primary")) return;
-    firstHint.textContent = firstActions[id] + "　×";
+    firstHint.classList.toggle("cat-dialogue", dialogue);
+    firstHint.textContent = firstActions[id] + (dialogue ? "" : "　×");
     firstHint.setAttribute("aria-label", firstActions[id] + "，点击关闭提示");
     firstHint.hidden = false;
+    if (dialogue) activeScene.view.invite(firstHint);
     shownHints.add(id);
     try { localStorage.setItem("nai:first-hint:" + id, "1"); } catch {}
     firstHintTimer = setTimeout(stopFirstHint, 6800);
-  }, 8000);
+  }, id === "cat" ? 5000 : 8000);
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopFirstHint();
@@ -946,6 +950,7 @@ function panorama(id) {
     progress: (done, total) => { if (!pendingModule) reportLoading(done, total); },
     input(e) {
       if (!e.isPrimary) return;
+      if (id === "cat" && firstHintTimer) stopFirstHint(true);
       hasUserInteracted = true;
       activity.input();
       closePopovers();
@@ -4024,7 +4029,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_RELEASE_SEEN = "nai_world_release_5_0";
+const LS_RELEASE_SEEN = "nai_world_release_5_2";
 
 function dismissAnnounceModal() {
   announceModal.hidden = true;
@@ -4035,7 +4040,8 @@ announceConfirmBtn.addEventListener("click", dismissAnnounceModal);
 announceV5Btn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
-  if (currentSpeciesId !== "turtle") applySpeciesUI("turtle");
+  hasUserInteracted = true;
+  if (currentSpeciesId !== "octopus") applySpeciesUI("octopus");
 });
 announceModal.addEventListener("click", (e) => {
   if (e.target === announceModal) dismissAnnounceModal();
@@ -4728,14 +4734,18 @@ if ((window.location.hostname.startsWith("preview-") || window.location.hostname
 }
 
 // 新玩家直接进入观察箱。本版本公告仍可在更新日志中查看。
-if (firstVisit) localStorage.setItem(LS_RELEASE_SEEN, "1");
-setTimeout(() => {
-  if (firstVisit || isAnyQuestActive() || document.querySelector(".modal-backdrop:not([hidden])")) return;
-  if (!localStorage.getItem(LS_RELEASE_SEEN)) {
+window.addEventListener("nai:startup-ready", () => {
+  if (firstVisit || currentSpeciesId === "octopus") {
+    localStorage.setItem(LS_RELEASE_SEEN, "1");
+    return;
+  }
+  if (requestedSpecies || localStorage.getItem(LS_RELEASE_SEEN)) return;
+  setTimeout(() => {
+    if (hasUserInteracted || isAnyQuestActive() || document.querySelector(".modal-backdrop:not([hidden])")) return;
     announceModal.hidden = false;
     localStorage.setItem(LS_RELEASE_SEEN, "1");
-  }
-}, 520);
+  }, 520);
+}, { once: true });
 
 /** 绘制当前生境专属写实人手或场景副道具光标（统一接入 ViewportMetrics 等比缩放） */
 function drawCustomToolCursor(ctx) {

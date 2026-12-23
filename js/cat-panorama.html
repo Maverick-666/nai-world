@@ -471,6 +471,13 @@ function draw(){
  const away=x<left+45||x>left+view-45
  $('#find').textContent=away?(x<left?'← 找奶猫':'找奶猫 →'):'找奶猫'
 }
+let dialogue
+function positionDialogue(){
+ if(!dialogue||dialogue.hidden)return
+ const size=sizeAt(y)
+ dialogue.style.setProperty('--face-x',100*(x-left+dir*size*.37*naiHost.width)/view+'%')
+ dialogue.style.setProperty('--face-y',100*(y-size*.51)/H+'%')
+}
 function resize(){
  if(press?.toy)press.toy.down=false
  const center=left==null?x:left+view/2
@@ -478,7 +485,7 @@ function resize(){
  canvas.width=Math.round(canvas.clientWidth*dpr);canvas.height=Math.round(canvas.clientHeight*dpr)
  view=Math.min(W,H*canvas.width/canvas.height)
  ctx.setTransform(canvas.width/view,0,0,canvas.height/H,0,0)
- left=clamp(center-view/2,0,W-view);press=null;draw()
+ left=clamp(center-view/2,0,W-view);press=null;draw();positionDialogue()
 }
 // Each clip advances on elapsed time, with travel and paw movement sharing one clock.
 function* frames(label,img,keys){
@@ -1370,6 +1377,11 @@ function setup(){
  }
  play(routine())
  naiHost?.ready({canvas,draw,
+  invite(bubble){
+   dialogue=bubble
+   play(frames('发呆',turn,[[0,2.1],[1,.1],[2,.16],[1,.1],[0,4.4]]),false)
+   positionDialogue()
+  },
   tool:key=>selectTool({primary:'',secondary:'wand',tertiary:'laser'}[key]),
   async resume({role,hard,lead}){
    unlock()

@@ -4,7 +4,7 @@
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, LIVE_HOST, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.2.0";
+import { APP_VERSION, OCTOPUS_RELEASE_AT, LIVE_HOST, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.2.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -415,7 +415,7 @@ export const SPECIES_CATALOG = [
     ],
   },
   {
-    id: "octopus", series: "nature", releasedAt: "2026-12-22T09:19:00+08:00",
+    id: "octopus", series: "nature", releasedAt: OCTOPUS_RELEASE_AT,
     name: "奶章鱼", en: "Nai-Octopus", emoji: "🐙",
     habitat: "珊瑚浅湾", avatar: "assets/images/loading-v51/octopus.webp",
     hint: "点粉色贝壳里的珍珠，拖动海水去找陶罐和拱门。",
@@ -611,6 +611,8 @@ const LS_COMMENT_AUTHOR = "nai_world_comment_author_v1";
 const LS_DISMISSED_INBOX = "nai_world_dismissed_inbox_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const LS_STATE_DEX = "nai_world_state_dex_v2";
+// V5.1.3 仍会整份覆盖 v2。另存新版已解锁的图鉴，回退再升级时可合并找回。
+const LS_DEX_BACKUP = "nai_world_state_dex_backup_v1";
 const LS_HOURLY_ORDER = "nai_world_hourly_order_v1";
 const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 
@@ -953,6 +955,7 @@ export class CommunityStore {
       // ignore storage errors
     }
 
+    this._mergeDex(safeReadJson(LS_DEX_BACKUP, {}));
     this.pendingLikes = {};
     this.likeFlushTimers = {};
     this.listeners = new Set();
@@ -2077,6 +2080,15 @@ export class CommunityStore {
     return this.fetchLeaderboard();
   }
 
+  _mergeDex(saved) {
+    for (const { id, states } of SPECIES_CATALOG) {
+      if (!Array.isArray(saved[id])) continue;
+      for (const { key } of states) {
+        if (saved[id].includes(key)) this.stateDex[id].add(key);
+      }
+    }
+  }
+
   /** 记录某物种解锁的某个生态姿态（返回解锁详情与是否刚刚完整点亮该物种图鉴） */
   recordState(speciesId, stateKey) {
     const sp = SPECIES_CATALOG.find((s) => s.id === speciesId);
@@ -2086,6 +2098,10 @@ export class CommunityStore {
     if (!this.stateDex[speciesId]) this.stateDex[speciesId] = new Set();
     if (this.stateDex[speciesId].has(stateKey)) return null;
 
+    // 只在可能新增图鉴时读盘，保留其他标签页刚刚点亮的项目。
+    this._mergeDex(safeReadJson(LS_STATE_DEX, {}));
+    this._mergeDex(safeReadJson(LS_DEX_BACKUP, {}));
+    if (this.stateDex[speciesId].has(stateKey)) return null;
     const wasMastered = this.isSpeciesMastered(speciesId);
     this.stateDex[speciesId].add(stateKey);
     if (stateKey === "laugh") {
@@ -2097,6 +2113,7 @@ export class CommunityStore {
       serialized[k] = Array.from(set);
     }
     safeWriteJson(LS_STATE_DEX, serialized);
+    safeWriteJson(LS_DEX_BACKUP, serialized);
 
     const unlockedCount = this.stateDex[speciesId].size;
     const totalCount = sp.states.length;

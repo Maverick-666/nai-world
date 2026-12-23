@@ -6620,6 +6620,41 @@ html:is([data-habitat="scorpion"], [data-habitat="turtle"], [data-habitat="chick
   touch-action: manipulation;
 }
 
+#firstHint.cat-dialogue {
+  top: var(--face-y);
+  max-width: calc(var(--face-x) - 22px);
+  word-break: keep-all;
+  left: var(--face-x);
+  transform: translate(-100%, -100%) translate(-14px, -3px);
+  min-height: 36px;
+  padding: 8px 13px;
+  font-size: clamp(12px, 1.4vw, 16px);
+  background: #fff9ea;
+  border: 0;
+  overflow: visible;
+  border-radius: 20px 20px 4px 20px;
+}
+
+#firstHint.cat-dialogue::after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  bottom: 0;
+  border: 6px solid transparent;
+  border-left-color: #fff9ea;
+  border-bottom-color: #fff9ea;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #firstHint.cat-dialogue {
+    transform-origin: right bottom;
+    animation: cat-invite .24s ease-out;
+  }
+  @keyframes cat-invite {
+    from { opacity: 0; scale: .85; }
+  }
+}
+
 .tool-hint-pill.is-visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);

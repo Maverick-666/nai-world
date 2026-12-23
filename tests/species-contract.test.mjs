@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { SPECIES_CATALOG, NEXT_CANDIDATES, EGG_RIDDLES, isEggStateKey } from "../js/community.js";
+import { CommunityStore, SPECIES_CATALOG, NEXT_CANDIDATES, EGG_RIDDLES, isEggStateKey } from "../js/community.js";
 import { SPECIES_IDS, MAX_TOTAL_STATES, CANDIDATE_IDS, CANDIDATE_NAME_TO_ID } from "../functions/api/_shared.js";
 import { submitRoundChoice } from "../functions/api/vote-round.js";
 
@@ -37,4 +37,28 @@ test("下一只允许留空，毕业后保留历史映射，拒绝直投和同�
       assert.equal((await res.json()).error, "graduated");
     }
   }
+});
+
+test("旧页覆盖主存档后合并有效进度，其他标签页追加解锁不丢项", t => {
+  const data = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, String(value)),
+  } });
+  const game = new CommunityStore();
+  game.recordState("octopus", "jar");
+  data.set("nai_world_state_dex_v2", JSON.stringify({ dog: ["pet", "expired"] }));
+  const reopened = new CommunityStore();
+  assert.equal(reopened.getDexProgress().unlockedStates, 2);
+  assert.equal(reopened.recordState("octopus", "jar"), null);
+  reopened.recordState("octopus", "arch");
+  game.recordState("octopus", "pearl");
+  const restored = new CommunityStore();
+  assert.deepEqual(restored.stateDex.octopus, new Set(["jar", "arch", "pearl"]));
+  assert.deepEqual(restored.stateDex.dog, new Set(["pet"]));
 });

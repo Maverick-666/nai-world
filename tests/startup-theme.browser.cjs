@@ -8,13 +8,14 @@ const root=path.resolve(process.argv[2])
   p.setDefaultTimeout(10000)
   const errors=[],audio=[]
   p.on('pageerror',e=>errors.push(e.message))
+  const main=/\/main(?:-[A-Z0-9]+)?\.js$/
   let release
   const hold=new Promise(resolve=>{release=resolve})
   await p.route('**/*',async r=>{
    const u=new URL(r.request().url())
    if(u.origin!=='https://test.invalid')return r.abort()
    if(u.pathname.startsWith('/api/'))return r.fulfill({json:{ok:true}})
-   if(u.pathname.endsWith('/main.js'))await hold
+   if(main.test(u.pathname))await hold
    if(u.pathname.startsWith('/assets/audio/'))audio.push(u.pathname)
    return r.fulfill({path:path.join(root,u.pathname.slice(1)||'index.html')})
   })
@@ -45,7 +46,9 @@ const root=path.resolve(process.argv[2])
   await p.waitForFunction(()=>notes>0)
   await p.reload()
   await p.waitForFunction(()=>theme.state==='suspended')
+  const requested=p.waitForRequest(r=>main.test(new URL(r.url()).pathname))
   await p.tap('#enterGameBtn')
+  await requested
   await p.waitForFunction(()=>notes>0)
   assert(await p.evaluate(()=>!startupLoading.hidden&&theme.state==='running'))
   assert.deepEqual(audio,[])

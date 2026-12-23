@@ -1,4 +1,6 @@
 export const APP_VERSION = "v5.2.0";
+// 北京时间。正式发布时换为实际开服时间，图鉴与更新日志共用。
+export const OCTOPUS_RELEASE_AT = "2026-12-23T08:16:00+08:00";
 export const LIVE_HOST = "nai-world.pages.dev";
 export const RELEASE_ROUND = APP_VERSION.slice(1).split(".").slice(0, 2).join(".");
 export const MAX_VOTES_PER_USER = 2;
