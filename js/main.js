@@ -1,4 +1,4 @@
-import { firstImagesReady, setImageScene, trackSceneImages, weakNetwork } from "./imgLoader.js";
+import { firstImagesReady, restoringImages, setImageScene, switchSceneImages, trackSceneImages, weakNetwork } from "./imgLoader.js";
 import { community, activity, bay, eggMetrics, loadMetrics, funnel, sendTiming } from "./session.js";
 import { createCoach } from "./coach.js";
 import { createFrameSampler, observeAudio } from "./loadMetrics.js";
@@ -18,9 +18,9 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=5.3.0";
+} from "./community.js?v=5.3.1";
 import { V5_SURVEYS, showDetail } from "./v5-surveys.js";
-import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.3.0";
+import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.3.1";
 import { PanoramaScene } from "./scenes/panoramaScene.js";
 import { FoxDock } from "./scenes/foxDock.js";
 
@@ -441,20 +441,20 @@ function handleStateDiscovery(speciesId, stateKey) {
   const res = community.recordState(speciesId, stateKey);
   if (!res) return;
   syncSecretCluePill();
-  if (speciesId === "bird" && !res.justMastered) return;
-  triggerHaptic([14, 35, 22]);
+  const canNudge = speciesId !== "bird" && !didNudgeLbThisSession && !community.hasJoinedLeaderboard();
+  if (speciesId !== "bird" || res.justMastered) triggerHaptic([14, 35, 22]);
   const prog = community.getDexProgress();
   if (res.justMastered) {
     audio.playSparkleChime(true);
     if (prog.complete) {
       showToast(`🏆 全站 ${prog.total}/${prog.total} 物种全态图鉴通关！快去领纪念卡`);
-    } else if (speciesId !== "bird" && !community.hasJoinedLeaderboard() && !didNudgeLbThisSession) {
+    } else if (canNudge) {
       didNudgeLbThisSession = true;
       showToast(`🏆 点亮 ${res.speciesEmoji} ${res.speciesName}！点底部「🏅 玩家榜」1 秒随机代号留名冲榜！`);
     } else {
       showToast(`🏆 图鉴点亮！${res.speciesEmoji} ${res.speciesName} 全部 ${res.totalCount} 种姿态已集齐！`);
     }
-  } else if (!community.hasJoinedLeaderboard() && !didNudgeLbThisSession && prog.unlockedStates >= 5) {
+  } else if (canNudge && prog.unlockedStates >= 5) {
     didNudgeLbThisSession = true;
     showToast(`✨ 解锁「${res.stateLabel}」！已达 ${prog.unlockedStates} 态，去「🏅 玩家榜」1 秒上榜吧！`);
   } else {
@@ -1583,7 +1583,9 @@ async function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
     dockSeries.value = "all";
     filterDock();
   }
-  activeScene = getOrCreateScene(speciesId, module);
+  const nextScene = getOrCreateScene(speciesId, module);
+  switchSceneImages(activeScene, nextScene);
+  activeScene = nextScene;
   if (speciesId === "panda") community.syncObservation();
   if (speciesId === "fox") community.syncObservation(false, "02");
   if (speciesId === "cat") {
@@ -4869,6 +4871,7 @@ if (modalChangelogBtn) modalChangelogBtn.textContent = `📋 ${APP_VERSION} 日�
 // 灰度内测环境自动识别微标（仅在 preview.nai-world.pages.dev 显示，正式生产完全零痕迹）
 if ((window.location.hostname.startsWith("preview-") || window.location.hostname.startsWith("preview.")) && window.location.hostname.endsWith(".nai-world.pages.dev")) {
   const pill = document.createElement("div");
+  toastEl.classList.add("is-preview");
   pill.textContent = `🧪 灰度内测预览 · ${APP_VERSION}（非正式服）`;
   pill.style.cssText =
     "position:fixed;bottom:10px;left:10px;z-index:99;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,0.9);color:#fff;font-size:11px;font-weight:700;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.22);";
@@ -5005,7 +5008,7 @@ let lastTime = performance.now();
 function loop(now) {
   const measuring = !document.hidden && stageLoading.hidden && !puzzleDialog.open;
   sampleFrames(measuring ? activeScene?.gameArea || currentSpeciesId : null, now);
-  if (!activeScene || pendingModule || puzzleDialog.open) {
+  if (!activeScene || pendingModule || puzzleDialog.open || restoringImages(activeScene)) {
     lastTime = now;
     requestAnimationFrame(loop);
     return;

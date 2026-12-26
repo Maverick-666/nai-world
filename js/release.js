@@ -1,4 +1,4 @@
-export const APP_VERSION = "v5.3.0";
+export const APP_VERSION = "v5.3.1";
 // 北京时间。正式发布时换为实际开服时间，图鉴与更新日志共用。
 export const OCTOPUS_RELEASE_AT = "2026-12-23T08:16:00+08:00";
 export const REMAKE_RELEASE_AT = "2026-12-26T08:16:00+08:00";

@@ -50,7 +50,8 @@ body.dark{background:#172632;color:#e7edee}
 }
 /* 主游戏提供工具栏和档案，保留地图上的交互反馈和拾取物。 */
 body{margin:0;overflow:hidden}
-main:not(.chasing){width:100%;max-width:none;padding:0;margin:0}
+/* 地图最宽为三倍场高。宿主变矮时让画面居中，保留原始比例和触点。 */
+main:not(.chasing){width:100%;max-width:300vh;max-width:300dvh;padding:0;margin:0 auto}
 main:not(.chasing) section{border-radius:0;box-shadow:none}
 main:not(.chasing) :is(header,footer,#tools,#compare){display:none}
 main:not(.chasing) :is(#field,#room,#sand),main:not(.chasing) :is(#field,#room) canvas{width:100%;height:100dvh}
@@ -186,11 +187,12 @@ const smooth=t=>t*t*(3-2*t)
 const hints={hand:'点地让它跑过去，点它摸头，左右滑看庭院。',disc:'轻点草地扔飞盘，按住半秒再松手假扔。',bone:'点草地放下骨头，看它跑过去抱住啃。'}
 const cue=$('#discCue'),holdMs=500
 cue.style.setProperty('--hold',holdMs+'ms')
-let view,left,night=false,mode='hand',press=null,follow=true
+let view=W,left,night=false,mode='hand',press=null,follow=true
 let x=1086,y=591,dir=1,action='idle',age=0,fromX,fromY,goalX,goalY,travel,after,frame=0,last
 let launchX,landingX,fooled=0,homeX,homeY,disc=null,bone=null
 const kennel=()=>night?1917:1894
 function resize(){
+ if(!canvas.clientWidth||!canvas.clientHeight)return
  clearPress()
  const focus=left==null?x:left+view/2
  const dpr=Math.min(devicePixelRatio,2)

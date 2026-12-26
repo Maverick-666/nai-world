@@ -3061,6 +3061,8 @@ html[data-theme="night"] .comment-author-reply-head {
   z-index: 50;
 }
 
+.toast.is-preview { bottom: 46px; }
+
 .toast.is-visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
@@ -6924,7 +6926,7 @@ html[data-habitat="octopus"] .icon-octopus { display: block; font-size: 21px; }
 .icon-fox { display: none; }
 html[data-habitat="fox"] .stage-frame:not([data-cursor]) { cursor: grab; }
 html[data-habitat="fox"] .stage-frame:not([data-cursor]):active { cursor: grabbing; }
-html[data-habitat="fox"] .toast { width: max-content; max-width: calc(100% - 32px); text-align: center; }
+html:is([data-habitat="fox"], [data-habitat="bird"], [data-habitat="egg"], [data-habitat="crab"]) .toast { width: max-content; max-width: calc(100% - 32px); text-align: center; }
 html[data-habitat="fox"] .icon-fox {
   display: block;
   width: 28px;

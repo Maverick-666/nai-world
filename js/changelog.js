@@ -1,8 +1,18 @@
-import { APP_VERSION, OCTOPUS_RELEASE_AT, REMAKE_RELEASE_AT } from "./release.js?v=5.3.0";
+import { APP_VERSION, OCTOPUS_RELEASE_AT, REMAKE_RELEASE_AT } from "./release.js?v=5.3.1";
 
 export const CHANGELOG = [
   {
     version: APP_VERSION,
+    date: "2026.12.26",
+    badge: "体验优化",
+    title: "画面比例与奶物切换",
+    items: [
+      "调整奶狗和奶龟的画面比例，观察框变矮时也能保持原来的模样。",
+      "手机连续切换奶物时，减少暂时用不到的图片占用。",
+    ],
+  },
+  {
+    version: "v5.3.0",
     date: REMAKE_RELEASE_AT.slice(0, 10).replaceAll("-", "."),
     badge: "3D 重做",
     title: "奶蛋、奶蟹和奶鸟的新日常",

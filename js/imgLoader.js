@@ -6,6 +6,40 @@ let collecting;
 const later = new WeakMap();
 const waiting = new WeakSet();
 let timer, pauseImage;
+const sceneImages = new WeakMap();
+const suspended = new WeakMap();
+const restoring = new WeakMap();
+let previous;
+
+// 手机只留当前和上一站的常规场景图。保留场景对象和原 Image，回访时继续原来的动作与进度。
+export function switchSceneImages(from, to) {
+  if (from === to) return;
+  if (previous && previous !== to) {
+    const saved = [];
+    for (const img of sceneImages.get(previous)) {
+      const src = img.getAttribute("src");
+      if (!src) continue;
+      saved.push({img, src, loaded: img.naturalWidth > 0 || restoring.get(previous)?.includes(img)});
+      img.removeAttribute("src");
+    }
+    suspended.set(previous, saved);
+  }
+  previous = sceneImages.has(from) && matchMedia("(pointer: coarse), (max-width: 640px)").matches ? from : null;
+  const saved = suspended.get(to);
+  if (!saved) return;
+  suspended.delete(to);
+  restoring.set(to, saved.filter(item => item.loaded).map(item => item.img));
+  for (const {img, src} of saved) img.src = src;
+}
+
+// 旧场景内部仍有“已载入”标志，等之前画过的图就绪再恢复更新和绘制。
+export function restoringImages(scene) {
+  const images = restoring.get(scene);
+  if (!images) return false;
+  if (images.some(img => !img.naturalWidth)) return true;
+  restoring.delete(scene);
+  return false;
+}
 
 export function firstImagesReady(scene) {
   return !waiting.has(scene);
@@ -61,6 +95,9 @@ export function trackSceneImages(create, progress) {
   collecting = {images, weak: weakNetwork(), required: [], extra: [], full: []};
   try {
     const scene = create();
+    if (images.length || collecting.extra.length) {
+      sceneImages.set(scene, images.concat(collecting.extra.map(load => load.img)));
+    }
     if (collecting.weak) {
       later.set(scene, [...collecting.extra, ...collecting.full]);
       // 背景先到时，不能把还缺主角的画面计入就绪。
@@ -97,7 +134,7 @@ export function loadImageWithRetry(img, src, options = {}) {
         full.fetchPriority = "low";
         full.src = src;
         await full.decode();
-        if (preview) img.src = src;
+        if (preview && img.src) img.src = src;
       }});
     }
   }
@@ -128,6 +165,7 @@ export function loadImageWithRetry(img, src, options = {}) {
     attempts += 1;
     const delay = 550 * Math.pow(2, attempts - 1); // 550ms -> 1100ms -> 2200ms
     setTimeout(() => {
+      if (!img.src) return;
       const sep = src.includes("?") ? "&" : "?";
       img.src = `${src}${sep}retry=${attempts}`;
     }, delay);

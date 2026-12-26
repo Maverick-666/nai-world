@@ -80,6 +80,7 @@ async function check(browser, classic) {
     assert(!(await dex()).egg.includes("sneeze"),"憋喷嚏时还没解锁");
     await step(12);
     assert.deepEqual((await dex()).egg,["sneeze"],"静音时也在打出喷嚏时点亮");
+    assert.match(await page.locator("#toast.is-visible").textContent(),/解锁「阿嚏！」/);
     await sceneVolume(.4);
     await step(60);
     for(const side of [-1,1]){

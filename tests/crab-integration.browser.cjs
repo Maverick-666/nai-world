@@ -110,6 +110,7 @@ async function check(browser, classic) {
     for(let i=0;i<24;i++){await move(.55*Math.sin(i*.52),-1.16);await step(3)}
     await p.mouse.up();
     assert((await dex()).crab.includes("pet"));
+    assert.match(await p.locator("#toast.is-visible").textContent(),/解锁「揉背吐泡」/);
     await move(0,-1.16);await p.mouse.down();
     for(let i=0;i<13;i++){await move(i%2?-.55:.55,-1.16);await step(6)}
     await p.mouse.up();

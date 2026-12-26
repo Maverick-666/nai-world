@@ -37,7 +37,8 @@ p{font-size:14px;margin:8px 0;line-height:1.65}
 @media(orientation:landscape) and (max-height:540px){main{padding:4px 10px;max-width:calc(300svh - 345px)}header{display:contents}h1{display:none}#audio{float:right;margin:5px 0 0 6px}nav,footer{padding:0;margin:5px 0}button{padding:6px;font-size:13px}canvas{height:calc(100svh - 120px)}p{font-size:12px;margin:0}}
 /* 主游戏提供工具栏和档案，保留地图上的交互反馈和拾取物。 */
 body{margin:0;overflow:hidden}
-main:not(.chasing){width:100%;max-width:none;padding:0;margin:0}
+/* 地图最宽为三倍场高。宿主变矮时让画面居中，保留原始比例和触点。 */
+main:not(.chasing){width:100%;max-width:300vh;max-width:300dvh;padding:0;margin:0 auto}
 main:not(.chasing) section{border-radius:0;box-shadow:none}
 main:not(.chasing) :is(header,footer,#tools,#compare){display:none}
 main:not(.chasing) :is(#field,#room,#sand),main:not(.chasing) :is(#field,#room) canvas{width:100%;height:100dvh}
@@ -90,7 +91,7 @@ const [river,turtle,props,bounds,restingRabbit,spinningShell,raceBank]=images
 const W=2172,H=724,finish=2010,clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
 const rocks=[[475,508],[692,603],[918,419],[1145,505],[1380,412],[1630,588],[1815,500]]
 const jets=[[300,498],[560,408],[808,513],[1060,606],[1250,409],[1515,506],[1750,412]]
-let snack=false,day=0,phase,x,y,tx,ty,speed,stun,boost,time,rx,stop,nap,used,lean,press,follow,left,view,last=0,clock=0,sound=true,audio,notice=0,hits
+let snack=false,day=0,phase,x,y,tx,ty,speed,stun,boost,time,rx,stop,nap,used,lean,press,follow,left,view=W,last=0,clock=0,sound=true,audio,notice=0,hits
 let tuck,step,right,reverse,secretWin,jet,evade,flip,pokes,tapTime
 let watching=false,unlocked=false,rematch=false,shot=null,bump=null,reaction=0,air=0
 const bank=316,visitor=1150,gravity=3300
@@ -1057,6 +1058,7 @@ function draw(){
  if($('#readout').textContent!==text)$('#readout').textContent=text
 }
 function resize(){
+ if(!canvas.clientWidth||!canvas.clientHeight)return
  const dpr=Math.min(devicePixelRatio,2)
  canvas.width=Math.round(canvas.clientWidth*dpr);canvas.height=Math.round(canvas.clientHeight*dpr)
  view=Math.min(W,H*canvas.width/canvas.height);left=clamp(left||0,0,W-view)

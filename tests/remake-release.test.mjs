@@ -19,12 +19,15 @@ test("三只重做同一北京时间窗上新，收藏优先，过期恢复小�
   }
 });
 
-test("三只重做开启 5.3 轮次，公告日期与上新一致，统计隔离旧版本", () => {
-  assert.equal(APP_VERSION, "v5.3.0");
+test("5.3.1 沿用重做轮次与日期，统计兼容上一补丁", () => {
+  assert.equal(APP_VERSION, "v5.3.1");
   assert.equal(RELEASE_ROUND, "5.3");
   assert.equal(CHANGELOG[0].version, APP_VERSION);
   assert.equal(CHANGELOG[0].date, "2026.12.26");
-  assert.equal(CHANGELOG[1].version, "v5.2.0");
+  assert.equal(CHANGELOG[1].version, "v5.3.0");
+  assert.equal(CHANGELOG[1].date, "2026.12.26");
+  assert.equal(CHANGELOG[2].version, "v5.2.0");
+  assert(acceptsTelemetry("v5.3.0"));
   assert(acceptsTelemetry(APP_VERSION));
   assert(!acceptsTelemetry("v5.2.1"));
   assert(!acceptsTelemetry("v5.2.0"));

@@ -93,10 +93,13 @@ async function check(browser,classic){
     assert.equal((await step(9)).mode,"pet");
     await end();
     await step(135);
+    const toasts=()=>page.evaluate(()=>notices.filter(([id])=>id==="toast").map(([,text])=>text));
+    assert.deepEqual(await toasts(),[],"已点亮的奶黄蛋挞不重复播报");
     await page.tap("#toolPrimary");
     assert((await step(100)).palm);
     assert.deepEqual(await birdProgress(),[6,20]);
-    assert.deepEqual(await page.evaluate(()=>notices.filter(([id])=>id==="toast")),[]);
+    const palmNotice=["✨ 🐤 解锁「手心里的小团子」(6/20)"];
+    assert.deepEqual(await toasts(),palmNotice,"新图鉴播报一次，不附加上榜提醒");
     await page.tap("#toolPrimary");
     assert(!(await step(100)).palm);
     await page.tap("#toolSecondary");
@@ -110,6 +113,7 @@ async function check(browser,classic){
     assert.equal((await step(40)).mode,"snatch");
     await end();
     await step(205);
+    assert.deepEqual(await toasts(),palmNotice,"叼米和啄米共用图鉴，不重复播报");
     await page.tap("#toolSecondary");
     await tapAt((await step()).bird);
     assert((await step(2)).game);
