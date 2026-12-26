@@ -9,7 +9,7 @@ import {
 import { readJsonDoc, writeJsonDoc } from "./_d1.js";
 
 import { boardKey, countFinds } from "./discovery.js";
-const MAX_ENTRIES = 200;
+import { BOARD_LIMIT, retainLeaders, pearlScore } from "../../js/gameRanks.js";
 const MAX_NAME_LEN = 8;
 
 function sanitizeDeviceId(raw) {
@@ -37,7 +37,7 @@ export async function getLeaderboardRankMap(storage, request) {
   const raw = await readLeaderboardRaw(storage, request);
   const { sorted, ranked } = buildRankedEntries(raw);
   const map = new Map();
-  for (let i = 0; i < sorted.length; i++) {
+  for (let i = 0; i < Math.min(BOARD_LIMIT, sorted.length); i++) {
     const did = sorted[i]?.deviceId;
     if (did) map.set(did, ranked[i]?.rank ?? i + 1);
   }
@@ -59,10 +59,12 @@ export async function getPlayerRank(storage, deviceId, request) {
  * - 4) 同分按最早达成时间升序；全部指标全相同共享 rank 并标记 tied: true
  */
 export function buildRankedEntries(entries, selfDeviceId = "") {
+  // 老榜只存总数。排序和展示按当前图鉴上限计算，原始历史分数留存。
+  const count = row => Math.min(MAX_TOTAL_STATES, Number(row.unlockedStates) || 0);
   const sorted = [...entries].sort((a, b) => {
     const diff = (b.finds || 0) - (a.finds || 0);
     if (diff) return diff;
-    const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
+    const stDiff = count(b) - count(a);
     if (stDiff !== 0) return stDiff;
     const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
     if (spDiff !== 0) return spDiff;
@@ -77,7 +79,7 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
   for (let i = 0; i < sorted.length; i++) {
     const cur = sorted[i];
     const sp = Number(cur.unlockedSpecies) || 0;
-    const st = Number(cur.unlockedStates) || 0;
+    const st = count(cur);
     const sn = Number(cur.snakeBestScore) || 0;
     let rank = i + 1;
     if (i > 0) {
@@ -97,6 +99,7 @@ export function buildRankedEntries(entries, selfDeviceId = "") {
       unlockedSpecies: sp,
       unlockedStates: st,
       snakeBestScore: sn,
+      pearlBestScore: pearlScore(cur.pearlBestScore),
       achievedAt: Number(cur.achievedAt) || Number(cur.updatedAt) || 0,
       updatedAt: Number(cur.updatedAt) || 0,
     });
@@ -115,7 +118,13 @@ async function publicRanked(raw, deviceId, env, request) {
   sorted.forEach((row, i) => {
     if (founders.has(row.deviceId)) ranked[i].founder = true;
   });
-  return ranked;
+  const entries = ranked.slice(0, BOARD_LIMIT);
+  return {
+    entries,
+    gameEntries: ranked.slice(BOARD_LIMIT),
+    totalPlayers: entries.length,
+    me: entries.find(row => row.isSelf) || null,
+  };
 }
 
 export async function onRequestOptions() {
@@ -126,13 +135,7 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const selfDeviceId = sanitizeDeviceId(url.searchParams.get("deviceId") || "");
   const raw = await readLeaderboardRaw(env, request);
-  const ranked = await publicRanked(raw, selfDeviceId, env, request);
-  const me = selfDeviceId ? ranked.find((r) => r.isSelf) || null : null;
-  return jsonResponse({
-    entries: ranked,
-    totalPlayers: ranked.length,
-    me,
-  });
+  return jsonResponse(await publicRanked(raw, selfDeviceId, env, request));
 }
 
 export async function onRequestPost(context) {
@@ -157,6 +160,7 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: "spam_blocked" }, 400);
   }
 
+  const pearlBestScore = pearlScore(body.pearlBestScore);
   const maxSpecies = SPECIES_IDS.length;
   let unlockedStates = Math.max(0, Math.min(MAX_TOTAL_STATES, Math.floor(Number(body.unlockedStates) || 0)));
   let unlockedSpecies = Math.max(0, Math.min(maxSpecies, Math.floor(Number(body.unlockedSpecies) || 0)));
@@ -167,81 +171,86 @@ export async function onRequestPost(context) {
   }
 
   const now = Date.now();
-  const list = await readLeaderboardRaw(storage, request);
   const finds = await countFinds(storage, request, deviceId);
-  const idx = list.findIndex((item) => item && item.deviceId === deviceId);
-  let changed = false;
+  return saveScore(0);
 
-  if (idx >= 0) {
-    const prev = list[idx];
-    const nextFinds = Math.max(prev.finds || 0, finds);
-    const prevSp = Number(prev.unlockedSpecies) || 0;
-    const prevSt = Number(prev.unlockedStates) || 0;
-    const prevSnake = Number(prev.snakeBestScore) || 0;
-    const nextSp = Math.max(prevSp, unlockedSpecies);
-    const nextSt = Math.max(prevSt, unlockedStates);
-    const nextSnake = Math.max(prevSnake, snakeBestScore);
-    const improved = nextFinds > (prev.finds || 0) ||
-      nextSt > prevSt ||
-      (nextSt === prevSt && nextSp > prevSp) ||
-      (nextSt === prevSt && nextSp === prevSp && nextSnake > prevSnake);
-    changed = improved || prev.name !== name || nextSp !== prevSp || nextSt !== prevSt || nextSnake !== prevSnake;
-    if (changed) {
-      list[idx] = {
+  async function saveScore(attempt) {
+    const list = await readLeaderboardRaw(storage, request);
+    const snapshot = storage?.STATS_DB && JSON.stringify(list);
+    const idx = list.findIndex((item) => item && item.deviceId === deviceId);
+    let changed = false;
+
+    if (idx >= 0) {
+      const prev = list[idx];
+      const nextFinds = Math.max(prev.finds || 0, finds);
+      const prevSp = Number(prev.unlockedSpecies) || 0;
+      const prevSt = Number(prev.unlockedStates) || 0;
+      const prevSnake = Number(prev.snakeBestScore) || 0;
+      const nextSp = Math.max(prevSp, unlockedSpecies);
+      const nextSt = Math.max(prevSt, unlockedStates);
+      const nextSnake = Math.max(prevSnake, snakeBestScore);
+      const improved = nextFinds > (prev.finds || 0) ||
+        nextSt > prevSt ||
+        (nextSt === prevSt && nextSp > prevSp) ||
+        (nextSt === prevSt && nextSp === prevSp && nextSnake > prevSnake);
+      const prevPearl = pearlScore(prev.pearlBestScore);
+      changed = pearlBestScore > prevPearl || improved || prev.name !== name || nextSp !== prevSp || nextSt !== prevSt || nextSnake !== prevSnake;
+      if (changed) {
+        list[idx] = {
+          deviceId,
+          finds: nextFinds,
+          name,
+          unlockedSpecies: nextSp,
+          unlockedStates: nextSt,
+          snakeBestScore: nextSnake,
+          pearlBestScore: Math.max(prevPearl, pearlBestScore),
+          achievedAt: improved ? now : Number(prev.achievedAt) || now,
+          updatedAt: now,
+        };
+      }
+    } else {
+      changed = true;
+      list.push({
         deviceId,
-        finds: nextFinds,
+        finds,
         name,
-        unlockedSpecies: nextSp,
-        unlockedStates: nextSt,
-        snakeBestScore: nextSnake,
-        achievedAt: improved ? now : Number(prev.achievedAt) || now,
+        unlockedSpecies,
+        unlockedStates,
+        snakeBestScore,
+        pearlBestScore,
+        achievedAt: now,
         updatedAt: now,
-      };
+      });
     }
-  } else {
-    changed = true;
-    list.push({
-      deviceId,
-      finds,
-      name,
-      unlockedSpecies,
-      unlockedStates,
-      snakeBestScore,
-      achievedAt: now,
-      updatedAt: now,
-    });
-  }
 
-  const { sorted } = buildRankedEntries(list, deviceId);
-  const pruned = sorted.slice(0, MAX_ENTRIES);
+    const { sorted } = buildRankedEntries(list, deviceId);
+    const pruned = retainLeaders(sorted);
+    if (changed && (storage?.STATS_DB || storage?.STATS_KV)) {
+      try {
+        const key = boardKey(request);
+        if (storage.STATS_DB) {
+          // 三个榜共用一条文档，遇到同时交分要读回新榜再合并。
+          const result = await storage.STATS_DB.prepare(
+            "INSERT INTO kv_json (key, value, updated_at) VALUES (?, ?, ?) " +
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at " +
+            "WHERE kv_json.value = ?"
+          ).bind(key, JSON.stringify(pruned), now, snapshot).run();
+          if ((result.meta?.changes ?? result.changes) === 0) {
+            if (attempt < 3) return saveScore(attempt + 1);
+            return jsonResponse({ error: "board_busy" }, 503);
+          }
+        } else {
+          await writeJsonDoc(storage, key, pruned);
+        }
+      } catch {
+        return jsonResponse({ error: "kv_write_failed" }, 503);
+      }
+    }
 
-  if (!changed) {
-    const ranked = await publicRanked(pruned, deviceId, storage, request);
-    const me = ranked.find((r) => r.isSelf) || null;
     return jsonResponse({
       ok: true,
-      unchanged: true,
-      entries: ranked,
-      totalPlayers: ranked.length,
-      me,
+      ...(!changed && { unchanged: true }),
+      ...await publicRanked(pruned, deviceId, storage, request),
     });
   }
-
-  if (storage?.STATS_DB || storage?.STATS_KV) {
-    try {
-      await writeJsonDoc(storage, boardKey(request), pruned);
-    } catch {
-      return jsonResponse({ error: "kv_write_failed" }, 503);
-    }
-  }
-
-  const ranked = await publicRanked(pruned, deviceId, storage, request);
-  const me = ranked.find((r) => r.isSelf) || null;
-
-  return jsonResponse({
-    ok: true,
-    entries: ranked,
-    totalPlayers: ranked.length,
-    me,
-  });
 }

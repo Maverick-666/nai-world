@@ -1,8 +1,9 @@
 import { SPECIES_IDS, jsonResponse } from "./_shared.js";
 import { playerScope } from "./player.js";
-import { APP_VERSION } from "../../js/release.js";
+import { APP_VERSION, acceptsTelemetry } from "../../js/release.js";
 
-const prefix = request => `bay_v1:${playerScope(request)}:${APP_VERSION}:`;
+const eggActions = ["tap","squish","hand","rock","cry","comfort","lamp","oracle","feather","sneeze","wake","nestle","calm"];
+const prefix = (request, egg, version = APP_VERSION) => `${egg ? "egg" : "bay"}_v1:${playerScope(request)}:${version}:`;
 const devices = ["mobile","tablet","desktop"];
 const families = {
   touch:"touch", sand:"sand", feed:"feed", coconut:"coconut", egg_home:"coconut",
@@ -13,15 +14,17 @@ const families = {
 export async function onRequestPost({request,env}) {
   const data = await request.json().catch(()=>null);
   const {deviceId,id,device,gl,ready,counts,seq,to,played} = data || {};
+  const egg = data?.species === "egg";
   const invalid = () => jsonResponse({error:"invalid_visit"},400);
-  if (data?.version !== APP_VERSION || typeof deviceId !== "string" || !/^d_[a-z0-9]{6,32}$/.test(deviceId) ||
+  if (!acceptsTelemetry(data?.version) || typeof deviceId !== "string" || !/^d_[a-z0-9]{6,32}$/.test(deviceId) ||
       typeof id !== "string" || !/^\d{1,10}(-\d{1,10}){3}$/.test(id) || !devices.includes(device) ||
       typeof gl !== "boolean" || typeof ready !== "boolean" || !Number.isSafeInteger(seq) || seq < 1 ||
       !counts || typeof counts !== "object" || Array.isArray(counts) ||
       (to !== undefined && (!ready || !SPECIES_IDS.includes(to) || to === "octopus")) ||
       (played !== undefined && (!to || played !== true))) return invalid();
+  if (egg ? (!gl || !ready || to !== undefined || played !== undefined) : data.species !== undefined) return invalid();
   for (const [key,n] of Object.entries(counts)) {
-    if (!gl || !ready || !Object.hasOwn(families,key) || !Number.isInteger(n) || n < 1 || n > 10000) return invalid();
+    if (!gl || !ready || !(egg ? eggActions.includes(key) : Object.hasOwn(families,key)) || !Number.isInteger(n) || n < 1 || n > 10000) return invalid();
   }
   if ((counts.again && counts.again >= (counts.start || 0)) ||
       (counts.again || 0) > (counts.finish || 0) ||
@@ -32,12 +35,13 @@ export async function onRequestPost({request,env}) {
     INSERT INTO kv_json (key,value,updated_at) VALUES (?,?,?)
     ON CONFLICT(key) DO UPDATE SET value=excluded.value
     WHERE json_extract(excluded.value,'$.seq') > json_extract(kv_json.value,'$.seq')
-  `).bind(prefix(request)+deviceId+":"+id, JSON.stringify({device,gl,ready,counts,seq,to,played}), Date.now()).run();
+  `).bind(prefix(request,egg,data.version)+deviceId+":"+id, JSON.stringify({device,gl,ready,counts,seq,to,played}), Date.now()).run();
   return jsonResponse({ok:true});
 }
 
 export async function readBay(db,request) {
-  const base = prefix(request);
+  const egg = new URL(request.url).searchParams.has("egg");
+  const base = prefix(request,egg);
   const filter = new URL(request.url).searchParams.get("device");
   const since = Date.now()-7*86400000;
   const {results} = await db.prepare(`
@@ -53,8 +57,18 @@ export async function readBay(db,request) {
     function add(key,n=1) {
       if (!events.has(key)) events.set(key,{count:0,browsers:new Set()});
       const item = events.get(key);
+      if (egg && item.browsers.has(browser)) {
+        item.repeat ??= new Set();
+        item.repeat.add(browser);
+      }
       item.count += n;
       item.browsers.add(browser);
+    }
+    if (egg) {
+      add("ready");
+      if (Object.keys(counts).length) add("active");
+      for (const [key,n] of Object.entries(counts)) add(key,n);
+      continue;
     }
     add("probe");
     if (!gl) add("fallback");
@@ -72,6 +86,6 @@ export async function readBay(db,request) {
     if (counts.start > 1) add("repeat",counts.start-1);
   }
   const stats = {};
-  for (const [k,v] of events) stats[k] = {count:v.count,browsers:v.browsers.size};
+  for (const [k,v] of events) stats[k] = {count:v.count,browsers:v.browsers.size,repeat:v.repeat?.size};
   return {first,stats};
 }

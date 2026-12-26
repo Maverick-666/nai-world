@@ -6,12 +6,12 @@
   <title>NAI 生态观察箱 · Nai-World Habitat</title>
   <meta name="description" content="NAI 生态观察箱 — 21 大微缩生态（自然生境 + 远古奶物 + 万物可奶）× 奶系生物互动网页，轻抚、投喂、捏捏奶蛋、听白噪音，解锁跨图联动与隐藏彩蛋。" />
   <meta property="og:title" content="NAI 生态观察箱 · 21 大微缩生态 × 奶系生物" />
-  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、晴雨茶室奶茶包、暖光奶灯、溪畔奶熊猫、秋林奶狐狸和浅湾奶章鱼，收集 21 物种 137 态全图鉴！" />
+  <meta property="og:description" content="轻抚、投喂、UV荧光、双虾抢食、奶猫跨图追鼠、双奶企鹅极光冰钓、奶翼龙火山滑翔、龟兔赛跑、奶鸡接蛋、奶水豚温泉叠橘、重做奶象全屏擦玻璃、暖阳竹林奶蛇吹笛吃肉、晴雨茶室奶茶包、暖光奶灯、溪畔奶熊猫、秋林奶狐狸和浅湾奶章鱼，收集 21 物种 162 态全图鉴！" />
   <meta property="og:image" content="https://nai-world.pages.dev/assets/images/nai-world-v5.jpg" />
   <meta property="og:image:alt" content="奶之世界 · 小世界，大冒险" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nai-world.pages.dev" />
-  <link rel="stylesheet" href="css/style.css?v=5.2.0" />
+  <link rel="stylesheet" href="css/style.css?v=5.3.0" />
 </head>
 <body class="startup-active">
   <button type="button" id="layoutSwitch" hidden>切回经典版</button>
@@ -72,7 +72,7 @@
         </picture>
       </div>
       <div class="startup-poster-copy">
-        <div class="startup-kicker">奶之世界 · V5.2</div>
+        <div class="startup-kicker">奶之世界 · V5.3</div>
         <h1 id="startupPosterTitle">小世界，<span>大冒险</span></h1>
       </div>
       <div class="startup-actions">
@@ -82,7 +82,7 @@
     </section>
     <section class="startup-loading" id="startupLoading" aria-live="polite" hidden>
       <div class="startup-loading-card">
-        <div class="startup-kicker">NAI WORLD · V5.2</div>
+        <div class="startup-kicker">NAI WORLD · V5.3</div>
         <h2>正在进入小世界</h2>
         <p id="startupProgressText">准备游戏资源…</p>
         <div class="startup-progress" role="progressbar" aria-label="游戏加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -91,11 +91,12 @@
         </div>
         <div class="startup-progress-value" id="startupProgressValue">0%</div>
         <div class="startup-update-card">
-          <strong>V5.2.0 · 珊瑚浅湾</strong>
-          <span>奶章鱼来到珊瑚浅湾，等你来点亮六项图鉴。</span>
-          <span>点一下贝壳里的珍珠，再点一次送回去。</span>
+          <strong>V5.3 · 三位老朋友的新日常</strong>
+          <span>奶蛋、奶蟹和奶鸟完成了 3D 重做。</span>
+          <span>在物种册点星标，把喜欢的朋友排到前面。</span>
           <span>网络慢时可以重试当前场景。</span>
         </div>
+        <button class="startup-enter-btn" id="startupClassic" type="button" hidden>先玩经典奶蟹</button>
         <button class="startup-enter-btn" id="startupRetry" type="button" hidden>重新加载</button>
       </div>
     </section>
@@ -367,6 +368,7 @@
             <span></span>
           </div>
           <span id="loadingCaption">正在打开小世界…</span>
+          <button type="button" id="sceneClassic" hidden>先玩经典奶蟹</button>
           <button type="button" id="sceneRetry" hidden>重新加载</button>
         </div>
       </div>
@@ -1406,7 +1408,7 @@
         <div class="footer-row footer-meta">
           <button class="footer-link footer-lb-btn" id="footerLbBtn" type="button">🏅 玩家榜</button>
           <span class="footer-sep">·</span>
-          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.2.0</button>
+          <button class="footer-link" id="changelogBtn" type="button">更新日志 v5.3.0</button>
           <span class="footer-sep">·</span>
           <button class="footer-link footer-about-btn" id="aboutBtn" type="button">
             <span>关于作者 · 反馈</span>
@@ -1519,17 +1521,22 @@
         <!-- Tab 4: 🏅 全网玩家图鉴排行榜（一级入口直达） -->
         <section class="tab-panel" id="panelLeaderboard" role="tabpanel" aria-labelledby="tabLeaderboard" hidden>
           <div id="dexLeaderboardView">
+            <div class="dex-subtabs lb-boards" role="group" aria-label="切换榜单">
+              <button type="button" class="dex-subtab" data-board="dex">图鉴总榜</button>
+              <button type="button" class="dex-subtab" data-board="snake">贪吃奶蛇</button>
+              <button type="button" class="dex-subtab" data-board="pearl">接不住啦</button>
+            </div>
             <div class="lb-me-card">
               <div class="lb-me-head">
                 <div class="lb-me-progress">
                   <strong id="lbMeTitle">我的图鉴战绩</strong>
-                  <span id="lbMeStats">共 0/137 姿态/彩蛋 · 0/21 物种 · 🐍 0 分</span>
+                  <span id="lbMeStats">共 0/162 姿态/彩蛋 · 0/21 物种 · 🐍 0 分</span>
                 </div>
                 <span class="lb-me-rank" id="lbMeRankBadge">尚未上榜</span>
               </div>
               <div class="lb-quick-cta" id="lbQuickJoinWrap">
                 <button class="lb-quick-hero-btn" id="lbQuickJoinBtn" type="button">
-                  🎲 不想起名？点我 1 秒随机奶系代号直接上榜！
+                  🎲 不想起名？随机一个奶系代号参加排名！
                 </button>
               </div>
               <form class="lb-form" id="lbForm">
@@ -1540,7 +1547,7 @@
                   maxlength="8"
                   placeholder="或者自己取个昵称（最多 8 字）"
                   autocomplete="off"
-                  aria-label="图鉴排行榜昵称（最多 8 字）"
+                  aria-label="排行榜昵称（最多 8 字）"
                 />
                 <button
                   class="lb-rand-btn"
@@ -1554,7 +1561,7 @@
                 <button class="lb-submit-btn" id="lbSubmitBtn" type="submit">立即上榜</button>
               </form>
               <div class="lb-hint">
-                <span>首次上榜后自动同步名次 · 同成绩并列 · 随时可改名</span>
+                <span>登记后自动同步 · 小游戏只计正分，同分并列</span>
               </div>
             </div>
 
@@ -1716,15 +1723,17 @@
         <!-- About Tab 2: 用户调研 -->
         <section class="about-panel" id="aboutPanelSurvey" role="tabpanel" aria-labelledby="aboutTabSurvey" hidden>
           <div id="surveyMenu">
-            <h3>V5.0 临时问卷 <small>每份 1 题必答</small></h3>
-            <button type="button" data-open="lag_v5"><span>卡顿回访<small>这次还有严重卡顿吗？</small></span><b>去回答</b></button>
+            <h3>近期调研 <small>自愿填写，每份只需选一项</small></h3>
+            <button type="button" data-open="performance_v51"><span>体验复测<small>这次玩得顺畅吗？</small></span><b>去回答</b></button>
+            <button type="button" data-open="return_v51" hidden><span>回访动机<small>今天回来最想做什么？</small></span><b>去回答</b></button>
             <button type="button" data-open="laugh_v5"><span>全物种「捧腹大笑」<small>想让每只奶物都学会大笑吗？</small></span><b>去回答</b></button>
             <h3>永久问卷 <small>每份 1 题</small></h3>
             <button type="button" data-open="devicePanel"><span>游玩设备<small>你通常用什么设备玩？</small></span><b>去回答</b></button>
             <button type="button" data-open="sourcePanel"><span>玩家来源<small>你是怎么发现奶之世界的？</small></span><b>去回答</b></button>
           </div>
           <button type="button" id="surveyBack" hidden>‹ 全部调研</button>
-          <section id="lag_v5" hidden></section>
+          <section id="performance_v51" hidden></section>
+          <section id="return_v51" hidden></section>
           <section id="laugh_v5" hidden></section>
           <section id="devicePanel" hidden data-permanent-survey="device">
             <h3>永久问卷 · 游玩设备</h3>
@@ -1989,7 +1998,7 @@
     <div class="community-modal announce-modal">
       <header class="modal-header">
         <div>
-          <div class="modal-kicker">V5.2.0 · 珊瑚浅湾</div>
+          <div class="modal-kicker">V5.3 · 三位老朋友的新日常</div>
           <h2 class="modal-title" id="announceModalTitle">小世界，大冒险</h2>
         </div>
         <button class="modal-close" id="announceCloseBtn" type="button" aria-label="关闭更新公告">
@@ -2000,12 +2009,12 @@
         </button>
       </header>
       <div class="modal-body announce-body">
-        <p class="announce-lead">第 21 位朋友奶章鱼，在珊瑚浅湾等你。</p>
-        <p>点珍珠再送回，试试「接不住啦」。滑动海水，去两边找找藏身之处。</p>
-        <p>全馆共有 21 个物种、137 态。图鉴进度和已刮开的线索都会保留。</p>
+        <p class="announce-lead">奶蛋、奶蟹和奶鸟换上了 3D 新模样。</p>
+        <p>捏捏奶蛋，和奶蟹传沙球，或是长按带奶鸟飞过森林。点亮物种册里的星标，下次就能更快找到它们。</p>
+        <p>全馆共有 21 个物种、162 态。新一轮有 2 票和 4 次基础提示，图鉴和已刮开的线索都会保留。</p>
         <div class="announce-actions">
           <button class="announce-secondary-btn" id="announceConfirmBtn" type="button">知道了</button>
-          <button class="announce-primary-btn" id="announceV5Btn" type="button">去探索</button>
+          <button class="announce-primary-btn" id="announceV5Btn" type="button">去看奶蛋</button>
         </div>
       </div>
     </div>
@@ -2081,7 +2090,7 @@
         };
         const decoded = ({detail}) => {
           progress(35 + Math.floor(60 * detail.done / detail.total),
-            "正在准备小伙伴的家…");
+            detail.message || "正在准备小伙伴的家…");
         };
         window.addEventListener("nai:scene-progress", decoded);
         window.addEventListener("nai:scene-error", failed);
@@ -2106,9 +2115,9 @@
           }
         }, { once: true });
         try {
-          await import("./js/main.js?v=5.2.0");
+          await import("./js/main.js?v=5.3.0");
           started = true;
-          progress(35, "加载当前生境…");
+          progress(35, target === "crab" ? "正在打开奶蟹的 3D 场景…" : "加载当前生境…");
         } catch (error) {
           console.error(error);
           clearTimeout(timeout);

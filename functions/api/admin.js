@@ -1,3 +1,4 @@
+import { BOARD_LIMIT } from "../../js/gameRanks.js";
 import { readBay } from "./bay.js";
 import { readPerformance } from "./performance.js";
 import { readFunnel } from "./funnel.js";
@@ -99,13 +100,14 @@ async function loadAllModerationData(env, request) {
   const { sorted, ranked } = buildRankedEntries(lbRaw);
   const leaderboard = sorted.map((item, i) => ({
     deviceId: item.deviceId,
-    rank: ranked[i]?.rank ?? i + 1,
+    rank: i < BOARD_LIMIT ? ranked[i].rank : null,
     tied: Boolean(ranked[i]?.tied),
     name: item.name,
     finds: Number(item.finds) || 0,
     unlockedSpecies: Number(item.unlockedSpecies) || 0,
     unlockedStates: Number(item.unlockedStates) || 0,
     snakeBestScore: Number(item.snakeBestScore) || 0,
+    pearlBestScore: ranked[i].pearlBestScore,
     updatedAt: Number(item.updatedAt) || Number(item.achievedAt) || 0,
   }));
 
@@ -159,7 +161,8 @@ export async function onRequestGet({ request, env }) {
   const auth = checkAuth(request, env);
   if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
 
-  if (new URL(request.url).searchParams.has("bay")) {
+  const query = new URL(request.url).searchParams;
+  if (query.has("bay") || query.has("egg")) {
     return jsonResponse(await readBay(env.STATS_DB, request));
   }
   if (new URL(request.url).searchParams.has("performance")) {

@@ -2,7 +2,7 @@ import { jsonResponse } from "./_shared.js";
 import { playerScope } from "./player.js";
 
 const surveys = { interview: "player_interview_v1", rework: "rework_survey_v2" };
-const open = ["source", "device", "lag_v5", "laugh_v5"];
+const open = ["source", "device", "lag_v5", "laugh_v5", "performance_v51", "return_v51"];
 const entries = [...open, "trial", "invite", "comparison"];
 const allowed = ["eligible", "shown", "clicked", "started", "completed"];
 const prefix = (request, survey) => "funnel_v1:" + playerScope(request) + ":" + survey + ":";

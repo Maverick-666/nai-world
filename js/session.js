@@ -1,7 +1,7 @@
 // 海报和主界面共用一次打开记录，保留按浏览器会话计数的规则。
-import { CommunityStore, formatCount, SPECIES_CATALOG } from "./community.js?v=5.2.0";
-import { setupActivity } from "./activity.js?v=5.2.0";
-import { APP_VERSION } from "./release.js?v=5.2.0";
+import { CommunityStore, formatCount, SPECIES_CATALOG } from "./community.js?v=5.3.0";
+import { setupActivity } from "./activity.js?v=5.3.0";
+import { APP_VERSION } from "./release.js?v=5.3.0";
 import { createBayMetrics } from "./bayMetrics.js";
 import { createLoadMetrics } from "./loadMetrics.js";
 
@@ -36,15 +36,18 @@ document.addEventListener("visibilitychange", () => {
 });
 
 export const community = new CommunityStore();
-export const bay = createBayMetrics(data => {
+function sendVisit(data) {
   if (["localhost","127.0.0.1",""].includes(location.hostname)) return;
   fetch("/api/bay", {
     method:"POST", keepalive:true, headers:{"Content-Type":"application/json"},
     body:JSON.stringify({...data,deviceId:community.deviceId,version:APP_VERSION,device}),
   }).catch(()=>{});
-});
-window.addEventListener("pagehide", bay.flush);
-document.addEventListener("visibilitychange", () => { if (document.hidden) bay.flush(); });
+}
+export const bay = createBayMetrics(sendVisit);
+export const eggMetrics = createBayMetrics(data => sendVisit({...data,species:"egg"}), "egg");
+function flushVisits() { bay.flush(); eggMetrics.flush(); }
+window.addEventListener("pagehide", flushVisits);
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushVisits(); });
 export const activity = setupActivity(
   community.deviceId,
   () => { bay.feedback(); loadMetrics.feedback(); funnel("feedback"); },

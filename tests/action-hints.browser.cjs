@@ -43,6 +43,7 @@ const root=path.resolve(process.argv[2]||__dirname+'/..')
    const tip=isBay?p.frameLocator('.panorama iframe').locator('#hint'):hint
    assert(await tip.isVisible(),id)
    assert((await tip.textContent()).length>0,id)
+   if(id==='bird')assert.match(await tip.textContent(),/长按带飞/)
    if(isBay)assert(!await hint.isVisible())
    for(const tool of ['Secondary','Tertiary','Quaternary']){
     const btn=p.locator('#tool'+tool)

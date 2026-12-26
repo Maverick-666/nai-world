@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-test('v5.2 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
-  const usedKey = 'nai_world_used_clues:5.2';
+test('v5.3 round starts with 4 clues, keeps the previous survey bonus, and preserves scratched clues', async () => {
+  const usedKey = 'nai_world_used_clues:5.3';
   const scratchedKey = 'nai_world_scratched_clues_v1';
-  const storage = new Map([["nai_world_used_clues:5.1", JSON.stringify(["crab:prop"])]]);
+  const storage = new Map([["nai_world_used_clues:5.2", JSON.stringify(["crab:prop"])]]);
+  storage.set("nai_world_user_votes:5.2", JSON.stringify(["horse", "duck"]));
   storage.set(scratchedKey, JSON.stringify(["elephant:egg_rainbow"]));
   globalThis.window = { location: { hostname: 'localhost' } };
   Object.defineProperty(globalThis, 'localStorage', {
@@ -15,10 +16,12 @@ test('v5.2 round starts with 4 clues, keeps the previous survey bonus, and prese
     },
   });
 
-  const { CommunityStore } = await import('../js/community.js?clue_test=5.2');
-  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=5.2');
-  assert.equal(RELEASE_ROUND, '5.2');
+  const { CommunityStore } = await import('../js/community.js?clue_test=5.3');
+  const { INTERVIEW_RESPONSE_KEY, SURVEY_RESPONSE_KEYS, RELEASE_ROUND } = await import('../js/release.js?clue_test=5.3');
+  assert.equal(RELEASE_ROUND, '5.3');
   assert.equal(new CommunityStore().getRemainingClues(), 4);
+  assert.equal(new CommunityStore().getRemainingVotes(), 2);
+  assert.deepEqual(JSON.parse(storage.get("nai_world_user_votes:5.2")), ["horse", "duck"]);
 
   // Scratch 4 distinct clues uses up base allowance (4 -> 0), already-scratched stays viewable, 5th hits limit
   const store1 = new CommunityStore();
@@ -44,12 +47,15 @@ test('v5.2 round starts with 4 clues, keeps the previous survey bonus, and prese
   assert.deepEqual(returning.getSurveyProgress(), { completed: 2, total: 4 });
   storage.set(SURVEY_RESPONSE_KEYS.lag_v5, 'brief');
   storage.set(SURVEY_RESPONSE_KEYS.laugh_v5, 'all');
+  assert.deepEqual(returning.getSurveyProgress(), { completed: 3, total: 4 });
+  storage.set(SURVEY_RESPONSE_KEYS.performance_v51, 'smooth');
   assert.deepEqual(returning.getSurveyProgress(), { completed: 4, total: 4 });
+  assert.deepEqual(returning.getSurveyProgress(true), { completed: 4, total: 5 });
   assert.equal(returning.getRemainingClues(), 1);
   assert.equal((await returning.recordClueReveal('turtle', 'duo_race')).ok, true);
   assert.equal(new CommunityStore().getRemainingClues(), 0);
   assert.equal(JSON.parse(storage.get(usedKey)).length, 5);
-  assert.deepEqual(JSON.parse(storage.get("nai_world_used_clues:5.1")), ["crab:prop"]);
+  assert.deepEqual(JSON.parse(storage.get("nai_world_used_clues:5.2")), ["crab:prop"]);
   assert.ok(JSON.parse(storage.get(scratchedKey)).includes("elephant:egg_rainbow"));
   assert.equal(JSON.parse(storage.get(scratchedKey)).includes('capybara:egg_tower'), true);
 });

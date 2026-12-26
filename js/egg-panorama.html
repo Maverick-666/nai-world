@@ -1,0 +1,2161 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>奶蛋 · 捏一捏</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#603b1b;user-select:none;-webkit-user-select:none;touch-action:none}
+.barn,canvas,#shade{position:absolute;inset:0;width:100%;height:100%}
+.barn{background:var(--nest) 48% 66%/cover no-repeat;pointer-events:none}
+#shade{background:linear-gradient(#38180027,transparent 33%,transparent 70%,#36130355);pointer-events:none}
+#shadow{position:absolute;top:66%;left:48%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#431909f5 0%,#5a220ace 32%,#53190166 52%,transparent 71%);mix-blend-mode:multiply}
+#straw{mask-image:linear-gradient(transparent 65.5%,#000 68.65%)}
+body{position:fixed;inset:0}
+#heart{position:absolute;width:0;pointer-events:none;opacity:0;filter:drop-shadow(0 3px 5px #bc44134d)}
+#zzz{position:absolute;pointer-events:none;opacity:0;filter:drop-shadow(0 2px 2px #71370b88)}
+#bubble{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);font:600 clamp(12px,2.5vw,15px)/1.4 system-ui,sans-serif;color:#54351e;box-shadow:0 5px 18px #321b0833;border-radius:24px;background:#fff8e6}
+#bubble{max-width:calc(100% - 36px);width:max-content;text-align:center;padding:8px 17px;overflow-wrap:anywhere;pointer-events:none}
+#bubble:after{content:"";position:absolute;left:47%;top:-7px;width:13px;height:13px;transform:rotate(45deg);background:#fff8e6;border-radius:3px}
+</style>
+<div class="barn"></div><div id="shadow"></div>
+<canvas aria-label="奶蛋。按住小手牵起来，快拨摇晃，慢拉伸长，双指向内挤，拖动草窝转身，拖右侧白羽毛挠痒痒。"></canvas>
+<div class="barn" id="straw"></div><div id="shade"></div>
+<svg id="heart" aria-hidden="true" viewBox="0 0 48 44">
+<defs><linearGradient id="rose" x2="0" y2="1"><stop stop-color="#ff9d8e"/><stop offset="1" stop-color="#f43b49"/></linearGradient></defs>
+<path fill="url(#rose)" stroke="#fff7dc" stroke-width="2" d="M24 42C18 38 2 26 2 14A12 12 0 0124 8A12 12 0 0146 14C46 26 30 38 24 42Z"/>
+<path fill="none" stroke="#fff6df" stroke-width="3.5" stroke-linecap="round" d="M9 15Q10 9 15 9"/>
+</svg>
+<svg id="zzz" aria-hidden="true" viewBox="0 0 100 100">
+<defs><path id="z" d="M-7 -8Q0 -9 7 -8L-7 8Q0 7 7 8" fill="none" stroke="#fff6d5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></defs>
+<use href="#z"/><use href="#z"/><use href="#z"/>
+</svg>
+<div id="bubble" role="status" hidden></div>
+<script type="module">
+const scene=window.frameElement?.panorama
+if(scene){
+  scene.decoding=true
+  const canvas=document.querySelector('canvas')
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+  if(!gl)scene.host.classicEgg()
+  else{
+    scene.releaseGL=()=>gl.getExtension('WEBGL_lose_context')?.loseContext()
+    const day=new Image()
+    scene.images.add(day)
+    day.src='../assets/images/'+(scene.light?'light-v51/':'')+'bg-egg-day.webp'
+    const decoded=scene.decode([day])
+    try{
+      start(scene,canvas,gl,day,decoded)
+    }catch(error){
+      console.warn('奶蛋 3D 初始化失败',error)
+      scene.host.classicEgg()
+    }
+  }
+}
+function start(scene,canvas,gl,day,decoded){
+const host=scene.host, shadow=document.querySelector('#shadow')
+const mobile=matchMedia('(pointer: coarse), (max-width: 640px)').matches
+let raf,disposed=false,asking=false,busy=false
+const known=new Set()
+function discover(key){
+  if(known.has(key))return
+  known.add(key)
+  if(!host.unlocked(key))host.discover(key)
+}
+const heart=document.querySelector("#heart")
+const zzz=document.querySelector('#zzz'),letters=zzz.querySelectorAll('use')
+const program=gl.createProgram()
+function shader(type,source){
+  const s=gl.createShader(type)
+  gl.shaderSource(s,'#version 300 es\nprecision highp float;\n'+source)
+  gl.compileShader(s)
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s))
+  gl.attachShader(program,s)
+  gl.deleteShader(s)
+}
+shader(gl.VERTEX_SHADER,`
+uniform bool nestPass;
+layout(location=0) in vec3 unit;
+uniform vec4 frame;
+uniform vec4 card;
+uniform vec2 grip;
+uniform vec4 quill,plume;
+uniform vec2 tickle;
+uniform vec3 petTouch;
+uniform vec2 napPose;
+uniform vec4 roll,carry;
+uniform vec3 prop[2];
+out float ground;
+uniform float yaw,press,pinch,lean,breath,dreamTilt;
+uniform vec3 handPose[2],palm[2];
+uniform highp int arm;
+uniform vec4 point[2],drag[2];
+out vec3 rest,norm,local;
+out float cavity;
+// 上半部减小收窄幅度，腰部平滑接回原来的侧腹曲线。
+float eggRadius(float h){
+  return .961*(1.-.215*h+.054*(h+sqrt(h*h+.045)));
+}
+vec3 base(vec3 p){
+  if(arm!=0){
+    float side=arm==1?-1.:1.;
+    vec3 tip=palm[arm-1],pose=handPose[arm-1];
+    // 肩头埋在侧腹，掌端稍向前垂。先绕到身前，再贴脸或托起道具。
+    vec3 a=vec3(.812,-.164,.254),b=vec3(1.058,-.468,.352)+pose;
+    float reach=smoothstep(0.,1.,tip.z);
+    a=mix(a,vec3(.765,-.26+.32*smoothstep(.05,.79,tip.y),.50),reach);
+    float r=eggRadius((tip.y-.063)/1.188);
+    float z=.97*sqrt(max(0.,r*r-tip.x*tip.x))+.068;
+    b=mix(b,vec3(tip.xy,z),reach);
+    b.xz+=vec2(.072,.10)*sin(3.14159*reach);
+    a.x*=side;b.x*=side;
+    vec3 axis=b-a;
+    float u=.5+.5*tanh(3.1*dot(p,axis)/max(.01,length(axis)));
+    float bow=4.*u*(1.-u);
+    float radius=mix(.232,.13,u)+.018*reach*u;
+    vec3 q=mix(a,b,u)+p*radius;
+    q+=vec3(side*.028,-.012,.026+.107*reach)*bow;
+    return q;
+  }
+  float r=eggRadius(p.y);
+  float y=1.188*p.y+.063;
+  y=-1.014+.5*(y+1.014+sqrt(pow(abs(y+1.014),2.)+.002));
+  return vec3(p.x*r,y,p.z*r*.97);
+}
+vec3 rotate(vec3 v){
+  float c=cos(yaw),s=sin(yaw);
+  return vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);
+}
+// 牌中心高度、离身距离、仰角、答案。双手和牌面使用同一个局部坐标系。
+vec3 onCard(vec3 v){
+  float c=cos(card.z),s=sin(card.z);
+  return vec3(v.x,c*v.y-s*v.z+card.x,s*v.y+c*v.z+card.y);
+}
+// 两个指尖各自黏住最初触到的表面，底部不跟着手指飘。
+vec3 joint=vec3(0.);
+vec3 surface(vec3 p,out float depression){
+  vec3 body=base(p);
+  // 只让上半身点头，小手、五官和接触检测随同一张曲面运动。
+  float nod=napPose.x*smoothstep(-.76,.67,body.y);
+  body.yz=mat2(cos(nod),sin(nod),-sin(nod),cos(nod))*body.yz;
+  vec3 q=rotate(body);
+  float root=smoothstep(-1.005,-.60,q.y);
+  float y=q.y+1.;
+  float tall=(1.-press+breath)*(1.+.24*pinch);
+  float waist=exp(-1.75*q.y*q.y);
+  q.x*=inversesqrt(tall)*(1.-pinch*(.44+.56*waist));
+  q.z*=inversesqrt(tall)*(1.+.74*pinch);
+  if(tickle.y>0.)q.xz*=1.+tickle.y*.085*waist;
+  q.y=y*tall-1.;
+  q.x+=lean*y*.46;
+  depression=0.;
+  for(int i=0;i<2;i++){
+    vec3 d=(arm==0?p:normalize(body))-point[i].xyz;
+    float dd=dot(d,d);
+    float contact=exp(-dd*9.7);
+    float band=exp(-dd*1.82);
+    vec3 dir=rotate(point[i].xyz);
+    float strength=point[i].w;
+    float dent=strength*(.46*contact-.105*band);
+    q-=dir*dent*root;
+    // 拉长时让接触点附近变细，牵动周围一圈，反侧仍留在原地。
+    float stretch=smoothstep(.15,1.35,abs(drag[i].x));
+    float pull=mix(.84*band+.16*contact,.64*band+.36*contact,stretch);
+    q.x+=drag[i].x*pull*(arm==0?1.:1.-.16*stretch)*root;
+    q.y+=drag[i].y*(.84*band+.16*contact)*root;
+    depression+=contact*strength;
+  }
+  if(roll.x!=0.){
+    mat2 rot=mat2(roll.y,-roll.x,roll.x,roll.y);
+    q.xy=rot*q.xy+roll.zw;
+    // 草窝托住侧腹，接触区挤宽一点，头顶保留柔软的惯性。
+    float load=abs(roll.x)*smoothstep(.4,1.,abs(roll.x));
+    q.x+=load*.095*(q.x-roll.z)*(1.-smoothstep(-1.,-.21,q.y));
+    q.y-=load*.041;
+    if(arm!=0){
+      // 先移动肩和掌心，再沿两者的连线铺开圆头，转向时掌垫不会翻面。
+      vec3 target=prop[arm-1],tip=palm[arm-1];
+      float side=arm==1?-1.:1.,grip=target.z;
+      vec3 a=rotate(vec3(side*.72,-.285,.54));
+      vec3 b=rotate(vec3(side*tip.x,tip.y,.56-.21*(1.-tip.z)));
+      a.xy=rot*a.xy+roll.zw;
+      b.xy=rot*b.xy+roll.zw;
+      a=mix(a,vec3(roll.z*.65+target.x*.52,-.52+1.7*roll.w,.763),grip);
+      b=mix(b,vec3(target.xy,.82),grip);
+      // 上方的小手沿肚皮绕下来。掌尖落地后钉在草窝，掌根跟随身体。
+      float sweep=4.*grip*(1.-grip);
+      a.z+=.25*sweep;
+      b.z+=.375*sweep;
+      b.x+=.12*side*sweep;
+      vec3 axis=b-a;
+      float u=.5+.5*tanh(3.6*dot(p,axis)/max(.01,length(axis)));
+      vec3 braced=mix(a,b,u)+p*mix(vec3(.202),vec3(.143,.143-.022*grip,.149),u);
+      float bow=sin(u*3.14159);
+      braced+=vec3(side*.068*grip,.016*grip,.071)*bow;
+      q=mix(q,braced,max(grip,smoothstep(.05,.72,tip.z)));
+    }
+  }
+  if(arm!=0&&(card.w!=0.||plume.w<0.)){
+    float side=arm==1?-1.:1.;
+    vec3 a=vec3(side*.76,-.32,.505),b=onCard(vec3(side*.652,-.035,.014));
+    // 接羽毛时双手对准同一段裸露的羽轴，掌心留出轴径。
+    if(plume.w<0.){
+      vec3 shaft=vec3(side*.154,(quill.y-.90+.089*plume.x)/.996,plume.x);
+      vec3 ready=vec3(side*.52,-.36,.934);
+      b=mix(ready,shaft,grip[arm-1]);
+    }
+    // 中段沿弧线弯曲，掌尖和肩头用半球封口，内侧贴住牌边。
+    float u=clamp(.5+p.y,0.,1.),cap=2.*(p.y+.5-u);
+    vec3 bow=vec3(side*.08,-.092,0.);
+    vec3 axis=normalize(b-a+bow*3.14159*cos(3.14159*u));
+    vec3 front=normalize(cross(vec3(1.,0.,0.),axis));
+    vec3 right=cross(axis,front);
+    float r=sqrt(max(0.,1.-cap*cap)/max(.00001,dot(p.xz,p.xz)));
+    float radius=mix(.20,.145,u)-.02*sin(3.14159*u);
+    vec3 hand=mix(a,b,u)+bow*sin(3.14159*u)+radius*(r*(right*p.x+front*p.z)+axis*cap);
+    // 压平掌心贴住牌边，掌尖不会穿到牌面里。
+    hand.x=side*max(side*hand.x,plume.w<0.?.0131:.530);
+    float reach=plume.w<0.?smoothstep(.1,.94,palm[arm-1].z):grip[arm-1];
+    q=mix(q,rotate(hand),reach);
+  }
+  if(dreamTilt!=0.){
+    // 梦中只有上身轻摇，草窝托住下沿。头和掌心共用转轴。
+    float a=dreamTilt*smoothstep(-.99,-.19,q.y);
+    q.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*(q.xy+vec2(0.,.57))-vec2(0.,.57);
+  }
+  if(carry.z>0.){
+    // 提起一侧的肩膀。底部卸力后变圆，离窝时保留一点下坠。
+    float load=abs(carry.w),side=sign(carry.w);
+    float air=smoothstep(.0,.24,napPose.y);
+    if(arm==0){
+      vec3 d=body-vec3(side*.915,-.23,.34);
+      q.y+=load*.205*exp(-2.4*dot(d,d));
+      q.y-=.106*air*(1.-smoothstep(-1.15,-.62,1.188*p.y+.063));
+    }else{
+      // 掌根留在蛋身内，拉长仅收细中段，末端保留圆掌。
+      vec3 tip=palm[arm-1];
+      float s=arm==1?-1.:1.;
+      vec3 a=vec3(s*.812,-.164+.14*load*step(0.,side*s),.254);
+      a.xz*=inversesqrt(tall);
+      a.y=(a.y+1.)*tall-1.;
+      vec3 b=vec3(s*tip.x,tip.y,prop[arm-1].z);
+      vec3 axis=b-a;
+      float stretch=smoothstep(.38,1.23,length(axis));
+      float u=clamp(.5+p.y,0.,1.),cap=2.*(p.y+.5-u);
+      float mid=sin(3.141593*u);
+      vec3 bow=vec3(.026*s,-.084,.245)*stretch;
+      vec3 along=normalize(axis+bow*(3.141593*cos(3.141593*u)));
+      vec3 front=normalize(cross(vec3(1.,0.,0.),along));
+      vec3 right=cross(along,front);
+      float r=sqrt(max(0.,1.-cap*cap)/max(.00001,dot(p.xz,p.xz)));
+      float radius=mix(.218,.133,u)-.048*mid*stretch;
+      q=mix(a,b,u)+mid*bow+radius*(r*(p.x*right+p.z*front)+cap*along);
+      // 提拉时肩膀也会升高，先扣掉这个位移再估算离蛋壳的距离。
+      joint=vec3(q.x*sqrt(tall),(q.y+1.)/tall-1.,q.z*sqrt(tall));
+      vec3 d=joint-vec3(side*.915,-.23,.34);
+      joint.y-=load*.205*exp(-2.4*dot(d,d));
+    }
+    float c=cos(carry.y),s=sin(carry.y);
+    q.xy=mat2(c,s,-s,c)*q.xy;
+    q.xy=vec2(carry.x,-1.)+carry.z*(q.xy+vec2(0.,1.));
+    q.z*=carry.z;
+  }
+  // 窄屏边缘渐增阻力，给拉长的轮廓留出空间。
+  float edge=(1.-sign(q.x)*frame.z)/frame.x-.04;
+  float excess=max(0.,abs(q.x)-edge+.17);
+  if(card.w==0.&&plume.w>=0.)q.x-=sign(q.x)*(excess-.17*tanh(excess/.17));
+  float floorY=-1.-napPose.y*step(.01,carry.z);
+  q.y=floorY+.5*(q.y-floorY+sqrt((q.y-floorY)*(q.y-floorY)+.0009));
+  vec3 pos=vec3(q.x,q.y*.996-q.z*.089,q.z*.996+q.y*.089);
+  // 安抚时头在转动，浅压痕始终跟随屏幕上的指腹。
+  if(petTouch.z>.001){
+    vec2 offset=pos.xy-petTouch.xy;
+    float dent=petTouch.z*exp(-16.*dot(offset,offset))*smoothstep(-.05,.32,pos.z);
+    pos.z-=.162*dent;
+    pos.xy-=.057*dent*pos.xy;
+    depression+=.92*dent;
+  }
+  pos.y+=napPose.y;
+  return pos;
+}
+void main(){
+  if(nestPass){
+    vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+    gl_Position=vec4(p,.96,1.);
+    return;
+  }
+  if(arm==4){
+    // 羽片由纵向 64 段、横向 8 段曲面构成。t 从羽尖走到羽根。
+    int i=gl_VertexID/6,k=gl_VertexID%6;
+    float t=float(i/8+int(k==1||k==2||k==4))/64.;
+    float v=float(i%8+int(k==2||k==4||k==5))*.25-1.;
+    float vane=pow(max(0.,sin(min(t/.648,1.)*3.141593)),.66);
+    float w=.013+.142*vane*(1.+.11*v);
+    vec2 axis=vec2(sin(quill.z),-cos(quill.z)),side=vec2(-axis.y,axis.x);
+    float arc=sin(3.141593*t);
+    float tilt=plume.y+.64*(t-.33);
+    vec2 p=quill.xy+axis*(1.10*t)+side*(arc*quill.w+w*v*cos(tilt));
+    float z=plume.x+w*(v*sin(tilt)-.22*v*v)+.013*(1.-v*v);
+    if(plume.w>=0.){
+      // 贴随局部蛋形曲面，离羽尖越远越向外翘。
+      float tall=1.-press+breath;
+      float h=((p.y+.078+1.)/tall-1.063)/1.188;
+      float r=eggRadius(h)*sqrt(max(0.,(1.-h*h)/tall))*(1.+tickle.y*.085);
+      float x=p.x-lean*(1.063+1.188*h)*.46;
+      float shell=.97*sqrt(max(0.,r*r-x*x))+.089*p.y;
+      // 接近手掌时，沿掌背抬起羽片，不让羽轴没进手里。
+      vec3 tip=palm[p.x<0.?0:1];
+      vec2 d=vec2(abs(x)*sqrt(tall),(p.y+.083)/tall+1./tall-1.)-tip.xy;
+      vec2 armDir=vec2(.72,-.31+.35*smoothstep(.05,.79,tip.y))-tip.xy;
+      d-=armDir*clamp(dot(d,armDir)/max(.001,dot(armDir,armDir)),0.,1.);
+      float pad=1.-smoothstep(.24,.42,length(d));
+      z=max(z,shell+.044+.33*t);
+      z=max(z,(1.03+.45*tip.z)*pad);
+    }
+    vec3 q=vec3(p.x,(p.y+.089*z)/.996,z);
+    if(plume.z>0.){
+      float c=cos(plume.z),s=sin(plume.z);
+      q.xz=mat2(c,-s,s,c)*q.xz;
+    }
+    local=vec3(v,t,tilt);
+    gl_Position=vec4(vec2(q.x,q.y*.996-q.z*.089)*frame.xy+frame.zw,-(q.z*.996+q.y*.089)*.32,1.);
+    return;
+  }
+  if(arm==3){
+    // 由球面展开圆角和厚度。牌子随身体转向，独立于捏捏的软体形变。
+    local=vec3(unit.xy*inversesqrt(unit.xy*unit.xy+.0003)*vec2(.405,.193)+unit.xy*.125,unit.z*.056);
+    vec3 q=rotate(onCard(local));
+    norm=rotate(onCard(unit)-onCard(vec3(0.)));
+    gl_Position=vec4(vec2(q.x,q.y*.996-q.z*.089)*frame.xy+frame.zw,-(q.z*.996+q.y*.089)*.32,1.);
+    return;
+  }
+  local=unit;
+  rest=base(unit);
+  vec3 pos=surface(unit,cavity);
+  vec3 shoulder=carry.z>0.?joint:rest;
+  vec3 u=normalize(cross(unit,abs(unit.y)>.92?vec3(1,0,0):vec3(0,1,0)));
+  vec3 v=cross(unit,u);
+  float tmp;
+  vec3 a=surface(normalize(unit+.004*u),tmp)-surface(normalize(unit-.004*u),tmp);
+  vec3 b=surface(normalize(unit+.004*v),tmp)-surface(normalize(unit-.004*v),tmp);
+  norm=normalize(cross(a,b));
+  // 用蛋身的椭球梯度给手根补上同向的法线，掌尖按自身曲面受光。
+  if(arm!=0){
+    vec3 q=shoulder;
+    float h=(q.y-.063)/1.188;
+    float r=eggRadius(h);
+    vec3 p=vec3(q.x/r,h,q.z/(r*.97));
+    float slope=.961*(-.215+.054*(1.+h/sqrt(h*h+.045)));
+    vec3 shell=normalize(vec3(p.x,(p.y*r-slope*dot(p.xz,p.xz))/1.188,p.z/.97));
+    shell=rotate(shell);
+    if(carry.z>0.){
+      float c=cos(carry.y),s=sin(carry.y);
+      shell.xy=mat2(c,s,-s,c)*shell.xy;
+    }else if(roll.x!=0.){
+      shell.xy=mat2(roll.y,-roll.x,roll.x,roll.y)*shell.xy;
+    }
+    shell.yz=mat2(.996,.089,-.089,.996)*shell.yz;
+    float blend=smoothstep(.015,carry.z>0.?.34:.243,length(p)-1.);
+    norm=normalize(mix(shell,norm,blend));
+  }
+  ground=pos.y;
+  gl_Position=vec4(pos.xy*frame.xy+frame.zw,-pos.z*.32,1.);
+}`)
+shader(gl.FRAGMENT_SHADER,`
+uniform vec4 card;
+uniform float ponder,glanceDown;
+uniform vec2 grip;
+uniform vec4 quill,plume;
+uniform vec2 tickle;
+in vec3 rest,norm,local;
+in float ground;
+uniform vec4 roll,carry;
+uniform vec3 prop[2];
+in float cavity;
+uniform float sad,wet;
+uniform vec3 palm[2];
+uniform highp int arm;
+uniform vec4 drops;
+uniform float sleepy,blink,smile,gasp,look,effort,wide;
+uniform vec3 honey,cream;
+uniform bool nestPass;
+uniform sampler2D coop;
+uniform vec4 frame;
+uniform vec2 pixel,napPose;
+uniform vec3 lamp; // 昼夜过渡、灯芯、透过硅胶的光
+uniform float bend;
+uniform bool pick;
+out vec4 color;
+float mask(float d,float edge){return 1.-smoothstep(edge-.006,edge+.006,d);}
+// 夜景沿用草窝的 cover 构图。以奶蛋半径为单位，分别处理草窝和远处木墙。
+vec3 nest(){
+  vec2 uv=gl_FragCoord.xy*pixel;
+  vec2 p=(uv*2.-1.-frame.zw)/frame.xy;
+  vec2 size=vec2(textureSize(coop,0))*pixel;
+  vec2 crop=min(size.x,size.y)/size;
+  vec2 tex=(vec2(uv.x,1.-uv.y)-vec2(.48,.66))*crop+vec2(.48,.66);
+  vec3 hay=texture(coop,tex).rgb;
+  float x=p.x-roll.z-carry.x,b=p.y+.976;
+  float reach=x*x+6.5*b*b;
+  float contact=exp(-1.63*x*x-49.*b*b)*(carry.z>0.?exp(-2.5*napPose.y):1.-2.6*napPose.y);
+  hay*=1.-.77*contact;
+  if(lamp.y>0.){
+    float h=napPose.y+roll.w;
+    vec2 d=p-vec2(roll.z+carry.x+.34*bend-.18*roll.x,h-.18*roll.y);
+    float grass=smoothstep(.42,.54,tex.y)*(1.-smoothstep(.79,.96,tex.y));
+    float pool=exp(-.43*reach/(1.+.65*h))*(1.-.43*h);
+    float halo=exp(-.72*dot(d,d));
+    // 顺着入射方向取草梗两侧的亮度差，让朝向光源的一侧更亮。
+    vec2 ray=vec2(x,-b*2.)*inversesqrt(reach+.04)*1.6/vec2(textureSize(coop,0));
+    float edge=texture(coop,tex+ray).r-texture(coop,tex-ray).r;
+    float strength=lamp.y*pool*grass*clamp(1.+edge*1.7,.36,1.6)+lamp.z*(.58*halo+.12*exp(-.21*dot(d,d)));
+    // 保留草梗的亮面与草缝的遮挡，灯下接触处仍然压暗。
+    vec3 bounce=vec3(1.42,.59,.135)*strength*(.024+2.15*hay.r+.65*hay.g);
+    hay+=(1.-hay)*(1.-exp(-bounce))*(1.-.84*contact);
+    hay+=vec3(.34,.124,.019)*halo*lamp.z;
+  }
+  return hay;
+}
+float strokeDist(vec2 p,vec2 a,vec2 b){
+  vec2 d=b-a;
+  return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));
+}
+vec3 signColor(){
+  vec2 p=local.xy;
+  float edge=length(max(abs(p)-vec2(.405,.193),0.));
+  vec3 ink=card.w>0.?vec3(.055,.54,.35):vec3(.87,.245,.20);
+  vec3 face=mix(vec3(1.,.98,.84),vec3(1.,.85,.60),smoothstep(.068,.113,edge));
+  face=mix(face,vec3(.66,.31,.105),smoothstep(.094,.124,edge));
+  if(local.z>0.){
+    face=mix(face,ink,.65*(1.-smoothstep(.005,.013,abs(edge-.066))));
+    float d=card.w>0.?min(strokeDist(p,vec2(-.171,.00),vec2(-.047,-.117)),strokeDist(p,vec2(-.047,-.117),vec2(.171,.139)))
+                     :strokeDist(abs(p),vec2(0.),vec2(.127));
+    face=mix(face,ink,mask(d,.049));
+    face=mix(face,vec3(.99,.69,.27),mask(length(abs(p)-vec2(.363,.0)),.022));
+  }
+  vec3 n=normalize(norm);
+  face*=.88+.12*n.z+.17*n.y+.08*n.x;
+  return face*mix(vec3(1.),vec3(.60,.64,.73)+lamp.y*vec3(.43,.32,.12),lamp.x);
+}
+void main(){
+  if(nestPass){color=vec4(nest()*lamp.x,lamp.x);return;}
+  if(arm==4){
+    float v=local.x,t=local.y,a=abs(v);
+    float strand=t+.128*a*(1.-.35*a)+.008*sin(16.*t+v);
+    float barb=sin(strand*492.)*.5+.5;
+    float slit=smoothstep(.965,1.,sin(91.*strand+sign(v)*3.+sin(48.*strand)));
+    float fade=smoothstep(.56,.66,t);
+    float edge=1.-.27*slit-.065*barb;
+    float alpha=1.-smoothstep(edge-.09,edge+.03,a);
+    vec3 ivory=mix(vec3(.76,.68,.59),vec3(1.,.994,.962),.63+.24*v+.12*barb-.25*sin(local.z));
+    float spine=1.-smoothstep(.012,.071+.052*t,a);
+    ivory=mix(ivory,vec3(1.,.945,.77),spine);
+    vec3 stem=mix(vec3(.61,.39,.19),vec3(1.,.94,.71),1.-abs(v-.26)*.78);
+    ivory=mix(ivory,stem,fade);
+    alpha=mix(alpha,1.-smoothstep(.73,1.,a),fade);
+    if(alpha<.025)discard;
+    color=vec4(ivory*mix(vec3(1.),vec3(.62,.71,.88)+vec3(.33,.21,.05)*lamp.y,lamp.x),alpha);
+    return;
+  }
+  if(arm==3){color=vec4(signColor(),1.);return;}
+  if(pick){color=vec4(.5+.5*(arm==0?local:normalize(rest)),1.);return;}
+  vec3 n=normalize(norm);
+  vec3 L=normalize(vec3(.56,.76,.38));
+  float light=dot(L,n), rim=pow(max(0.,1.-n.z),2.);
+
+  float topGlow=smoothstep(.30,1.1,rest.y);
+  vec3 skin=mix(honey,cream,.20+.80*smoothstep(-.87,.9,light));
+  skin+=vec3(.058,.074,.082)*max(0.,n.z);
+  skin+=vec3(.060,.053,.043)*topGlow;
+  skin+=vec3(.05,.048,.043)*max(0.,dot(n,normalize(vec3(-.88,.28,.32))));
+  skin+=vec3(.105,.14,.195)*rim*(.57+.43*light);
+  skin+=vec3(.18,.18,.185)*pow(max(0.,dot(n,normalize(vec3(.67,.72,.32)))),12.);
+  skin+=vec3(.083,.086,.072)*pow(max(0.,dot(n,normalize(vec3(-.62,.31,.84)))),13.);
+  skin+=vec3(.081,.071,.057)*pow(max(0.,dot(n,normalize(vec3(.38,.42,.83)))),23.);
+  skin+=vec3(.096,.070,.027)*max(0.,-n.y);
+  skin*=1.-.16*cavity;
+  float shade=mix(rest.y,ground,smoothstep(0.,.72,abs(roll.x)));
+  if(carry.z>0.)shade+=napPose.y;
+  skin*=mix(vec3(.59,.39,.27),vec3(1.),smoothstep(-1.07,-.75,shade));
+  if(lamp.x>0.){
+    // 月光照在背缘。腹部灯芯先透亮，越靠近厚边、小手和底座，透出的光越暖越弱。
+    vec3 moon=skin*vec3(.49,.493,.508)+vec3(.017,.042,.102);
+    moon+=vec3(.37,.46,.67)*pow(max(0.,dot(n,normalize(vec3(.54,.75,-.35)))),3.);
+    float z=max(n.z,0.);
+    float belly=rest.y+.24;
+    float core=exp(-2.35*belly*belly)*(.08+.92*z);
+    float base=smoothstep(-1.06,-.77,shade);
+    float flux=(lamp.y*core*1.39+lamp.z*(.45+.40*z))*(.65+.35*base);
+    flux*=1.-.32*cavity;
+    vec3 lit=1.-(1.-moon)*exp(-vec3(4.65,1.47,.388)*flux);
+    skin=mix(skin,lit,lamp.x);
+  }
+  if(arm==0){
+    if(rest.z>.12){
+      vec2 eye=vec2(abs(rest.x)-.329,rest.y-.855);
+      eye.y+=eye.x*.135;
+      vec2 cheek=eye+vec2(-.061,.148);
+      skin=mix(skin,vec3(1.,.48,.235),(.06+.48*smile+.13*gasp+.26*sad)*exp(-52.*dot(cheek,cheek)));
+      float shut=max(max(blink,smile),smoothstep(0.,.24,effort));
+      shut=max(shut,tickle.x*sign(rest.x));
+      float bend=mix(.026,-.031,smile);
+      float arch=bend*(pow(min(abs(eye.x)/.1,1.),2.)-1.);
+      vec2 e=vec2(eye.x,eye.y-arch*shut)/vec2(.119,.119*max(.045,1.-shut*(1.-.25*sleepy)));
+      e/=vec2(1.+.12*wide,1.+.25*wide);
+      float r=length(e);
+      // 犯困时上眼皮沿着眼球向下合拢。
+      float edge=.139*(1.-shut)*(1.-shut)+arch*shut;
+      float visible=1.-sleepy*smoothstep(edge-.008,edge+.008,eye.y);
+      skin*=1.-.14*exp(-.96*r*r)*visible*(1.-sleepy*shut);
+      vec3 green=mix(vec3(.252,.413,.123),vec3(.478,.625,.191),smoothstep(-.84,.6,-e.y*.59+.19));
+      green*=1.-.38*smoothstep(.68,1.,r);
+      vec2 pupil=e+vec2(-.061-.21*sign(rest.x)*look,.018+.07*gasp-.26*ponder+.34*glanceDown);
+      // 熄灯时压低虹膜亮度，暗处瞳孔放大，眼神光保留一点窗边的冷色。
+      float dim=lamp.x*(1.-smoothstep(0.,.27,lamp.y));
+      green=mix(green,green*vec3(.53,.48,.61)+vec3(.095,.076,.10),dim);
+      green=mix(green,vec3(.017,.02,.016),1.-smoothstep(.501,.57,length(pupil*vec2(1.09,.96))+.06*gasp-.16*dim));
+      vec2 glint=pupil-vec2(-.33*sign(rest.x),.49);
+      green+=mix(vec3(.92,.95,1.),vec3(.73,.81,.93),dim)*(.44*exp(-58.*dot(glint,glint))+.09*exp(-4.*dot(e-vec2(0,.53),e-vec2(0,.53))));
+      skin=mix(skin,green,visible*(1.-smoothstep(.66,.96-.12*sleepy,shut))*(1.-smoothstep(.94,1.025,r)));
+      // 笑眼沿弧线逐渐分成两笔，挤扁时合向鼻尖。
+      float fold=effort*smoothstep(.96,1.,shut);
+      vec2 corner=vec2(eye.x+mix(.089,.063,fold),abs(eye.y-mix(arch,edge,sleepy)*(1.-fold)));
+      vec2 stroke=vec2(mix(.178,.15,fold),.074*fold);
+      float lid=length(corner-stroke*clamp(dot(corner,stroke)/dot(stroke,stroke),0.,1.));
+      skin=mix(skin,vec3(.34,.19,.075),smoothstep(.57,.9,shut)*mask(lid,.014+.005*effort));
+      // 从原来的笑弧平滑收成小圆嘴，口腔和舌尖都沿表面坐标绘制。
+      float x=rest.x/(.209-.096*ponder+.009*smile-.128*gasp-.113*sad*(1.-gasp));
+      float arc=rest.y-.635+.022*gasp+.015*sad-(.04-.045*ponder+.038*smile-.085*sad)*(1.-gasp)*x*x;
+      float lip=max(0.,1.-x*x);
+      float m=mask(abs(x),.99);
+      float fade=1.-smoothstep(.32,1.24,abs(x));
+      skin*=1.-.123*fade*exp(-200.*pow(abs(arc+.045),2.));
+      skin+=vec3(.057,.036,.048)*fade*exp(-680.*pow(abs(arc-.042),2.));
+      skin=mix(skin,vec3(.81,.556,.264),.62*m*mask(abs(arc-.019*lip),.026*lip));
+      float height=.002+.011*sad*lip+(.003+.024*smile+.055*effort)*lip+.098*gasp*sqrt(lip);
+      vec3 mouth=mix(vec3(.385,.175,.054),vec3(.33,.093,.057),max(gasp,smile));
+      float tongue=1.-smoothstep(-.006,.006,arc+.034*gasp+.022*smile+.055*x*x);
+      mouth=mix(mouth,vec3(.98,.484,.351),tongue*max(smile,gasp));
+      skin=mix(skin,mouth,m*mask(abs(arc),height));
+      if(sad>.001){
+        skin+=vec3(.5,.56,.66)*wet*(1.-shut)*mask(length(e-vec2(-.19,-.51)),.166);
+        float drop=rest.x<0.?drops.x:drops.y;
+        float tears=wet*(rest.x<0.?drops.z:drops.w);
+        vec2 tear=eye+vec2(-.032,.094-.07*shut);
+        float edge=sqrt(max(0.,1.-pow(min(1.,abs(tear.x)/.084),2.)));
+        float pool=mask(abs(tear.y+.015*edge),.016*edge)*mask(abs(tear.x),.084);
+        skin=mix(skin,vec3(.76,.935,1.),tears*pool*.83);
+        float size=.051*smoothstep(0.,.19,drop)*(1.-smoothstep(.77,1.,drop));
+        vec2 bead=tear-vec2(.005+.077*drop,-.016-1.17*drop*drop);
+        bead.x*=1.+.4*smoothstep(.0,.074,bead.y);
+        bead.y*=.76;
+        float r2=length(bead);
+        vec3 water=mix(vec3(.53,.81,.925),vec3(.95,.985,1.),smoothstep(-.044,.042,-bead.y));
+        water+=vec3(.4)*mask(length(bead-vec2(.013,.019)),.013);
+        skin=mix(skin,water,tears*mask(r2,size)*.88);
+      }
+    }
+    if(rest.z>.12&&roll.x!=0.){
+      vec2 xy=mat2(roll.y,-roll.x,roll.x,roll.y)*rest.xy+roll.zw;
+      for(int i=0;i<2;i++){
+        vec2 delta=xy-prop[i].xy;
+        delta.y-=clamp(delta.y,0.,.38);
+        skin*=1.-.24*prop[i].z*exp(-26.*dot(delta,delta));
+      }
+    }
+    if(plume.w>0.){
+      vec2 xy=(gl_FragCoord.xy*pixel*2.-1.-frame.zw)/frame.xy;
+      vec2 d=xy-quill.xy-vec2(.016,-.024);
+      float t=clamp(dot(d,vec2(sin(quill.z),-cos(quill.z))),0.,.62);
+      d-=vec2(sin(quill.z),-cos(quill.z))*t;
+      skin*=1.-.22*plume.w*exp(-62.*dot(d,d)-t*2.);
+    }
+    if(card.w!=0.&&rest.z>0.){
+      vec2 d=max(abs(rest.xy-vec2(0.,card.x-.05))-vec2(.4,.21),0.);
+      skin*=1.-.19*exp(-16.*dot(d,d))*smoothstep(.12,.72,rest.z);
+    }
+    vec3 palmTip=palm[rest.x>0.?1:0];
+    if(carry.z<=0.&&palmTip.z>.01&&rest.z>.1&&card.w==0.){
+      if(plume.w<0.)palmTip.xy=mix(vec2(.52,-.36),vec2(.154,quill.y-.81),grip[rest.x>0.?1:0]);
+      vec2 d=vec2(abs(rest.x)-.765,rest.y+.26-.32*smoothstep(.05,.79,palmTip.y));
+      vec2 axis=palmTip.xy-vec2(.765,-.26+.32*smoothstep(.05,.79,palmTip.y));
+      d-=axis*clamp(dot(d,axis)/max(.0001,dot(axis,axis)),0.,1.);
+      skin*=1.-(vec3(.21)+lamp.x*lamp.y*vec3(-.09,.04,.10))*palmTip.z*exp(-28.*dot(d,d))*smoothstep(.35,.85,palmTip.z)*(1.-smoothstep(.0,.65,abs(roll.x)));
+    }
+  }
+  if(lamp.x>0.&&ground<-.94)skin=mix(skin,nest(),lamp.x*(1.-smoothstep(-1.07,-.94,ground)));
+  float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.54);
+  color=vec4(skin+(grain-.5)*.009,1.);
+}`)
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+gl.uniform3f(gl.getUniformLocation(program,"honey"),.758,.458,.147)
+gl.uniform3f(gl.getUniformLocation(program,"cream"),1,.76,.333)
+const verts=[],indices=[],nx=mobile?100:144,ny=mobile?70:98
+for(let i=0;i<=ny;i++){
+  const y=-Math.cos(Math.PI*i/ny), r=Math.sqrt(1-y*y)
+  for(let j=0;j<=nx;j++){
+    const a=2*Math.PI*j/nx
+    verts.push(r*Math.sin(a),y,r*Math.cos(a))
+    const k=i*(nx+1)+j
+    if(i<ny&&j<nx)indices.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1)
+  }
+}
+// 掌心复用蛋身顶点，隔行、隔列取样，抬手时不必再画两个完整蛋身的面数。
+const bodyCount=indices.length
+for(let i=0;i<ny;i+=2)for(let j=0;j<nx;j+=2){
+  const k=i*(nx+1)+j, next=k+2*(nx+1)
+  indices.push(k,k+2,next,k+2,next+2,next)
+}
+for(const [target,data] of [[gl.ARRAY_BUFFER,new Float32Array(verts)],[gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices)]]){
+  gl.bindBuffer(target,gl.createBuffer())
+  gl.bufferData(target,data,gl.STATIC_DRAW)
+}
+gl.enableVertexAttribArray(0)
+gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
+gl.enable(gl.DEPTH_TEST)
+gl.enable(gl.CULL_FACE)
+const loc={}
+for(const name of ['dreamTilt','carry','quill','plume','tickle','card','grip','ponder','glanceDown','lamp','nestPass','pixel','bend','sleepy','napPose','roll','prop[0]','petTouch','arm','palm[0]','sad','wet','drops','frame','yaw','press','pinch','lean','breath','point','drag','blink','smile','gasp','look','effort','wide','handPose','pick'])loc[name]=gl.getUniformLocation(program,name)
+let scale,scaleX,dpr,originX,originY
+const straw=document.querySelector('#straw')
+let night=false,dark=0,level=0,core=0,shell=0,textureReady=false
+const nightImage=new Image()
+scene.images.add(nightImage)
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+// 日间也会采样灯光纹理。夜景按需解码，切换期间保留日景。
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]))
+nightImage.onload=()=>{
+  if(disposed||gl.isContextLost())return
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nightImage)
+  textureReady=true
+}
+nightImage.onerror=()=>{
+  if(disposed)return
+  if(nightImage.src.includes('/light-v51/'))nightImage.src='../assets/images/bg-egg-night.webp'
+  else{
+    nightImage.removeAttribute('src')
+    if(night)host.hint('夜景加载失败，切回白天再试一次')
+  }
+}
+function setNight(on){
+  if(on===night)return
+  night=on
+  if(on&&!nightImage.src)nightImage.src='../assets/images/'+(scene.light?'light-v51/':'')+'bg-egg-night.webp'
+  level=taps=quiet=0
+  silenceChime()
+}
+let feather=null,hold=null
+function cancelTouches(){
+  if(hold)dropHand(false)
+  if(feather?.mode==='drag')letGo()
+  orbit=null
+  helper=null
+  napHand=null
+  lastFlick=null
+  taps=0
+  patAt=-Infinity
+  petDepth=0
+  for(const f of fingers){
+    f.down=null
+    f.age=Infinity
+    f.x.v=f.y.v=f.pressure.v=0
+  }
+}
+function layout(){
+  cancelTouches()
+  // 转屏后原触点坐标失效，清掉未播放完的短按、表情及手势惯性，保留朝向。
+  if((canvas.width>canvas.height)!==(innerWidth>innerHeight)){
+    for(const f of fingers)f.x.x=f.y.x=f.pressure.x=0
+    for(const s of [press,pinch,lean,joy,surprise,look,squeezeFace,...hands])s.x=s.v=0
+    blinkAt=now+3.9
+  }
+  dpr=Math.min(mobile?1.65:2,devicePixelRatio,Math.sqrt((mobile?980000:2500000)/(innerWidth*innerHeight)))
+  canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.uniform2f(loc.pixel,1/canvas.width,1/canvas.height)
+  resizeBody()
+}
+function resizeBody(){
+  // 给侧躺、举牌和提拉留出边距，改变体格时不重建画布。
+  scale=Math.min(innerHeight*.23,innerWidth*.321)*(1+(scene.zoom-1)*.69)
+  scaleX=scale*(1+(scene.width-1)*.77)
+  originX=innerWidth*(innerWidth<innerHeight ? .5:.48)
+  originY=innerHeight*.66-scale*.976
+  gl.uniform4f(loc.frame,2*scaleX/innerWidth,2*scale/innerHeight,2*originX/innerWidth-1,1-2*originY/innerHeight)
+  zzz.style.left=originX+.44*scaleX+'px'
+  zzz.style.top=originY-1.57*scale+'px'
+  zzz.style.width=scale+'px'
+  shadow.style.left=originX+'px'
+  shadow.style.width=scaleX*2.57+'px';shadow.style.height=scale*.585+'px'
+}
+const spring=()=>({x:0,v:0})
+function step(s,goal,w,d,dt){
+  s.v+=((goal-s.x)*w*w-2*w*d*s.v)*dt
+  s.x+=s.v*dt
+  return s.x
+}
+const fingers=[0,1].map(()=>({down:null,side:0,age:Infinity,p:[0,0,0],x:spring(),y:spring(),pressure:spring(),dx:0,dy:0}))
+const press=spring(),lean=spring(),pinch=spring(),turn=spring()
+const joy=spring(),surprise=spring(),look=spring(),squeezeFace=spring()
+const hands=[spring(),spring()]
+const rock=spring(),balance=spring()
+let fallen=null,helper=null,assist=null,lastFlick=null
+function ramp(v,lo,hi){
+  const u=Math.max(0,Math.min(1,(v-lo)/(hi-lo)))
+  return u*u*(3-2*u)
+}
+let turnTarget=0,orbit,span=0,now=0,blinkAt=3.9,last=0
+// 只累计同一串短戳。按住、拖动、双指或中断都不算。
+let patAt=-Infinity,patX=0,patY=0,petDepth=0
+let taps=0,lastTap=-Infinity,cryAt=null,care=0,thanksAt=null,petX=0,petHeight=0
+const pout=spring(),cuddle=spring(),huddle=spring(),tilt=spring(),peek=spring(),reach=spring()
+let quiet=0,napAt=null,wakeAt=null,napHand=null
+let nestle=0,cheek=0,nestleUntil=0
+const tapSlop=()=>Math.max(8,scale*.063)
+// 按下时命中的蛋身局部坐标，转身、低头后仍能分辨头顶和脸颊。
+const onLamp=p=>night&&p[1]>=.64
+function tapLamp(p){
+  if(!onLamp(p))return false
+  // 夜景还在下载时，头顶短拍也不能误判成戳醒。
+  if(!textureReady)return true
+  level=(level+1)%4
+  host.eggMetrics.event("lamp")
+  if(level===3)discover("egg_nightlight")
+  chime()
+  taps=0
+  return true
+}
+function tap(f,e){
+  const short=f.short&&e.timeStamp-f.start<=210&&Math.hypot(e.clientX-f.sx,e.clientY-f.sy)<=tapSlop()
+  if(!short||e.type!=='pointerup'){taps=0;return}
+  if(tapLamp(f.p))return true
+  taps=e.timeStamp-lastTap<480?taps+1:1
+  lastTap=e.timeStamp
+  if(taps===6){
+    taps=0
+    assist=null
+    rock.x=rock.v=balance.x=balance.v=0
+    cryAt=now
+    discover("cry")
+    host.eggMetrics.event("cry")
+    care=0
+    petX=0
+    petHeight=0
+    turnTarget=Math.round(turn.x/(2*Math.PI))*2*Math.PI
+  }
+}
+function movePet(f,e){
+  const x=(e.clientX-originX)/scaleX,y=(originY-e.clientY)/scale
+  const onHead=y>-.29&&y<1.2&&x*x+.52*y*y<1.04
+  if(onHead&&!f.onHead){
+    patAt=now
+    if(audio?.state==='running')squish(386,238,.125,.079)
+  }
+  if(onHead){
+    if(f.onHead)f.stroke=Math.min(1,f.stroke+Math.hypot(x-patX,y-patY)*4)
+    patX=x;patY=y
+  }
+  f.onHead=onHead
+}
+function emotion(dt){
+  const t=cryAt===null?0:now-cryAt
+  const happy=thanksAt===null?0:now-thanksAt
+  const pet=fingers[0]
+  const touching=pet.pet&&pet.down!==null&&pet.onHead&&cryAt!==null
+  const since=now-patAt
+  const contact=touching||since<.12||napHand?.inside
+  petDepth+=((contact?(napHand?.inside ? .46:1):0)-petDepth)*(1-Math.exp(-dt*(contact?35:13)))
+  if(cryAt!==null){
+    if(touching){
+      const follow=1-Math.exp(-dt*12)
+      petX+=(Math.tanh(patX*1.6)-petX)*follow
+      petHeight+=(ramp(patY,.24,.92)-petHeight)*follow
+      care=Math.min(1,care+dt*(.62+.54*pet.stroke))
+      pet.stroke*=Math.exp(-dt*6)
+      if(care===1){
+        thanksAt=now
+        discover("egg_comfort")
+        host.eggMetrics.event("comfort")
+        cryAt=null
+        if(audio?.state==='running')squish(430,735,.29,.085,.61)
+      }
+    }else care=Math.max(0,care-dt*.18)
+  }
+  if(happy>1.85){thanksAt=null;care=0;petX=0}
+  if(taps&&performance.now()-lastTap>900)taps=0
+  const soothe=ramp(care,0,.92)
+  const cry=cryAt!==null
+  const smile=thanksAt!==null?1-ramp(happy,1.15,1.85):0
+  const guard=taps>=3 ? .39+.29*(taps-3):0
+  const cover=cry?(1-soothe)*(1-ramp(t,.44,1.15)):guard
+  const wet=cry?ramp(t,.26,1.10)*(1-ramp(t,7.6,8.55))*(1-ramp(care,.04,.37)):0
+  // 只在头两次抽泣时轻响，长时间等待不循环播放。
+  if(wet>.65&&audio?.state==='running'){
+    if(t>=1.46&&t-dt<1.46)squish(548,327,.27,.056,.24)
+    if(t>=2.91&&t-dt<2.91)squish(498,302,.23,.045,.2)
+  }
+  const hiccup=Math.max(0,Math.sin(4.4*t))
+  const sob=wet*hiccup*(Math.sin(13*t)+.52*Math.sin(26*t))*ramp(t,.55,1.22)
+  // 先擦泪再背过身，隔几秒回头看一眼。安抚时从当前角度转回。
+  const away=cry?ramp(t,8.65,10)*(1-ramp(care,0,.41)):0
+  const glance=(t-11.2)%5.8
+  const curious=ramp(glance,0,.68)*(1-ramp(glance,1.52,2.22))
+  const answer=ramp(since,0,.27)*(1-ramp(since,.94,1.54))
+  const back=away*(2.85-1.64*Math.max(curious,answer))
+  const sad=cry?1-.67*soothe:taps>=3 ? .76:0
+  step(pout,sad,16,.96,dt)
+  step(huddle,cover,15,.92,dt)
+  step(peek,back,10,.98,dt)
+  step(cuddle,smile,13,.94,dt)
+  step(reach,cry||taps>=3?1:smile,14,.98,dt)
+  const love=cuddle.x
+  const nudge=petX*(.072*soothe+.15*love)+love*.059*Math.sin(7*happy)
+  step(tilt,cry||thanksAt!==null?nudge-.08*away:0,10,.89,dt)
+  const wipe=i=>{
+    const u=t-6.7-i*.61
+    return cry?(1-soothe)*ramp(u,0,.4)*(1-ramp(u,.83,1.25)):0
+  }
+  const sadEyes=cry?Math.max(ramp(t,0,.18)*(1-ramp(t,.67,1.11)),wipe(0),wipe(1),ramp(care,.05,.17)*(1-ramp(care,.34,.62))):0
+  return {t,happy,sob,wet,away,soothe,wipe,love,sadEyes}
+}
+let showCard=false
+function draw(picking=false){
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  if(dark>0&&!picking){
+    gl.uniform1i(loc.nestPass,1)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+    gl.uniform1i(loc.nestPass,0)
+  }
+  gl.drawElements(gl.TRIANGLES,bodyCount,gl.UNSIGNED_SHORT,0)
+  if(showCard){
+    gl.uniform1i(loc.arm,3)
+    gl.drawElements(gl.TRIANGLES,bodyCount,gl.UNSIGNED_SHORT,0)
+    gl.uniform1i(loc.arm,0)
+  }
+  for(let i=1;i<=2;i++){
+    gl.uniform1i(loc.arm,i)
+    gl.drawElements(gl.TRIANGLES,indices.length-bodyCount,gl.UNSIGNED_SHORT,bodyCount*2)
+  }
+  gl.uniform1i(loc.arm,0)
+  if(!picking){
+    gl.uniform1i(loc.arm,4)
+    gl.disable(gl.CULL_FACE)
+    gl.enable(gl.BLEND)
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+    gl.drawArrays(gl.TRIANGLES,0,64*8*6)
+    gl.disable(gl.BLEND)
+    gl.enable(gl.CULL_FACE)
+    gl.uniform1i(loc.arm,0)
+  }
+}
+// 用同一轮廓和深度缓冲拾取触点，旋转与变形后依然落在指尖下。
+function hit(e){
+  const x=Math.floor(e.clientX*dpr),y=canvas.height-1-Math.floor(e.clientY*dpr)
+  gl.enable(gl.SCISSOR_TEST)
+  gl.scissor(x,y,1,1)
+  gl.uniform1i(loc.pick,1);draw(true)
+  const pixel=new Uint8Array(4)
+  gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+  gl.uniform1i(loc.pick,0)
+  gl.disable(gl.SCISSOR_TEST)
+  draw()
+  // 梦里缩身时，头顶可能刚好擦过触点。按像素覆盖率还原抗锯齿边缘的局部坐标。
+  return pixel[3]?[...pixel.slice(0,3)].map(x=>2*x/pixel[3]-1):null
+}
+layout()
+addEventListener('resize',layout)
+const together=()=>fingers.every(f=>f.down!==null)
+const distance=()=>Math.hypot(fingers[0].cx-fingers[1].cx,fingers[0].cy-fingers[1].cy)/scale
+// 轻按往下滑音，放手时先冲过目标音高，再随身体回落。
+let audio,output,slide,chimeGain,volume=scene.volume
+function silenceChime(){
+  if(chimeGain)chimeGain.gain.setTargetAtTime(0,audio.currentTime,.025)
+  chimeGain=null
+}
+// 沿用旧版小夜灯的六音旋律。熄灯或惊醒时收尾。
+function chime(){
+  silenceChime()
+  if(!audio||!volume)return
+  chimeGain=audio.createGain()
+  chimeGain.connect(output)
+  const notes=level===3?[523,659,784,1047,988,784]:[[330,523,659][level]]
+  notes.forEach((hz,i)=>{
+    const t=audio.currentTime+[0,.18,.36,.56,.88,1.12][i]
+    const tone=audio.createOscillator(),gain=audio.createGain()
+    tone.frequency.value=hz
+    gain.gain.setValueAtTime(0,t)
+    gain.gain.linearRampToValueAtTime(.052,t+.018)
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.76)
+    tone.connect(gain).connect(chimeGain)
+    tone.start(t);tone.stop(t+.78)
+  })
+}
+function squish(hz,end,seconds,volume,force=0){
+  if(!output||!scene.volume)return
+  const rate=24000
+  const buffer=audio.createBuffer(1,Math.ceil(seconds*rate),rate)
+  const data=buffer.getChannelData(0)
+  function pulse(start,len,pitch,bend,level,rough){
+    let phase=0,soft=0,slow=0
+    for(let i=start;i<data.length&&i<start+len;i++){
+      const u=(i-start)/len
+      const noise=Math.random()*2-1
+      soft+=.46*(noise-soft)
+      slow+=.13*(soft-slow)
+      phase+=2*Math.PI*(pitch+bend*u*(2-u))*(1+rough*soft)/rate
+      const shape=Math.min(1,u*13)*(1-u)**3
+      data[i]+=level*shape*(Math.sin(phase)+.16*Math.sin(phase*2.05)+rough*1.15*(soft-slow))
+    }
+  }
+  const tone=.97+.06*Math.random()
+  let phase=0
+  for(let i=0;i<data.length;i++){
+    const u=i/data.length
+    const glide=1-Math.exp(-u*6)*Math.cos(u*(5+10*force))
+    phase+=2*Math.PI*tone*(hz+(end-hz)*glide)/rate
+    const shape=ramp(u,0,.055)*(1-u)**2
+    data[i]=volume*shape*(Math.sin(phase)+.16*Math.sin(2*phase)+.06*Math.sin(3*phase))
+  }
+  if(force>.25)pulse(Math.floor(data.length*.47),data.length*.51,end*.67,end*.65,volume*.55*ramp(force,.25,1),.06)
+  // 在主音起始处保留一点指腹黏连的细响。
+  const grains=6
+  for(let i=0;i<grains;i++){
+    const pos=(i+Math.random())/grains
+    const pitch=hz*(.95+Math.random()**2*3.1)
+    const level=volume*(1-pos)*(.09+Math.random()**2*.34)
+    pulse(Math.floor(pos*data.length*.54),rate*(.01+.018*Math.random()),pitch,-pitch*.64,level,.53)
+  }
+  const source=audio.createBufferSource()
+  source.buffer=buffer
+  source.connect(output)
+  source.start()
+}
+function unlockSound(){
+  if(disposed||document.hidden||!volume||!window.AudioContext)return
+  if(!audio){
+    audio=scene.createAudioContext()
+    if(!audio)return
+    output=audio.createGain()
+    output.gain.value=volume
+    output.connect(audio.destination)
+  }
+  if(audio.state!=='running')audio.resume().catch(()=>{})
+}
+function setVolume(value){
+  volume=value
+  if(value&&!audio)unlockSound()
+  if(!audio)return
+  if(!value){hush();silenceChime()}
+  output.gain.setTargetAtTime(document.hidden?0:value,audio.currentTime,.012)
+}
+addEventListener('pointerdown',unlockSound,true)
+addEventListener('pointerup',unlockSound,true)
+function touchSound(soft=false){
+  unlockSound()
+  if(!audio||!volume)return
+  if(soft)squish(373,258,.15,.063)
+  else squish(495,248,.153,.158)
+}
+// 同一条滑音在拉开时升高，在压扁时降低。按住的时间不计入力度。
+function stretchSound(f){
+  return Math.max(ramp(Math.hypot(f.x.x,f.y.x),.05,1.06),ramp(-pinch.x,.03,.33))*(1-squeezeFace.x)
+}
+function rubSound(pair){
+  if(!volume||!audio||audio.state!=='running')return
+  let speed=pair?Math.abs(pinch.v)*2:0
+  let pull=0
+  for(const f of fingers)if(f.down!==null){
+    speed=Math.max(speed,Math.hypot(f.x.v,f.y.v))
+    pull=Math.max(pull,stretchSound(f))
+  }
+  if(speed<.13)return
+  const t=audio.currentTime
+  const pitch=275+286*pull-103*squeezeFace.x
+  if(!slide||t>=slide.until){
+    const osc=audio.createOscillator(),gain=audio.createGain()
+    osc.frequency.value=pitch
+    gain.gain.value=0
+    osc.connect(gain).connect(output)
+    osc.start(t)
+    slide={osc,level:gain.gain}
+  }
+  // 移动时延续同一声滑音。停止拖动或失去触点后，音量会自行回落。
+  const {osc,level}=slide
+  osc.frequency.setTargetAtTime(pitch,t,.042)
+  level.cancelScheduledValues(t)
+  level.setTargetAtTime(.046*ramp(speed,.12,1.9),t,.023)
+  level.setTargetAtTime(0,t+.045,.018)
+  slide.until=t+.16
+  osc.stop(slide.until)
+}
+function liftSound(f){
+  if(!audio||!volume)return
+  const pull=stretchSound(f)
+  const force=Math.max(pull,squeezeFace.x)
+  squish(272-76*force,525+122*pull-89*squeezeFace.x,.139+.176*force,.118+.076*force,force)
+}
+// 短快拨看速度，长一点的横拨看行程。大屏不要求玩家跟着模型等比例甩远。
+const flickWindow=300
+function flickSpeed(dx,dy,ms){
+  const d=Math.abs(dx)
+  if(ms>flickWindow||d<.19||d<1.3*Math.abs(dy))return 0
+  const speed=d*1000/Math.max(40,ms)
+  return speed>=1.85?speed:0
+}
+function pushEgg(f,dx,speed,reverse,at){
+  host.eggMetrics.event("rock")
+  const dir=Math.sign(dx)
+  const power=Math.abs(dx)+.23*ramp(speed,2.1,4.5)
+  const light=Math.min(10,3+13*Math.abs(dx))
+  const impulse=reverse?16.6:light+(16.6-light)*ramp(power,.47,.55)
+  // 反拨沿新方向借力，避免第二下被上一次的余摆抵消。
+  rock.v=dir*Math.min(16.6,impulse+Math.max(0,dir*rock.v))
+  lastFlick={dir,at}
+  assist=null
+  taps=0
+  f.age=Infinity
+  f.down=null
+  if(audio?.state==='running')squish(298,416+impulse*8,.18,.098)
+}
+function flick(f,e){
+  if(!f.canFlick||fallen!==null)return false
+  const dx=(e.clientX-f.sx)/f.unit,dy=(e.clientY-f.sy)/f.unit
+  const ms=e.timeStamp-f.start
+  // 手指不离开屏幕也能反拨。两段都必须是明确的横向快划。
+  if(f.peak&&(dx-f.peak.x)*f.peak.x<0){
+    const back=dx-f.peak.x
+    if(Math.abs(back)>=.25&&flickSpeed(back,dy-f.peak.y,ms-f.peak.ms)){
+      pushEgg(f,back,0,true,e.timeStamp)
+      return true
+    }
+  }else if(Math.abs(dx)>=.25&&flickSpeed(dx,dy,ms)){
+    f.peak={x:dx,y:dy,ms}
+  }
+  if(e.type!=='pointerup')return false
+  if(e.timeStamp-f.moved>85&&Math.abs(e.clientX-f.cx)<.08*f.unit)return false
+  const speed=flickSpeed(dx,dy,ms)
+  if(!speed)return false
+  const reverse=lastFlick&&lastFlick.dir*dx<0&&f.start-lastFlick.at<600
+  pushEgg(f,dx,speed,reverse,e.timeStamp)
+  return true
+}
+function wobble(dt){
+  if(!rock.x&&!rock.v&&balance.x===0)return
+  if(fallen===null){
+    // 圆底越过正中后继续回摆，草窝带走一部分动能。
+    const drag=fingers.some(f=>f.down!==null)?14:3.35
+    rock.v-=(66*Math.sin(rock.x)+drag*rock.v)*dt
+    rock.x+=rock.v*dt
+    if(Math.abs(rock.x)>1.43){
+      rock.x=Math.sign(rock.x)*1.43
+      rock.v*=.18
+      lastFlick=null
+      fallen=now
+      assist=null
+      turnTarget=Math.round(turn.x/(2*Math.PI))*2*Math.PI
+      if(audio?.state==='running')squish(218,119,.23,.15,.53)
+    }else if(Math.abs(rock.x)+Math.abs(rock.v)*.1<.002)rock.x=rock.v=0
+  }else{
+    const t=now-fallen
+    // 先缓一下，试撑一次，落回去收紧身体，再用两手推起。
+    const attempt=ramp(t,.52,.81)*(1-ramp(t,.89,1.17))
+    const goal=assist?assist.angle*(1-ramp(now-assist.start,0,.45)):1.48*(1-ramp(t,1.43,1.95))-.45*attempt
+    step(rock,Math.sign(rock.x)*goal,17,.84,dt)
+    if(Math.abs(rock.x)<.20){
+      fallen=helper=null
+      rock.v=-Math.sign(rock.x)*(assist?2.9:3.8)
+      if(audio?.state==='running')squish(248,592,.26,.122,.44)
+    }
+  }
+  if(!rock.x&&!rock.v&&balance.x<.001){balance.x=balance.v=0;assist=null;return}
+  step(balance,fallen!==null?1:ramp(Math.abs(rock.x)+.079*Math.abs(rock.v),.035,.52),19,.92,dt)
+}
+function rollPose(t,squash,bend){
+  const s=Math.sin(rock.x),c=Math.cos(rock.x),side=Math.sign(s)
+  const offset=s*Math.min(.31,Math.max(0,innerWidth/scaleX*.5-1.37))
+  let floor=s?0:1
+  if(s){
+    // 采样蛋形轮廓的最低点，让接触面由底部滚到侧腹。
+    const tall=1-squash
+    for(let i=0;i<=40;i++){
+      const u=i/20-1,y=Math.max(-1,1.188*u+.063)+1
+      const r=.961*(1-.215*u+.054*(u+Math.sqrt(u*u+.045)))*Math.sqrt(1-u*u)/Math.sqrt(tall)
+      floor=Math.max(floor,Math.abs(s)*r+s*bend*y*.46-c*(y*tall-1))
+    }
+  }
+  const push=assist?0:ramp(t,.52,.83)*(1-ramp(t,.93,1.23))+.8*ramp(t,1.4,1.78)*(1-ramp(t,1.78,2))
+  const height=floor-1+.033*push-.047*ramp(t,1.16,1.34)*(1-ramp(t,1.34,1.62))
+  gl.uniform4f(loc.roll,s,c,offset,height)
+  const release=assist?1.48+now-assist.start:t
+  const lower=ramp(t,-.04,.32)*(1-ramp(release,1.68,1.86))
+  const upper=ramp(t,.17,.57)*(1-ramp(release,1.61,1.81))
+  const near=[side*.59,-.871,lower],far=[-side*.33,-.858,upper]
+  gl.uniform3fv(loc['prop[0]'],side>0?[...far,...near]:[...near,...far])
+  return offset
+}
+// 轻抚与快戳共用指腹压痕。保留整个手势的最大移动，划回来也不会误判为戳。
+function strokeNap(e){
+  const dx=(e.clientX-originX)/scaleX,dy=(originY-e.clientY)/scale
+  if(Math.hypot(e.clientX-napHand.x,e.clientY-napHand.y)>tapSlop())napHand.still=false
+  napHand.inside=napHand.still||dx*dx+(dy+.08)**2<1.16
+  if(napHand.inside){patX=dx;patY=dy}
+}
+// 以蛋身半径为单位，拖动时指向羽尖。羽根随手腕摆动，贴身时羽片逆着扫动方向弯。
+function featherPoint(e){
+  return [(e.clientX-originX)/scaleX,(originY-e.clientY)/scale]
+}
+function perch(){
+  const space=(innerWidth-originX)/scaleX
+  const angle=Math.min(.68,space-1.2)+.034*Math.sin(now*2)
+  return [Math.min(1.30,space-.49),1.10*Math.cos(angle)-.98,angle,.076]
+}
+function takeFeather(e){
+  const [x,y]=featherPoint(e),[px,py,a]=perch()
+  const u=Math.min(1.1,Math.max(0,(x-px)*Math.sin(a)-(y-py)*Math.cos(a)))
+  if(Math.hypot(x-px-u*Math.sin(a)-.06,y-py+u*Math.cos(a))>Math.max(.21,21/scale))return false
+  canvas.setPointerCapture(e.pointerId)
+  host.feedback()
+  feather={id:e.pointerId,mode:'drag',at:now,pointer:[x,y],x:px,y:py,angle:a,curve:.076,
+    belly:0,cheek:0,nose:0,wink:0,rub:0,itch:0,laugh:0}
+  turnTarget=Math.round(turn.x/(2*Math.PI))*2*Math.PI
+  if(napAt!==null)rising=now
+  quiet=taps=streak=0
+  touchSound(true)
+  return true
+}
+function letGo(mode='return'){
+  const f=feather
+  f.mode=mode
+  f.at=now
+  f.from=[f.x,f.y,f.angle,f.curve]
+}
+// 轻轻的两口吸气与短促喷气，气流和 Q 弹尾音分开起落。
+function breathSound(out){
+  if(!volume||audio?.state!=='running')return
+  const b=audio.createBuffer(1,out?9400:7200,24000),data=b.getChannelData(0)
+  let air=0,bass=0,phase=0
+  for(let i=0;i<data.length;i++){
+    const u=i/data.length
+    air+=.68*(Math.random()*2-1-air)
+    bass+=.15*(air-bass)
+    phase+=Math.PI*2*(out?610-345*Math.sqrt(u):322+163*u)/24000
+    const shape=out?ramp(u,0,.035)*(1-u)**2:Math.sin(Math.PI*u)**2
+    data[i]=shape*((air-bass)*(out?.29:.05)+Math.sin(phase)*(out?.093:.027))
+  }
+  const source=audio.createBufferSource()
+  source.buffer=b
+  source.connect(output)
+  source.start()
+}
+function featherPose(dt){
+  const home=perch(),f=feather
+  if(!f){
+    gl.uniform4fv(loc.quill,home)
+    gl.uniform4f(loc.plume,.46,0,0,0)
+    gl.uniform2f(loc.tickle,0,0)
+    return null
+  }
+  const t=now-f.at,drag=f.mode==='drag',sneeze=f.mode==='sneeze',catching=f.mode==='catch'
+  const blend=(a,b,u)=>a+(b-a)*u
+  const pulse=(a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
+  const ease=1-Math.exp(-dt*17)
+  const [px,py]=f.pointer
+  let z=.61,twist=0,spin=0,inflate=0,contact=0
+  if(drag){
+    const dx=(px-f.x)*ease,dy=(py-f.y)*ease
+    f.x+=dx;f.y+=dy
+    const speed=Math.min(1,Math.hypot(dx,dy)*.56/Math.max(.001,dt))
+    const x=Math.abs(f.x),y=f.y
+    const inside=x*x+(y-.02)**2*.84<.89&&y>-.86
+    const face=inside&&y>.29&&y<.92
+    const nose=face&&x<.209&&y>.455&&y<.84
+    const cheek=face&&!nose&&x>.19
+    const belly=inside&&y<=.29
+    if(inside&&!f.touched){
+      f.touched=true
+      host.eggMetrics.event("feather")
+    }
+    contact=inside?1:0
+    f.angle=blend(f.angle,.84-.47*f.x,ease)
+    f.curve=blend(f.curve,.065-.17*Math.tanh((dx+.6*dy)*10),ease)
+    f.belly=blend(f.belly,belly?.48+.52*speed:0,ease)
+    f.cheek=blend(f.cheek,cheek?1:0,ease)
+    f.wink=blend(f.wink,cheek?Math.sign(f.x):0,ease)
+    f.nose=blend(f.nose,nose?1:0,ease)
+    f.itch=Math.max(0,f.itch+(nose?1:-2.4)*dt)
+    f.rub=Math.max(0,f.rub+(belly?speed-.055:-1.35)*dt)
+    if(belly&&speed>.26&&now>f.laugh){
+      f.laugh=now+.29
+      if(audio?.state==='running')squish(487,660+105*Math.sin(now*14),.17,.055,.31)
+    }
+    if(rising===null&&f.itch>.27)letGo('sneeze')
+    else if(rising===null&&belly&&f.rub>1.13)letGo('catch')
+  }else{
+    f.belly*=1-ease;f.cheek*=1-ease;f.wink*=1-ease;f.nose*=1-ease
+  }
+  const giggle=f.belly*(.5+.5*Math.sin(22*now))
+  let press=.10*f.belly+.064*giggle,lean=-.18*f.wink+.08*f.belly*Math.sin(now*14)
+  let smile=.87*f.belly+.24*f.cheek,blink=0,gasp=.19*f.nose,nod=0,yaw=0,jump=0,wide=0
+  let look=1.28*Math.tanh(f.x*2),grip=[0,0],hands=f.belly
+  if(!drag){
+    const move=(target,u)=>{
+      f.x=blend(f.from[0],target[0],u)
+      f.y=blend(f.from[1],target[1],u)
+      f.angle=blend(f.from[2],target[2],u)
+      f.curve=blend(f.from[3],target[3],u)
+    }
+    if(sneeze){
+      // 两次吸气，中间短暂泄气；先闭眼，再低头喷出，最后才回弹。
+      const first=pulse(.02,.37,.38,.61),second=pulse(.50,1.07,1.31,1.47)
+      const inhale=.48*first+second
+      const burst=pulse(1.32,1.47,1.49,1.7),recover=pulse(1.51,1.73,1.76,2.12)
+      const quiver=.021*Math.sin(51*t)*pulse(.86,1.09,1.31,1.4)
+      inflate=inhale
+      press=-.064*inhale+.205*burst-.082*recover+.04*pulse(1.79,1.97,2,2.24)
+      nod=-.164*inhale+.34*burst-.087*recover
+      lean=quiver-.07*burst
+      gasp=.19+.43*first+.75*pulse(.52,1,1.03,1.25)+.81*burst-.19*ramp(t,1.6,1.85)
+      blink=Math.max(.39*first,.46*second,pulse(1.19,1.32,1.62,1.87),pulse(2,2.1,2.14,2.26))
+      jump=.096*recover
+      wide=.67*recover
+      smile=.48*pulse(2.18,2.5,2.76,3.11)
+      hands=pulse(.06,.68,1.76,2.31)
+      if(t>=.045&&t-dt<.045||t>=.56&&t-dt<.56)breathSound(false)
+      if(t>=1.36&&!f.burst){
+        f.burst=true
+        discover("sneeze")
+        host.eggMetrics.event("sneeze")
+        breathSound(true)
+      }
+      if(t>=1.84&&t-dt<1.84&&audio?.state==='running')squish(296,474,.19,.067)
+      move([.014,.576+.214*inhale,1.09,.066+quiver],ramp(t,0,.31))
+      contact=1-ramp(t,1.29,1.46)
+      const air=Math.max(0,t-1.36)
+      if(air>0){
+        const launch=1-(1-Math.min(1,air/.49))**3,land=ramp(air,.39,1.93)
+        const sway=Math.sin(8*air)*(1-land)
+        f.x=blend(.014+.82*launch+.16*sway,home[0],land)
+        f.y=blend(.755+Math.min(.92,originY/scale-.88)*launch,home[1],land)
+        f.angle=blend(1.04-1.64*launch+.77*sway,home[2],land)
+        f.curve=.076+.14*sway
+        twist=1.12*sway
+        z=blend(1.44,.46,land)
+        look=1.38*launch*(1-land)
+      }
+    }else if(catching){
+      const lift=pulse(.49,.97,1.68,2.06)
+      yaw=Math.PI*pulse(1.18,1.97,2.44,3.16)
+      spin=Math.PI*pulse(1.18,1.97,2.73,3.79)
+      move([0,.12+.16*lift,0,0],ramp(t,0,.40))
+      z=blend(1.27,1.17,lift)
+      grip=[pulse(.32,.62,2.15,2.4),pulse(.4,.71,2.08,2.34)]
+      hands=Math.max(hands,pulse(0,.17,2.32,2.62))
+      press+=.082*pulse(.25,.54,.56,.87)+.072*pulse(1.58,1.91,2.35,2.75)
+      smile+=.84*pulse(.51,.82,1.27,1.84)
+      nod=.17*pulse(.18,.46,.57,.84)
+      blink=pulse(3.07,3.2,3.23,3.38)
+      look=-1.12*pulse(2.86,3.23,3.6,4.1)
+      if(t>=.67&&t-dt<.67&&audio?.state==='running')squish(381,704,.25,.108,.41)
+      if(t>2.73){
+        const u=ramp(t,2.73,3.79)
+        f.x=home[0]*u
+        f.y=blend(.12,home[1],u)-.13*Math.sin(Math.PI*u)
+        f.angle=home[2]*u;f.curve=home[3]*u
+        z=blend(1.27,.46,u)+.14*Math.sin(Math.PI*u)
+      }
+    }else{
+      const u=ramp(t,0,.58)
+      move(home,u)
+      f.y+=.25*Math.sin(Math.PI*u)
+      z=blend(1.19,.46,u)
+      look*=1-u
+    }
+    if(t>(sneeze?3.31:catching?4.12:.59))feather=null
+  }
+  gl.uniform4f(loc.quill,f.x,f.y,f.angle,f.curve)
+  gl.uniform4f(loc.plume,z,twist,spin,catching?-1:contact)
+  gl.uniform2f(loc.tickle,f.wink,inflate)
+  function hand(i){
+    const side=i?1:-1
+    const u=hands*(catching?1:.91+.09*side*Math.sin(17*now))
+    const cover=sneeze?pulse(.33,1.13,1.31,1.56):0
+    const fling=sneeze?pulse(1.32,1.51,1.57,1.88):0
+    if(catching)return [.756-.20*u,-.205-.27*u,u]
+    return [.756-.26*u-.21*cover+.38*fling,-.205+.26*u+.39*cover+.13*fling,u]
+  }
+  return {hand,grip,press,lean,nod,yaw,jump,look,gasp,wide,smile,blink,x:f.x,y:f.y,contact}
+}
+
+const bubble=document.querySelector('#bubble')
+let reply=null,rising=null,lastQuestion='',streak=0
+function wakePretender(next=null){
+  reply.waking=true
+  reply.start=now-6.44
+  reply.next=next
+}
+function changeTool(tool){
+  asking=tool==='secondary'
+  if(!asking)return
+  if(hold?.offer)hold=null
+  quiet=taps=0
+  turnTarget=Math.round(turn.x/(2*Math.PI))*2*Math.PI
+  if(napAt!==null&&rising===null)rising=now
+}
+function askOracle(question){
+  if(!asking||busy||reply&&!reply.resting)return false
+  asking=false
+  host.select('primary')
+  bubble.removeAttribute('aria-label')
+  bubble.textContent=question
+  bubble.hidden=false
+  const text=bubble.textContent.normalize('NFKC').toLowerCase().replace(/\s+/g,'')
+  const key=text.replace(/[?!.。]+$/,'')||text
+  streak=key===lastQuestion?Math.min(5,streak+1):1
+  lastQuestion=key
+  const next={stage:streak,start:rising===null?now:rising+.56,yes:Math.random()<.5}
+  if(reply?.resting){
+    if(streak===5){
+      bubble.hidden=true
+      return true
+    }
+    wakePretender(next)
+  }else reply=next
+  busy=true
+  host.eggBusy(true)
+  touchSound(true)
+  return true
+}
+function answerPose(){
+  const {stage,yes}=reply
+  const flip=stage===4,hide=stage===5
+  const elapsed=now-reply.start
+  // 第二次多想一会儿，第三次拿到牌后犹豫。其余动作沿用原来的节奏。
+  const pause=stage===2?.66:stage===3?3.36:0
+  const wait=stage===2?.84:stage===3?1.44:0
+  const extra=Math.min(wait,Math.max(0,elapsed-pause))
+  // 背身装睡时停在松手之前，仍然随呼吸起伏。
+  const t=hide&&!reply.waking?Math.min(elapsed,6.44):elapsed-extra
+  reply.time=t
+  if(hide&&!reply.waking&&t>=5.6&&!reply.resting){
+    reply.resting=true
+    bubble.hidden=true
+    quiet=0
+  }
+  if(t>=(flip?4.1:3.7)&&!reply.shown){
+    reply.shown=true
+    discover("oracle")
+    host.eggMetrics.event("oracle")
+    const action=hide?'抱着牌装睡':flip?'把牌翻了过去':yes?'点头':'摇头'
+    bubble.setAttribute('aria-label',bubble.textContent+' 奶蛋'+action)
+    if(audio?.state==='running')squish(486,hide?183:flip?357:yes?782:295,.28,.105,yes?.5:.18)
+  }
+  // 托腮想一想，眼睛先看向旁边，身子再跟上。
+  const pulse=(a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
+  const ponder=pulse(.06,.43,1.02,1.42)
+  const fetch=pulse(1.4,2.12,2.49,3.32)
+  const put=hide?pulse(4.41,5.36,7.32,8.02):pulse(6.34,7.04,7.32,8.02)
+  const hold=pulse(2.17,2.46,7.04,7.29)
+  const up=pulse(3.22,3.81,5.96,6.48)
+  const lift=up+.10*pulse(3.56,3.75,3.76,4.04)
+  const beat=stage<4?Math.sin(13*(t-3.79))*pulse(3.77,3.93,4.45,4.85):0
+  let yaw=Math.PI*(fetch+put)+.14*ponder-.11*pulse(1.19,1.36,1.4,1.71)+(yes?0:.21*beat)
+  let lean=-.16*ponder+.09*pulse(1.32,1.66,1.83,2.06)-.065*pulse(2.54,2.84,2.91,3.37)
+  const dip=pulse(2.04,2.26,2.31,2.61)+pulse(6.95,7.13,7.18,7.43)
+  let press=.054*(fetch+put)+.052*dip+.055*pulse(3.05,3.29,3.31,3.63)-.026*pulse(3.42,3.74,3.76,4.02)
+  let blink=Math.max(pulse(.01,.09,.11,.23),pulse(1.06,1.16,1.18,1.31),pulse(5.06,5.16,5.2,5.35))
+  let look=.88*ponder+1.14*pulse(1.21,1.41,1.52,1.94)+.68*pulse(2.63,3.03,3.05,3.33)
+  // 两手先后搭到牌边，手稳了再转身。放回时先降到腹部再松手。
+  showCard=t>=2.15&&t<7.32
+  const grip=[pulse(2.14,2.37,7.12,7.31),hold]
+  const card=[-.50+.548*lift+.013*up*Math.sin(5*t),1.19,-.32+.24*lift,showCard?(yes?1:-1):0]
+  function hand(i){
+    const chin=i?0:pulse(.09,.52,.99,1.5)
+    const ready=pulse(1.8+i*.09,2.14+i*.09,7.23,7.66)
+    return [.756-.414*chin+.06*ready,-.205+.56*chin-.16*ready,Math.max(chin,ready)]
+  }
+  let glanceDown=0,nod=yes?.105*beat:0,smile=yes?.88*pulse(3.61,3.94,4.4,4.8):.23*up
+  if(stage===2){
+    const doubt=ramp(extra,0,.46)*(1-ramp(t,.66,1.08))
+    lean+=.45*doubt
+    look-=2*doubt
+    blink=Math.max(blink,ramp(extra,.11,.21)*(1-ramp(extra,.24,.37)))
+  }else if(stage===3){
+    const glance=ramp(extra,.13,.55)*(1-ramp(extra,1.03,1.41))
+    glanceDown=ramp(extra,.04,.27)*(1-ramp(extra,.86,1.17))
+    nod+=.23*glance
+    card[0]+=.13*glance
+    card[2]-=.13*glance
+    smile+=.08*glance
+    blink=Math.max(blink,ramp(extra,1.04,1.13)*(1-ramp(extra,1.16,1.30)))
+  }else if(flip){
+    // 先向前送出一小段，留足绕横轴翻面的空间，再把空白背面收回来。
+    const turnOver=ramp(t,3.68,4.44)
+    card[1]+=.24*pulse(3.52,3.92,4.21,4.59)
+    card[2]-=Math.PI*turnOver
+    const ignore=pulse(4.02,4.53,5.71,6.18)
+    look+=1.32*ignore
+    yaw+=.31*ignore
+    lean+=.15*ignore
+    blink=Math.max(blink,pulse(4.29,4.42,4.61,4.76))
+    smile=.14*ignore
+  }else if(hide){
+    // 第五次抱紧空白牌，背过身后保持双手握住，醒来才放回。
+    const hug=pulse(3.26,4.05,6.46,7.04)
+    const sleep=pulse(4.91,5.63,6.44,6.94)
+    const squeeze=pulse(3.83,4.25,4.36,4.76)
+    card[0]=-.50+.49*hug+.038*squeeze
+    card[1]=1.19-.085*hug+.069*pulse(3.31,3.65,3.7,4.17)
+    nod+=.095*squeeze
+    card[2]=-Math.PI-.32+.29*hug
+    lean+=.105*sleep
+    press+=sleep*(.086-.014*Math.sin(now*2.13))
+    blink=Math.max(blink,pulse(3.91,4.41,7.12,7.57))
+    smile=.33*hug+.38*squeeze
+    sleepLetters(now*2.13,sleep)
+  }
+  return {grip,card,hand,yaw,lean,press,blink,look,ponder,glanceDown,nod,smile,wide:pulse(1.15,1.32,1.41,1.65),
+    gasp:.40*pulse(1.15,1.34,1.4,1.65),jump:0}
+}
+// 两层声音只提供音色，音量由每帧蛋身的呼吸相位控制。吸气带一点鼻音，呼气只剩气流。
+let snore=null
+function snoreLayer(voice){
+  const rate=16000,b=audio.createBuffer(1,rate*3,rate),data=b.getChannelData(0)
+  let soft=0,low=0,air=0,drift=0,phase=0,flutter=0
+  for(let i=0;i<data.length;i++){
+    const t=i/rate
+    const n=2*Math.random()-1
+    soft+=.43*(n-soft)
+    low+=.15*(soft-low)
+    drift+=.016*(n-drift)
+    air+=.37*(soft-low-air)
+    const grain=air*.16
+    phase+=2*Math.PI*(162+8*Math.sin(4.19*t)+18*drift)/rate
+    flutter+=2*Math.PI*(22+3*Math.sin(6.28*t)+13*drift)/rate
+    const murmur=.026*Math.sin(phase)+.016*Math.sin(phase*2)+.009*Math.sin(phase*3)
+    const purr=.48+.52*(.5+.5*Math.sin(flutter))**2
+    data[i]=(voice?(murmur+grain*.74)*purr:grain*.32)*ramp(t,0,.009)*(1-ramp(t,2.99,3))
+  }
+  const source=audio.createBufferSource(),level=audio.createGain()
+  level.gain.setValueAtTime(0,audio.currentTime)
+  source.buffer=b
+  source.loop=true
+  source.connect(level).connect(output)
+  source.start()
+  return {source,gain:level.gain}
+}
+function hush(){
+  if(!snore)return
+  for(const {source,gain} of snore){
+    gain.setTargetAtTime(0,audio.currentTime,.016)
+    source.stop(audio.currentTime+.11)
+  }
+  snore=null
+}
+document.addEventListener('visibilitychange',()=>{
+  if(disposed)return
+  if(document.hidden){
+    cancelTouches()
+    hush()
+    silenceChime()
+    if(output)output.gain.setValueAtTime(0,audio.currentTime)
+    cancelAnimationFrame(raf)
+  }else{
+    setVolume(volume)
+    last=performance.now()
+    cancelAnimationFrame(raf)
+    raf=requestAnimationFrame(animate)
+  }
+})
+addEventListener('pagehide',hush)
+function breatheSound(phase,amount){
+  if(!volume||audio?.state!=='running'||document.hidden||amount<=0){hush();return}
+  snore??=[snoreLayer(true),snoreLayer(false)]
+  const flow=Math.cos(phase)
+  const amplitude=amount*(.86+.10*Math.sin(.47*phase)+.04*Math.sin(.73*phase))
+  snore[0].source.playbackRate.setTargetAtTime(1+.095*Math.sin(phase)+.025*Math.sin(.4*phase),audio.currentTime,.057)
+  snore[0].gain.setTargetAtTime(amplitude*Math.max(0,flow)**1.5,audio.currentTime,.042)
+  snore[1].gain.setTargetAtTime(amplitude*Math.max(0,-flow)**2,audio.currentTime,.065)
+}
+
+// 每轮四个梦，梦与梦之间留出几次安静的呼吸。
+let dream=null,dreams=[],breathPhase=0
+function dreamPose(pet,sleeping){
+  const d=dream
+  if(now<d.start)return null
+  if(d.kind===null){
+    if(wakeAt!==null||rising!==null)return null
+    if(pet||nestle>.1){d.start=now+2;return null}
+    if(!dreams.length)dreams=['tickle','rock','answer','scare']
+    d.kind=dreams.splice(Math.floor(Math.random()*dreams.length),1)[0]
+  }
+  const u=now-d.start
+  const scare=d.kind==='scare'
+  const duration=scare?8.8:5.6
+  if(u>duration){
+    dream={kind:null,start:now+6+Math.random()*4,calm:null}
+    return null
+  }
+  // 轻抚一旦被认出，松开后也会继续安静下来。拍灯的短按不计入安抚。
+  if(scare&&pet&&d.calm===null&&(!napHand?.still||now-napHand.at>.21)){
+    d.calm=now
+    host.eggMetrics.event("calm")
+  }
+  const since=d.calm===null?-1:now-d.calm
+  const calm=ramp(since,0,1.98)
+  const fade=sleeping*(rising===null?1:1-ramp(now-rising,0,.47))
+  const weight=fade*ramp(u,0,.72)*(1-ramp(u,duration-(scare?2.3:1.1),duration))
+  const pulse=(t,a,b,c,e)=>ramp(t,a,b)*(1-ramp(t,c,e))
+  const wave=Math.sin(u*4.55)
+  const hands=[[0,0],[0,0]]
+  let lean=0,tilt=0,nod=0,press=0,yaw=0,smile=0,gasp=0,sad=0,effort=0,uneasy=0
+  if(scare){
+    const flinch=(pulse(u,.5,.83,1.08,1.62)+pulse(u,2.58,2.96,3.31,3.97)+pulse(u,5,5.4,5.57,6.25))*(1-ramp(since,0,.52))
+    const shiver=(.25+.75*flinch)*(Math.sin(33*u)+.38*Math.sin(48*u))*(1-ramp(since,0,.59))
+    uneasy=1-calm
+    const guard=1-ramp(since,.31,1.86)
+    tilt=.072*guard+.013*shiver
+    sad=.98*uneasy
+    effort=(.48+.33*flinch)*(1-ramp(since,.09,1.19))
+    gasp=.105*flinch*uneasy
+    press=.041*guard+.009*shiver
+    nod=.14*guard+.053*flinch*uneasy
+    lean=-.14*guard+.03*shiver
+    yaw=-.17*guard+.036*shiver
+    for(let i=0;i<2;i++){
+      const close=(1-ramp(since,.25+i*.19,1.55+i*.29))*(.73+.27*ramp(u,.2+i*.24,.69+i*.24))
+      hands[i]=[-.218*close,.31*close+.039*shiver+.125*flinch*close*(i ? .38:1)]
+    }
+    smile=.74*pulse(since,1.03,2.07,2.83,4.1)
+  }else if(d.kind==='tickle'){
+    const laugh=pulse(u,.28,.82,1.57,2.18)+pulse(u,2.29,2.85,3.98,4.52)
+    const giggle=Math.sin(u*15)*.68+Math.sin(u*20)*.32
+    smile=.51+.49*laugh
+    gasp=.12+.28*laugh+.087*laugh*giggle
+    press=.026*laugh*giggle
+    tilt=.089*Math.sin(u*4.55-.57)
+    lean=-.12-.083*wave
+    nod=.09*giggle*laugh
+    for(let i=0;i<2;i++){
+      const bat=.5+.5*Math.sin(7.7*u+i*2.56)
+      hands[i]=[.11+.126*bat,.075+(.14+.32*laugh)*bat]
+    }
+  }else if(d.kind==='rock'){
+    const sway=Math.sin(u*3.68)*(.85+.15*Math.sin(u*1.64))
+    tilt=-.235*sway
+    lean=.055*sway-.105
+    yaw=.21*Math.sin(u*3.68-.45)
+    nod=-.05+.058*wave
+    press=.042*sway*sway
+    gasp=.27+.24*sway*sway
+    for(let i=0;i<2;i++){
+      const balance=(i?1:-1)*Math.sin(u*3.68-.78)
+      hands[i]=[.265-.064*balance,.165+.297*balance]
+    }
+  }else{
+    // 空手比划举牌。先托腮，再一前一后举起，点两下头才放回。
+    const think=pulse(u,.02,.69,1.23,1.87)
+    const yes=pulse(u,2.74,2.97,3.03,3.29)+pulse(u,3.35,3.61,3.69,4)
+    tilt=.094*think
+    yaw=-.29*think
+    lean=-.17*think
+    nod=-.10*think+.147*yes
+    smile=.66*pulse(u,2.16,2.82,4.05,4.93)
+    gasp=.22*think
+    for(let i=0;i<2;i++){
+      const lift=pulse(u-i*.16,1.66,2.46,3.94,4.83)
+      hands[i]=[.057*lift-(i?0:.175*think),.596*lift+(i?0:.46*think)+.045*yes]
+    }
+  }
+  return {hands,weight,lean,tilt,nod,press,yaw,smile,gasp,sad,effort,uneasy:uneasy*weight,comfort:weight*pulse(since,.4,1.62,2.15,3.45)}
+}
+
+function sleepLetters(breathPhase,opacity){
+  zzz.style.opacity=opacity
+  letters.forEach((z,i)=>{
+    const u=Math.max(0,breathPhase-2.1-i*1.76)/(2*Math.PI)%1
+    z.style.opacity=ramp(u,0,.12)*(1-ramp(u,.63,.94))
+    z.setAttribute('transform',`translate(${23+57*u+2.4*Math.sin(7*u)} ${88-74*u}) rotate(${12*Math.cos(8*u)}) scale(${.6+.63*u})`)
+  })
+}
+function napPose(dt){
+  const t=now-napAt,w=wakeAt===null?-1:now-wakeAt
+  const pulse=(time,a,b,c,d)=>ramp(time,a,b)*(1-ramp(time,c,d))
+  const sleeping=1-ramp(w,.045,.20)
+  const pet=napHand?.inside ? (napHand.still?ramp(now-napHand.at,.12,.37):1) : Number(now<nestleUntil)
+  nestle+=(pet-nestle)*(1-Math.exp(-dt*(pet>nestle?8:2.6)))
+  if(pet)cheek+=(Math.tanh(2.3*patX)-cheek)*(1-Math.exp(-dt*8))
+  // 眼皮先沉，点一下头又撑开。哈欠收尾后左右错开揉眼，最后才窝进草里。
+  const dip=pulse(t,.68,1.24,1.31,1.69)
+  const yawn=pulse(t,1.88,2.70,2.96,3.67)*sleeping
+  const rest=ramp(t,5.45,7.4)*sleeping
+  const lids=Math.max(.42*ramp(t,0,.89),pulse(t,.34,1.08,1.21,1.62),
+    pulse(t,1.85,2.48,4.63,5.18),ramp(t,5.29,6.38))
+  const dreamNow=dreamPose(pet,sleeping)
+  const weight=dreamNow?.weight||0,uneasy=dreamNow?.uneasy||0
+  if(t>=6.4)breathPhase+=dt*(2.13+.113*Math.sin(t*1.17)+.075*Math.sin(t*.68)+1.06*uneasy)
+  const depth=1-.43*uneasy
+  breatheSound(breathPhase,wakeAt===null&&rising===null?ramp(t,7.35,7.96)*depth*(1-.39*nestle):0)
+  const inhale=Math.sin(breathPhase)*depth
+  // 熟睡后随呼气冒出三个小 Z，惊醒时在睁眼前淡出。
+  if(t>=7.4&&w<.18){
+    sleepLetters(breathPhase,ramp(t,7.4,7.65)*(1-ramp(w,0,.12)))
+  }
+  const snuggle=Math.max(nestle*sleeping*(1-uneasy),.72*(dreamNow?.comfort||0))
+  // 被戳时先缩一下再蹬起，落地后余震衰减，眨两次眼才完全醒过来。
+  const jump=Math.max(0,1-((w-.285)/.177)**2)
+  const startle=pulse(w,.065,.18,.45,.83)
+  const land=pulse(w,.37,.49,.50,.67)
+  const blink=Math.max(lids*sleeping,pulse(w,.38,.465,.5,.62),pulse(w,.87,1.02,1.09,1.36))
+  const lean=weight*(dreamNow?.lean||0)+.044*rest+.064*dip*sleeping+.22*cheek*snuggle-.12*patX*startle
+  const press=weight*(dreamNow?.press||0)+(.063*dip+.012*ramp(t,.63,1.36))*sleeping-.05*yawn
+    +rest*(.036-.010*inhale)+.009*snuggle+.057*pulse(w,0,.055,.06,.115)-.063*jump+.103*land-.023*pulse(w,.59,.72,.76,.97)
+  const nod=weight*(dreamNow?.nod||0)+.16*dip*sleeping-.11*yawn+.105*rest+.063*snuggle-.104*jump+.094*land
+  function hand(i){
+    const side=i?1:-1
+    const u=t-i*.49
+    const fold=1-ramp(w-i*.018,.055,.224)
+    const rub=pulse(u,3.04,3.68,4.12,4.86)*fold
+    const tuck=ramp(u,4.11,5.97)*fold
+    const lift=ramp(u,3.0,3.44)*fold
+    const twitch=(1-weight)*rest*pulse((t-7+i*4.4)%10,1.05,1.26,1.32,1.78)
+    const up=pulse(w-i*.018,.055,.224,.39,.85)
+    const x=.756-.39*rub+.012*tuck+.054*rub*Math.sin(16*u)+.16*up
+    const y=-.205+.916*rub+(-.024+.062*side+.016*inhale)*tuck+.047*rub*Math.cos(16*u)+.076*twitch+.11*snuggle*side*cheek+.54*up
+    const reach=Math.min(1,lift+up)*(1-.71*rest*(1-weight))
+    if(!dreamNow)return [x,y,reach]
+    const [dx,dy]=dreamNow.hands[i]
+    return [x+weight*dx,y+weight*dy,reach]
+  }
+  const glow=1+.055*rest*inhale+.14*jump-.12*land+.06*pulse(w,.55,.7,.74,.94)
+  return {glow,blink,lean,press,nod,jump:.206*jump,hand,rest,wide:startle,
+    dreamTilt:-.094*rest*(1-weight)+weight*(dreamNow?.tilt||0),yaw:weight*(dreamNow?.yaw||0),worry:weight*(dreamNow?.sad||0),effort:weight*(dreamNow?.effort||0),
+    smile:Math.max(.77*snuggle,weight*(dreamNow?.smile||0)),
+    gasp:Math.max(.98*yawn,.79*startle,weight*(dreamNow?.gasp||0),.107*rest*(1-inhale)*(1-uneasy)),
+    look:patX*pulse(w,.26,.67,.93,1.62)}
+}
+// 单指在手掌上停住或向上牵才接管。横拉、下压和双指继续捏蛋身。
+function grabHand(id,side,sx,sy,dx=0,dy=0){
+  host.eggMetrics.event("hand")
+  const again=hold?.open.x||0
+  hold={id,side,sx,sy,dx,dy,start:now,free:null,land:null,offer:false,
+    x:spring(),y:spring(),angle:spring(),load:spring(),palmX:spring(),palmY:{x:.27*again,v:0},
+    open:{x:again,v:0},hug:spring(),impact:spring(),speed:0,highest:0,still:0}
+  for(const f of fingers){
+    f.down=null
+    f.pad=false
+    f.age=Infinity
+  }
+  lastFlick=null
+  taps=quiet=0
+  turnTarget=Math.round(turn.x/(2*Math.PI))*2*Math.PI
+  if(audio?.state==='running')squish(337,452,.14,.053)
+}
+function dropHand(normal){
+  const h=hold
+  if(h.free!==null){h.again=false;h.offer=false;return}
+  h.id=null
+  h.free=now
+  h.release=h.tip
+  h.again=normal&&now-h.start>.6&&Math.random()<.4
+  h.y.v=Math.min(1.05,Math.max(-3.8,h.y.v*.44))
+  if(audio?.state==='running'&&normal)squish(284,440+h.load.x*142,.19,.079)
+}
+function moveHand(dt){
+  const h=hold,s=h.side,held=h.free===null
+  const pull=held?Math.max(0,h.dy):0
+  const limit=Math.min(1.65,originY/scale-.97)
+  const height=limit*Math.tanh(Math.max(0,pull-.52)/(limit+.06))
+  const lift=ramp(pull,.1,.77)
+  const dx=held?1.65*Math.tanh(h.dx/1.65):0
+  const track=step(h.palmX,dx,34,.81,dt)
+  step(h.palmY,held?Math.max(-.34,Math.min(limit+.98,h.dy)):0,held?35:10,.76,dt)
+  const tension=step(h.load,lift,held?21:11,.79,dt)
+  step(h.x,dx*(.38+.31*lift)+.145*s*tension+.17*s*h.hug.x,12,.66,dt)
+  step(h.angle,.245*s*tension-.33*(track-h.x.x)-.12*h.x.x,12,.54,dt)
+  const still=held&&Math.abs(h.dy)<.13&&Math.abs(h.dx)<.16
+  h.still=still?h.still+dt:0
+  step(h.hug,ramp(h.still,1.32,1.9),h.still?14:22,.95,dt)
+  if(held){
+    if(h.highest<.04&&height>=.04&&audio?.state==='running')squish(263,496,.28,.08,.24)
+    h.highest=Math.max(h.highest,height)
+    step(h.y,height,17,.88,dt)
+    if(h.y.x<0)h.y.x=h.y.v=0
+  }else if(h.land===null){
+    h.y.v-=16*dt
+    h.y.x+=h.y.v*dt
+    if(h.y.x<=0){
+      h.speed=Math.min(1,-h.y.v/5.1)
+      h.land=now
+      h.y.x=h.y.v=0
+      h.impact.v=7.6*h.speed
+      if(h.speed>.2&&audio?.state==='running')squish(226-68*h.speed,108,.18,.125*h.speed,.43)
+    }
+  }else{
+    const t=now-h.land
+    h.y.x=.068*h.speed*Math.sin(Math.PI*ramp(t,.139,.361))
+    if(h.again&&t>.89)h.offer=true
+    if(t>(h.again?2.45:.89)){hold=null;return}
+  }
+  step(h.impact,0,20,.43,dt)
+  const show=h.offer?ramp(now-h.land,.89,1.21)*(1-ramp(now-h.land,1.98,2.4)):0
+  step(h.open,held?1:Math.max(show,1-ramp(now-h.free,.04,.51)),21,.94,dt)
+}
+function heldPose(){
+  const h=hold
+  if(!h)return null
+  const t=now-h.start,s=h.side,load=Math.max(0,Math.min(1,h.load.x)),open=h.open.x,hug=h.hug.x
+  const land=h.land===null?-1:now-h.land
+  const thud=h.speed*ramp(land,-.02,.06)*(1-ramp(land,.11,.24))
+  const focus=open*(1-ramp(t,.29,.64))*(1-load)
+  const offer=h.offer?open:0
+  const blink=Math.max(thud,hug,open*(1-load)*ramp(t,.38,.45)*(1-ramp(t,.47,.57)))
+  const smile=open*(1-focus)*(1-Math.min(1,load))*(.07+.93*hug+.54*offer)
+  const press=h.impact.x-.046*load+.033*hug
+  const jump=h.y.x,angle=h.angle.x-.078*s*hug
+  const room=originY/scale-.12
+  const zoom=Math.min(1,(room+1-jump)/(2.27+Math.max(0,-2.26*press)))
+  const c=Math.cos(angle),a=Math.sin(angle)
+  const depth=[]
+  function hand(i){
+    const side=i?1:-1
+    const near=s===side
+    let x,y,z
+    if(near){
+      // 从指尖反算倾斜、抬高后的掌心。大幅拖出时逐渐收紧，避免把手拉成细线。
+      const tx=(1.018*s+h.palmX.x-h.x.x)/zoom
+      const ty=(.60+h.palmY.x-jump)/zoom-1+.089
+      x=Math.max(.27+.32*hug,Math.min(1.36,s*(c*tx+a*ty)))
+      y=Math.max(-.61,Math.min(1.08,c*ty-a*tx))+.27*offer
+      z=.54+.36*load+.44*hug+.11*offer
+      if(h.free===null)h.tip=[x,y,z]
+      else if(h.release){
+        const recoil=1-ramp(now-h.free,.026,.42)
+        x+=(h.release[0]-x)*recoil
+        y+=(h.release[1]-y)*recoil
+        z+=(h.release[2]-z)*recoil
+      }
+    }else{
+      x=1.018+.18*load-.15*Math.tanh(s*h.x.v)-1.29*hug
+      y=-.437+.32*load-.14*Math.tanh(s*h.x.v)+.16*thud-.136*hug
+      z=.375+.29*load+.74*hug
+    }
+    depth[i]=.352+(z-.352)*open
+    return [1.058+(x-1.058)*open,-.468+(y+.468)*open,open]
+  }
+  return {hand,depth,carry:[h.x.x,angle,zoom,s*load],jump,press,blink,smile,
+    nod:-.104*focus-.102*hug-.076*thud,look:s*focus,glanceDown:focus,
+    wide:Math.max(.91*load,h.speed*ramp(land,.15,.31)*(1-ramp(land,.48,.78))),
+    gasp:Math.max(.8*load,.44*h.speed*ramp(land,.15,.31)*(1-ramp(land,.48,.78)))}
+}
+
+canvas.onpointerdown=e=>{
+  if(hold){
+    if(hold.id!==null){
+      // 停在手上再放下第二指，也能转为双指捏。离窝后不接受另一只手指抢走抓点。
+      if(hold.highest>0||e.button!==0||!hit(e))return
+      const h=hold
+      hold=null
+      Object.assign(fingers[0],{down:h.id,p:[.88*h.side,-.35,.33],pet:false,age:.35,
+        side:.88*h.side,cx:h.sx+scaleX*h.dx,cy:h.sy-scale*h.dy,dx:0,dy:0,pad:false})
+      fingers[0].sx=fingers[0].cx
+      fingers[0].sy=fingers[0].cy
+    }else if(hold.land===null||now-hold.land<.35)return
+    const [x,y]=featherPoint(e)
+    if(hold?.offer&&hold.open.x>.5&&e.button===0&&Math.hypot(x-hold.side*1.018,y+.12)<.25){
+      canvas.setPointerCapture(e.pointerId)
+      touchSound(true)
+      grabHand(e.pointerId,hold.side,e.clientX,originY+.4*scale,0,y+.4)
+      return
+    }
+    hold=null
+  }
+  if(asking){asking=false;host.select('primary');return}
+  if(reply){
+    if(reply.resting&&!reply.waking&&e.button===0&&hit(e)){
+      streak=0
+      wakePretender()
+      touchSound(true)
+    }else if(reply.stage<5&&reply.time>4.86&&reply.time<5.96){
+      reply.start-=5.96-reply.time
+      reply.time=5.96
+    }
+    return
+  }
+  if(feather||rising!==null)return
+  if(e.button===0&&!busy&&!orbit&&!napHand&&!fingers.some(f=>f.down!==null)&&takeFeather(e))return
+  if(napHand){napHand.still=false;return}
+  if(e.button!==0||orbit||together())return
+  quiet=0
+  canvas.setPointerCapture(e.pointerId)
+  const p=hit(e)
+  if(p){streak=0;host.feedback()}
+  if(fallen!==null){
+    if(p&&!helper)helper={id:e.pointerId,y:e.clientY}
+    return
+  }
+  if(!p){
+    if(cryAt!==null||thanksAt!==null)return
+    taps=0
+    lastFlick=null
+    if(fingers.every(f=>f.down===null))orbit={id:e.pointerId,x:e.clientX,yaw:turnTarget}
+    return
+  }
+  if(napAt!==null){
+    if(wakeAt===null){
+      napHand={p,id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,at:now,still:true}
+      strokeNap(e)
+      touchSound(true)
+      return
+    }
+    if(now-wakeAt<.54)return
+    napAt=wakeAt=null
+  }
+  if(thanksAt!==null)return
+  if(cryAt!==null){
+    if(fingers.some(f=>f.down!==null))return
+    const f=fingers[0]
+    Object.assign(f,{down:e.pointerId,pet:true,onHead:false,stroke:0,age:Infinity})
+    movePet(f,e)
+    return
+  }
+  if(!onLamp(p))discover("squish")
+  if(fingers.every(f=>f.down===null))touchSound(onLamp(p))
+  const residual=f=>f.pressure.x+Math.abs(f.x.x)+Math.abs(f.y.x)
+  const f=fingers.filter(f=>f.down===null).sort((a,b)=>residual(a)-residual(b))[0]
+  f.side=p[0]*Math.cos(turn.x)+p[2]*Math.sin(turn.x)
+  Object.assign(f,{p,pet:false,short:true,canFlick:true,peak:null,unit:Math.min(scale,210),moved:e.timeStamp,start:e.timeStamp,down:e.pointerId,age:0,cx:e.clientX,cy:e.clientY,sx:e.clientX,sy:e.clientY,dx:0,dy:0})
+  // 拾取的是形变前的模型坐标，只有掌垫起手才可能牵手。
+  const pad=Math.hypot((Math.abs(p[0])-.87)*1.42,(p[1]+.33)*1.17,p[2]-.40)
+  f.pad=!together()&&pad<.29&&reach.x<.04&&Math.abs(rock.x)+balance.x<.04&&Math.cos(turn.x)>.80
+  f.x=spring();f.y=spring();f.pressure={x:.105,v:f.pad?0:8}
+  if(together()){
+    lastFlick=null
+    span=distance()
+    taps=0
+    for(const g of fingers)g.pad=g.short=g.canFlick=false
+  }
+}
+canvas.onpointermove=e=>{
+  if(hold?.id===e.pointerId){
+    hold.dx=(e.clientX-hold.sx)/scaleX
+    hold.dy=(hold.sy-e.clientY)/scale
+    return
+  }
+  if(feather?.id===e.pointerId&&feather.mode==='drag'){
+    feather.pointer=featherPoint(e)
+    return
+  }
+  if(napHand?.id===e.pointerId){strokeNap(e);return}
+  if(helper?.id===e.pointerId){
+    if(!assist&&helper.y-e.clientY>.24*scale&&now-fallen<1.43){
+      assist={start:now,angle:Math.abs(rock.x)}
+      if(audio?.state==='running')squish(281,476,.145,.082)
+    }
+    return
+  }
+  if(orbit?.id===e.pointerId){turnTarget=orbit.yaw+(e.clientX-orbit.x)*1.62/scale;return}
+  const f=fingers.find(f=>f.down===e.pointerId)
+  if(!f)return
+  if(f.pet){if(cryAt!==null)movePet(f,e);return}
+  if(f.moved===f.start&&e.timeStamp-f.start>135)f.canFlick=false
+  if(e.clientX!==f.cx)f.moved=e.timeStamp
+  f.cx=e.clientX;f.cy=e.clientY
+  if(Math.hypot(f.cx-f.sx,f.cy-f.sy)>tapSlop()){f.short=false;taps=0}
+  f.dx=(f.cx-f.sx)/scaleX;f.dy=(f.sy-f.cy)/scale
+  const ms=e.timeStamp-f.start
+  if(f.pad){
+    if(f.dy>.105&&f.dy>Math.abs(f.dx)*1.12){
+      grabHand(f.down,Math.sign(f.p[0]),f.sx,f.sy,f.dx,f.dy)
+      return
+    }
+    if(Math.abs(f.dx)>.085||f.dy<-.085)f.pad=false
+  }
+  const slowStart=ms>90&&Math.abs(f.cx-f.sx)<.0015*ms*f.unit
+  const vertical=Math.abs(f.dy)>.17&&Math.abs(f.dy)>Math.abs(f.dx)
+  if(f.peak?ms-f.peak.ms>flickWindow:slowStart||vertical)f.canFlick=false
+  flick(f,e)
+}
+function release(e){
+  if(hold?.id===e.pointerId){dropHand(e.type==='pointerup');return}
+  if(feather?.id===e.pointerId&&feather.mode==='drag'){letGo();return}
+  if(napHand?.id===e.pointerId){
+    if(e.type==='pointerup'){
+      strokeNap(e)
+      if(napHand.still&&e.timeStamp-napHand.start<=210){
+        patAt=now
+        // 缩成一团时头会埋到胸前，调灯仍要拍在上方。
+        if((originY-napHand.y)>.38*scale&&tapLamp(napHand.p)){napHand=null;return}
+        silenceChime()
+        wakeAt=now
+        host.eggMetrics.event("wake")
+        blinkAt=now+3.6
+        if(audio?.state==='running')squish(287,702,.26,.117,.53)
+      }else if(napHand.inside){
+        nestleUntil=now+.14
+        host.eggMetrics.event("nestle")
+      }
+    }
+    napHand=null
+    return
+  }
+  if(helper?.id===e.pointerId){helper=null;return}
+  if(orbit?.id===e.pointerId)orbit=null
+  const f=fingers.find(f=>f.down===e.pointerId)
+  if(!f)return
+  f.down=null
+  if(f.pet)return
+  if(e.type==='pointerup'&&flick(f,e))return
+  lastFlick=null
+  const lit=tap(f,e)
+  if(!lit&&e.type==='pointerup'&&fingers.every(g=>g.down===null)){
+    host.eggMetrics.event(f.short&&e.timeStamp-f.start<=210?"tap":"squish")
+    liftSound(f)
+  }
+  if(surprise.x>.65)blinkAt=now+.51
+  // 快速甩手时收住向外的速度，保留已经拉出的形状慢慢收回。
+  f.x.v*=.18;f.y.v*=.18;f.pressure.v*=.25
+  const other=fingers.find(g=>g.down!==null)
+  if(other){
+    other.sx=other.cx;other.sy=other.cy
+    other.dx=other.dy=0
+  }
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
+addEventListener('blur',cancelTouches)
+function lightNest(dt,nap,bend){
+  if(!textureReady||(!night&&!dark))return
+  dark=Math.min(1,Math.max(0,dark+(night?1:-1)*dt*1.7))
+  const power=[0,.31,.62,1][level]
+  core+=(power-core)*(1-Math.exp(-dt*12))
+  shell+=(core*core-shell)*(1-Math.exp(-dt*6))
+  if(!dark||(!level&&core+shell<.001))core=shell=0
+  const pulse=nap?.glow??1
+  gl.uniform3f(loc.lamp,dark,core*pulse,shell*pulse)
+  gl.uniform1f(loc.bend,bend)
+  straw.style.opacity=1-dark
+}
+function animate(ms){
+  if(disposed||gl.isContextLost()||document.hidden)return
+  const resting=cryAt===null&&thanksAt===null&&reach.x<.005
+  const idle=!hold&&resting&&!rock.x&&!rock.v&&balance.x<.002&&!orbit&&fingers.every(f=>f.down===null&&f.pressure.x<.001)&&Math.abs(turn.x-turnTarget)<.001
+  raf=requestAnimationFrame(animate)
+  const calm=idle&&!feather&&(!reply||reply.resting&&!reply.waking)&&!napHand&&wakeAt===null
+  if(ms-last<(calm?31:15))return
+  const delta=Math.min(.05,(ms-last)/1000)
+  now+=delta;last=ms
+  if((wakeAt!==null&&now-wakeAt>1.64)||(rising!==null&&now-rising>.56)){
+    wakeAt=rising=napAt=null
+    zzz.style.opacity=0
+  }
+  if(reply?.time>8.04){
+    reply=reply.next
+    if(reply)reply.start=now
+    else{
+      bubble.hidden=true
+      quiet=0
+      blinkAt=now+3.6
+    }
+  }
+  const wasBusy=busy
+  busy=!!reply&&(!reply.resting||reply.waking)||!!hold&&!hold.offer||!!feather||fallen!==null||balance.x>.03||Math.abs(rock.x)>.025||cryAt!==null||thanksAt!==null||wakeAt!==null||!!napHand||!!orbit||fingers.some(f=>f.down!==null)
+  if(busy!==wasBusy)host.eggBusy(busy)
+  if(napAt===null){
+    quiet=idle&&!asking&&!reply&&!feather?quiet+delta:0
+    if(quiet>=10){
+      napAt=now
+      dream={kind:null,start:now+12,calm:null}
+      breathPhase=-Math.PI/2
+      quiet=nestle=cheek=0
+    }
+  }
+  for(const f of fingers){
+    if(f.pad&&!f.pet&&f.down!==null&&f.short&&f.age>=.23)grabHand(f.down,Math.sign(f.p[0]),f.sx,f.sy,f.dx,f.dy)
+  }
+  const pair=together()
+  for(let rem=delta;rem>0;rem-=1/160){
+    const dt=Math.min(rem,1/160)
+    wobble(dt)
+    if(hold)moveHand(dt)
+    let squash=0,bend=0,contact=0,touched=0,tug=0,sidePull=0
+    const squeeze=pair ? .335*Math.tanh((span-distance())*1.24):0
+    step(pinch,squeeze,pair?24:8.8,.86,dt)
+    step(turn,turnTarget,cryAt!==null||fallen!==null?8:28,.98,dt)
+    for(const f of fingers){
+      const held=!f.pet&&(f.down!==null||f.age<.061)
+      if(held)f.age+=dt
+      if(held&&f.age>.21)taps=0
+      const top=Math.max(0,(f.p[1]-.14)/.86)
+      const inward=Math.max(0,-f.dy)
+      const pull=Math.hypot(f.dx,f.dy)
+      // 连拍时只浅浅按下头顶，防止回弹前下一拍落在轮廓外。长按再逐渐压深。
+      const depth=f.pad&&held ? .14:f.short&&onLamp(f.p) ? .21+.79*ramp(f.age,.15,.31):1
+      const weight=depth*(.74+.26*(1-Math.exp(-f.age*5)))/(1+1.8*pull)
+      const side=pair?0:Math.max(0,Math.min(1,(Math.sign(f.dx)*f.side-.24)/.49))
+      const reach=.78*Math.tanh(f.dx*1.42)
+      // 只把朝外拉的那一侧放大。接近屏幕边缘时先让整段拉伸减速，保持末端圆润。
+      const room=(f.dx<0?originX:innerWidth-originX)/scaleX
+      const limit=Math.min(1.49,room-.72+.43*(1-Math.abs(f.side)))
+      const quick=f.canFlick&&Math.abs(f.dx)>1.3*Math.abs(f.dy)
+        ? ramp(Math.abs(f.dx)/Math.max(.04,f.age),1.85,3.2)*(1-ramp(f.age,.2,flickWindow/1000)):0
+      const dragX=(reach+side*(limit*Math.tanh(f.dx*1.48/limit)-reach))*(1-.84*quick)
+      step(f.pressure,held?weight*(pair ? .64:1):0,held?42:7.7,held ? .9:.98,dt)
+      step(f.x,held?dragX*(pair ? .21:1):0,held?38:7.4,held ? .84:.92,dt)
+      step(f.y,held ? .72*Math.tanh(f.dy*1.5)*(f.dy<0?1-.72*top:1)*(pair ? .50:1):0,held?35:8.2,held ? .8:.9,dt)
+      // 看表面实际形变，按住不动仍是轻捏。左右以奶蛋自身为准。
+      const tension=ramp(Math.hypot(f.x.x,f.y.x),.15,.60)
+      if(f.pressure.x>contact){
+        contact=f.pressure.x
+        touched=pair?0:f.p[0]
+      }
+      if(tension>tug){
+        tug=tension
+        sidePull=Math.tanh(f.p[0]*3)*tug
+      }
+      if(held){
+        squash+=depth*(.078+.132*top+.238*top*Math.tanh(inward*1.4)-.107*Math.tanh(Math.max(0,f.dy)))*(pair ? .47:1)
+        // 手机上留给指尖的距离短，腹部多铺开一点，拉动侧仍跟着指尖走。
+        const brace=side*Math.max(0,2.15-room)*Math.tanh(pull*1.6)
+        squash+=.185*brace*(1-quick)
+        bend+=(.17+.46*quick-.48*brace*(1-quick))*Math.tanh(f.dx*1.24)*(pair ? .4:1)
+      }
+    }
+    step(press,squash,squash?20:9.5,squash ? .79:.87,dt)
+    step(lean,bend,bend?16:8.8,.83,dt)
+    const tight=ramp(press.x+.85*pinch.x,.21,.35)
+    const stretch=Math.max(tug,ramp(-pinch.x,.07,.24))*(1-tight)
+    step(surprise,stretch,stretch>surprise.x?34:14,.92,dt)
+    step(look,sidePull*(1-tight),24,.93,dt)
+    step(squeezeFace,tight,22,.9,dt)
+    step(joy,Math.max(ramp(contact,.09,.57),tight),25,.96,dt)
+    for(let i=0;i<2;i++){
+      const near=(i?1:-1)*(stretch>.1?sidePull:touched)
+      const raised=Math.max(joy.x*(.91+.10*near),tight,stretch)
+      step(hands[i],raised,raised>hands[i].x?13+near*5:8.8,.62,dt)
+    }
+  }
+  if(fingers.some(f=>f.down!==null&&!f.pet))rubSound(pair)
+  const {t,happy,sob,wet,away,soothe,wipe,love,sadEyes}=emotion(delta)
+  const sad=pout.x
+  if(happy>0){
+    const up=ramp(happy,0,1.65)
+    heart.style.width=.31*scale+'px'
+    heart.style.left=originX+scaleX*((petX>0?-.65:.34)+.062*Math.sin(5*happy))+'px'
+    heart.style.top=Math.max(8,originY-scale*(1.26+.47*up))+'px'
+    heart.style.opacity=ramp(happy,.1,.31)*(1-ramp(happy,1.09,1.61))
+    heart.style.transform='rotate(12deg) scale('+(.6+.42*ramp(happy,.09,.37)+.09*Math.sin(happy*11))+')'
+  }
+  if(now>blinkAt+.24)blinkAt=now+3.3+Math.random()*3.7
+  const down=fallen===null?-1:now-fallen
+  const strain=assist?0:ramp(down,.54,.73)*(1-ramp(down,.93,1.13))+ramp(down,1.32,1.56)*(1-ramp(down,1.72,1.88))
+  const surprised=balance.x*(1-ramp(down,.10,.46))*(assist ? .12:1)
+  const answer=reply?answerPose():null
+  const play=featherPose(delta)
+  const pose=napAt===null?answer||play||heldPose():napPose(delta)
+  if(rising!==null){
+    const fade=1-ramp(now-rising,0,.54)
+    for(const k of ['lean','press','blink','nod','smile','gasp'])pose[k]*=fade
+    zzz.style.opacity=fade*Number(now-napAt>=7.4)
+  }
+  gl.uniform4fv(loc.card,answer?.card||[0,0,0,0])
+  gl.uniform2fv(loc.grip,pose?.grip||[0,0])
+  gl.uniform1f(loc.ponder,answer?.ponder||0)
+  gl.uniform1f(loc.glanceDown,pose?.glanceDown||0)
+  const wide=Math.max(pose?.wide||0,surprised,ramp(surprise.x,.025,.67))
+  const gasp=Math.max(pose?.gasp||0,.73*surprised,ramp(surprise.x,.38,.96))
+  const effort=Math.max(pose?.effort||0,strain,ramp(squeezeFace.x,0,1))
+  const smile=Math.max(pose?.smile||0,love,assist?balance.x*ramp(now-assist.start,0,.28):0,ramp(joy.x,.08,.90)*(1-wide)*(1-ramp(sad,.03,.52)))
+  const blink=pose?pose.blink:Math.max(ramp(down,-.07,.04)*(1-ramp(down,.11,.26)),sadEyes,ramp(huddle.x,.6,.9),Math.exp(-((now-blinkAt)**2)/.0045)*(1-wide))
+  const gaze=pose?pose.look:.78*Math.sin(rock.x)+look.x*wide+sad*(away*.96+petX*.56)
+  const poses=hands.flatMap((hand,i)=>{
+    const near=(i?1:-1)*gaze
+    const u=hand.x,lag=Math.tanh(hand.v*.13)
+    return [(-.20+.14*wide+.14*near-.05*effort)*u+.062*lag,
+            (.48-.26*wide-.30*near+.05*effort)*u-.044*lag+.011*Math.sin(now*2.15-.56),
+            (.388+.03*effort-.05*near)*u]
+  })
+  const raised=ramp(reach.x,.36,1)
+  const palms=[0,1].flatMap(i=>{
+    if(pose){
+      const hand=pose.hand(i)
+      if(rising!==null)hand[2]*=1-ramp(now-rising,0,.54)
+      return hand
+    }
+    const w=wipe(i)
+    const side=i?1:-1
+    const guard=huddle.x+side*.018*huddle.v
+    const sweep=ramp(t-i*.61,7.03,7.56)
+    // 往额头摸时双手从脸颊两侧绕过眼睛，靠近手指的一边先抬。
+    const hug=love*petHeight*(.75+.25*side*petX)*(1-ramp(happy,.76,1.28))
+    const x=.756+raised*(-.171-.27*guard-w*(.35-.26*sweep)-.276*love+side*petX*.065*love+.211*hug)
+    const y=-.205+raised*(.335+.64*guard+.57*w+(.19+.087*side*petX)*love+.455*hug
+      -.16*away-.14*soothe*(1-love)+.018*sob)
+    const wave=balance.x
+    const follow=side*Math.tanh(rock.v*.17)
+    return [x+wave*(.167-.058*follow),y+wave*(.41-.29*follow-.24*side*Math.sin(rock.x)),Math.max(reach.x,wave)]
+  })
+  const squash=press.x+(pose?.press||0)+.063*sad+.012*sob+.026*petDepth
+  const bend=lean.x+(pose?.lean||0)+tilt.x+.018*sob
+  const offset=rollPose(down,squash,bend)
+  gl.uniform1f(loc.dreamTilt,pose?.dreamTilt||0)
+  gl.uniform4fv(loc.carry,pose?.carry||[0,0,0,0])
+  if(pose?.depth)gl.uniform3fv(loc['prop[0]'],[0,0,pose.depth[0],0,0,pose.depth[1]])
+  lightNest(delta,pose,bend)
+  gl.uniform3fv(loc['palm[0]'],palms)
+  gl.uniform3fv(loc.handPose,poses)
+  gl.uniform4f(loc.drops,Math.max(0,t-1.08)%1.66/1.66,Math.max(0,t-1.69)%1.66/1.66,
+    1-ramp(t,7.09,7.37),1-ramp(t,7.70,7.98))
+  for(const [name,value] of Object.entries({sleepy:napAt!==null?1:0,sad:pose?.worry||sad,wet,yaw:turn.x-peek.x+(pose?.yaw||0),press:squash,pinch:pinch.x,lean:bend,breath:Math.sin(now*2.15)*.0055*(1-(pose?.rest||0)),blink,smile,gasp,look:gaze,effort,wide}))gl.uniform1f(loc[name],value)
+  gl.uniform2f(loc.napPose,pose?.nod||0,pose?.jump||0)
+  if(play?.contact)gl.uniform3f(loc.petTouch,play.x,play.y,.20*play.contact)
+  else gl.uniform3f(loc.petTouch,patX,patY,petDepth)
+  gl.uniform4fv(loc.point,fingers.flatMap(f=>[...f.p,f.pressure.x]))
+  gl.uniform4fv(loc.drag,fingers.flatMap(f=>[f.x.x,f.y.x,0,0]))
+  shadow.style.opacity=(1-dark)*(pose?.carry?Math.exp(-2.5*pose.jump):1-2*(pose?.jump||0))
+  shadow.style.transform='translate(-50%,-50%) translateX('+(offset+(pose?.carry?.[0]||0))*scaleX+'px) scaleX('+(1+.59*(pose?squash:press.x)-.37*pinch.x+.23*Math.abs(rock.x))+')'
+  draw()
+}
+function dispose(){
+  host.eggMetrics.flush()
+  if(disposed)return
+  disposed=true
+  cancelAnimationFrame(raf)
+  hush()
+  audio?.close().catch(()=>{})
+  document.body.style.removeProperty('--nest')
+}
+canvas.addEventListener('webglcontextlost',()=>{
+  if(!disposed&&scene.frame.isConnected)host.classicEgg()
+})
+function setDay(){
+  document.body.style.setProperty('--nest','url("'+day.src+'")')
+}
+decoded.then(ok=>{
+  if(!ok||disposed)return
+  setDay()
+  if(scene.light&&!navigator.connection?.saveData&&day.src.includes('/light-v51/')){
+    day.onload=setDay
+    setTimeout(()=>{if(!disposed)scene.upgrade(day,'../assets/images/bg-egg-day.webp')},1800)
+  }
+  setNight(scene.night)
+  animate(32)
+  host.eggMetrics.probe(true)
+  host.eggMetrics.ready("egg")
+  scene.ready({
+    canvas,night:setNight,volume:setVolume,tool:changeTool,askOracle,dispose,
+    draw:resizeBody,
+    background(ctx,pad,w,h){
+      const fit=Math.max(w/day.width,h/day.height)
+      const dw=day.width*fit,dh=day.height*fit
+      ctx.drawImage(day,(dw-w)*.48/fit,(dh-h)*.66/fit,w/fit,h/fit,pad,pad,w,h)
+      draw()
+    }
+  })
+})
+}
+</script>
+</html>

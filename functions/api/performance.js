@@ -11,6 +11,7 @@ export async function onRequestPost({request, env}) {
   const moduleIssue = phase === "module" && ["error","waiting"].includes(bucket);
   const frame = phase === "frame";
   const validBucket = frame ? ["smooth","occasional","frequent"].includes(bucket) :
+    phase === "crabLoad" ? species === "crab" && ["pageSlow","pageError","beachSlow","beachError","classic"].includes(bucket) :
     phase === "audio" ? ["fast","delayed","slow","timeout","error"].includes(bucket) :
     ["module","scene","enter","switch","retry","feedback"].includes(phase) &&
       (["lt3","lt10","lt30","lt60","ge60"].includes(bucket) || moduleIssue ||

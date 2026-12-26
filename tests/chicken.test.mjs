@@ -479,3 +479,36 @@ test("pecking faces the corn at the adjusted body width on either side", () => {
     }
   }
 });
+
+test("奶蛋保留旧六态，奶鸡结算写到一半也能从存档和备份补齐联动", async () => {
+  const { CommunityStore } = await import("../js/community.js");
+  const saved = new Map([
+    ["nai_world_state_dex_v2", JSON.stringify({
+      egg: ["squish", "oracle", "cry"], chicken: ["duo_catch"], octopus: []
+    })],
+    ["nai_world_state_dex_backup_v1", JSON.stringify({egg:["egg_comfort","egg_nightlight"]})],
+  ]);
+  const original = Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:key=>saved.get(key)??null, setItem:(key,value)=>saved.set(key,String(value)),
+  }});
+  try {
+    const store = new CommunityStore();
+    assert.equal(store.getDexProgress().totalStates,162);
+    assert.equal(store.getSpeciesStateProgress("egg").unlocked,6);
+    assert.equal(store.getSpeciesStateProgress("chicken").unlocked,1);
+    assert.equal(store.recordState("egg","duo_catch"),null);
+    store.recordState("chicken","eat");
+    const restored = new CommunityStore();
+    assert.equal(restored.getSpeciesStateProgress("egg").unlocked,6);
+    assert.equal(restored.isSpeciesMastered("egg"),false);
+    assert.equal(restored.recordState("egg","sneeze").justMastered,true);
+    assert.equal(restored.recordState("egg","sneeze"),null);
+    assert.equal(new CommunityStore().getSpeciesStateProgress("egg").unlocked,7);
+    saved.clear();
+    assert.equal(new CommunityStore().getSpeciesStateProgress("egg").unlocked,0);
+  } finally {
+    if (original) Object.defineProperty(globalThis,"localStorage",original);
+    else delete globalThis.localStorage;
+  }
+});

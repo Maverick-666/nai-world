@@ -28,7 +28,7 @@ const root=path.resolve(process.argv[2])
     if(u.pathname.includes('elephantScene')||u.pathname.includes('cat-panorama'))await room
    }
    if(u.pathname.includes('foxScene'))await blocked
-   if(u.pathname.includes('birdScene')&&fail){fail=false;return r.abort()}
+   if(u.pathname.includes('bird-panorama')&&fail){fail=false;return r.abort()}
    return r.fulfill({path:path.join(root,u.pathname.slice(1)||'index.html')})
   })
   const ready=id=>p.waitForFunction(id=>startupGate.hidden&&stageLoading.hidden&&document.documentElement.dataset.habitat===id,id)

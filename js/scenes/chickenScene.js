@@ -115,11 +115,12 @@ export class ChickenScene {
   init(w, h) {
     this.onResize(0, 0, w, h);
     if (this.sprites.hen) return;
-    for (const name of [...ART, "egg", "egg-glow"]) {
+    // 弱网串行补图，先补接蛋所需的小图。
+    for (const name of ["egg", "egg-glow", ...ART]) {
       const img = new Image();
       this.sprites[name] = img;
-      const url = name === "egg" ? "assets/images/egg-idle.webp"
-        : name === "egg-glow" ? "assets/images/egg-glow.webp"
+      const url = name === "egg" ? "assets/images/egg-remake4.webp"
+        : name === "egg-glow" ? "assets/images/egg-remake4-glow.webp"
         : name === "white-pebble" ? "assets/images/chicken-white-pebble.png"
         : `assets/images/chicken-${name}.webp`;
       loadImageWithRetry(img, url, {

@@ -1,6 +1,22 @@
-import { OCTOPUS_RELEASE_AT } from "./release.js?v=5.2.0";
+import { APP_VERSION, OCTOPUS_RELEASE_AT, REMAKE_RELEASE_AT } from "./release.js?v=5.3.0";
 
 export const CHANGELOG = [
+  {
+    version: APP_VERSION,
+    date: REMAKE_RELEASE_AT.slice(0, 10).replaceAll("-", "."),
+    badge: "3D 重做",
+    title: "奶蛋、奶蟹和奶鸟的新日常",
+    items: [
+      "捏一捏奶蛋，牵牵小手。等它睡着，听听它的呼噜声。",
+      "带奶蟹去沙滩上拔河、传沙球，退潮时找找海浪留下的宝物。",
+      "长按带奶鸟飞过森林，到溪边洗澡，衔树枝回窝。",
+      "在物种册里点星标，收藏的朋友会排在最前面。已有图鉴进度保留。",
+      "奶章鱼的接珍珠有了独立排行榜。浅湾的贝壳和夜景也有了变化。",
+      "奶灯「晚安，小夜灯」的迷雾线索更清楚了。",
+      "新一轮有 2 票和 4 次基础提示。历史票数、提名和已刮开的线索保留。",
+      "在「关于作者 · 反馈」里可以自愿参加体验复测。符合回访条件的玩家还可以分享回来的原因。",
+    ],
+  },
   {
     version: "v5.2.0",
     date: OCTOPUS_RELEASE_AT.slice(0, 10).replaceAll("-", "."),

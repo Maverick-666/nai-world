@@ -12,7 +12,9 @@ body{background:#083c44;color:#fff;font:14px/1.4 system-ui,sans-serif}
 .playing #bay{max-width:165vh;max-height:108vw}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #fx{pointer-events:none}
-.moon #bay{background-color:#45678b;background-blend-mode:multiply}
+#moonlight{pointer-events:none;z-index:-1;top:auto;filter:none}
+body:not(.moon) #moonlight{display:none}
+.moon #bay{background-color:#384783;background-blend-mode:multiply}
 .moon canvas{filter:brightness(.83) saturate(.88)}
 button{border:1px solid #fff6;color:white;background:#063b41cf;border-radius:24px;min-height:34px;cursor:pointer;font:bold 13px system-ui;padding:5px 12px;touch-action:manipulation}
 button:disabled,[hidden]{display:none!important}
@@ -42,7 +44,10 @@ button:disabled,[hidden]{display:none!important}
 #lives{letter-spacing:2px;color:#ff998f;font-size:1.2em}
 #result:not([hidden]){display:grid;justify-items:center;top:4%;padding:10px 22px;gap:4px;border-radius:22px;font-size:14px}
 #result strong{font-size:21px;color:#ffedb2}
-#result button{background:#ffdc75;border:0;min-height:36px;padding:6px 25px;font-size:15px}
+#result button{background:#ffdc75;border:0;min-height:36px;padding:6px 15px;font-size:15px;color:#593800}
+#result #pearlBoard{background:#d7f9f6;color:#144650}
+#result div{display:flex;gap:8px}
+@media(max-height:510px) and (orientation:landscape){.finished #quit{top:auto;bottom:4px}}
 .finished #catchHud,.finished #hint{display:none}
 @media(max-height:510px) and (orientation:landscape){
   #catchHud{padding:3px 14px}
@@ -62,7 +67,7 @@ button:disabled,[hidden]{display:none!important}
 </div>
 <button id="quit">回到浅湾</button>
 <div id="catchHud"><span>接住 <b id="score">0</b></span><span>空腕 <span id="slots"></span></span><span id="lives"></span></div>
-<div id="result" hidden><strong>接不住啦！</strong><span id="record"></span><button id="again">再来一局</button></div>
+<div id="result" hidden><strong>接不住啦！</strong><span id="record"></span><div><button id="again">再来一局</button><button id="pearlBoard">接珠榜</button></div></div>
 </div>
 </main>
 <script>

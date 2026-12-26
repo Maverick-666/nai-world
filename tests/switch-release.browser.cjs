@@ -29,13 +29,13 @@ const root=path.resolve(process.argv[2]||path.join(__dirname,'..'))
    await p.frameLocator('dialog.panorama iframe').locator('canvas').first().tap({position:{x:80+180*(i%2),y:200}})
    await p.waitForTimeout(3000)
   }
-  const route=['cat','octopus','turtle','mouse','scorpion','dog']
+  const route=["cat","egg","bird","crab","octopus",'turtle','mouse','scorpion','dog']
   const rounds=Number(process.argv[4]||1)
   for(let n=0;n<rounds;n++)for(const id of route){
-   const leaving=await p.evaluate(()=>document.documentElement.dataset.habitat==='octopus')
+   const leaving=await p.evaluate(()=>["egg","bird","crab","octopus"].includes(document.documentElement.dataset.habitat))
    if(leaving){
     await p.evaluate(()=>document.querySelector('dialog.panorama iframe').panorama.setVolume(.4))
-    await p.frameLocator('dialog.panorama iframe').locator('canvas').first().tap({position:{x:100,y:180}})
+    await p.frameLocator('dialog.panorama iframe').locator('canvas:visible').first().tap({position:{x:100,y:180}})
     await p.evaluate(()=>{
      const scene=document.querySelector('dialog.panorama iframe').panorama
      window.graphics=scene.view.canvas.getContext('webgl2')

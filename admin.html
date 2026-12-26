@@ -325,7 +325,7 @@
     }
     #trafficStats .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     @media (min-width: 641px) { .kpi-grid.activity-today { grid-template-columns: repeat(4,minmax(0,1fr)); } }
-    #activityPanel select, #bayPanel select, #performancePanel select { width: auto; font-size: 13px; }
+    #activityPanel select, #bayPanel select, #eggPanel select, #performancePanel select { width: auto; font-size: 13px; }
     #activityPanel .kpi-sub, .entry-stats .kpi-sub { line-height: 1.65; }
     .entry-stats { display: grid; gap: 10px; }
     .entry-stats .kpi-grid { grid-template-columns: repeat(auto-fit,minmax(min(125px,100%),1fr)); }
@@ -427,11 +427,13 @@
         <button type="button" data-tab="leaderboard" class="tab">图鉴榜 <span class="count" id="cntLb"></span></button>
         <button type="button" data-tab="nominations" class="tab">自定义提名 <span class="count" id="cntNoms"></span></button>
         <h2>进行中的调研</h2>
-        <button type="button" data-tab="lag_v5" class="tab">V5.0 卡顿回访 <span class="count" id="cnt_lag_v5"></span></button>
+        <button type="button" data-tab="performance_v51" class="tab">体验复测 <span class="count" id="cnt_performance_v51"></span></button>
+        <button type="button" data-tab="return_v51" class="tab">回访动机 <span class="count" id="cnt_return_v51"></span></button>
         <button type="button" data-tab="laugh_v5" class="tab">捧腹大笑偏好 <span class="count" id="cnt_laugh_v5"></span></button>
         <button type="button" data-tab="device" class="tab">游玩设备 <span class="count" id="cntDevice"></span></button>
         <button type="button" data-tab="survey" class="tab">玩家来源 <span class="count" id="cntSurvey"></span></button>
         <details><summary>历史归档</summary>
+        <button type="button" data-tab="lag_v5" class="tab">V5.0 卡顿回访 <span class="count" id="cnt_lag_v5"></span></button>
         <button type="button" data-tab="beta" class="tab">共创内测 <span class="count" id="cntPending"></span></button>
         <button type="button" data-tab="player_interview" class="tab">奶家人专访 <span class="count" id="cntPlayerInterview"></span></button>
         <button type="button" data-tab="rework_v2" class="tab">奶物改造计划 <span class="count" id="cntReworkV2"></span></button>
@@ -471,6 +473,7 @@
 
       <div id="activityPanel" hidden aria-live="polite"></div>
       <section id="funnelPanel" class="kpi-card" hidden aria-live="polite"></section>
+      <section id="eggPanel" class="kpi-card" hidden aria-live="polite"></section>
       <section id="bayPanel" class="kpi-card" hidden aria-live="polite"></section>
       <section id="performancePanel" class="kpi-card" hidden aria-live="polite"></section>
       <div id="overview">
@@ -677,11 +680,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module">
-    import { V5_SURVEYS } from "./js/v5-surveys.js";
-    import { loadBay, loadActivity, loadFunnel, loadPerformance, renderEntries } from "./js/admin-activity.js?v=5.2.0";
+    import { V5_SURVEYS } from "./js/v5-surveys.js?v=5.3.0";
+    import { loadEgg, loadBay, loadActivity, loadFunnel, loadPerformance, renderEntries } from "./js/admin-activity.js?v=5.3.0";
     import { loadBetaPanel } from "./js/admin-beta.js?v=5.0.0";
     import { INTERVIEW_QUESTIONS } from "./js/player-interview.js?v=4.1.2";
-    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=5.2.0";
+    import { generateRandomNaiName, SPECIES_CATALOG } from "./js/community.js?v=5.3.0";
 
     const IS_LOCAL =
       window.location.hostname === "127.0.0.1" ||
@@ -1090,11 +1093,13 @@
       const performancePanel = document.getElementById("performancePanel");
       funnelPanel.hidden = activityPanel.hidden;
       const bayPanel = document.getElementById("bayPanel");
-      bayPanel.hidden = activityPanel.hidden;
+      const eggPanel = document.getElementById("eggPanel");
+      eggPanel.hidden = bayPanel.hidden = activityPanel.hidden;
       performancePanel.hidden = activityPanel.hidden;
       if (!activityPanel.hidden) {
         loadActivity(activityPanel,adminPwd);
         loadFunnel(funnelPanel,adminPwd);
+        loadEgg(eggPanel,adminPwd);
         loadBay(bayPanel,adminPwd,SPECIES_CATALOG);
         loadPerformance(performancePanel,adminPwd,SPECIES_CATALOG);
       }
@@ -1262,14 +1267,14 @@
           title.className = "item-title";
           const rankPill = document.createElement("span");
           rankPill.className = "pill";
-          rankPill.textContent = row.tied ? `并列 #${row.rank}` : `#${row.rank}`;
+          rankPill.textContent = !row.rank ? "小游戏榜" : row.tied ? `并列 #${row.rank}` : `#${row.rank}`;
           const nameSpan = document.createElement("span");
           nameSpan.textContent = row.name;
           title.append(rankPill, nameSpan);
 
           const meta = document.createElement("div");
           meta.className = "item-meta";
-          meta.textContent = `🔑 绝密 ${row.finds || 0}/3 · ${row.unlockedStates}/${totalStates} 态 · 点亮 ${row.unlockedSpecies}/${SPECIES_CATALOG.length} 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
+          meta.textContent = `🔑 绝密 ${row.finds || 0}/3 · ${row.unlockedStates}/${totalStates} 态 · 点亮 ${row.unlockedSpecies}/${SPECIES_CATALOG.length} 物种 · 🐍 ${row.snakeBestScore || 0} 分 · 接珠 ${row.pearlBestScore || 0} 颗 · 设备尾号 ${(row.deviceId || "").slice(-6)} · 更新于 ${fmtTime(row.updatedAt)}`;
           main.append(title, meta);
 
           const letterBtn = document.createElement("button");

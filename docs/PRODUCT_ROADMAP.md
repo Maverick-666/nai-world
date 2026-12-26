@@ -8,6 +8,8 @@
 
 ## 当前状态与阅读顺序
 
+2026-12-26 · V5.3.0 发布。[奶蛋](https://nai-world.pages.dev/?species=egg)、[奶蟹](https://nai-world.pages.dev/?species=crab)和[奶鸟](https://nai-world.pages.dev/?species=bird)完成 3D 重做，全馆 21 种、162 态。物种册支持收藏，接珍珠与奶蛇独立排行。体验复测和回访动机两份自愿问卷已开放，后者按回访资格展示。
+
 2026-12-23 · V5.2.0 发布，新增奶章鱼，全馆 21 种、137 态。
 
 2026-12-20 · V5.1.3 已发布。奶猫和奶龟新增新手提示，三款小游戏支持连败演示和练习。浅溪赛后进度、转载说明、拼图首通奖励和性能分层统计已更新。收口与 V5.1 看[收口清单](V5.0-V5.1-收口清单.md)。玩法与入口看[项目说明](../README.md)，取舍与验收看[案例复盘](AIPM_PRODUCT_CASE_STUDY.md)，测量方法看[移动端审计](MOBILE_UX_AUDIT_V4.md)，专访和回访的统计口径统一看[研究记录](PLAYER_INTERVIEW_V412.md)。

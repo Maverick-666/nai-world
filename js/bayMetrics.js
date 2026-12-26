@@ -1,5 +1,5 @@
-// 每次进浅湾只存一条累计快照。延迟、重发和切后台不会把一局算两次。
-export function createBayMetrics(send) {
+// 每次进场景只存一条累计快照。延迟、重发和切后台不会把一局算两次。
+export function createBayMetrics(send, species = "octopus") {
   let visit, timer, dirty;
   function flush() {
     clearTimeout(timer);
@@ -11,7 +11,7 @@ export function createBayMetrics(send) {
   function change() {
     visit.seq++;
     dirty = true;
-    timer ??= setTimeout(flush, 600);
+    timer ??= setTimeout(flush, species === "egg" ? 3000 : 600);
   }
   return {
     flush,
@@ -22,7 +22,7 @@ export function createBayMetrics(send) {
     },
     ready(id) {
       if (!visit) return;
-      if (id === "octopus") {
+      if (id === species) {
         if (visit.ready) return;
         visit.ready = true;
       } else if (!visit.ready || visit.to) {

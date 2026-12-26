@@ -4,6 +4,31 @@ import { loadFoley } from "../panoramaAudio.js";
 import { observeAudio } from "../loadMetrics.js";
 
 const guides = {
+  crab: ["奶蟹", "Cancer nailongus", "01", "潮间带沙滩", "体长", "肥美",
+    ["小树枝"], [
+      ["海滩散步", "点沙地带路，左右拖动看两岸。轻点身体暂停或继续，揉背吐泡泡，连戳背壳四下钻沙。"],
+      ["咔嚓咔嚓", "轻点左右钳，按住拖一拖。试试同时点两只钳子。"],
+      ["树枝拔河", "把树枝拖到钳口，夹稳后轻轻来回拉。找不到树枝时点工具栏的小树枝。"],
+      ["搓沙球", "点沙堆叫它来搓球。把球推给它，涨潮时也可以帮它抢救。"],
+      ["退潮寻宝", "水退到尽头时找闪光，点一下让它跑去捡。下一次退潮还有惊喜。"]
+    ]],
+  bird: ["奶鸟", "Avia nailongus", "02", "苔光林间", "体格", "圆润",
+    ["喂小米"], [
+      ["林间飞行", "轻点空处试飞，长按带它飞，靠近边缘会自动跟随。直接横拖空处可以看长地图。"],
+      ["亲近奶鸟", "轻戳歪头，慢揉趴下。在奶鸟身上快速上划展翅，轻点收翅。选中手掌时再点一下手掌，就能伸手或收手。"],
+      ["喂小米", "选小米后点落脚处撒米，往上拖逗它跳起来。想玩藏米粒，就选小米后点奶鸟。"],
+      ["林间躲猫猫", "白天点倒木旁的红蘑菇，横拖森林找奶鸟。发现它探头就点一下，也可以点手掌叫它回来。"],
+      ["追光和听雨", "白天拖蓝蝶，夜里点红蘑菇引来萤火虫，再拖最亮的那只。从林子上方向下划可以下雨或停雨，雨中点手掌帮它挡雨。"],
+      ["安个家", "去溪边洗澡，在三处找树枝搭窝。点小窝让它休息，点洞旁放大镜进去摸摸它，挪动收藏。"],
+    ]],
+  egg: ["奶蛋", "Ovum nailongus", "13", "暖阳干草鸡窝", "大小", "圆润",
+    ["问问奶蛋"], [
+      ["捏一捏", "慢慢拉伸或双指挤压，快速横拨看它摇晃。拖草窝能转身。"],
+      ["牵牵手", "按住小手再往上提，松开让它落回草窝。"],
+      ["挠痒痒", "拖右侧白羽毛，试试在肚子和鼻尖来回蹭。"],
+      ["问问奶蛋", "点问号，输入问题等它举牌。试试连问同一个问题。"],
+      ["晚安", "静静等它睡着。做噩梦时慢慢摸摸它，快戳肚子叫醒。夜里轻拍头顶调灯。"]
+    ]],
   octopus: ["奶章鱼", "Octopus nailongus", "21", "珊瑚浅湾", "体型", "圆润",
     ["喂小虾"], [
       ["沙地探险", "点沙地带路，按住腕尖拖一拖。滑动海水，左边是陶罐，右边是拱门。"],
@@ -48,10 +73,17 @@ export class PanoramaScene {
     this.meta = {
       id, name, latin, photoCaption: name + " · " + habitat, tag: "NAI FIELD GUIDE · NO. " + number,
       sizeTitle: name + "体格", scaleLabel, plumpLabel,
-      desc: habitat + " · 左右滑动探索，轻点地面带路。",
+      desc: id === "egg" ? "暖阳干草鸡窝 · 捏一捏，牵牵手，陪它做个好梦。" : habitat + " · 左右滑动探索，轻点地面带路。",
       tips: tips.map(([label, text]) => ({label, text})),
       secondaryToolTitle: tools[0], tertiaryToolTitle: tools[1], quaternaryToolTitle: tools[2]
     };
+    if (id === "bird") {
+      this.meta.primaryToolTitle = this.meta.primaryToolLabel = "手掌抚摸，再点伸手或收手";
+    }
+    if (id === "crab") {
+      this.meta.dayTag = "SUNLIT TIDE";
+      this.meta.nightTag = "MOONLIGHT TIDE";
+    }
     this.host = host;
     this.setSizeParams(5, 5);
     this.tool = "primary";
@@ -61,9 +93,16 @@ export class PanoramaScene {
   init() {
     this.light = weakNetwork();
     this.images = new Set();
-    if (this.meta.id !== "turtle" && this.meta.id !== "octopus") {
+    if (!["turtle", "octopus", "egg", "crab", "bird"].includes(this.meta.id)) {
       this.audioRequest = new AbortController();
       this.foley = loadFoley(this.meta.id, "assets/audio/panorama/", this.audioRequest.signal);
+    }
+    // 海滩与 iframe 并行下载。让重试和切换沿用场景自身的图片释放逻辑。
+    if (this.meta.id === "crab") {
+      this.beach = new Image();
+      this.images.add(this.beach);
+      this.beach.fetchPriority = "high";
+      this.beach.src = "assets/images/crab-tide-v1.webp";
     }
     const panel = this.panel = document.createElement("dialog");
     panel.className = "panorama";

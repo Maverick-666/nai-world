@@ -63,6 +63,10 @@ test("admin only, bounded dimensions, Shanghai seven-day window and separate pre
     assert.equal((await send({phase,bucket,species})).status,200);
   }
   assert.equal((await read().then(r=>r.json())).rows.length,3);
+  assert.equal((await send({phase:"crabLoad",bucket:"beachSlow"})).status,400);
+  for (const bucket of ["pageSlow","pageError","beachSlow","beachError","classic"]) {
+    assert.equal((await send({species:"crab",phase:"crabLoad",bucket})).status,200);
+  }
   db.exec("DELETE FROM counters");
   assert.equal((await send()).status,200);
   await send({},"https://preview-v511.nai-world.pages.dev/api/");

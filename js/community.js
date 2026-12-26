@@ -1,10 +1,11 @@
+import { BOARD_LIMIT, gameRanks, retainLeaders, pearlScore } from "./gameRanks.js";
 /**
  * 全网实时统计（打开次数 / 单物种点赞 / 「下一只」投票）+ 7/7 破功图鉴与纪念卡生成
  * - 生产环境（Cloudflare Pages）自动连接 /api/*（Workers KV 实时持久化）
  * - 本地静态预览（localhost / 127.0.0.1）自动平滑降级到 localStorage，零 404 控制台噪音
  */
 
-import { APP_VERSION, OCTOPUS_RELEASE_AT, LIVE_HOST, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.2.0";
+import { APP_VERSION, OCTOPUS_RELEASE_AT, REMAKE_RELEASE_AT, LIVE_HOST, RELEASE_ROUND, MAX_VOTES_PER_USER, PERMANENT_SURVEYS, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.3.0";
 
 export { APP_VERSION };
 export const DOUYIN_URL = "https://v.douyin.com/FKZpMd31kTQ/";
@@ -26,7 +27,7 @@ export const SPECIES_CATALOG = [
   {
     id: "crab",
     series: "nature",
-    releasedAt: "2026-11-29T12:00:00+08:00",
+    releasedAt: REMAKE_RELEASE_AT,
     name: "奶蟹",
     en: "Nai-Crab",
     emoji: "🦀",
@@ -35,28 +36,52 @@ export const SPECIES_CATALOG = [
     shareHook: "快来看这只会在海滩刨沙藏起来、还能拿小树枝真拔河的 3D 奶蟹 🦀",
     states: [
       { key: "pet", label: "揉背吐泡", clue: "按住轻抚蟹背让它眯眼吐泡泡" },
-      { key: "burrow", label: "受惊钻沙", clue: "连戳蟹壳 4 次或夜晚钻沙偷看" },
-      { key: "pinch", label: "树枝拔河", clue: "切小树枝凑近蟹钳咔哒夹住争夺木棍" },
-      { key: "prop", label: "巨浪海啸", clue: "争夺木棍时紧跟乱跑的奶蟹撑满进度条召唤右上角大海啸" },
-      { key: "laugh", label: "破防爆笑", clue: "持续缺德逗弄触发原地爆笑" },
+      { key: "burrow", label: "受惊钻沙", clue: "连续快戳背壳 4 次，看看它藏在哪儿" },
+      { key: "pinch", label: "树枝拔河", clue: "把小树枝拖到钳口，等它夹稳" },
+      { key: "pair", label: "双钳咔嚓", clue: "快速交替点左右钳，或用双指同时点两钳" },
+      { key: "egg_shy", label: "别碰我的钳子", clue: "追着缩回去的钳子点，它会挡住脸偷看" },
+      { key: "sandball", label: "搓沙球", clue: "点一下沙堆，等它搓出一颗圆球" },
+      { key: "catch", label: "你推我接", clue: "轻点沙球传给它，等双钳接住" },
+      { key: "egg_guard", label: "这是我的球", clue: "连续从钳前拿走两次沙球，再轻点传回" },
+      { key: "rescue", label: "抢救沙球", clue: "把球留在浪边，看它抱住沙球退到干沙上" },
+      { key: "shell", label: "晚霞扇贝", clue: "等海水退去，找找湿沙上的扇贝" },
+      { key: "pearl", label: "月光珍珠", clue: "收到扇贝后，等下一次退潮再去左边礁岸" },
+      { key: "star", label: "橘子海星", clue: "收到珍珠后，再去右边潮池找找" },
+      { key: "prop", label: "巨浪海啸", clue: "夹稳树枝后轻轻来回拉，直到水位条蓄满" },
+      { key: "laugh", label: "破防爆笑", clue: "在背壳中间快速来回搓一搓" },
     ],
   },
   {
     id: "bird",
     series: "nature",
-    releasedAt: "2026-11-29T18:00:00+08:00",
+    releasedAt: REMAKE_RELEASE_AT,
     name: "奶鸟",
     en: "Nai-Bird",
     emoji: "🐤",
-    habitat: "森林青苔倒木",
-    hint: "摸头趴窝、撒小米啄食、扑棱短翅、林间光斑合唱与逗至破防",
-    shareHook: "这只森林青苔里的圆滚滚奶鸟一撒小米就猛啄，喂饱摸头还有金色森林光斑 🐤",
+    habitat: "苔光林间",
+    hint: "轻抚奶鸟，长按林间带飞，沿溪流和倒木找树枝，回树洞搭一个小窝",
+    shareHook: "陪奶鸟收集三件小宝贝，看看它最想送你哪一件 🐤",
     states: [
-      { key: "pet", label: "趴地撒娇", clue: "按住轻抚脑门趴窝眯眼享受" },
-      { key: "peck", label: "笃笃啄米", clue: "切小米撒在青苔上低头猛啄" },
-      { key: "flap", label: "扑棱短翅", clue: "轻戳身子或举高小米逗它扑棱" },
-      { key: "prop", label: "林间合唱", clue: "线索：喂饱至少 3 颗小米后，切手掌温柔摸摸它" },
-      { key: "laugh", label: "破防爆笑", clue: "反复悬空遛鸟或连戳触发爆笑" },
+      { key: "pet", label: "奶黄蛋挞", clue: "按住脑袋慢慢揉一揉。" },
+      { key: "peck", also: ["chase", "snatch"], label: "笃笃啄米", clue: "选小米撒在脚边，或往上拖，看它跳起来叼米。" },
+      { key: "flap", label: "扑棱短翅", clue: "连点三下，看看小短翅能飞多高。" },
+      { key: "prop", label: "林间合唱", clue: "吃下三粒小米后，再温柔地摸摸它。" },
+      { key: "laugh", label: "破防爆笑", clue: "等它落稳，趁它还没忘再逗飞一次。" },
+      { key: "hide", label: "眼尖的小家伙", clue: "选小米后点奶鸟，看准藏米的叶子，帮它找到点心。" },
+      { key: "glow", also: ["blink", "itch"], label: "鼻尖上的星星", clue: "夜里点红蘑菇，试着把亮点带到嘴尖或翅膀上。" },
+      { key: "palm", also: ["palmPet"], label: "手心里的小团子", clue: "再点一下选中的手掌，等它落稳，摸摸它的脑袋。" },
+      { key: "bath", also: ["dry", "rainBath"], label: "溪流洗澡", clue: "点浅水，看它扑腾完跳回苔石甩甩水。下雨天也可以试试。" },
+      { key: "nest", also: ["twig"], label: "树洞筑巢", clue: "从倒木、溪边和横枝各衔回一根树枝，搭好小窝。" },
+      { key: "seek", label: "找到你啦", clue: "白天点倒木旁的红蘑菇，找到奶鸟后点一下它。" },
+      { key: "reunion", label: "换我来找你", clue: "躲猫猫时多等一会儿，看看谁先忍不住。" },
+      { key: "butterfly", also: ["blueHat", "blueKiss"], label: "追逐蝴蝶", clue: "拖动蓝蝶让它追，停在嘴尖或头顶看看。" },
+      { key: "feather", label: "溪流漂来的白羽毛", clue: "把白羽毛铺进小窝。" },
+      { key: "nut", also: ["hat"], label: "青苔里的橡果", clue: "点倒木下的草丛，看它拔掉果帽，再把橡果追回窝。" },
+      { key: "gold", also: ["blind"], label: "从树冠飘下来的金叶", clue: "点飘落的金叶，等它甩开挡眼的叶子，叼回窝里。" },
+      { key: "rainGold", label: "金叶小伞", clue: "金叶放好后，让它从横枝回窝躲雨。" },
+      { key: "orbit", also: ["lamp"], label: "一窝星星", clue: "把萤火虫带回小窝。等它在金叶下睡着，看看叶子会不会亮。" },
+      { key: "canopy", label: "掌心小伞", clue: "落雨时点手掌，等它钻进来。" },
+      { key: "gift", label: "我的宝贝，分你一半", clue: "小窝里有三件宝贝时，留心它想对你说什么。" },
     ],
   },
   {
@@ -256,17 +281,19 @@ export const SPECIES_CATALOG = [
   {
     id: "egg",
     series: "nature",
-    releasedAt: "2026-12-04T19:30:00+08:00",
+    releasedAt: REMAKE_RELEASE_AT,
     name: "奶蛋",
+    avatar: "assets/images/egg-remake4.webp",
     en: "Nai-Egg",
     emoji: "🥚",
     habitat: "暖阳干草鸡窝",
-    hint: "QQ 弹弹果冻捏捏、问问奶蛋举 ✅/❌ 牌、委屈哭哭哄好与夜光晚安小夜灯",
+    hint: "捏一捏、牵手、不倒翁、羽毛挠痒、举牌答题和梦里的小夜灯",
     shareHook: "全馆最治愈 NO.13 🥚 奶蛋上线！窝在暖阳干草里 QQ 弹弹随便捏，还能输入问题让它举 ✅/❌ 帮你做决定 🥚✨",
     states: [
       { key: "squish", label: "果冻捏捏", clue: "按住轻压或左右拉扯，感受 QQ 弹弹硅胶果冻回弹" },
       { key: "oracle", label: "问问奶蛋", clue: "切到提问模式输入你的小问题，看它歪头思考后举 ✅ 或 ❌" },
-      { key: "cry", label: "委屈哭哭", clue: "白天连续快戳欺负它，会先举 ❌ 抗议再委屈掉下晶莹泪珠" },
+      { key: "cry", label: "委屈哭哭", clue: "清醒时在肚子上连续快戳六下，看它委屈地掉眼泪" },
+      { key: "sneeze", label: "阿嚏！", clue: "把草窝右边的白羽毛拖到奶蛋鼻尖，轻轻停一会儿" },
       { key: "egg_comfort", label: "哄好小哭包", clue: "隐藏温馨彩蛋：趁它委屈掉眼泪时，用温柔的方式安抚它…" },
       { key: "egg_nightlight", label: "晚安小夜灯", clue: "隐藏温馨彩蛋：关灯后的静谧鸡窝里，轻轻拍拍圆脑袋试试…" },
       { key: "duo_catch", label: "满窝都是奶蛋", clue: "通关奶鸡的接蛋牧场。" },
@@ -431,6 +458,28 @@ export const SPECIES_CATALOG = [
   },
 ];
 
+// 存档保留具体动作，图鉴按同一次互动归组。撞掉果帽不等于已把橡果带回窝。
+const birdEntries = new Map(SPECIES_CATALOG.find(s => s.id === "bird").states
+  .flatMap(({ key, also = [] }) => also.map(action => [action, key])));
+
+// 旧版的日常互动只随存档保留，不再计入图鉴。
+const retiredBirdActions = new Set("tilt sleep fly soar hop nap peek dreamPet dreamPoke decorate set follow steps dizzy company mushroom shake".split(" "));
+
+function dexEntryKey(id, action) {
+  if (id !== "bird") return action;
+  return retiredBirdActions.has(action) ? null : birdEntries.get(action) ?? action;
+}
+
+export function isSavedState(species, key) {
+  if (typeof key !== "string") return false;
+  const entry = dexEntryKey(species.id, key);
+  return entry === null || species.states.some(st => st.key === entry);
+}
+
+export function dexEntries(id, actions) {
+  return new Set(Array.from(actions, key => dexEntryKey(id, key)).filter(Boolean));
+}
+
 export const NEXT_CANDIDATES = [
   { id: "pufferfish", name: "奶河豚", emoji: "🐡", vibe: "圆滚带刺 · 遇吓秒鼓大刺球" },
   { id: "sigma", name: "西格玛奶蛙", emoji: "🐸", vibe: "眼神一斜 · 谁也不服" },
@@ -454,22 +503,24 @@ export function isEggStateKey(k) {
 export const EGG_RIDDLES = {
   "octopus:egg_home": { riddle: "看过一半椰壳，再点一次。带着它去浅湾另一头找另一半。" },
   "octopus:egg_hide": { riddle: "连点四下脑袋，试几次，直到它朝你喷墨。擦开墨水，沿海床找那双眼睛。" },
-  "egg:duo_catch": { isCross: true, riddle: "等院子里安静下来，草窝才有新的故事。", jumpSpecies: "chicken", jumpLabel: "去奶鸡的院子 →" },
+  "egg:duo_catch": { isCross: true, riddle: "到奶鸡的院子玩接蛋牧场，接完第五关，两个草窝都会亮起来。", jumpSpecies: "chicken", jumpLabel: "去奶鸡的院子 →" },
   "chicken:duo_catch": { isCross: true, riddle: "睡着的那一位，会不会听见木门外的小动静？" },
   "chicken:egg_catch_master": { riddle: "在「接蛋牧场」小游戏里，第 5 关通关且本关掉落的每一颗奶蛋都稳稳接住、一颗不漏（漏了可点右上角重开本关）。" },
   "chicken:egg_clean_catch": { riddle: "在「接蛋牧场」小游戏里，从第 1 关一路通关到第 5 关，全程躲开所有「奶屎」、一坨都不接进草窝。" },
   "chicken:egg_wake": { riddle: "太阳还没动，是谁先把睡觉的它叫醒了？" },
+  "crab:egg_shy": { riddle: "连点同一只钳子三下，跟着缩回去的钳子点一下，等它挪开再追一下。" },
+  "crab:egg_guard": { riddle: "趁它接住球时横着取走，十五秒内取两次，再把球传回来。" },
   "crab:prop": {
-    riddle: "小树枝被蟹钳夹住后别松手，紧跟满沙滩乱跑的它坚持拔河，远方海平面似乎会涌起滔天巨浪…",
+    riddle: "等它夹住小树枝，轻轻来回拔河约三秒。留意水位条，猛拉会滑脱哦。",
   },
   "crab:laugh": {
-    riddle: "一直缺德逗它、疯狂搓蟹背或连戳不停，再淡定的海滩小霸王也会原地绷不住…",
+    riddle: "按住背壳，左右越过中线快速来回搓两三秒，看看它能忍多久。",
   },
   "bird:prop": {
-    riddle: "先撒金黄小米把它喂得心满意足，再换回手掌温柔轻抚小脑袋，林间好像会洒下神秘光柱…",
+    riddle: "喂它吃下三粒金黄的小米，再轻轻揉揉小脑袋，听听林间的回应…",
   },
   "bird:laugh": {
-    riddle: "举着小米在它头顶反复吊胃口不肯放下，或者连戳圆身子，小心它当场破功…",
+    riddle: "把小米举高逗它蹦起来，等它站稳，再趁它没忘时逗飞一次…",
   },
   "elephant:egg_melon": {
     riddle: "在草原上陪它连续不断地颠起冰镇大西瓜，天空中似乎有什么贪吃的家伙正悄悄盯着…",
@@ -553,7 +604,7 @@ export const EGG_RIDDLES = {
     riddle: "如果一不小心把它戳委屈掉眼泪了，别急着走开——像安慰小朋友那样轻轻抚摸它试试…",
   },
   "egg:egg_nightlight": {
-    riddle: "切到月光静谧的夜晚，像卧室里的硅胶拍拍灯那样，轻轻连拍它的圆脑袋会有温暖奇迹发生…",
+    riddle: "切到夜晚，轻拍头顶，看看第三档会发生什么。",
   },
   "capybara:egg_tower": {
     riddle: "平平的脑门像极了底座——要是能把整座五层橘子金字塔稳稳叠上去，林间好像会有小客人飞来作伴…",
@@ -575,7 +626,7 @@ export const EGG_RIDDLES = {
   "panda:egg_oops": { riddle: "它在树上犹豫的时候，小屁股可经不住接连几下轻戳。" },
   "lamp:egg_nightmare": { riddle: "夜深以后，灯罩还是经不起连拍。要是整间屋子都停了电，谁来照亮桌角？" },
   "lamp:egg_flawless": { riddle: "暗处有眼睛。回到亮光里时，你还能带回出发时的每一格电吗？" },
-  "lamp:egg_nightlight": { riddle: "夜里关了灯，它还是喜欢有人陪。摸摸它的肚子，多陪它一会儿。" },
+  "lamp:egg_nightlight": { riddle: "切到夜晚，灯还亮着就轻点灯罩关灯。按住肚皮至少三秒再松手，别把它提起来哦。" },
   "teabag:egg_tug": { riddle: "茶色渐浓，杯沿垂着一张黄纸签。它不肯出来，多拉几回，你还拉得动吗？" },
   "teabag:egg_drink": {
     riddle: "茶包泡得正舒服。假如你想端起杯子喝一口，手会伸向哪里？",
@@ -591,6 +642,7 @@ const LS_LOCAL_BOOKMARK_PROMPT = "nai_world_local_bookmark_prompt_v1";
 const LS_LOCAL_CLUE_STATS = "nai_world_local_clue_stats_v1";
 const LS_SCRATCHED_CLUES = "nai_world_scratched_clues_v1";
 const LS_LOCAL_LB = "nai_world_local_lb_v1";
+const LS_PEARL_BEST = "nai:octopus:best:v1";
 const LS_SNAKE_BEST = "nai_world_snake_best_v1";
 const LS_DEVICE_ID = "nai_world_device_id_v1";
 const LS_PLAYER_RECORDED = "nai_world_player_recorded_v1";
@@ -611,8 +663,10 @@ const LS_COMMENT_AUTHOR = "nai_world_comment_author_v1";
 const LS_DISMISSED_INBOX = "nai_world_dismissed_inbox_v1";
 const LS_LAUGH_DEX = "nai_world_laugh_dex_v1";
 const LS_STATE_DEX = "nai_world_state_dex_v2";
-// V5.1.3 仍会整份覆盖 v2。另存新版已解锁的图鉴，回退再升级时可合并找回。
-const LS_DEX_BACKUP = "nai_world_state_dex_backup_v1";
+// V5.2.0 的旧标签会同时重写主档和第一份备份，过滤掉它不认识的新图鉴。
+const LS_DEX_LEGACY = "nai_world_state_dex_backup_v1";
+const LS_DEX_BACKUP = "nai_world_state_dex_backup_v2";
+const LS_FAVORITES = "nai:favorites:v1";
 const LS_HOURLY_ORDER = "nai_world_hourly_order_v1";
 const SS_VISIT_SENT = "nai_world_visit_counted_v1";
 
@@ -666,10 +720,13 @@ function getOrCreateDeviceId() {
 }
 
 function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
+  // 老榜只存总数。排序和展示按当前图鉴上限计算，原始历史分数留存。
+  const limit = SPECIES_CATALOG.reduce((sum, sp) => sum + sp.states.length, 0);
+  const count = row => Math.min(limit, Number(row.unlockedStates) || 0);
   const sorted = [...rawList].sort((a, b) => {
     const diff = (b.finds || 0) - (a.finds || 0);
     if (diff) return diff;
-    const stDiff = (Number(b.unlockedStates) || 0) - (Number(a.unlockedStates) || 0);
+    const stDiff = count(b) - count(a);
     if (stDiff !== 0) return stDiff;
     const spDiff = (Number(b.unlockedSpecies) || 0) - (Number(a.unlockedSpecies) || 0);
     if (spDiff !== 0) return spDiff;
@@ -682,7 +739,7 @@ function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
   for (let i = 0; i < sorted.length; i++) {
     const cur = sorted[i];
     const sp = Number(cur.unlockedSpecies) || 0;
-    const st = Number(cur.unlockedStates) || 0;
+    const st = count(cur);
     const sn = Number(cur.snakeBestScore) || 0;
     let rank = i + 1;
     if (
@@ -705,6 +762,7 @@ function buildLocalRankedLeaderboard(rawList, selfDeviceId) {
       unlockedSpecies: sp,
       unlockedStates: st,
       snakeBestScore: sn,
+      pearlBestScore: pearlScore(cur.pearlBestScore),
       achievedAt: Number(cur.achievedAt) || 0,
       updatedAt: Number(cur.updatedAt) || 0,
     });
@@ -750,6 +808,8 @@ export class CommunityStore {
     this.visits = null;
     this.likes = Object.fromEntries(SPECIES_CATALOG.map((s) => [s.id, 0]));
     this.votes = Object.fromEntries(NEXT_CANDIDATES.map((c) => [c.id, 0]));
+    const favorites = safeReadJson(LS_FAVORITES, []);
+    this.favorites = new Set(Array.isArray(favorites) ? favorites : []);
     const cachedOrder = safeReadJson(LS_HOURLY_ORDER, null);
     this.hourlyOrder = Array.isArray(cachedOrder) && cachedOrder.length > 0
       ? cachedOrder.filter((id) => SPECIES_CATALOG.some((s) => s.id === id))
@@ -793,6 +853,8 @@ export class CommunityStore {
     })();
     this.leaderboard = [];
     this.leaderboardMe = null;
+    this.gameEntries = [];
+    this.pearlBestScore = 0;
     this.leaderboardLoaded = false;
     this.myServerRank = null;
     this.voteWeight = 1;
@@ -863,12 +925,11 @@ export class CommunityStore {
     }
     this.stateDex = {};
     for (const sp of SPECIES_CATALOG) {
-      const validKeys = new Set((sp.states || []).map((st) => st.key));
       const arr = Array.isArray(savedStateDex?.[sp.id]) ? savedStateDex[sp.id] : [];
       // 自动剔除已废弃/改版的旧图鉴键，确保新增或改版的图鉴默认均为未达成
-      const set = new Set(arr.filter((k) => validKeys.has(k)));
+      const set = new Set(arr.filter((k) => isSavedState(sp, k)));
       // 兼容老玩家 v1 破功记录：仅当该物种仍包含 "laugh" 键时才同步
-      if (this.laughDex.has(sp.id) && validKeys.has("laugh")) set.add("laugh");
+      if (this.laughDex.has(sp.id) && isSavedState(sp, "laugh")) set.add("laugh");
       // 旧翻壳记录继承到同一动作，新翻壳不再记为大笑。
       if (sp.id === "turtle" && (arr.includes("laugh") || this.laughDex.has(sp.id))) set.add("egg_flip");
       this.stateDex[sp.id] = set;
@@ -905,12 +966,16 @@ export class CommunityStore {
       }
     }
 
+    const LS_DEX_MIG_V32_ELEPHANT = "nai_world_dex_mig_v3_2_elephant";
     const chickenMigration = "nai_world_dex_mig_v3_0_chicken";
     try {
       if (!localStorage.getItem(chickenMigration)) {
-        this.stateDex.chicken.delete("andy");
-        this.stateDex.chicken.delete("duo_catch");
-        this.stateDex.egg.delete("duo_catch");
+        // 新版存档偶尔只恢复图鉴，已通过后续版本迁移的记录无须再次重置。
+        if (!localStorage.getItem(LS_DEX_MIG_V32_ELEPHANT) && !Array.isArray(savedStateDex?.octopus)) {
+          this.stateDex.chicken.delete("andy");
+          this.stateDex.chicken.delete("duo_catch");
+          this.stateDex.egg.delete("duo_catch");
+        }
         safeWriteJson(LS_STATE_DEX, Object.fromEntries(
           Object.entries(this.stateDex).map(([id, states]) => [id, [...states]])
         ));
@@ -920,7 +985,6 @@ export class CommunityStore {
       // ignore storage errors
     }
 
-    const LS_DEX_MIG_V32_ELEPHANT = "nai_world_dex_mig_v3_2_elephant";
     try {
       if (!localStorage.getItem(LS_DEX_MIG_V32_ELEPHANT)) {
         if (this.stateDex.elephant) {
@@ -955,7 +1019,13 @@ export class CommunityStore {
       // ignore storage errors
     }
 
+    this._mergeDex(safeReadJson(LS_DEX_LEGACY, {}));
     this._mergeDex(safeReadJson(LS_DEX_BACKUP, {}));
+    // 旧版通关分两次落盘。两次写入之间关页，也要能恢复另一侧的同一项联动。
+    if (this.stateDex.chicken.has("duo_catch") || this.stateDex.egg.has("duo_catch")) {
+      this.stateDex.chicken.add("duo_catch");
+      this.stateDex.egg.add("duo_catch");
+    }
     this.pendingLikes = {};
     this.likeFlushTimers = {};
     this.listeners = new Set();
@@ -1125,7 +1195,7 @@ export class CommunityStore {
    * - 按每小时前 1 小时爱心增量排位（无变化时维持原有顺序，本地预览按当前总赞数排）
    * - 永久保留 24 小时 NEW 标记机制（由 isSpeciesNew 独立控制，与爱心数无关）
    */
-  getDisplayOrder() {
+  getDisplayOrder(last = "") {
     let base = [...this.hourlyOrder];
     if (IS_LOCAL_STATIC) {
       const hasAnyLike = SPECIES_CATALOG.some((s) => (this.likes[s.id] || 0) > 0);
@@ -1133,10 +1203,15 @@ export class CommunityStore {
         base.sort((a, b) => (this.likes[b] || 0) - (this.likes[a] || 0));
       }
     }
-    // 处于 24h NEW 窗口的新物种自动置于最前护航，满 24 小时后自动融入常规增量排序
-    const fresh = base.filter((id) => isSpeciesNew(SPECIES_CATALOG.find((s) => s.id === id)));
-    const rest = base.filter((id) => !fresh.includes(id));
-    return [...fresh, ...rest];
+    // 收藏、上新、其余分层。上次访问只在同层优先，不改变分享直达的目标。
+    const tier = id => this.favorites.has(id) ? 0 :
+      isSpeciesNew(SPECIES_CATALOG.find(s => s.id === id)) ? 1 : 2;
+    return base.sort((a,b) => tier(a)-tier(b) || Number(b===last)-Number(a===last));
+  }
+
+  toggleFavorite(id) {
+    if (!this.favorites.delete(id)) this.favorites.add(id);
+    safeWriteJson(LS_FAVORITES, [...this.favorites]);
   }
 
   async refreshStats(totals = true) {
@@ -1532,8 +1607,9 @@ export class CommunityStore {
     return this.scratchedClues.has(key) || safeReadJson(LS_SCRATCHED_CLUES, []).includes(key);
   }
 
-  getSurveyProgress() {
-    const current = [...PERMANENT_SURVEYS, "lag_v5", "laugh_v5"];
+  getSurveyProgress(returning = false) {
+    const current = [...PERMANENT_SURVEYS, "performance_v51", "laugh_v5"];
+    if (returning) current.push("return_v51");
     const completed = current.filter((id) => {
       try { return Boolean(localStorage.getItem(SURVEY_RESPONSE_KEYS[id])); } catch { return false; }
     }).length;
@@ -1811,6 +1887,38 @@ export class CommunityStore {
     return Boolean(this.leaderboardName);
   }
 
+  boardRows(board) {
+    if (board === "dex") return this.leaderboard;
+    return gameRanks([...this.leaderboard, ...this.gameEntries], board === "pearl" ? "pearlBestScore" : "snakeBestScore");
+  }
+
+  getPearlBestScore() {
+    try {
+      this.pearlBestScore = Math.max(this.pearlBestScore, pearlScore(Number(localStorage.getItem(LS_PEARL_BEST))));
+    } catch {}
+    return this.pearlBestScore;
+  }
+
+  recordPearlScore(score) {
+    if (pearlScore(score) <= this.getPearlBestScore()) return this.pearlBestScore;
+    this.pearlBestScore = score;
+    try { localStorage.setItem(LS_PEARL_BEST, String(score)); } catch {}
+    this._emit();
+    this._scheduleLeaderboardAutoSync();
+    return score;
+  }
+
+  _setBoards(entries, gameEntries) {
+    this.leaderboard = entries;
+    this.gameEntries = gameEntries;
+    this.leaderboardMe = entries.find(row => row.isSelf) || null;
+    const mine = this.leaderboardMe || gameEntries.find(row => row.isSelf);
+    if (pearlScore(mine?.pearlBestScore) > this.getPearlBestScore()) {
+      this.pearlBestScore = mine.pearlBestScore;
+      try { localStorage.setItem(LS_PEARL_BEST, String(this.pearlBestScore)); } catch {}
+    }
+  }
+
   getSnakeBestScore() {
     let stored = 0;
     try {
@@ -1848,36 +1956,38 @@ export class CommunityStore {
       this._lbLastSynced.name !== this.leaderboardName ||
       prog.unlocked > (Number(this._lbLastSynced.unlockedSpecies) || 0) ||
       prog.unlockedStates > (Number(this._lbLastSynced.unlockedStates) || 0) ||
+      this.getPearlBestScore() > (Number(this._lbLastSynced.pearlBestScore) || 0) ||
       snakeBest > (Number(this._lbLastSynced.snakeBestScore) || 0)
     );
   }
 
-  _markLeaderboardSynced(name, unlockedSpecies, unlockedStates, snakeBestScore = 0) {
+  _markLeaderboardSynced(name, unlockedSpecies, unlockedStates, snakeBestScore = 0, pearlBestScore = 0) {
     this._lbLastSynced = {
       deviceId: this.deviceId,
       name,
       unlockedSpecies: Number(unlockedSpecies) || 0,
       unlockedStates: Number(unlockedStates) || 0,
       snakeBestScore: Number(snakeBestScore) || 0,
+      pearlBestScore: pearlScore(pearlBestScore),
     };
     safeWriteJson(LS_LB_SYNCED, this._lbLastSynced);
   }
 
-  /** 拉取全网玩家总榜（解锁态数 → 物种数 → 🐍 蛇榜最高分 + 同分真并列） */
+  /** 图鉴榜和小游戏榜共用一次读取。 */
   async fetchLeaderboard() {
     if (IS_LOCAL_STATIC) {
       const raw = safeReadJson(LS_LOCAL_LB, []);
       const list = Array.isArray(raw) ? raw : [];
       const { ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
-      this.leaderboard = ranked;
-      this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
+      this._setBoards(ranked.slice(0, BOARD_LIMIT), ranked.slice(BOARD_LIMIT));
       if (this.leaderboardMe && this.leaderboardMe.name) {
         this.snakeBestScore = Math.max(this.snakeBestScore, Number(this.leaderboardMe.snakeBestScore) || 0);
         this._markLeaderboardSynced(
           this.leaderboardMe.name,
           this.leaderboardMe.unlockedSpecies,
           this.leaderboardMe.unlockedStates,
-          this.leaderboardMe.snakeBestScore || 0
+          this.leaderboardMe.snakeBestScore || 0,
+          this.leaderboardMe.pearlBestScore
         );
       }
       this.leaderboardLoaded = true;
@@ -1891,8 +2001,7 @@ export class CommunityStore {
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.entries)) {
-          this.leaderboard = data.entries;
-          this.leaderboardMe = data.me || this.leaderboard.find((r) => r.isSelf) || null;
+          this._setBoards(data.entries, data.gameEntries || []);
           // 若作者在后台将该设备记录重命名或删除，静默保持一致
           if (this.leaderboardMe && this.leaderboardMe.name) {
             this.leaderboardName = this.leaderboardMe.name;
@@ -1909,7 +2018,8 @@ export class CommunityStore {
               this.leaderboardMe.name,
               this.leaderboardMe.unlockedSpecies,
               this.leaderboardMe.unlockedStates,
-              this.leaderboardMe.snakeBestScore || 0
+              this.leaderboardMe.snakeBestScore || 0,
+              this.leaderboardMe.pearlBestScore
             );
           }
         }
@@ -1922,7 +2032,7 @@ export class CommunityStore {
     return this.leaderboard;
   }
 
-  /** 首次主动登记上榜、修改昵称，或后续自动同步最新战绩与蛇榜最高分（最多 8 字） */
+  /** 首次主动登记上榜、修改昵称，或后续自动同步最新战绩与小游戏最高分（最多 8 字） */
   async submitLeaderboard(rawName, { silent = false, keepalive = false } = {}) {
     const name = sanitizeLeaderboardName(rawName);
     if (!name) return { ok: false, reason: "empty" };
@@ -1932,6 +2042,7 @@ export class CommunityStore {
 
     const prog = this.getDexProgress();
     const snakeBest = this.getSnakeBestScore();
+    const pearlBest = this.getPearlBestScore();
     this.leaderboardName = name;
     try {
       localStorage.setItem(LS_LB_NAME, name);
@@ -1962,6 +2073,7 @@ export class CommunityStore {
           unlockedSpecies: nextSp,
           unlockedStates: nextSt,
           snakeBestScore: nextSnake,
+          pearlBestScore: Math.max(pearlScore(prev.pearlBestScore), pearlBest),
           achievedAt: improved ? now : Number(prev.achievedAt) || now,
           updatedAt: now,
         };
@@ -1972,6 +2084,7 @@ export class CommunityStore {
           unlockedSpecies: prog.unlocked,
           unlockedStates: prog.unlockedStates,
           snakeBestScore: snakeBest,
+          pearlBestScore: pearlBest,
           achievedAt: now,
           updatedAt: now,
         });
@@ -1979,9 +2092,8 @@ export class CommunityStore {
       const finds = Object.values(this.finds).filter(find => find.data.found).length;
       if (finds) list.find(r => r.deviceId === this.deviceId).finds = finds;
       const { sorted, ranked } = buildLocalRankedLeaderboard(list, this.deviceId);
-      safeWriteJson(LS_LOCAL_LB, sorted.slice(0, 200));
-      this.leaderboard = ranked;
-      this.leaderboardMe = ranked.find((r) => r.isSelf) || null;
+      safeWriteJson(LS_LOCAL_LB, retainLeaders(sorted));
+      this._setBoards(ranked.slice(0, BOARD_LIMIT), ranked.slice(BOARD_LIMIT));
       this.snakeBestScore = Math.max(this.snakeBestScore, Number(this.leaderboardMe?.snakeBestScore) || 0);
       if (this._lbSyncTimer) {
         clearTimeout(this._lbSyncTimer);
@@ -1991,8 +2103,10 @@ export class CommunityStore {
         name,
         Math.max(prog.unlocked, this.leaderboardMe?.unlockedSpecies || 0),
         Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0),
-        this.snakeBestScore
+        Math.max(snakeBest, this.leaderboardMe?.snakeBestScore || 0),
+        Math.max(pearlBest, this.leaderboardMe?.pearlBestScore || 0)
       );
+      this._scheduleLeaderboardAutoSync();
       this.leaderboardLoaded = true;
       this._emit();
       return { ok: true, name, me: this.leaderboardMe };
@@ -2008,6 +2122,7 @@ export class CommunityStore {
           unlockedSpecies: prog.unlocked,
           unlockedStates: prog.unlockedStates,
           snakeBestScore: snakeBest,
+          pearlBestScore: pearlBest,
         }),
         keepalive: Boolean(keepalive),
       });
@@ -2017,8 +2132,7 @@ export class CommunityStore {
       }
       const data = await res.json();
       if (Array.isArray(data.entries)) {
-        this.leaderboard = data.entries;
-        this.leaderboardMe = data.me || this.leaderboard.find((r) => r.isSelf) || null;
+        this._setBoards(data.entries, data.gameEntries || []);
         this.snakeBestScore = Math.max(this.snakeBestScore, Number(this.leaderboardMe?.snakeBestScore) || 0);
         this.leaderboardLoaded = true;
         this._emit();
@@ -2031,8 +2145,10 @@ export class CommunityStore {
         name,
         Math.max(prog.unlocked, this.leaderboardMe?.unlockedSpecies || 0),
         Math.max(prog.unlockedStates, this.leaderboardMe?.unlockedStates || 0),
-        this.snakeBestScore
+        Math.max(snakeBest, this.leaderboardMe?.snakeBestScore || 0),
+        Math.max(pearlBest, this.leaderboardMe?.pearlBestScore || 0)
       );
+      this._scheduleLeaderboardAutoSync();
       return { ok: true, name, me: this.leaderboardMe };
     } catch {
       if (!silent) return { ok: false, reason: "network" };
@@ -2081,10 +2197,11 @@ export class CommunityStore {
   }
 
   _mergeDex(saved) {
-    for (const { id, states } of SPECIES_CATALOG) {
+    for (const species of SPECIES_CATALOG) {
+      const { id } = species;
       if (!Array.isArray(saved[id])) continue;
-      for (const { key } of states) {
-        if (saved[id].includes(key)) this.stateDex[id].add(key);
+      for (const key of saved[id]) {
+        if (isSavedState(species, key)) this.stateDex[id].add(key);
       }
     }
   }
@@ -2093,16 +2210,19 @@ export class CommunityStore {
   recordState(speciesId, stateKey) {
     const sp = SPECIES_CATALOG.find((s) => s.id === speciesId);
     if (!sp) return null;
-    const stateDef = (sp.states || []).find((st) => st.key === stateKey);
+    const entry = dexEntryKey(speciesId, stateKey);
+    const stateDef = (sp.states || []).find((st) => st.key === entry);
     if (!stateDef) return null;
     if (!this.stateDex[speciesId]) this.stateDex[speciesId] = new Set();
     if (this.stateDex[speciesId].has(stateKey)) return null;
 
     // 只在可能新增图鉴时读盘，保留其他标签页刚刚点亮的项目。
     this._mergeDex(safeReadJson(LS_STATE_DEX, {}));
+    this._mergeDex(safeReadJson(LS_DEX_LEGACY, {}));
     this._mergeDex(safeReadJson(LS_DEX_BACKUP, {}));
     if (this.stateDex[speciesId].has(stateKey)) return null;
-    const wasMastered = this.isSpeciesMastered(speciesId);
+    const before = this.getSpeciesStateProgress(speciesId);
+    const alreadyCounted = before.unlockedSet.has(entry);
     this.stateDex[speciesId].add(stateKey);
     if (stateKey === "laugh") {
       this.laughDex.add(speciesId);
@@ -2115,9 +2235,10 @@ export class CommunityStore {
     safeWriteJson(LS_STATE_DEX, serialized);
     safeWriteJson(LS_DEX_BACKUP, serialized);
 
-    const unlockedCount = this.stateDex[speciesId].size;
-    const totalCount = sp.states.length;
-    const justMastered = !wasMastered && unlockedCount >= totalCount;
+    if (alreadyCounted) return null;
+    const unlockedCount = before.unlocked + 1;
+    const totalCount = before.total;
+    const justMastered = unlockedCount === totalCount;
     this._emit();
     this._scheduleLeaderboardAutoSync();
     return {
@@ -2139,7 +2260,8 @@ export class CommunityStore {
   getSpeciesStateProgress(speciesId) {
     const sp = SPECIES_CATALOG.find((s) => s.id === speciesId);
     const total = sp?.states?.length || 1;
-    const set = this.stateDex[speciesId] || new Set();
+    const actions = this.stateDex[speciesId] || new Set();
+    const set = speciesId === "bird" ? dexEntries(speciesId, actions) : actions;
     const unlocked = set.size;
     return {
       unlocked,

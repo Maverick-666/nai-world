@@ -53,14 +53,14 @@ test("permanent and V5 entry exposure stays scoped and deduplicated", async () =
     run:()=>s.run(...p),all:()=>({results:s.all(...p)})
   })}}}};
   const url = "https://preview.nai-world.pages.dev/api/feedback-funnel";
-  for (const survey of ["source","device","lag_v5","laugh_v5"]) {
+  for (const survey of ["source","device","lag_v5","laugh_v5","performance_v51","return_v51"]) {
     for (const stages of [["shown","clicked"],["shown"]]) {
       const request = new Request(url,{method:"POST",body:JSON.stringify({deviceId:"d_tester01",survey,stages})});
       assert.equal((await onRequestPost({env,request})).status,200);
     }
   }
   const counts = await readFunnels(env.STATS_DB,new Request(url));
-  for(const kind of ["source","device","lag_v5","laugh_v5"]) {
+  for(const kind of ["source","device","lag_v5","laugh_v5","performance_v51","return_v51"]) {
     assert.equal(counts[kind].shown,1);
     assert.equal(counts[kind].clicked,1);
     assert.equal(counts[kind].completed,0);
@@ -69,8 +69,7 @@ test("permanent and V5 entry exposure stays scoped and deduplicated", async () =
   db.close();
 });
 
-test("V5 polls accept one choice each, isolate environments and keep the first answer", async t => {
-  const { onRequestPost: answer, readV5Surveys } = await import("../functions/api/v5-survey.js");
+function surveyDatabase(t) {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec("CREATE TABLE kv_json (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER)");
@@ -81,6 +80,12 @@ test("V5 polls accept one choice each, isolate environments and keep the first a
       all: () => ({ results: stmt.all(...args) }),
     }) };
   } } };
+  return { db, env };
+}
+
+test("V5 polls accept one choice each, isolate environments and keep the first answer", async t => {
+  const { onRequestPost: answer, readV5Surveys } = await import("../functions/api/v5-survey.js");
+  const { env } = surveyDatabase(t);
   const prod = "https://nai-world.pages.dev/api/v5-survey";
   const preview = "https://preview-v5.nai-world.pages.dev/api/v5-survey";
   const send = (data, url = prod) => answer({ env, request: new Request(url, {
@@ -104,4 +109,32 @@ test("V5 polls accept one choice each, isolate environments and keep the first a
   const isolated = await readV5Surveys(env.STATS_DB, new Request(preview));
   assert.deepEqual(isolated.lag_v5.counts, { smooth: 1 });
   assert.equal(isolated.laugh_v5.total, 0);
+});
+
+test("回访动机按上海自然日校验旧游玩，检查不写票，改选与跨区无效", async t => {
+  const { onRequestPost: answer, readV5Surveys } = await import("../functions/api/v5-survey.js");
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-26T23:59:59+08:00") });
+  const { db, env } = surveyDatabase(t);
+  const url = "https://preview-bird.nai-world.pages.dev/api/v5-survey";
+  const send = data => answer({env,request:new Request(url,{method:"POST",
+    body:JSON.stringify({deviceId:"d_tester01",survey:"return_v51",...data})})});
+  const check = async () => (await (await send({check:true})).json()).eligible;
+  const insert = db.prepare("INSERT INTO kv_json VALUES(?,?,0)");
+  for (const [scope,day,kind] of [["prod",24,"game"],["preview",24,"open"],["preview",26,"scene"]]) {
+    insert.run("activity_v1:"+scope+":2026-12-"+day+":d_tester01",JSON.stringify(kind));
+  }
+  assert.equal(await check(),false);
+  assert.equal((await send({choice:"challenge"})).status,403);
+  t.mock.timers.tick(1000);
+  assert.equal(await check(),true);
+  assert.equal((await readV5Surveys(env.STATS_DB,new Request(url))).return_v51.total,0);
+  assert.equal((await send({choice:"company",detail:"quick"})).status,400);
+  assert.equal((await send({choice:"puzzle",detail:"quick"})).status,200);
+  assert.deepEqual(await (await send({choice:"company"})).json(),{choice:"puzzle"});
+  assert.equal((await send({survey:"performance_v51",choice:"smooth",detail:"switch"})).status,400);
+  assert.equal((await send({survey:"performance_v51",choice:"crash",detail:"switch"})).status,200);
+  const totals = await readV5Surveys(env.STATS_DB,new Request(url));
+  assert.equal(totals.lag_v5.total,0);
+  assert.equal(totals.return_v51.details.quick,1);
+  assert.equal(totals.performance_v51.counts.crash,1);
 });

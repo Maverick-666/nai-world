@@ -73,8 +73,10 @@ const key='nai:last-challenge:v1'
    await f.waitForFunction(()=>round?.phase==='readyRun'&&round.role==='mouse'&&round.hard&&round.lead===9&&tracks.yard&&!tracks.kitchen&&art.slice(16).every(i=>[kitchen,dodges,mouseAct].includes(i)?!i.src:i.naturalWidth))
    assert(await f.isVisible('#leave'))
    assert.deepEqual(plays,[])
+   const quest=p.waitForRequest(r=>r.url()===base+'api/activity'&&r.method()==='POST'&&r.postDataJSON().kind==='quest')
    await f.evaluate(()=>round.keys.add('ArrowRight'))
    await f.waitForFunction(()=>round.phase==='race')
+   await quest
    assert.deepEqual(plays,['quest'])
    await f.evaluate(()=>{finishYard('cat');replayRole(true);finishYard('mouse')})
    assert.equal((await read()).role,'mouse')

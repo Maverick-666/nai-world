@@ -1,5 +1,5 @@
 import { firstImagesReady, setImageScene, trackSceneImages, weakNetwork } from "./imgLoader.js";
-import { community, activity, bay, loadMetrics, funnel, sendTiming } from "./session.js";
+import { community, activity, bay, eggMetrics, loadMetrics, funnel, sendTiming } from "./session.js";
 import { createCoach } from "./coach.js";
 import { createFrameSampler, observeAudio } from "./loadMetrics.js";
 import { createFunnel, isFirstVisit, observeOffer } from "./feedback.js?v=4.4-archive";
@@ -18,9 +18,9 @@ import {
   formatCount,
   isSpeciesNew,
   generateRandomNaiName,
-} from "./community.js?v=5.2.0";
-import { V5_SURVEYS } from "./v5-surveys.js";
-import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.2.0";
+} from "./community.js?v=5.3.0";
+import { V5_SURVEYS, showDetail } from "./v5-surveys.js";
+import { FEEDBACK_REVISION, SURVEY_RESPONSE_KEYS } from "./release.js?v=5.3.0";
 import { PanoramaScene } from "./scenes/panoramaScene.js";
 import { FoxDock } from "./scenes/foxDock.js";
 
@@ -129,19 +129,39 @@ const loadingLines = {
   snake: "奶蛇正等着听曲子", teabag: "奶茶包在等水开", lamp: "奶灯正为你照亮书桌",
   octopus: "奶章鱼正在舒展腕足", panda: "奶熊猫在挑嫩竹子", fox: "奶狐狸正竖着耳朵听",
 };
-let sceneTimeout;
-function loadingFailed() {
+let sceneTimeout, classicTimer;
+const startupClassic = document.getElementById("startupClassic");
+const sceneClassic = document.getElementById("sceneClassic");
+function offerClassic(reason) {
+  if (stageLoading.hidden || pendingModule || !(activeScene instanceof PanoramaScene) || currentSpeciesId !== "crab") return;
+  const button = document.body.classList.contains("startup-active") ? startupClassic : sceneClassic;
+  if (reason && !document.hidden) sendTiming("crabLoad","crab",(activeScene.decoding ? "beach" : "page") + reason);
+  button.hidden = false;
+}
+startupClassic.onclick = sceneClassic.onclick = () => {
+  if (currentSpeciesId !== "crab" || !(activeScene instanceof PanoramaScene)) return;
+  document.getElementById("startupRetry").hidden = true;
+  document.getElementById("startupProgressText").textContent = "正在切换到经典奶蟹…";
+  sendTiming("crabLoad","crab","classic");
+  activeScene.host.classicCrab();
+};
+function loadingFailed(reason) {
   if (stageLoading.hidden) return;
+  clearTimeout(classicTimer);
+  offerClassic(reason);
   sceneRetry.hidden = false;
   loadingCaption.textContent = "加载有点慢，可以重试或换一只";
 }
 window.addEventListener("nai:scene-error", () => {
   loadMetrics.stop("error");
-  loadingFailed();
+  loadingFailed("Error");
 });
 let warmTimer;
 function beginLoading(id, phase = "switch") {
   clearTimeout(warmTimer);
+  clearTimeout(classicTimer);
+  startupClassic.hidden = sceneClassic.hidden = true;
+  if (id === "crab" && !sceneModules.crab) classicTimer = setTimeout(() => offerClassic("Slow"), 10000);
   setImageScene(null);
   if (!document.hidden) loadMetrics.begin(id, phase, phase === "enter" ? performance.getEntriesByName("nai-enter")[0]?.startTime : undefined);
   stopFirstHint();
@@ -163,17 +183,18 @@ function beginLoading(id, phase = "switch") {
     image.classList.toggle("cat", id === "cat");
     image.onload = () => { image.hidden = false; };
     loadingPicture.replaceChildren(image);
-    image.src = "assets/images/loading-v51/" + id + ".webp";
+    image.src = id === "egg" ? "assets/images/egg-remake4.webp" : "assets/images/loading-v51/" + id + ".webp";
   }
   stageLoading.hidden = false;
 }
-function reportLoading(done, total) {
+function reportLoading(done, total, message) {
   if (stageLoading.hidden) return;
+  if (message) loadingCaption.textContent = message;
   const percent = Math.floor(95 * done / total);
   sceneProgress.setAttribute("aria-valuenow", percent);
   sceneProgress.firstElementChild.style.width = percent + "%";
   if (document.body.classList.contains("startup-active")) {
-    window.dispatchEvent(new CustomEvent("nai:scene-progress", { detail: { done, total } }));
+    window.dispatchEvent(new CustomEvent("nai:scene-progress", { detail: { done, total, message } }));
   }
 }
 const LAST_SPECIES_KEY = "nai:last-species:v1";
@@ -228,13 +249,15 @@ function startupReady() {
   loadMetrics.ready();
   funnel("scene", currentSpeciesId);
   clearTimeout(sceneTimeout);
+  clearTimeout(classicTimer);
+  startupClassic.hidden = sceneClassic.hidden = true;
   stageLoading.hidden = true;
   if (pendingChallenge) {
     const challenge = pendingChallenge;
     pendingChallenge = null;
     prepareChallenge(challenge);
   } else {
-    if (actionHints.checked) showActionHint();
+    if (actionHints.checked || currentSpeciesId === "egg") showActionHint();
     else scheduleFirstHint();
   }
   if (document.body.classList.contains("startup-active")) {
@@ -269,6 +292,7 @@ const playEnvTipClose = document.getElementById("playEnvTipClose");
 const aboutModal = document.getElementById("aboutModal");
 const aboutCloseBtn = document.getElementById("aboutCloseBtn");
 const aboutTabs = Array.from(document.querySelectorAll(".about-tab"));
+const returnLink = document.querySelector('[data-open="return_v51"]');
 const aboutSurveyDot = document.getElementById("aboutSurveyDot");
 const aboutPanelProfile = document.getElementById("aboutPanelProfile");
 const aboutPanelSurvey = document.getElementById("aboutPanelSurvey");
@@ -416,14 +440,15 @@ function handleStateDiscovery(speciesId, stateKey) {
   activity.state(speciesId, stateKey);
   const res = community.recordState(speciesId, stateKey);
   if (!res) return;
-  triggerHaptic([14, 35, 22]);
   syncSecretCluePill();
+  if (speciesId === "bird" && !res.justMastered) return;
+  triggerHaptic([14, 35, 22]);
   const prog = community.getDexProgress();
   if (res.justMastered) {
     audio.playSparkleChime(true);
     if (prog.complete) {
       showToast(`🏆 全站 ${prog.total}/${prog.total} 物种全态图鉴通关！快去领纪念卡`);
-    } else if (!community.hasJoinedLeaderboard() && !didNudgeLbThisSession) {
+    } else if (speciesId !== "bird" && !community.hasJoinedLeaderboard() && !didNudgeLbThisSession) {
       didNudgeLbThisSession = true;
       showToast(`🏆 点亮 ${res.speciesEmoji} ${res.speciesName}！点底部「🏅 玩家榜」1 秒随机代号留名冲榜！`);
     } else {
@@ -898,7 +923,7 @@ if (snakeArcadeLbBtn) {
   snakeArcadeLbBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     autoUnlockAudioOnFirstGesture();
-    openCommunityModal("leaderboard");
+    openCommunityModal("leaderboard", "snake");
   });
 }
 
@@ -940,16 +965,53 @@ const coach = createCoach();
 function panorama(id) {
   return new PanoramaScene(id, {
     bay,
+    eggMetrics,
     coach,
+    classicBird() {
+      if (currentSpeciesId !== "bird" || !(activeScene instanceof PanoramaScene)) return;
+      activeScene.dispose();
+      delete scenes.bird;
+      activeScene = null;
+      sceneModules.bird = () => import("./scenes/birdScene.js?v=2.5.0");
+      applySpeciesUI("bird", false);
+      showToast("已切换到经典奶鸟，图鉴进度保留");
+    },
+    classicCrab() {
+      if (currentSpeciesId !== "crab" || !(activeScene instanceof PanoramaScene)) return;
+      activeScene.dispose();
+      delete scenes.crab;
+      activeScene = null;
+      sceneModules.crab = () => import("./scenes/crabScene.js?v=2.5.0");
+      applySpeciesUI("crab", false);
+      showToast("已切换到经典奶蟹，图鉴进度保留");
+    },
+    classicEgg() {
+      if (currentSpeciesId !== "egg" || !(activeScene instanceof PanoramaScene)) return;
+      activeScene.dispose();
+      delete scenes.egg;
+      activeScene = null;
+      sceneModules.egg = () => import("./scenes/eggScene.js?v=4.3.1");
+      applySpeciesUI("egg", false);
+      showToast("当前设备已切换到经典奶蛋，图鉴进度保留");
+    },
+    recordPearls: score => community.recordPearlScore(score),
+    openPearlBoard: () => openCommunityModal("leaderboard", "pearl"),
+    eggBusy(busy) {
+      activeScene.eggBusy = busy;
+      toolSecondaryBtn.disabled = busy;
+      if (busy) hideToolHint();
+      else if (actionHints.checked) showActionHint();
+    },
     mount(panel) {
       stageLoading.hidden = false;
       canvas.after(panel);
     },
     loaded: startupReady,
     get pinned() { return actionHints.checked; },
+    get paused() { return !galleryModal.hidden || !communityModal.hidden || !clueModal.hidden; },
     teach: showActionHint,
     audioReady: bucket => sendTiming("audio", id, bucket),
-    progress: (done, total) => { if (!pendingModule) reportLoading(done, total); },
+    progress: (done, total, message) => { if (!pendingModule) reportLoading(done, total, message); },
     input(e) {
       if (!e.isPrimary) return;
       if (id === "cat" && firstHintTimer) stopFirstHint(true);
@@ -957,18 +1019,24 @@ function panorama(id) {
       activity.input();
       closePopovers();
       autoUnlockAudioOnFirstGesture();
+      if ((id === "egg" || id === "crab" || id === "bird") && !activeScene.volume && audio.enabled) syncVolumeUI();
     },
     feedback() {
       stopFirstHint(true);
       activity.report("scene");
     },
-    unlocked: key => community.getSpeciesStateProgress(id).unlockedSet.has(key),
+    unlocked: key => community.stateDex[id].has(key),
     volume: () => audio.enabled ? audio.getVolume() : 0,
     select(tool) {
       const changed = input.tool !== tool;
       syncToolButtons(tool);
+      if (id === "egg") {
+        activeScene.tool = tool;
+        syncEggOracleBar();
+      }
       if (changed && actionHints.checked && id !== "scorpion") showActionHint();
     },
+    allowTip,
     hint: showToolHint,
     discover(key) {
       if (firstActions[id]) stopFirstHint(true);
@@ -1002,14 +1070,11 @@ function panorama(id) {
 
 // 全景玩法由各自的 iframe 载入，其他物种首次选中时再下载对应模块。
 const sceneModules = {
-  crab: () => import("./scenes/crabScene.js?v=2.5.0"),
-  bird: () => import("./scenes/birdScene.js?v=2.5.0"),
   elephant: () => import("./scenes/elephantScene.js?v=3.2.1"),
   rabbit: () => import("./scenes/rabbitScene.js?v=2.5.0"),
   shrimp: () => import("./scenes/shrimpScene.js?v=2.5.0"),
   penguin: () => import("./scenes/penguinScene.js?v=2.5.0"),
   pterosaur: () => import("./scenes/pterosaurScene.js?v=4.3.1"),
-  egg: () => import("./scenes/eggScene.js?v=4.3.1"),
   chicken: () => import("./scenes/chickenScene.js?v=4.3.1"),
   capybara: () => import("./scenes/capybaraScene.js?v=4.3.1"),
   snake: () => import("./scenes/snakeScene.js?v=4.3.5"),
@@ -1019,8 +1084,8 @@ const sceneModules = {
   teabag: () => import("./scenes/teabagScene.js?v=5.0.0"),
 };
 const SCENE_FACTORIES = {
-  crab: ({ CrabScene }) => new CrabScene(audio),
-  bird: ({ BirdScene }) => new BirdScene(audio),
+  crab: module => module ? new module.CrabScene(audio) : panorama("crab"),
+  bird: module => module ? new module.BirdScene(audio) : panorama("bird"),
   elephant: ({ ElephantScene }) => new ElephantScene(audio, { onScreenSpray: () => screenWater.spray() }),
   rabbit: ({ RabbitScene }) => new RabbitScene(audio),
   octopus: () => panorama("octopus"),
@@ -1032,7 +1097,7 @@ const SCENE_FACTORIES = {
   penguin: ({ PenguinScene }) => new PenguinScene(audio),
   pterosaur: ({ PterosaurScene }) => new PterosaurScene(audio),
   turtle: () => panorama("turtle"),
-  egg: ({ EggScene }) => new EggScene(audio),
+  egg: module => module ? new module.EggScene(audio) : panorama("egg"),
   chicken: ({ ChickenScene }) => new ChickenScene(audio),
   capybara: ({ CapybaraScene }) => new CapybaraScene(audio),
   snake: ({ SnakeScene }) => {
@@ -1088,10 +1153,8 @@ const scenes = {};
 const urlParams = new URLSearchParams(window.location.search);
 const requestedSpecies = urlParams.get("species");
 const lastSpeciesId = readLastSpecies();
-const displayOrder = community.getDisplayOrder();
-const initialDockOrder = !requestedSpecies && lastSpeciesId
-  ? [lastSpeciesId, ...displayOrder.filter(id => id !== lastSpeciesId)]
-  : displayOrder;
+const dockOrder = () => community.getDisplayOrder(requestedSpecies ? "" : lastSpeciesId);
+const initialDockOrder = dockOrder();
 let currentSpeciesId = SCENE_FACTORIES[requestedSpecies]
   ? requestedSpecies
   : lastSpeciesId || (SCENE_FACTORIES[initialDockOrder[0]] ? initialDockOrder[0] : "crab");
@@ -1481,6 +1544,10 @@ async function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
   }
   pendingModule = null;
   if (withFade || !scenes[speciesId]) beginLoading(speciesId, phase);
+  if (currentSpeciesId === "egg" && speciesId !== "egg") {
+    eggOracleBar.hidden = true;
+    eggOracleInput.value = "";
+  }
   if (activeScene && speciesId !== currentSpeciesId &&
       (activeScene instanceof PanoramaScene || currentSpeciesId === "panda" || currentSpeciesId === "fox")) {
     document.getElementById("findReveal")?.remove();
@@ -1525,7 +1592,7 @@ async function applySpeciesUI(speciesId, withFade = true, phase = "switch") {
     community.syncObservation(previous && !community.hasCatFind, "03");
   }
   document.documentElement.setAttribute("data-habitat", speciesId);
-  audio.setHabitat(speciesId, activeScene instanceof PanoramaScene);
+  audio.setHabitat(speciesId, activeScene instanceof PanoramaScene && speciesId !== "egg");
   if (!(activeScene instanceof PanoramaScene)) {
     const preload = !weakNetwork();
     if (preload) audio.preloadHabitat(speciesId);
@@ -1900,11 +1967,13 @@ if (eggOracleBar) {
   eggOracleBar.addEventListener("submit", (e) => {
     e.preventDefault();
     autoUnlockAudioOnFirstGesture();
-    if (currentSpeciesId !== "egg" || !activeScene?.askOracle) return;
+    if (currentSpeciesId !== "egg" || !activeScene || input.tool !== "secondary") return;
+    const egg = activeScene.view || activeScene;
+    if (!egg.askOracle) return;
     const raw = (eggOracleInput?.value || "").trim();
     const q = raw || EGG_ORACLE_PROMPTS[eggOraclePromptIdx++ % EGG_ORACLE_PROMPTS.length];
     if (!raw && eggOracleInput) eggOracleInput.value = q;
-    activeScene.askOracle(q);
+    if (egg.askOracle(q) === false) return;
     activity.report("scene");
     if (eggOracleInput) eggOracleInput.blur();
   });
@@ -1921,7 +1990,7 @@ if (eggOracleRandomBtn && eggOracleInput) {
 function syncTeabagControls() {
   if (!toolSecondaryBtn) return;
   if (currentSpeciesId !== "teabag") {
-    toolSecondaryBtn.disabled = false;
+    toolSecondaryBtn.disabled = Boolean(activeScene?.eggBusy);
     toolSecondaryBtn.classList.remove("is-consumed", "is-teabag-ready", "is-kettle-mode");
     return;
   }
@@ -2025,7 +2094,10 @@ function showActionHint(tool = input.tool) {
     ? activeScene.view?.tip()
     : getToolActionHint(id, tool);
   if (!text) return;
-  const key = id === "scorpion" ? text : id === "teabag" && tool === "secondary" ? activeScene.getSecondaryToolMode() : tool;
+  let key = tool;
+  if (id === "egg" && tool === "primary" && activeScene instanceof PanoramaScene) key = isNight ? "lamp" : "stretch";
+  if (id === "scorpion") key = text;
+  if (id === "teabag" && tool === "secondary") key = activeScene.getSecondaryToolMode();
   if (!allowTip(id + ":" + key)) {
     if (toolHintPill.textContent !== text) hideToolHint();
     return;
@@ -2050,6 +2122,16 @@ function showToolHint(text, teaching = false) {
 }
 
 function getToolActionHint(speciesId, tool) {
+  if (speciesId === "bird" && activeScene instanceof PanoramaScene) {
+    if (!actionHints.checked) return null;
+    return tool === "secondary" ? "点落脚处撒米，上拖逗它，点奶鸟藏米" : "长按带飞，横拖看森林，再点手掌伸手";
+  }
+  if (speciesId === "crab" && activeScene instanceof PanoramaScene) {
+    return tool === "secondary" ? "拖起树枝送到钳口，夹稳后轻轻来回拉" : "轻揉背壳吐泡泡，点沙堆搓球，退潮找闪光";
+  }
+  if (speciesId === "egg" && tool === "primary" && activeScene instanceof PanoramaScene) {
+    return isNight ? "轻拍头顶调灯，轻抚安睡，快戳肚子叫醒" : "慢拉捏一捏，按住小手提起来，拖白羽毛挠痒痒";
+  }
   if (speciesId === "teabag" && tool === "secondary") {
     const mode = activeScene?.getSecondaryToolMode?.() || "none";
     if (mode === "kettle") return "🫖 点击空茶杯，注入热水";
@@ -2091,7 +2173,11 @@ function setTool(tool) {
 function handleToolbarToolSelect(tool) {
   autoUnlockAudioOnFirstGesture();
   triggerHaptic(10);
-  setTool(tool);
+  if (tool === "primary" && input.tool === "primary" && currentSpeciesId === "bird" && activeScene instanceof PanoramaScene) {
+    activeScene.view?.hand();
+  } else {
+    setTool(tool);
+  }
   stopFirstHint(true);
   if (!actionHints.checked) showActionHint(tool);
 }
@@ -2134,6 +2220,7 @@ themeToggle.addEventListener("click", () => {
     sc.setNightMode(isNight, sc !== activeScene);
   }
   audio.setNightMode(isNight);
+  if (currentSpeciesId === "egg" && activeScene instanceof PanoramaScene) showActionHint();
 });
 
 function closePopovers() {
@@ -2502,10 +2589,29 @@ function setModalTab(tabId) {
   }
 }
 
+let currentBoard = "dex";
+const boardButtons = document.querySelectorAll("#dexLeaderboardView [data-board]");
+for (const button of boardButtons) {
+  button.addEventListener("click", () => {
+    currentBoard = button.dataset.board;
+    renderDexLeaderboard();
+  });
+}
+
 function renderDexLeaderboard() {
   if (!dexLbList) return;
   const prog = community.getDexProgress();
-  const me = community.leaderboardMe;
+  const rows = community.boardRows(currentBoard);
+  const me = rows.find(row => row.isSelf);
+  const pearl = currentBoard === "pearl";
+  const game = currentBoard !== "dex";
+  const key = pearl ? "pearlBestScore" : "snakeBestScore";
+  const unit = pearl ? "颗" : "分";
+  for (const button of boardButtons) {
+    const selected = button.dataset.board === currentBoard;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  }
   const joined = community.hasJoinedLeaderboard();
 
   if (dexQuickJoinBar) {
@@ -2522,14 +2628,16 @@ function renderDexLeaderboard() {
   }
 
   if (dexLbCountPill) {
-    dexLbCountPill.textContent = community.leaderboardLoaded ? String(community.leaderboard.length) : "—";
+    dexLbCountPill.textContent = community.leaderboardLoaded ? String(rows.length) : "—";
   }
   if (lbMeTitle) {
-    lbMeTitle.textContent = joined ? `我的战绩 · ${community.leaderboardName}` : "我的图鉴战绩";
+    lbMeTitle.textContent = joined ? `我的战绩 · ${community.leaderboardName}` : "我的战绩";
   }
   const mySnakeBest = community.getSnakeBestScore();
   if (lbMeStats) {
-    lbMeStats.textContent = `共 ${prog.unlockedStates}/${prog.totalStates} 态 · ${prog.unlocked}/${prog.total} 物种 · 🐍 ${mySnakeBest}分`;
+    lbMeStats.textContent = game
+      ? `${pearl ? "单局接住最多" : "无尽最高分"} · ${pearl ? community.getPearlBestScore() : mySnakeBest} ${unit}`
+      : `共 ${prog.unlockedStates}/${prog.totalStates} 态 · ${prog.unlocked}/${prog.total} 物种 · 🐍 ${mySnakeBest}分`;
   }
   if (lbMeRankBadge) {
     if (me) {
@@ -2552,21 +2660,23 @@ function renderDexLeaderboard() {
   if (!community.leaderboardLoaded) {
     const loading = document.createElement("div");
     loading.className = "lb-empty";
-    loading.textContent = "正在加载全网图鉴排行榜…";
+    loading.textContent = "正在加载玩家榜…";
     dexLbList.appendChild(loading);
     return;
   }
 
-  if (community.leaderboard.length === 0) {
+  if (!rows.length) {
     const empty = document.createElement("div");
     empty.className = "lb-empty";
-    empty.textContent = "榜单还空着呢，快来抢占全网第一个位置吧！点上方 🎲 随机一个奶系代号就能直接上榜。";
+    empty.textContent = game
+      ? (pearl ? "还没人上榜。去珊瑚浅湾点粉色扇面，接住珍珠后完成一局吧！" : "还没人上榜。去贪吃奶蛇挑战无尽模式吧！")
+      : "榜单还空着呢，快来抢占全网第一个位置吧！点上方 🎲 随机一个奶系代号就能直接上榜。";
     dexLbList.appendChild(empty);
     return;
   }
 
   const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
-  for (const row of community.leaderboard) {
+  for (const row of rows) {
     const el = document.createElement("div");
     el.className = `lb-row${row.isSelf ? " is-self" : ""}`;
 
@@ -2600,7 +2710,7 @@ function renderDexLeaderboard() {
       badge.textContent = "初代共创者";
       nameEl.appendChild(badge);
     }
-    if (row.finds > 0) {
+    if (!game && row.finds > 0) {
       const mark = document.createElement("span");
       mark.className = "lb-find";
       mark.textContent = row.finds;
@@ -2617,13 +2727,13 @@ function renderDexLeaderboard() {
     scorePills.className = "lb-score-pills";
     const stSpan = document.createElement("span");
     stSpan.className = "lb-score-states";
-    stSpan.textContent = `${row.unlockedStates}/${prog.totalStates} 态`;
+    stSpan.textContent = game ? `${row[key]} ${unit}` : `${row.unlockedStates}/${prog.totalStates} 态`;
     const spSpan = document.createElement("span");
     spSpan.className = "lb-score-species";
     spSpan.textContent = `${row.unlockedSpecies}/${prog.total} 物种`;
     scorePills.appendChild(stSpan);
-    scorePills.appendChild(spSpan);
-    if ((Number(row.snakeBestScore) || 0) > 0 || row.unlockedStates >= prog.totalStates) {
+    if (!game) scorePills.appendChild(spSpan);
+    if (!game && ((Number(row.snakeBestScore) || 0) > 0 || row.unlockedStates >= prog.totalStates)) {
       const snakeSpan = document.createElement("span");
       snakeSpan.className = "lb-score-snake";
       snakeSpan.textContent = `🐍 ${Number(row.snakeBestScore) || 0}分`;
@@ -2637,7 +2747,7 @@ function renderDexLeaderboard() {
     barTrack.className = "poll-bar-track";
     const barFill = document.createElement("div");
     barFill.className = "poll-bar-fill";
-    const pct = prog.totalStates > 0 ? Math.round((row.unlockedStates / prog.totalStates) * 100) : 0;
+    const pct = game ? Math.round(row[key] / rows[0][key] * 100) : prog.totalStates > 0 ? Math.round((row.unlockedStates / prog.totalStates) * 100) : 0;
     barFill.style.width = `${Math.max(pct, row.unlockedStates > 0 ? 4 : 0)}%`;
     barTrack.appendChild(barFill);
 
@@ -2650,6 +2760,11 @@ function renderDexLeaderboard() {
   }
 }
 
+function rankHint() {
+  const me = community.boardRows(currentBoard).find(row => row.isSelf);
+  return me ? `当前${me.tied ? "并列" : ""}第 ${me.rank} 名！` : "战绩已同步，暂未进入此榜。";
+}
+
 async function quickJoinLeaderboardRandom(jumpToBoard = false) {
   autoUnlockAudioOnFirstGesture();
   const randName = generateRandomNaiName();
@@ -2658,15 +2773,11 @@ async function quickJoinLeaderboardRandom(jumpToBoard = false) {
     audio.playLikePop(6);
     if (lbNameInput) lbNameInput.value = res.name;
     if (jumpToBoard) {
+      currentBoard = "dex";
       setModalTab("leaderboard");
       renderCommunityModal();
     }
-    const rankHint = res.me
-      ? res.me.tied
-        ? `当前并列第 ${res.me.rank} 名！`
-        : `当前第 ${res.me.rank} 名！`
-      : "已同步最新战绩！";
-    showToast(`🏅 已用「${res.name}」1 秒上榜，${rankHint}`);
+    showToast(`🏅 已用「${res.name}」登记，${rankHint()}`);
   } else {
     showToast("上榜同步失败，请稍后重试");
   }
@@ -2695,12 +2806,7 @@ if (lbForm && lbNameInput) {
     if (res.ok) {
       audio.playLikePop(6);
       lbNameInput.value = res.name;
-      const rankHint = res.me
-        ? res.me.tied
-          ? `当前并列第 ${res.me.rank} 名！`
-          : `当前第 ${res.me.rank} 名！`
-        : "已同步最新战绩！";
-      showToast(`🏅 已以「${res.name}」上榜，${rankHint}`);
+      showToast(`🏅 已以「${res.name}」登记，${rankHint()}`);
     } else if (res.reason === "empty" || res.reason === "empty_name") {
       showToast("请先输入昵称，或点 🎲 随机一个奶系代号哦");
     } else if (res.reason === "spam" || res.reason === "spam_blocked") {
@@ -3060,7 +3166,7 @@ function renderCommunityModal() {
     return `
       <button class="dex-card ${spProg.mastered ? "is-unlocked" : ""}" type="button" data-jump-species="${s.id}">
         <div class="dex-card-head">
-          <span class="dex-card-emoji" aria-hidden="true">${s.id === "teabag" ? `<img src="${s.avatar}" width="32" alt="">` : s.emoji}</span>
+          <span class="dex-card-emoji" aria-hidden="true">${s.id === "teabag" || s.id === "egg" ? `<img src="${s.avatar}" width="32" alt="">` : s.emoji}</span>
           ${isSpeciesNew(s) ? '<span class="gallery-badge is-new">NEW</span>' : ""}
           <span class="dex-card-state">${spProg.mastered ? "已点亮 🏆" : `${spProg.unlocked}/${spProg.total} 项`}</span>
         </div>
@@ -3471,6 +3577,7 @@ function renderGalleryCardHTML(s, rankIdx) {
   if (spProg.mastered) badges.push(`<span class="gallery-badge is-mastered">🏆 已点亮</span>`);
 
   return `
+    <div class="gallery-entry">
     <button class="gallery-card ${isCur ? "is-current" : ""} ${spProg.mastered ? "is-mastered" : ""} ${isAncient ? "is-ancient" : ""} ${isMashup ? "is-mashup" : ""}" type="button" data-jump-species="${s.id}">
       <div class="gallery-card-top">
         <span class="gallery-card-avatar" aria-hidden="true">${s.avatar ? `<img class="species-chicken-icon" src="${s.avatar}" width="32" height="32" alt="">` : s.emoji}</span>
@@ -3484,6 +3591,8 @@ function renderGalleryCardHTML(s, rankIdx) {
         <span>图鉴 ${spProg.unlocked}/${spProg.total}${isCur ? " · 观察中" : ""}</span>
       </div>
     </button>
+    <button class="gallery-favorite" type="button" data-favorite="${s.id}" aria-label="收藏${s.name}" aria-pressed="${community.favorites.has(s.id)}">${community.favorites.has(s.id) ? "★" : "☆"}</button>
+    </div>
   `;
 }
 
@@ -3501,7 +3610,7 @@ function renderGalleryModal() {
   const orderedLive = order
     .map((id) => SPECIES_CATALOG.find((s) => s.id === id))
     .filter(Boolean);
-  const rankMap = new Map(orderedLive.map((s, idx) => [s.id, idx]));
+  const rankMap = new Map(community.hourlyOrder.map((id, idx) => [id, idx]));
 
   for (const tab of gallerySeriesTabs) {
     const active = tab.dataset.gallerySeries === activeGallerySeries;
@@ -3527,17 +3636,20 @@ function renderGalleryModal() {
     } else if (activeGallerySeries === "mashup") {
       galleryOrderNote.textContent = "✨ 万物可奶展厅 · 万物皆可奶龙化（奶灯由 V4.0 榜一「蒋介蛙」提名，奶灯和奶茶包原型图取自小红书「奶mo大王」）";
     } else {
-      galleryOrderNote.textContent =
-        community.hourlyUpdatedAt > 0
-          ? "按前 1 小时爱心增量实时排位 · 上新和重做后 24 小时内标记 NEW"
-          : "按人气与每小时增量排序";
+      galleryOrderNote.textContent = "点 ☆ 收藏到本机，物种栏优先显示收藏、NEW，再按每小时爱心增量排序";
     }
   }
 
   if (activeGallerySeries === "all") {
     galleryGrid.classList.add("is-grouped");
-    galleryGrid.innerHTML = GALLERY_SERIES_META.map((sec) => {
-      const list = orderedLive.filter((s) => (s.series || "nature") === sec.id);
+    const sections = [
+      {id:"favorites", title:"★ 我的收藏", sub:"仅保存在此浏览器"},
+      {id:"new", title:"刚刚上新", sub:"最近 24 小时"},
+      ...GALLERY_SERIES_META,
+    ];
+    const group = s => community.favorites.has(s.id) ? "favorites" : isSpeciesNew(s) ? "new" : s.series || "nature";
+    galleryGrid.innerHTML = sections.map((sec) => {
+      const list = orderedLive.filter(s => group(s) === sec.id);
       if (list.length === 0) return "";
       return `
         <section class="gallery-section" data-series-section="${sec.id}">
@@ -3664,6 +3776,19 @@ if (galleryModal) {
 }
 if (galleryGrid) {
   galleryGrid.addEventListener("click", (e) => {
+    const star = e.target.closest("[data-favorite]");
+    if (star) {
+      const id = star.dataset.favorite;
+      hasUserInteracted = true;
+      community.toggleFavorite(id);
+      applyDockOrder(dockOrder());
+      if (!verticalDock) speciesDockTrack.scrollLeft = 0;
+      renderGalleryModal();
+      const updated = galleryGrid.querySelector('[data-favorite="' + id + '"]');
+      updated.focus({preventScroll: e.detail > 0});
+      showToast(community.favorites.has(id) ? "已收藏，物种栏已置顶" : "已取消收藏");
+      return;
+    }
     const btn = e.target.closest("[data-jump-species]");
     if (!btn) return;
     const target = btn.dataset.jumpSpecies;
@@ -3692,6 +3817,7 @@ function setAboutTab(tabId) {
   if (aboutPanelComments) aboutPanelComments.hidden = tabId !== "comments";
   if (tabId === "survey") {
     showSurvey();
+    checkReturnSurvey();
     renderSurveyModal();
     community.fetchSurvey();
   } else if (tabId === "comments") {
@@ -3837,7 +3963,7 @@ function syncCommunityUI() {
   dexMiniBadge.textContent = `${prog.unlocked}/${prog.total}`;
   dexMiniBadge.classList.toggle("is-complete", prog.complete);
   if (aboutDot) aboutDot.hidden = feedbackSeen;
-  const progress = community.getSurveyProgress();
+  const progress = community.getSurveyProgress(!returnLink.hidden);
   if (aboutSurveyDot) aboutSurveyDot.hidden = progress.completed === progress.total;
   syncNewBadges();
 
@@ -3845,10 +3971,7 @@ function syncCommunityUI() {
   if (community.loaded && !hasAppliedServerDockOrder) {
     hasAppliedServerDockOrder = true;
     const order = community.getDisplayOrder();
-    const dockOrder = !requestedSpecies && lastSpeciesId
-      ? [lastSpeciesId, ...order.filter(id => id !== lastSpeciesId)]
-      : order;
-    applyDockOrder(dockOrder);
+    applyDockOrder(dockOrder());
     if (!requestedSpecies && !lastSpeciesId && !hasUserInteracted && !isAnyQuestActive() && order[0] && SCENE_FACTORIES[order[0]] && order[0] !== currentSpeciesId) {
       applySpeciesUI(order[0], false);
     }
@@ -3867,7 +3990,8 @@ function syncCommunityUI() {
   }
 }
 
-function openCommunityModal(initialTab = "next") {
+function openCommunityModal(initialTab = "next", board = "dex") {
+  currentBoard = board;
   hasUserInteracted = true;
   closePopovers();
   setModalTab(initialTab);
@@ -4031,7 +4155,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-const LS_RELEASE_SEEN = "nai_world_release_5_2";
+const LS_RELEASE_SEEN = "nai_world_release_5_3";
 
 function dismissAnnounceModal() {
   announceModal.hidden = true;
@@ -4043,7 +4167,7 @@ announceV5Btn.addEventListener("click", () => {
   autoUnlockAudioOnFirstGesture();
   dismissAnnounceModal();
   hasUserInteracted = true;
-  if (currentSpeciesId !== "octopus") applySpeciesUI("octopus");
+  if (currentSpeciesId !== "egg") applySpeciesUI("egg");
 });
 announceModal.addEventListener("click", (e) => {
   if (e.target === announceModal) dismissAnnounceModal();
@@ -4135,6 +4259,20 @@ surveyForm.addEventListener("submit", async (e) => {
 const surveyMenu = document.getElementById("surveyMenu");
 const surveyBack = document.getElementById("surveyBack");
 const surveyLinks = [...surveyMenu.querySelectorAll("button")];
+async function checkReturnSurvey() {
+  if (!returnLink.hidden) return;
+  try {
+    const res = await fetch("/api/v5-survey", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({deviceId:community.deviceId,survey:"return_v51",check:true}),
+    });
+    if (!res.ok || !(await res.json()).eligible) return;
+    returnLink.hidden = false;
+    if (!surveyMenu.hidden && !aboutPanelSurvey.hidden && !aboutModal.hidden &&
+        !returnLink.classList.contains("is-done")) surveySteps.return_v51("eligible");
+    syncCommunityUI();
+  } catch {} // 无法确认回访时不展示，其他调研照常使用。
+}
 function showSurvey(id) {
   surveyMenu.hidden = !!id;
   surveyBack.hidden = !id;
@@ -4150,16 +4288,17 @@ function showSurvey(id) {
     }
     link.querySelector("b").textContent = labels[panel];
     link.classList.toggle("is-done", labels[panel].startsWith("已"));
-    if (!id && !link.classList.contains("is-done")) surveySteps[panel]?.("eligible");
+    if (!id && !link.hidden && !link.classList.contains("is-done")) surveySteps[panel]?.("eligible");
   }
   aboutModal.querySelector(".modal-body").scrollTop = 0;
 }
 surveyBack.onclick = () => showSurvey();
 const surveySteps = { sourcePanel: sourceStep, devicePanel: deviceStep };
 for (const [id, question] of Object.entries(V5_SURVEYS)) {
-  const track = surveySteps[id] = createFunnel(id, community.deviceId);
   const panel = document.getElementById(id);
-  panel.innerHTML = `<h3>V5.0 · ${question.name}</h3>
+  if (!panel) continue;
+  const track = surveySteps[id] = createFunnel(id, community.deviceId);
+  panel.innerHTML = `<h3>${question.name}</h3>
     <p class="survey-question" id="${id}Title">${question.title}</p>
     <form class="survey-form" aria-labelledby="${id}Title">
       <div class="survey-options" role="radiogroup" aria-labelledby="${id}Title">
@@ -4189,16 +4328,17 @@ for (const [id, question] of Object.entries(V5_SURVEYS)) {
   const saved = localStorage.getItem(SURVEY_RESPONSE_KEYS[id]);
   if (saved) finish(saved);
   if (!saved) {
-    detail.hidden = id === "lag_v5";
+    detail.hidden = !showDetail(id, choice.value);
     form.onchange = () => {
-      detail.hidden = id === "lag_v5" ? !["brief", "severe"].includes(choice.value) : choice.value === "less";
+      detail.hidden = !showDetail(id, choice.value);
       if (detail.hidden) detail.value = "";
+      if (id === "performance_v51") note.hidden = choice.value === "smooth";
     };
   }
   form.onsubmit = event => {
     event.preventDefault();
     sendTemporarySurvey(form, status, id, "v5-survey", {
-      survey: id, choice: choice.value, detail: detail.value, note: note.value.trim(),
+      survey: id, choice: choice.value, detail: detail.value, note: note.hidden ? "" : note.value.trim(),
     }, value => {
       finish(value);
       track("completed");
@@ -4737,7 +4877,7 @@ if ((window.location.hostname.startsWith("preview-") || window.location.hostname
 
 // 新玩家直接进入观察箱。本版本公告仍可在更新日志中查看。
 window.addEventListener("nai:startup-ready", () => {
-  if (firstVisit || currentSpeciesId === "octopus") {
+  if (firstVisit || ["egg", "crab", "bird"].includes(currentSpeciesId)) {
     localStorage.setItem(LS_RELEASE_SEEN, "1");
     return;
   }
@@ -4877,6 +5017,7 @@ function loop(now) {
   updateSize(dt);
   screenWater.tick(dt, isNight);
   if (activeScene instanceof PanoramaScene) {
+    if (currentSpeciesId === "egg") audio.updateAmbience(dt, .35 + Math.sin(now * .00045) * .12);
     requestAnimationFrame(loop);
     return;
   }

@@ -19,10 +19,44 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     {x:.94,z:-1.3,name:'贝壳湾',color:[.78,.69,.56]},
     {x:14.25,z:.19,name:'拱门下',color:[.74,.68,.55]}
   ]
+  // 月光和珊瑚旁的浮游微光共用一张小画布。只在首次入夜绘制，随海床一起平移。
+  let moonlight
+  function night(on){
+    if(!on||moonlight)return
+    moonlight=document.createElement('canvas')
+    moonlight.id='moonlight'
+    moonlight.setAttribute('aria-hidden','true')
+    moonlight.width=1440;moonlight.height=480
+    const g=moonlight.getContext('2d')
+    function glow(x,y,r,color){
+      const light=g.createRadialGradient(x,y,0,x,y,r)
+      light.addColorStop(0,color)
+      light.addColorStop(1,'transparent')
+      g.fillStyle=light
+      g.fillRect(x-r,y-r,2*r,2*r)
+    }
+    for(const x of [305,695,1190])glow(x,92,223,'#71eaff70')
+    for(const [x,y] of [[105,297],[397,254],[577,282],[873,304],[988,231],[1338,304]]){
+      glow(x,y,86,'#37d9ed48')
+      for(let i=0;i<15;i++){
+        const u=x+57*sin(37*i+x),v=y-65*sin(i*4+y)-i*3
+        glow(u,v,4+i%6,'#42ffef99')
+        glow(u,v,1+i%3,'#cbfffe')
+      }
+    }
+    bay.append(moonlight)
+    sizeMoonlight()
+    pan(camera)
+  }
+  function sizeMoonlight(){
+    moonlight.style.width=2*edge*scale+'px'
+    moonlight.style.height=max(h,2*edge*scale/3)+'px'
+  }
   function pan(x){
     camera=limit(x,panLimit)
     const offset=(edge+camera)*scale-w/2
     bay.style.backgroundPosition=-offset+'px bottom'
+    if(moonlight)moonlight.style.transform='translateX('+(-offset)+'px)'
   }
   function scrollToX(x){
     following=false
@@ -109,6 +143,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     panLimit=edge-width/2
     bay.style.backgroundSize=2*edge*scale+'px '+max(h,2*edge*scale/3)+'px'
     pan(camera)
+    if(moonlight)sizeMoonlight()
     if(fx.width!==canvas.width)fx.width=canvas.width
     if(fx.height!==canvas.height)fx.height=canvas.height
     ctx.setTransform(fx.width/w,0,0,fx.height/h,0,0)
@@ -1398,8 +1433,6 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
 
   // 珊瑚浅湾 · 接不住啦。后面两腕撑沙，另外六腕各自预约、兜住、抛还。
   let invite=0,best=0
-  const bestKey='nai:octopus:best:v1'
-  try{best=Number(localStorage.getItem(bestKey))||0}catch{}
   const perches=[[-4.15,2.42,-.46],[4.62,1.68,.61],[-2.13,3.59,.6],[2.12,3.66,.51],[-1.25,1.54,2.1],[1.31,1.64,2.03]]
   const slots=perches.map(()=>$('slots').appendChild(document.createElement('i')))
   function scoreboard(){
@@ -1428,6 +1461,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     scoreboard()
   }
   $('again').onclick=startCatch
+  $('pearlBoard').onclick=()=>{ $('quit').click(); naiHost.host.openPearlBoard() }
   $('quit').onclick=()=>{
     if(game&&!game.end)metric('quit')
     stopMusic()
@@ -1628,8 +1662,7 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
     if(!game.lives&&!game.end){
       metric('finish')
       game.end=t
-      best=max(best,game.score)
-      try{localStorage.setItem(bestKey,String(best))}catch{}
+      best=naiHost.host.recordPearls(game.score)
       for(const b of game.balls){
         b.grip=gem.hands[b.arm]
         b.phase='drop';b.start=t;b.from=b.p
@@ -2035,15 +2068,22 @@ function startBay({canvas,viewportObserver,pose,at,ease,mix,add,sub,mul,draw}){
   frame(0)
   const detailTimer=setTimeout(sharpen,naiHost.light?1800:500)
   naiHost.ready({
-    canvas,overlay:fx,volume:adjust,tool:changeTool,setPinned,
+    canvas,overlay:fx,volume:adjust,tool:changeTool,setPinned,night,
     draw:layout,
     leave(){if(game)$('quit').click()},
     background(context,pad,width,height){
       const bw=2*edge*scale,bh=max(h,bw/3)
       context.save()
-      if(document.body.classList.contains('moon'))context.filter='brightness(.47) saturate(.8)'
-      context.drawImage(backdrop,((edge+camera)*scale-w/2)/bw*backdrop.width,(1-h/bh)*backdrop.height,
-        w/bw*backdrop.width,h/bh*backdrop.height,pad,pad,width,height)
+      const layer=image=>context.drawImage(image,((edge+camera)*scale-w/2)/bw*image.width,(1-h/bh)*image.height,
+        w/bw*image.width,h/bh*image.height,pad,pad,width,height)
+      layer(backdrop)
+      if(naiHost.night){
+        context.globalCompositeOperation='multiply'
+        context.fillStyle=getComputedStyle(bay).backgroundColor
+        context.fillRect(pad,pad,width,height)
+        context.globalCompositeOperation='source-over'
+        layer(moonlight)
+      }
       context.restore()
       if(lastPose)draw(lastPose)
     },

@@ -51,7 +51,7 @@ const gold=[1,.783,.274],cream=[1,.834,.64],sucker=[1,.856,.638],coal=[.067,.032
 
 // 所有曲面与贴地阴影共用一组可复用缓冲。
 const verts=new Float32Array(25000*10),indices=new Uint16Array(128000)
-let sun,build,skin,reveal,heading,passage,jar,flight,alarm,view,turn,lids,gaze
+let sun,moon,build,skin,reveal,heading,passage,jar,flight,alarm,view,turn,lids,gaze
 function setupGL(){
   const program=gl.createProgram()
   function shader(type,src){
@@ -153,6 +153,7 @@ uniform vec3 reveal;
 in vec2 localView;
 uniform vec2 gaze;
 uniform float alarm;
+uniform float moon;
 out vec4 color;
 // 喷流的局部坐标。墨离开身体后留在水里，外缘卷起的速度快于中心。
 float hash(vec2 p){
@@ -266,15 +267,20 @@ void main(){
   float edge=pow(1.-abs(n.z),2.);
   float rim=pow(max(0.,dot(n,normalize(vec3(.54,.9,-.16)))),3.);
   if(K>5.5){
-    // 贝内的珠母层。扇形放射纹从铰链向壳沿展开。
-    float a=atan(C.x,C.y+1.12);
-    float ray=sin(32.*a+.45*C.z);
-    float band=sin(17.*C.z+ray*.28+1.8*a);
-    vec3 nacre=mix(vec3(.78,.52,.53),vec3(.99,.8,.72),C.z);
-    nacre+=vec3(.037,.054,.07)*(ray+.58*band);
-    nacre+=vec3(-.03,.06,.14)*cos(C.y*6.+a*4.);
-    nacre+=vec3(.14,.13,.09)*smoothstep(.88,.98,C.z);
-    color=vec4(nacre,1.);
+    // 只补底图里被珍珠挡住的内壁，保留原来的壳沿和铰链。
+    vec2 p=C.xy;
+    float r=length(p);
+    float hinge=smoothstep(-.38,-.09,p.y+.24*p.x*p.x);
+    float ray=cos(23.*atan(p.x,max(.1,p.y+.74)));
+    vec3 nacre=mix(vec3(.97,.72,.63),vec3(.89,.79,.86),hinge);
+    nacre+=vec3(.045,.065,.075)*ray*hinge;
+    nacre+=vec3(.03,.10,.12)*cos(7.*r-1.8*C.z);
+    float bed=length(vec2(p.x,(p.y+.41)*3.8));
+    nacre-=vec3(.19,.23,.24)*(1.-smoothstep(.04,.58,bed));
+    nacre+=vec3(.09,.11,.09)*C.z;
+    nacre*=mix(vec3(1.),vec3(.34,.52,.88),moon);
+    nacre+=moon*vec3(.13,.32,.45)*(1.-smoothstep(.05,.95,r));
+    color=vec4(nacre,1.-smoothstep(.61,1.06,max(r,-p.y*1.41)));
     return;
   }
   if(K>4.5){
@@ -283,6 +289,7 @@ void main(){
     pearl+=vec3(.19,.04,.06)*sin(5.*n.y+2.6*n.x);
     pearl+=vec3(.1,.17,.22)*smoothstep(.0,.64,-n.y);
     pearl-=vec3(.13,.19,.19)*exp(-25.*pow(abs(n.y+.19-.22*n.x),2.));
+    pearl=mix(pearl,pearl*vec3(.49,.82,1.)+vec3(.13,.23,.28),moon);
     pearl+=.61*pow(max(0.,dot(n,normalize(vec3(-.38,.54,.86)))),25.);
     pearl+=.29*pow(max(0.,dot(n,normalize(vec3(.53,.56,.67)))),47.);
     pearl=mix(pearl,vec3(1.,.94,.81),.87*edge);
@@ -300,10 +307,11 @@ void main(){
     vec2 spot=vec2(abs(q.x)-.125,q.z-.45);
     float pits=min(length(spot),length(q.xz-vec2(0.,.26)));
     bark*=.33+.67*smoothstep(.059,.097,pits);
+    bark*=mix(vec3(1.),vec3(.64,.75,.98),moon);
     color=vec4(bark*(.51+.75*soft)+.12*rim+.06*edge,1.);
     return;
   }
-  vec3 tint=C;
+  vec3 tint=K<0.?C*mix(vec3(1.),vec3(.51,.66,.92),moon):C;
   vec3 base=tint*(mix(vec3(.79,.63,.49),vec3(1.045,1.03,1.04),soft));
   base+=vec3(.09,.09,.06)*pow(max(0.,-n.y),2.);
   base+=edge*vec3(.24,.24,.2)+vec3(.052,.105,.152)*rim;
@@ -386,7 +394,7 @@ void main(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,1,0,gl.RED,gl.UNSIGNED_BYTE,null)
   const location=name=>gl.getUniformLocation(program,name)
-  sun=location('sun')
+  sun=location('sun');moon=location('moon')
   build=location('build')
   skin=location('skin');reveal=location('reveal')
   heading=location('heading');passage=location('passage');jar=location('jar')
@@ -604,19 +612,12 @@ function coconut({p,spin,pitch}){
 }
 // 内壳绕底部铰链张合，覆盖全景中原有的珍珠，留出外圈壳沿。
 function scallop(c,opening){
-  const m=small?48:84
-  const angle=.19*opening
-  for(let i=0;i<=8;i++){
-    const u=i/8
-    for(let j=0;j<m;j++){
-      const a=2*PI*j/m,r=u*(1+.026*sin(14*a))
-      const x=sin(a)*r,y=cos(a)*r
-      const v=1.23*(1+y),z=-.81+.34*u*u
-      point(add(c,[1.43*x*(1+.2*y),v*cos(angle)-z*sin(angle)-.79,z*cos(angle)+v*sin(angle)]),
-        front,[x,y,u],6)
-    }
-    if(i)join(m)
+  // 沿海床投影贴合珠座。取珠时仅让内壁反光移动，外壳保持在原位。
+  for(const x of [-1.06,1.06])for(const y of [-1.06,1.06]){
+    point(add(c,[x,(y-.21)/.954,-.7]),front,[x,y,opening],6)
   }
+  const n=count-4
+  for(const k of [0,1,2,1,2,3])indices[idx++]=n+k
 }
 function shrimp(center,size,side=1,angle=0,steps=12){
   const red=[.99,.308,.114]
@@ -697,6 +698,7 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
   torso(lean,breathe)
   const stress=motion?.alert||0
   gl.uniform1f(alarm,stress)
+  gl.uniform1f(moon,naiHost.night?1:0)
   mouth(lean,breathe,open,stress)
   gl.uniform1f(build,1+(naiHost.width-1)*.55)
   gl.uniform3f(flight,cos(tilt),sin(tilt),lift)
