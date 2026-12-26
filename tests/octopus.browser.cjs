@@ -208,6 +208,17 @@ async function check(browser,mobile){
   }
   await advance(30)
   assert(await f.locator('#locate').isVisible())
+  // 擦掉墨水后，伪装中的章鱼不能让扇贝透明边缘露出白色方框。
+  await pan(0)
+  const shellEdge=await f.evaluate(()=>{
+    window.renderFrame(++window.frameNo*1000/24)
+    const {home:[x,y],scale}=window.bayState
+    const pixel=new Uint8Array(4)
+    gl.readPixels((x+.88*scale)*canvas.width/canvas.clientWidth,canvas.height-y*canvas.height/canvas.clientHeight,
+      1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+    return [...pixel]
+  })
+  assert(Math.max(...shellEdge.slice(0,3))<=shellEdge[3]+1,'扇贝边缘应保留预乘透明度 '+shellEdge)
   for(let i=0;i<2;i++){await button('locate');assert.match(await hint(),/听到动静/)}
   await pan(state.site);await tap(state.center,-.8);await advance(46)
   assert.equal(await f.locator('#locate').isVisible(),false)

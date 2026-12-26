@@ -709,6 +709,7 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
     const raised=(i===motion?.feedingArm||path.feeding)?ease(path.at(-1)[1],.58,1.28):air
     arm(path,i,grip?grip.amount:raised,i===5?motion?.press:0,grip)
   })
+  const props=idx
   if(gem){
     scallop(gem.home,gem.opening)
     if(gem.balls){
@@ -754,10 +755,15 @@ function render(lower,lean,breathe,blink,open,food,size,angle,width,cx,cy,motion
   gl.depthMask(false)
   gl.drawElements(gl.TRIANGLES,shadows,gl.UNSIGNED_SHORT,0)
   gl.depthMask(true)
-  // 直接写入最靠前的预乘颜色，避免重叠的腕足多次叠色而显形。
-  if(disguise)gl.disable(gl.BLEND)
-  gl.drawElements(gl.TRIANGLES,solid-shadows,gl.UNSIGNED_SHORT,shadows*2)
-  if(disguise)gl.enable(gl.BLEND)
+  // 只有伪装中的章鱼输出预乘颜色。扇贝的透明边缘仍需和海床混合。
+  let from=shadows
+  if(disguise){
+    gl.disable(gl.BLEND)
+    gl.drawElements(gl.TRIANGLES,props-shadows,gl.UNSIGNED_SHORT,shadows*2)
+    gl.enable(gl.BLEND)
+    from=props
+  }
+  if(solid>from)gl.drawElements(gl.TRIANGLES,solid-from,gl.UNSIGNED_SHORT,from*2)
   if(idx>solid){
     gl.disable(gl.DEPTH_TEST)
     gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,solid*2)
