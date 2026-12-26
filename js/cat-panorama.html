@@ -864,7 +864,9 @@ function selectTool(next){
  mode=next
  if(mode==='laser'){
   peekAt=performance.now()
-  if(!peekMouse.src)peekMouse.src=peekMouse.dataset.chase
+  if(!peekMouse.src||peekMouse.complete&&!peekMouse.naturalWidth)peekMouse.src=peekMouse.dataset.chase
+  // 选中激光笔时先准备脚本，切到厨房前不下载配乐。
+  prepareChase().catch(()=>{})
   $('#status').textContent=peekHint()
   clearTimeout(timer)
   cancelAnimationFrame(frame)
@@ -1023,12 +1025,17 @@ function* laserStep(target){
  if(next)yield* leap(...platforms[next],next)
  else yield* leap(clamp(platforms[0][0],left+95,left+view-95),platforms[0][1])
 }
+function atMouse(t){
+ // 洞口附近即使拖动轨迹绕了一圈也优先追鼠。别处仍保留转晕动作。
+ return !t.wand&&t.u>=1660&&t.v>=340&&
+  (Math.hypot(t.u-1910,t.v-510)<130||Math.abs(t.spin)<=4.7||t.distance<=260)
+}
 function* track(t){
  let distance=0
  if(t.wand){sound.playFeatherSwish();t.ringAt=.33}
  // Track continuously while held. Walk only when the lure leaves paw range.
  do{
-  if(!t.wand&&t.down&&x>=1640&&t.u>=1680&&t.v>=340&&t.time>.45&&!boxed&&!level&&Math.abs(t.spin)<4.7){
+  if(t.down&&x>=1640&&t.u>=1680&&t.time>.45&&!boxed&&!level&&atMouse(t)){
    t.down=false;press=null;break
   }
   if(!t.wand&&t.down&&t.restAt&&t.time-t.restAt.time>=.3){
@@ -1083,7 +1090,7 @@ function* chase(t){
  if(boxed)yield* leap(1540,595)
  if(t.cancel)return
  const circled=!t.wand&&Math.abs(t.spin)>4.7&&t.distance>260
- if(!t.wand&&!circled&&u>=1660&&v>=340){
+ if(atMouse(t)){
   t.pursuing=true;t.retreat=t.time;t.exit=1
   yield* pursue()
   return
@@ -1171,36 +1178,49 @@ const tracks={}
 function prepareChase(){
  if(!chaseScript)chaseScript=new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='./catChase.js'
+  script.src='./catChase.js?v=5.3.1.2'
   script.onload=resolve
   script.onerror=()=>{chaseScript=null;reject(new Error('追捕加载失败'))}
   document.head.append(script)
  })
  return chaseScript
 }
-async function loadChase(yardOnly=false){
- // 番茄和部分跑动帧两关共用。续接庭院时只跳过厨房独占的三张图。
- const assets=art.slice(16).filter(img=>!yardOnly||![kitchen,dodges,mouseAct].includes(img)).map(img=>{
-  if(!img.naturalWidth)img.src=img.dataset.chase
-  return img.decode().catch(error=>{
-   if(!img.src.includes('/motion-v51/'))throw error
+const chaseLoads=new Map()
+function loadChase(part='both'){
+ if(chaseLoads.has(part))return chaseLoads.get(part)
+ const images=art.slice(16,part==='kitchen'?23:undefined)
+   .filter(img=>part!=='yard'||![kitchen,dodges,mouseAct].includes(img))
+ const assets=images.map(async img=>{
+  if(img.naturalWidth)return
+  if(!img.src||img.complete)img.src=img.dataset.chase
+  try{await img.decode()}catch(error){
+   if(naiHost&&!naiHost.frame.isConnected)throw error
    img.src=img.src.replace('/motion-v51/','/')
-   return img.decode()
-  })
+   await img.decode()
+  }
  })
- const next={...tracks}
- const music=import('./panoramaAudio.js').then(m=>m.loadTracks(next,yardOnly))
- await Promise.all([prepareChase(),music,...assets])
- Object.assign(tracks,next)
+ let timeout
+ const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('追捕加载超时')),15000)})
+ const task=Promise.race([Promise.all([prepareChase().catch(prepareChase),...assets]),deadline])
+  .catch(err=>{chaseLoads.delete(part);throw err}).finally(()=>clearTimeout(timeout))
+ chaseLoads.set(part,task)
+ // 画面就绪就能进场。音频在后台补齐，只接上此刻仍在玩的那一段。
+ if(part!=='yard'||!chaseLoads.has('kitchen'))task.then(async()=>{
+  const m=await import('./panoramaAudio.js')
+  await m.loadTracks(tracks,part==='yard')
+  if(round&&music.track&&!music.src&&music.track!=='finish')music.set(music.track)
+ }).catch(()=>{})
+ return task
 }
 function* pursue(){
- let pending=!tracks.kitchen,failed=false
- if(pending)loadChase().then(()=>pending=false,()=>failed=true)
+ let pending=true,failed=false
+ loadChase('kitchen').then(()=>pending=false,()=>failed=true)
  if(level)yield* climb(0)
  follow=true
  yield* visit(1788,616)
  dir=1
  yield* frames('鼠洞里有动静',hunt,[[0,.44],[1,.23],[3,.13],[4,.1],[5,.13]])
+ if(pending&&!failed)naiHost?.host.hint('正在准备厨房…')
  while(pending&&!failed)yield* frames('听见脚步声了',hunt,[[0,.25],[1,.22]])
  if(failed){
   naiHost?.host.hint('厨房还没准备好，稍后再引奶猫靠近。')
@@ -1365,7 +1385,11 @@ function setup(){
  canvas.onpointerup=e=>{
   if(press?.pan===e.pointerId){press.pan=null;return}
   if(press?.id!==e.pointerId)return
-  if(press.toy){press.toy.down=false;press=null;return}
+  if(press.toy){
+   // 低帧率时最后一次移动可能被合并到松手事件。
+   if(!press.toy.wand)aim(press.toy,e)
+   press.toy.down=false;press=null;return
+  }
   if(!press.drag&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<(e.pointerType==="touch"?12:8))tap(...point(e))
   press=null
  }
@@ -1385,12 +1409,12 @@ function setup(){
   tool:key=>selectTool({primary:'',secondary:'wand',tertiary:'laser'}[key]),
   async resume({role,hard,lead}){
    unlock()
-   if(!tracks.yard){
+   if(!chaseLoads.has('yard')){
     naiHost.host.hint('正在准备庭院…')
-    try{await loadChase(true)}catch{
-     if(naiHost.frame.isConnected)naiHost.host.hint('庭院加载失败，请从图册重试')
-     return
-    }
+   }
+   try{await loadChase('yard')}catch{
+    if(naiHost.frame.isConnected)naiHost.host.hint('庭院加载失败，请从图册重试')
+    return
    }
    if(!naiHost.frame.isConnected||round)return
    openChase(true)

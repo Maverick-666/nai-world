@@ -60,10 +60,42 @@ export function publicizeComment(comment, rankMap = null) {
   };
 }
 
+// Only join replies to the current public wall. Private mail never enters this lookup.
+export async function withReplies(db, comments) {
+  if (!db || !comments.length) return comments;
+  const threads = new Map(comments.map(c => [c.id, []]));
+  const { results } = await db.prepare(
+    "SELECT id,parent,author,text,official,created_at FROM guestbook_replies " +
+    "WHERE parent IN (SELECT value FROM json_each(?)) ORDER BY created_at, rowid"
+  ).bind(JSON.stringify([...threads.keys()])).all();
+  for (const row of results) {
+    threads.get(row.parent).push({
+      id: row.id, author: row.author, text: row.text, official: row.official === 1, createdAt: row.created_at,
+    });
+  }
+  return comments.map(c => ({ ...c, replies: threads.get(c.id) }));
+}
+
+export async function addReply(env, comments, body, official) {
+  const parent = comments.find(c => c.id === body.id);
+  if (!parent) return jsonResponse({ error: "not_found" }, 404);
+  const text = sanitizeText(body.text, official ? 240 : 120);
+  if (text.length < (official ? 1 : 2)) return jsonResponse({ error: "too_short" }, 400);
+  if (!official && hasSpamUrl(text)) return jsonResponse({ error: "spam_blocked" }, 400);
+  const author = official ? "作者" : sanitizeText(body.author, 16) || "匿名观察员";
+  const reply = { id: crypto.randomUUID(), author, text, official, createdAt: Date.now() };
+  if (!env.STATS_DB) return jsonResponse({ error: "storage_unavailable" }, 503);
+  await env.STATS_DB.prepare(
+    "INSERT INTO guestbook_replies(id,parent,author,text,official,created_at) VALUES(?,?,?,?,?,?)"
+  ).bind(reply.id, parent.id, author, text, Number(official), reply.createdAt).run();
+  return jsonResponse({ reply });
+}
+
 export async function publicizeComments(env, comments, request) {
   const hasDeviceComments = Array.isArray(comments) && comments.some((c) => Boolean(c?.deviceId));
   const rankMap = hasDeviceComments ? await getLeaderboardRankMap(env, request).catch(() => new Map()) : new Map();
-  return (Array.isArray(comments) ? comments : []).map((c) => publicizeComment(c, rankMap)).filter(Boolean);
+  const rows = (Array.isArray(comments) ? comments : []).map((c) => publicizeComment(c, rankMap)).filter(Boolean);
+  return withReplies(env?.STATS_DB, rows);
 }
 
 export async function onRequestOptions() {
@@ -84,8 +116,10 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: "invalid_json" }, 400);
   }
 
+  if (!body || typeof body !== "object") return jsonResponse({ error: "invalid_json" }, 400);
   const action = body.action || "post";
   const comments = await readComments(kv);
+  if (action === "reply") return addReply(context.env, comments, body, false);
 
   if (action === "like") {
     const id = String(body.id || "");
@@ -98,6 +132,7 @@ export async function onRequestPost(context) {
     return jsonResponse({ id, likes: target.likes });
   }
 
+  if (action !== "post") return jsonResponse({ error: "unknown_action" }, 400);
   const text = sanitizeText(body.text, 120);
   if (text.length < 2) {
     return jsonResponse({ error: "too_short" }, 400);
@@ -127,6 +162,10 @@ export async function onRequestPost(context) {
   const trimmed = comments.slice(0, MAX_COMMENTS);
   if (kv) {
     await kv.put(COMMENTS_KEY, JSON.stringify(trimmed));
+    if (comments.length > MAX_COMMENTS && context.env.STATS_DB) {
+      await context.env.STATS_DB.prepare("DELETE FROM guestbook_replies WHERE parent = ?")
+        .bind(comments[MAX_COMMENTS].id).run();
+    }
   }
 
   return jsonResponse({

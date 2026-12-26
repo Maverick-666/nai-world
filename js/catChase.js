@@ -11,6 +11,7 @@ function openChase(preparing=false){
 }
 function beginChase(){
  openChase()
+ loadChase('yard').catch(()=>{})
  $('#title').textContent='厨房追捕'
  canvas.setAttribute('aria-label','厨房追捕，点击画面换边闪避番茄，换杯后点击藏着奶鼠的杯子')
  round={n:0,hits:0,side:-1,pos:-1,move:1,aim:-1,order:[0,1,2],swaps:0}
@@ -41,10 +42,10 @@ $('#leave').onclick=()=>{
 }
 $('#replay').onclick=async()=>{
  const previous=round
- if(!tracks.kitchen){
+ if(!kitchen.naturalWidth||!dodges.naturalWidth||!mouseAct.naturalWidth){
   $('#replay').disabled=true
   $('#replay').textContent='准备厨房…'
-  try{await loadChase()}catch{naiHost?.host.hint('厨房加载失败，请重试');return}
+  try{await loadChase('kitchen')}catch{naiHost?.host.hint('厨房加载失败，请重试');return}
   finally{$('#replay').disabled=false;$('#replay').textContent='重玩厨房'}
  }
  if(round===previous)beginChase()
@@ -407,7 +408,7 @@ const music={
    this.src.stop(now+.25)
    this.src=null
   }
-  if(!name||!this.enabled||document.hidden)return
+  if(!name||!tracks[name]||!this.enabled||document.hidden)return
   this.src=ctx.createBufferSource()
   this.src.buffer=tracks[name]
   this.src.loop=name!=='finish'
@@ -624,7 +625,15 @@ function enterYard(){
  music.set('yard');music.level(.58)
  sound.playDogBark(false)
 }
-$('#toYard').onclick=enterYard
+$('#toYard').onclick=async()=>{
+ const previous=round,btn=$('#toYard'),text=btn.textContent
+ btn.disabled=true;btn.textContent='准备庭院…'
+ try{
+  await loadChase('yard')
+  if(round===previous)enterYard()
+ }catch{naiHost?.host.hint('庭院加载失败，点「进入庭院」重试')}
+ finally{btn.disabled=false;btn.textContent=text}
+}
 function replayRole(practice){
  const role=round.role
  enterYard()

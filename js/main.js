@@ -2829,6 +2829,9 @@ function formatRelativeTime(ts) {
 }
 
 function renderCommentsPanel() {
+  const draft = commentList.querySelector(".thread-form");
+  if (draft?.contains(document.activeElement) || draft?.querySelector("button:disabled")) return;
+  const expanded = new Set([...commentList.querySelectorAll("details[open]")].map(el => el.dataset.thread));
   const curSp = SPECIES_CATALOG.find((s) => s.id === currentSpeciesId);
   commentSpeciesTag.textContent = curSp ? `${curSp.emoji} ${curSp.name}` : "🌿 观察箱";
   commentsCountPill.textContent = `${community.comments.length} 条公开留言`;
@@ -2902,6 +2905,12 @@ function renderCommentsPanel() {
 
     card.appendChild(meta);
     card.appendChild(bodyEl);
+    const respond = document.createElement("button");
+    respond.type = "button";
+    respond.className = "comment-reply-btn";
+    respond.textContent = "回复";
+    respond.dataset.thread = c.id;
+    meta.insertBefore(respond, likeBtnEl);
 
     if (c.authorReply?.text) {
       const replyBox = document.createElement("div");
@@ -2915,7 +2924,7 @@ function renderCommentsPanel() {
       replyBackBtn.type = "button";
       replyBackBtn.className = "comment-reply-btn";
       replyBackBtn.dataset.replyToAuthor = c.author || "作者";
-      replyBackBtn.textContent = "💬 回复作者";
+      replyBackBtn.textContent = "私信作者";
       replyHead.appendChild(replyTitle);
       replyHead.appendChild(replyBackBtn);
 
@@ -2928,6 +2937,28 @@ function renderCommentsPanel() {
       card.appendChild(replyBox);
     }
 
+    const replies = c.replies || [];
+    const earlier = document.createElement("details");
+    if (replies.length > 2) {
+      earlier.dataset.thread = c.id;
+      earlier.open = expanded.has(c.id);
+      const summary = document.createElement("summary");
+      summary.textContent = "前 " + (replies.length - 2) + " 条回复";
+      earlier.append(summary);
+      card.append(earlier);
+    }
+    replies.forEach((entry, i) => {
+      const line = document.createElement("div");
+      line.className = "thread-row";
+      const name = document.createElement("b");
+      name.textContent = entry.author;
+      if (entry.official) name.className = "thread-official";
+      const time = document.createElement("small");
+      time.textContent = formatRelativeTime(entry.createdAt);
+      line.append(name, " ", entry.text, " ", time);
+      (i < replies.length - 2 ? earlier : card).append(line);
+    });
+    if (draft?.dataset.thread === c.id) card.append(draft);
     commentList.appendChild(card);
   }
 }
@@ -4492,6 +4523,12 @@ commentForm.addEventListener("submit", async (e) => {
     audio.playLikePop(5);
     commentTextInput.value = "";
     showToast(isPrivate ? "匿名留言已发送给作者" : "留言发布成功！");
+  } else showCommentError(res);
+});
+
+function showCommentError(res) {
+  if (res.reason === "not_found") {
+    showToast("这条留言已经不在了");
   } else if (res.reason === "short" || res.reason === "too_short") {
     showToast("请至少输入 2 个字哦");
   } else if (res.reason === "spam" || res.reason === "spam_blocked") {
@@ -4501,9 +4538,45 @@ commentForm.addEventListener("submit", async (e) => {
   } else {
     showToast("发送失败，请稍后重试");
   }
-});
+}
 
 commentList.addEventListener("click", async (e) => {
+  const respond = e.target.closest("button[data-thread]");
+  if (respond) {
+    const card = respond.closest("article");
+    const current = commentList.querySelector(".thread-form");
+    if (current?.querySelector("button:disabled")) return;
+    if (current?.dataset.thread === respond.dataset.thread) return current.elements.text.focus();
+    if (current?.elements.text.value && !confirm("放弃正在写的回复？")) return;
+    current?.remove();
+    const form = document.createElement("form");
+    form.className = "thread-form";
+    form.dataset.thread = respond.dataset.thread;
+    form.innerHTML = `<input class="comment-text-input" name="text" aria-label="公开回复" maxlength="120" required>
+      <input class="comment-nick-input" name="author" aria-label="回复昵称" maxlength="16" placeholder="昵称选填">
+      <button type="button" class="comment-reply-btn">取消</button>
+      <button class="comment-submit-btn">公开回复</button>`;
+    const { author, text } = form.elements;
+    author.value = commentAuthorInput.value || community.getSavedCommentAuthor();
+    text.placeholder = "回复 " + card.querySelector(".comment-author").textContent;
+    form.querySelector("button").onclick = () => form.remove();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (form.querySelector("button:disabled")) return;
+      for (const el of form.elements) el.disabled = true;
+      const res = await community.postComment({ parentId: form.dataset.thread, text: text.value, author: author.value });
+      if (!res.ok) {
+        for (const el of form.elements) el.disabled = false;
+        return showCommentError(res);
+      }
+      form.remove();
+      renderCommentsPanel();
+      showToast("回复已发布");
+    };
+    card.append(form);
+    text.focus();
+    return;
+  }
   const replyBtn = e.target.closest("[data-reply-to-author]");
   if (replyBtn) {
     autoUnlockAudioOnFirstGesture();

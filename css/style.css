@@ -2510,6 +2510,9 @@ html[data-theme="night"] .dex-state-chip.is-egg {
 
 .comment-author-wrap {
   display: inline-flex;
+  flex: 1;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -2608,6 +2611,23 @@ html[data-theme="night"] .comment-author-reply-head {
 .comment-reply-btn:hover {
   border-color: var(--accent);
 }
+
+.comment-card .comment-reply-btn { white-space: nowrap; min-height: 30px; }
+.comment-card summary { font-size: 12px; color: var(--ink-muted); cursor: pointer; }
+.thread-row {
+  padding: 4px 0 4px 10px;
+  border-left: 2px solid var(--frame-border);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.thread-row small { color: var(--ink-muted); white-space: nowrap; }
+.thread-official { background: #ffde87; color: #533009; padding: 2px 6px; border-radius: 6px; }
+.thread-form { display: grid; gap: 6px; grid-template-columns: 1fr auto auto; }
+.thread-form .comment-text-input { grid-column: 1 / -1; grid-row: 1; }
+.thread-form .comment-nick-input { width: 100%; }
+.thread-form .comment-submit-btn { padding: 0 10px; }
 
 .author-inbox-modal {
   max-width: 440px;

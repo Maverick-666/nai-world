@@ -75,6 +75,7 @@ const root=path.resolve(process.argv[2])
    }
    if(id==='cat'){
     await f.evaluate(()=>naiHost.view.resume({role:'mouse',hard:false,lead:6}))
+    await f.waitForFunction(()=>tracks.yard&&tracks.effects)
     assert(await f.evaluate(()=>tracks.yard.length===640000&&tracks.effects.length===142560&&!tracks.kitchen))
     if(!fallback)assert(!paths.some(s=>s.endsWith('/kitchen-v51.flac')))
     await f.evaluate(()=>{

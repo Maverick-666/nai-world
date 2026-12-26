@@ -12,7 +12,7 @@ import { readBookmarkPromptStats } from "./bookmark-prompt.js";
 import { readClueRevealStats } from "./clue-reveal.js";
 import { deleteVoiceSurveyNote, readVoiceSurvey } from "./voice-survey.js";
 import { deletePrivateComment, readPrivateComments } from "./private-comment.js";
-import { sanitizeText } from "./comments.js";
+import { sanitizeText, addReply, readComments, withReplies } from "./comments.js";
 import { createAuthorMessage, deleteAuthorMessage, readAuthorMessages } from "./inbox.js";
 import { readReferralTotals } from "./referral.js";
 import { countPlayers } from "./player.js";
@@ -70,7 +70,7 @@ async function loadAllModerationData(env, request) {
   const kv = env?.STATS_KV;
   const [lbRaw, commentsRaw, privateComments, customNominations, surveyRaw, bookmarkRaw, clueRaw, voiceSurvey, reworkSurvey, reworkV2Survey, contentDirSurvey, difficultySurvey, difficultyV2Survey, difficultyV3Survey, deviceSurvey, authorMessages, visits, uniquePlayers, referrals, playerInterview, v5Surveys, funnels, betaPending] = await Promise.all([
     readLeaderboardRaw(env, request),
-    readJsonSafe(kv, COMMENTS_KEY, []),
+    readComments(kv).then(rows => withReplies(env.STATS_DB, rows)),
     readPrivateComments(kv, request),
     readRoundNominations(kv, request),
     readJsonSafe(kv, SURVEY_KEY, {
@@ -111,8 +111,8 @@ async function loadAllModerationData(env, request) {
     updatedAt: Number(item.updatedAt) || Number(item.achievedAt) || 0,
   }));
 
-  const comments = [...(Array.isArray(commentsRaw) ? commentsRaw : []), ...privateComments]
-    .sort((a, b) => b.createdAt - a.createdAt);
+  const lastActivity = c => c.replies?.at(-1)?.createdAt || c.createdAt;
+  const comments = [...commentsRaw, ...privateComments].sort((a, b) => lastActivity(b) - lastActivity(a));
 
   const surveyNotes = Array.isArray(surveyRaw?.notes) ? surveyRaw.notes : [];
   const bookmarkPrompt = {
@@ -222,11 +222,19 @@ export async function onRequestPost({ request, env }) {
       target.updatedAt = Date.now();
       await writeJsonDoc(env, boardKey(request), list);
     }
+  } else if (action === "add_comment_reply") {
+    const result = await addReply(env, await readComments(kv), body, true);
+    if (!result.ok) return result;
+  } else if (action === "delete_comment_reply") {
+    if (!env.STATS_DB) return jsonResponse({ error: "storage_unavailable" }, 503);
+    await env.STATS_DB.prepare("DELETE FROM guestbook_replies WHERE parent = ? AND id = ?")
+      .bind(String(body.id || ""), String(body.replyId || "")).run();
   } else if (action === "delete_comment") {
     const id = String(body.id || "");
     const comments = await readJsonSafe(kv, COMMENTS_KEY, []);
     const next = Array.isArray(comments) ? comments.filter((c) => c?.id !== id) : [];
     if (kv) await kv.put(COMMENTS_KEY, JSON.stringify(next));
+    if (env.STATS_DB) await env.STATS_DB.prepare("DELETE FROM guestbook_replies WHERE parent = ?").bind(id).run();
   } else if (action === "delete_private_comment") {
     await deletePrivateComment(kv, request, String(body.id || ""));
   } else if (action === "delete_nomination") {

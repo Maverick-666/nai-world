@@ -845,6 +845,15 @@
         const t = list.find((x) => x.deviceId === payload.deviceId);
         if (t) t.name = payload.name;
         localStorage.setItem("nai_world_local_lb_v1", JSON.stringify(list));
+      } else if (payload.action === "add_comment_reply" || payload.action === "delete_comment_reply") {
+        const list = safe("nai_world_local_comments_v1", []);
+        const row = list.find(c => c.id === payload.id);
+        if (row) {
+          if (payload.action === "add_comment_reply") {
+            (row.replies ??= []).push({ id: crypto.randomUUID(), official: true, author: "作者", text: payload.text, createdAt: Date.now() });
+          } else row.replies = (row.replies || []).filter(r => r.id !== payload.replyId);
+          localStorage.setItem("nai_world_local_comments_v1", JSON.stringify(list));
+        }
       } else if (payload.action === "delete_comment") {
         const list = safe("nai_world_local_comments_v1", []).filter((x) => x.id !== payload.id);
         localStorage.setItem("nai_world_local_comments_v1", JSON.stringify(list));
@@ -1223,6 +1232,7 @@
       } else if (activeTab === "comments") {
         rows = state.comments.filter(
           (c) => !kw || `${c.author || ""} ${c.text || ""} ${c.authorReply?.text || ""}`.toLowerCase().includes(kw)
+            || c.replies?.some(r => (r.author + " " + r.text).toLowerCase().includes(kw))
         );
       } else if (activeTab === "inbox") {
         rows = (state.authorMessages || []).filter(
@@ -1329,6 +1339,31 @@
             : `👍 ${row.likes || 0} · ${fmtTime(row.createdAt)}`;
           main.append(title, body, meta);
 
+          if (!row.private) {
+            for (const reply of row.replies || []) {
+              const line = document.createElement("div");
+              line.className = "item-body";
+              const label = document.createElement("b");
+              if (reply.official) label.className = "pill";
+              label.textContent = reply.official ? "✍️ 作者" : reply.author;
+              const remove = document.createElement("button");
+              remove.className = "btn btn-danger";
+              remove.textContent = "删除回复";
+              remove.onclick = () => {
+                if (confirm("只删除这条回复？")) runAction({action:"delete_comment_reply", id:row.id, replyId:reply.id}, "已删除回复");
+              };
+              line.append(label, " ", reply.text, " · ", fmtTime(reply.createdAt), " ", remove);
+              main.append(line);
+            }
+            const add = document.createElement("button");
+            add.className = "btn btn-soft";
+            add.textContent = "作者跟评";
+            add.onclick = () => {
+              const text = prompt("以作者身份追加一条公开评论（最多 240 字）")?.trim();
+              if (text) runAction({action:"add_comment_reply", id:row.id, text:text.slice(0,240)}, "已追加作者评论");
+            };
+            actions.append(add);
+          }
           if (row.authorReply?.text) {
             const replyDiv = document.createElement("div");
             replyDiv.className = "item-body";
@@ -1382,6 +1417,7 @@
           delBtn.type = "button";
           delBtn.textContent = "一键删除";
           delBtn.addEventListener("click", () => {
+            if (row.replies?.length && !confirm("同时删除这条留言和所有楼下回复？")) return;
             runAction({ action: row.private ? "delete_private_comment" : "delete_comment", id: row.id }, "已删除该条留言");
           });
           actions.append(delBtn);

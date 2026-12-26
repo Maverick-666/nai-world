@@ -1448,7 +1448,7 @@ export class CommunityStore {
   }
 
   /** 发布玩家留言（支持可选昵称与当前物种标签，内置 30 秒冷却防刷） */
-  async postComment({ author, text, species, isPrivate = false }) {
+  async postComment({ author, text, species, isPrivate = false, parentId }) {
     const cleanText = String(text || "")
       .replace(/[<>]/g, "")
       .replace(/\s+/g, " ")
@@ -1492,6 +1492,33 @@ export class CommunityStore {
       } catch {
         return { ok: false, reason: "network" };
       }
+    }
+
+    if (parentId) {
+      const parent = this.comments.find(c => c.id === parentId);
+      if (!parent) return { ok: false, reason: "not_found" };
+      let reply;
+      if (IS_LOCAL_STATIC) {
+        reply = { id: "local-" + now, text: cleanText, author: cleanAuthor, createdAt: now };
+      } else {
+        try {
+          const res = await fetch("/api/comments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "reply", id: parentId, author: cleanAuthor, text: cleanText }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.reply) return { ok: false, reason: data.error || "failed" };
+          reply = data.reply;
+        } catch {
+          return { ok: false, reason: "network" };
+        }
+      }
+      this.lastCommentAt = now;
+      const thread = this.comments.find(c => c.id === parentId);
+      if (thread && !thread.replies?.some(r => r.id === reply.id)) (thread.replies ??= []).push(reply);
+      if (IS_LOCAL_STATIC) safeWriteJson(LS_LOCAL_COMMENTS, this.comments);
+      return { ok: true };
     }
 
     const myRank = this.getMyPrivilegeRank();
