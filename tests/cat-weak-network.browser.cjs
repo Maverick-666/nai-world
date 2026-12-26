@@ -1,8 +1,8 @@
 // Run against a built directory. No remote requests or player data.
-const {chromium}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict')
+const {chromium,webkit}=require('playwright'),path=require('node:path'),assert=require('node:assert/strict')
 const root=path.resolve(process.argv[2])
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=process.argv[3]==='webkit'?await webkit.launch():await chromium.launch({channel:'chrome'})
  try{
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   const errors=[]
@@ -14,6 +14,10 @@ const root=path.resolve(process.argv[2])
    const u=new URL(r.request().url())
    if(u.origin!=='https://test.invalid')return r.abort()
    if(u.pathname.startsWith('/api/'))return r.fulfill({json:{ok:true}})
+   if(u.pathname.endsWith('/panoramaAudio.js')&&u.pathname!=='/js/panoramaAudio.js'){
+    errors.push('wrong module path: '+u.pathname)
+    return r.fulfill({status:404})
+   }
    if(u.pathname.endsWith('catChase.js')&&scriptFailures++===0)return r.abort()
    if(/(yard|effects|kitchen|finish)-v51.flac|chase-music.json/.test(u.pathname)){
     blocked++
@@ -35,9 +39,10 @@ const root=path.resolve(process.argv[2])
   const tap=()=>p.touchscreen.tap(r.x+dot[0]*r.width,r.y+dot[1]*r.height)
   await tap()
   await f.waitForFunction(()=>round!==null,null,{timeout:8500})
-  assert(blocked>0)
   assert(scriptFailures>=2)
   await f.waitForFunction(()=>round.phase==='ready')
+  assert.deepEqual(errors,[])
+  assert(blocked>0)
   await f.evaluate(()=>{round.lead=6;phase('done','完成','');document.querySelector('#toYard').click()})
   await f.waitForFunction(()=>round.yard)
   assert(!await f.evaluate(()=>!!music.src))

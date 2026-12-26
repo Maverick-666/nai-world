@@ -370,7 +370,9 @@ const sound={enabled:true,
     }
   }
 }
-;(naiHost?.foley??import('./panoramaAudio.js').then(m=>m.loadFoley('cat'))).then(buf=>{sound.bank=buf})
+// 打包后页面在指纹目录。WebKit 的内联 import 需要显式使用页面声明的资源基址。
+const audioModule=new URL('panoramaAudio.js',document.baseURI).href
+;(naiHost?.foley??import(audioModule).then(m=>m.loadFoley('cat'))).then(buf=>{sound.bank=buf})
 function unlock(){
  if(!window.AudioContext)return
  if(!sound.ctx){
@@ -1206,7 +1208,7 @@ function loadChase(part='both'){
  chaseLoads.set(part,task)
  // 画面就绪就能进场。音频在后台补齐，只接上此刻仍在玩的那一段。
  if(part!=='yard'||!chaseLoads.has('kitchen'))task.then(async()=>{
-  const m=await import('./panoramaAudio.js')
+  const m=await import(audioModule)
   await m.loadTracks(tracks,part==='yard')
   if(round&&music.track&&!music.src&&music.track!=='finish')music.set(music.track)
  }).catch(()=>{})
